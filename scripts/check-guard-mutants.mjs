@@ -201,6 +201,25 @@ export const MUTANTS = [
     suite: 'packages/Angular',
     killedBy: ['src/lib/builder/builder-state.save.spec.ts'],
   },
+  // --- identified respondents: an Email distribution's links are personal ---------------------
+  {
+    name: 'provisioning/email-distribution-gets-shared-token',
+    behaviour: 'an Email distribution never holds a shared anonymous token, even when the host lists Email as linkable',
+    file: 'packages/CoreEntitiesServer/src/magic-link/provisioning-decision.ts',
+    find: '  const linkable = !PERSONAL_INVITE_CHANNELS.has(state.channelType) && config.linkableChannels.has(state.channelType);',
+    replace: '  const linkable = config.linkableChannels.has(state.channelType);',
+    suite: 'packages/CoreEntitiesServer',
+    killedBy: ['src/magic-link/__tests__/provisioning-decision.spec.ts'],
+  },
+  {
+    name: 'recipients/closeat-change-skips-invite-sync',
+    behaviour: 'moving a distribution CloseAt moves its emailed recipient links with it, so they neither die early nor outlive the survey',
+    file: 'packages/CoreEntitiesServer/src/magic-link/FormDistributionEntityServer.ts',
+    find: '    if (closeAtMoved) {\n      await this.syncRecipientInviteExpiry();',
+    replace: '    if (false && closeAtMoved) {\n      await this.syncRecipientInviteExpiry();',
+    suite: 'packages/CoreEntitiesServer',
+    killedBy: ['src/magic-link/__tests__/FormDistributionEntityServer.behaviour.spec.ts'],
+  },
   // --- FormDistributionEntityServer: the credential columns are server-owned -----------------
   {
     name: 'hook/client-write-guard-neutralised',

@@ -18,9 +18,11 @@ export class mjBizAppsFormsFormDistributionFormComponent extends BaseFormCompone
         this.initSections([
             { sectionKey: 'distributionConfiguration', sectionName: 'Distribution Configuration', isExpanded: true },
             { sectionKey: 'accessAndLimits', sectionName: 'Access and Limits', isExpanded: true },
+            { sectionKey: 'details', sectionName: 'Details', isExpanded: true },
             { sectionKey: 'systemMetadata', sectionName: 'System Metadata', isExpanded: false },
             { sectionKey: 'mJBizAppsFormsFormUploads', sectionName: 'Form Uploads', isExpanded: false },
-            { sectionKey: 'mJBizAppsFormsFormResponses', sectionName: 'Form Responses', isExpanded: false }
+            { sectionKey: 'mJBizAppsFormsFormResponses', sectionName: 'Form Responses', isExpanded: false },
+            { sectionKey: 'mJBizAppsFormsFormDistributionRecipients', sectionName: 'Form Distribution Recipients', isExpanded: false }
         ]);
     }
 }

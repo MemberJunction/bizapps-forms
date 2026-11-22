@@ -1184,6 +1184,7 @@ export class FormsArchiveFormOperation extends BaseRemotableOperation<FormsFormL
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:write";
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_f2a894a9a46d507c";
 }
 
 // ============================================================
@@ -1200,6 +1201,7 @@ export class FormsCloneFormOperation extends BaseRemotableOperation<FormsCloneFo
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:write";
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_03b2e199540d8e42";
 }
 
 // ============================================================
@@ -1216,6 +1218,7 @@ export class FormsCloseDistributionOperation extends BaseRemotableOperation<Form
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:write";
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_88bc11c09d87c2a8";
 }
 
 // ============================================================
@@ -1232,6 +1235,7 @@ export class FormsCreateFormFromTemplateOperation extends BaseRemotableOperation
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:write";
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_e9391d39f6445642";
 }
 
 // ============================================================
@@ -1248,6 +1252,7 @@ export class FormsDeleteTemplateOperation extends BaseRemotableOperation<FormsDe
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:write";
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_0a67cbcd8693117d";
 }
 
 // ============================================================
@@ -1264,6 +1269,7 @@ export class FormsGetDistributionClaimsOperation extends BaseRemotableOperation<
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:read";
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_fabe210a22547fd1";
 }
 
 // ============================================================
@@ -1279,6 +1285,7 @@ export class FormsGetRespondentFormOperation extends BaseRemotableOperation<Form
     public readonly OperationKey = "Forms.GetRespondentForm";
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_80555cc553b7b97f";
 }
 
 // ============================================================
@@ -1295,6 +1302,7 @@ export class FormsGetResponseDetailOperation extends BaseRemotableOperation<Form
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:read";
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_586a31e48e056b91";
 }
 
 // ============================================================
@@ -1311,6 +1319,7 @@ export class FormsGetResponseSummaryOperation extends BaseRemotableOperation<For
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:read";
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_f409eb51c470ff1f";
 }
 
 // ============================================================
@@ -1327,6 +1336,7 @@ export class FormsIssueDistributionLinkOperation extends BaseRemotableOperation<
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:write";
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_d1919cb092225ffb";
 }
 
 // ============================================================
@@ -1343,6 +1353,7 @@ export class FormsListResponsesOperation extends BaseRemotableOperation<FormsLis
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:read";
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_90694e44920915d8";
 }
 
 // ============================================================
@@ -1359,6 +1370,7 @@ export class FormsOpenDistributionOperation extends BaseRemotableOperation<Forms
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:write";
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_0519c65c90abce69";
 }
 
 // ============================================================
@@ -1375,6 +1387,7 @@ export class FormsPublishFormOperation extends BaseRemotableOperation<FormsPubli
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:write";
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_1def885365874c65";
 }
 
 // ============================================================
@@ -1391,6 +1404,7 @@ export class FormsReissueDistributionLinkOperation extends BaseRemotableOperatio
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:write";
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_6074658066da87b5";
 }
 
 // ============================================================
@@ -1407,6 +1421,7 @@ export class FormsRemoveAutomationOperation extends BaseRemotableOperation<Forms
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:write";
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_336bf1f1d6878ecc";
 }
 
 // ============================================================
@@ -1423,6 +1438,7 @@ export class FormsReorderAutomationsOperation extends BaseRemotableOperation<For
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:write";
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_3b5d5d77f4c73add";
 }
 
 // ============================================================
@@ -1439,6 +1455,7 @@ export class FormsReplayAutomationEventOperation extends BaseRemotableOperation<
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:write";
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_e414a3c92ad82334";
 }
 
 // ============================================================
@@ -1455,6 +1472,7 @@ export class FormsRestoreFormOperation extends BaseRemotableOperation<FormsFormL
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:write";
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_d20cc6e904807582";
 }
 
 // ============================================================
@@ -1471,6 +1489,7 @@ export class FormsSaveAutomationOperation extends BaseRemotableOperation<FormsSa
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:write";
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_db72bffead25a795";
 }
 
 // ============================================================
@@ -1486,5 +1505,6 @@ export class FormsSaveResponseOperation extends BaseRemotableOperation<FormsSave
     public readonly OperationKey = "Forms.SaveResponse";
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_0e57de9fa8f684f8";
 }
 

@@ -26,7 +26,8 @@ interface EntityRecord {
 }
 
 const ENTITIES = join(__dirname, '../../../../../metadata/entities/.entities.json');
-const GENERATED = join(__dirname, '../../../../Entities/src/generated/entities/__mj_BizAppsForms.ts');
+// CodeGen 6.3 emits the zod schemas into their own module, beside the entity classes that import them.
+const GENERATED = join(__dirname, '../../../../Entities/src/generated/schemas/__mj_BizAppsForms.ts');
 const entity = (name: string): EntityRecord | undefined =>
   (JSON.parse(readFileSync(ENTITIES, 'utf8')) as EntityRecord[]).find(
     (e) => e.primaryKey.ID === `@lookup:MJ: Entities.Name=${name}`,

@@ -651,7 +651,9 @@ function automationRunOf(run: mjBizAppsFormsFormAutomationRunEntityType): FormsR
   return {
     ID: run.ID,
     FormAutomationID: run.FormAutomationID,
-    FormAutomation: run.FormAutomation,
+    // NOT NULL foreign key, so the joined name is always there; CodeGen 6.3 types every view-joined
+    // name nullable (it joins them all LEFT OUTER), so fall back to the id rather than widen the contract.
+    FormAutomation: run.FormAutomation ?? run.FormAutomationID,
     Status: run.Status,
     AttemptCount: run.AttemptCount,
     FormAutomationEventID: run.FormAutomationEventID ?? null,
@@ -684,7 +686,7 @@ function bindingRecordOf(record: mjBizAppsFormsFormEntityBindingRecordEntityType
   return {
     ID: record.ID,
     BindingID: record.BindingID,
-    Binding: record.Binding,
+    Binding: record.Binding ?? record.BindingID, // NOT NULL FK; see automationRunOf
     TargetEntityID: record.TargetEntityID,
     TargetEntityName: provider.EntityByID(record.TargetEntityID)?.Name ?? null,
     TargetRecordID: record.TargetRecordID ?? null,
