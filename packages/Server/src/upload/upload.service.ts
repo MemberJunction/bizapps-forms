@@ -36,10 +36,12 @@ import {
   FORM_UNAVAILABLE_MESSAGE,
   FORMS_ENTITY,
   isTerminalResponseStatus,
+  resolveLinkVersion,
   resolvePublishedDefinition,
   type FormResponseStatus,
   withoutQueryEcho,
   type DefinitionRunViewProvider,
+  type ResolvedDefinition,
   type ScopeMetadataProvider,
 } from '@mj-biz-apps/forms-core-entities-server';
 
@@ -263,24 +265,23 @@ export async function runUpload(ctx: UploadContext, req: UploadRequest): Promise
     return fail(403, FOREIGN_ORIGIN_MESSAGE);
   }
 
-  // 3b. The question must be a real FileUpload question on the published definition. Checked
-  // BEFORE any byte is stored: the definition is already in hand from step 3, and validating
-  // after storage is how the first live run of this path ended — bytes and an `MJ: Files` row
-  // orphaned on disk while the respondent saw a 500 from the ledger insert rejecting a
-  // non-GUID question id (found 2026-08-18 driving the full résumé arc, issue #49).
-  const questionCheck = validateQuestion(distCheck.resolved, req.questionId);
-  if (!questionCheck.ok) {
-    return questionCheck;
-  }
-
-  // 3c. The response it names must not be finished. Last of the gates because it is the one that
-  //     reads a row, and every cheaper refusal has had its chance by now; before storage, because
-  //     refusing after the bytes landed is how the orphaned files this gate exists for were made.
-  const responseCheck = await stage(ctx, 'response', () =>
-    refuseIfResponseSealed(ctx, req.responseId, distCheck.resolved?.distributionId),
-  );
+  // 3b. The response it names must not be finished — and, when it exists, it is pinned to the version
+  //     it started under (exec-comp plan Task A3), so ITS questions are the ones a file may answer.
+  //     The one gate that reads a row, so every cheaper refusal has had its chance by now; before
+  //     storage, because refusing after the bytes landed is how the orphaned files this gate exists
+  //     for were made.
+  const responseCheck = await stage(ctx, 'response', () => refuseIfResponseSealed(ctx, req, distCheck.resolved));
   if (!responseCheck.ok) {
     return responseCheck;
+  }
+
+  // 3c. The question must be a real FileUpload question on that definition. Checked BEFORE any
+  // byte is stored: validating after storage is how the first live run of this path ended — bytes
+  // and an `MJ: Files` row orphaned on disk while the respondent saw a 500 from the ledger insert
+  // rejecting a non-GUID question id (found 2026-08-18 driving the full résumé arc, issue #49).
+  const questionCheck = validateQuestion(responseCheck.target ?? distCheck.resolved, req.questionId);
+  if (!questionCheck.ok) {
+    return questionCheck;
   }
 
   // 4. Store bytes + create the MJ: Files record via the canonical MJ storage path.
@@ -321,19 +322,21 @@ export const RESPONSE_ALREADY_SUBMITTED_MESSAGE =
  */
 async function refuseIfResponseSealed(
   ctx: UploadContext,
-  responseId: string | undefined,
-  distributionId: string | undefined,
-): Promise<UploadResult> {
-  if (!responseId || !distributionId) {
+  req: UploadRequest,
+  resolved: ResolvedUploadTarget | undefined,
+): Promise<UploadResult & { target?: ResolvedUploadTarget }> {
+  const responseId = req.responseId;
+  const distributionId = resolved?.distributionId;
+  if (!responseId || !distributionId || !resolved) {
     return { ok: true };
   }
   // `runUpload` refused a non-GUID `responseId` before this point, and `distributionId` is the
   // resolved row's own key, so both are safe in the filter.
-  const read = await ctx.runViewProvider.RunView<{ ID: string; Status: FormResponseStatus }>(
+  const read = await ctx.runViewProvider.RunView<{ ID: string; Status: FormResponseStatus; FormVersionID: string }>(
     {
       EntityName: FORMS_ENTITY.FormResponse,
       ExtraFilter: `ID='${responseId}' AND FormDistributionID='${distributionId}'`,
-      Fields: ['ID', 'Status'],
+      Fields: ['ID', 'Status', 'FormVersionID'],
       ResultType: 'simple',
       MaxRows: 1,
     },
@@ -348,7 +351,42 @@ async function refuseIfResponseSealed(
     LogStatus(`[Forms] upload refused for response ${responseId}: it is already ${status}.`);
     return fail(409, RESPONSE_ALREADY_SUBMITTED_MESSAGE);
   }
-  return { ok: true };
+  return pinnedUploadTarget(ctx, req, resolved, read.Results[0]?.FormVersionID);
+}
+
+/**
+ * The questions a file may answer for a response on `pinnedVersionId` (exec-comp plan Task A3): the
+ * response stays on the version it started under, so a file question the current version removed is
+ * still answerable on it, and one only the current version added is not. No row, or a row on the
+ * current version, keeps the target step 3 resolved. A pinned version that cannot be read refuses
+ * (503) rather than validating against the wrong question list.
+ */
+async function pinnedUploadTarget(
+  ctx: UploadContext,
+  req: UploadRequest,
+  resolved: ResolvedUploadTarget,
+  pinnedVersionId: string | undefined,
+): Promise<UploadResult & { target?: ResolvedUploadTarget }> {
+  if (!pinnedVersionId || sameId(pinnedVersionId, resolved.versionId) || !ctx.elevatedUser) {
+    return { ok: true };
+  }
+  const slug = req.distributionSlug ?? req.distributionId ?? '';
+  const loaded = await resolveLinkVersion(ctx.runViewProvider, resolved.distribution, ctx.elevatedUser, { slug, pinnedVersionId });
+  if (!loaded.ok || !loaded.value) {
+    LogError(`[Forms] upload refused for response ${req.responseId}: its pinned version ${pinnedVersionId} could not be loaded (${loaded.failure}).`);
+    return fail(503, UPLOAD_FAILED_MESSAGE);
+  }
+  return { ok: true, target: { ...resolved, versionId: loaded.value.version.ID, questions: questionsOf(loaded.value.definition) } };
+}
+
+/** GUIDs compared case-folded: minted lowercase on the client, returned uppercase by SQL Server. */
+function sameId(a: string, b: string): boolean {
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
+/** Every question of a definition, flattened across pages. */
+function questionsOf(definition: ResolvedDefinition['definition']): ResolvedUploadTarget['questions'] {
+  return definition.pages.flatMap((p) => p.questions.map((q) => ({ id: q.id, type: q.type })));
 }
 
 /** Enforce presence, size cap, and content-type allowlist. */
@@ -421,6 +459,10 @@ export async function writeProvenanceRow(input: ProvenanceRecordInput): Promise<
 interface ResolvedUploadTarget {
   distributionId: string;
   formId: string;
+  /** The distribution row itself — what a pinned version is loaded against. */
+  distribution: ResolvedDefinition['distribution'];
+  /** The version whose questions `questions` lists: the Published one, or a response's pinned one. */
+  versionId: string;
   /**
    * The distribution's raw `AllowedOrigins` column, carried out of the resolve so the gate in
    * {@link runUpload} can read it without a second query. Resolving is a QUERY; deciding who may
@@ -469,8 +511,10 @@ async function resolveOpenDistribution(
     resolved: {
       distributionId: loaded.value.distribution.ID,
       formId: loaded.value.definition.formId,
+      distribution: loaded.value.distribution,
+      versionId: loaded.value.version.ID,
       allowedOrigins: loaded.value.distribution.AllowedOrigins,
-      questions: loaded.value.definition.pages.flatMap((p) => p.questions.map((q) => ({ id: q.id, type: q.type }))),
+      questions: questionsOf(loaded.value.definition),
     },
   };
 }

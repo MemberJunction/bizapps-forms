@@ -48,6 +48,7 @@ import '../../index.js'; // registers the entity server subclasses the fixture b
 import { SetProvider, UserInfo, type DatabaseProviderBase } from '@memberjunction/core';
 import { UserCache } from '@memberjunction/generic-database-provider';
 import { FormAuthoringEngine } from '../FormAuthoringEngine.js';
+import { FormPublishingEngine } from '../FormPublishingEngine.js';
 import { FormSubmissionEngine, QUOTA_REACHED_MESSAGE, SUBMIT_FAILED_MESSAGE } from '../FormSubmissionEngine.js';
 import { FormsRateLimiter } from '../../submission/rate-limit.js';
 import { OUTBOX_RESPONSE_SUBMITTED, type ResponseSubmittedQueue } from '../../automation/outbox/enqueue.js';
@@ -489,6 +490,38 @@ describe.skipIf(!ENABLED)('FormSubmissionEngine on SQL Server (DW9, DW10)', () =
     } finally {
       await instance.ReleaseIndependentInstance();
     }
+  }, 60_000);
+
+  // LAST in this block on purpose: it republishes the fixture form, which retires `w.versionId`.
+  it('exec-comp A3: a draft started before a republish saves and submits on the version it started under', async () => {
+    const w = world!;
+    FormsRateLimiter.Instance.resetForTests();
+    const link = await issueLink(w, null);
+    const user = respondentFor(w, link.id);
+    const draft = { ...finalSave(w, link.slug, 'session-pin'), mode: 'partial' as const };
+    expect(await FormSubmissionEngine.Instance.SaveResponse(draft, w.provider, user, { kick: NO_DRAIN })).toMatchObject({ success: true });
+
+    const republished = await FormPublishingEngine.Instance.Publish(w.formId, w.provider, w.system);
+    expect(republished.retiredVersionIds.map((id) => id.toLowerCase())).toContain(w.versionId.toLowerCase());
+
+    // The tab still open on the old version keeps saving, then submits — the row never leaves it.
+    const again = await FormSubmissionEngine.Instance.SaveResponse(draft, w.provider, user, { kick: NO_DRAIN });
+    expect(again.success).toBe(true);
+    expect(again.responseId?.toLowerCase()).toBe(draft.clientResponseId!.toLowerCase());
+    const submitted = await FormSubmissionEngine.Instance.SaveResponse({ ...draft, mode: 'final' }, w.provider, user, { kick: NO_DRAIN });
+    expect(submitted).toMatchObject({ success: true, status: 'Complete' });
+    const [row] = await scalar<{ FormVersionID: string }>(w, `SELECT CAST(FormVersionID AS NVARCHAR(36)) AS FormVersionID FROM __mj_BizAppsForms.FormResponse WHERE ID='${draft.clientResponseId}'`);
+    expect(row.FormVersionID.toLowerCase()).toBe(w.versionId.toLowerCase());
+
+    // A new session naming the retired version holds nothing on it: refused, nothing written.
+    const stranger = { ...finalSave(w, link.slug, 'session-stranger'), mode: 'partial' as const };
+    expect((await FormSubmissionEngine.Instance.SaveResponse(stranger, w.provider, user, { kick: NO_DRAIN })).success).toBe(false);
+    expect(await responsesWithId(w, stranger.clientResponseId!)).toBe(0);
+    // ...and a new response on the current version is stored under it.
+    const fresh = { ...finalSave(w, link.slug, 'session-fresh'), formVersionId: republished.formVersionId, mode: 'partial' as const };
+    expect(await FormSubmissionEngine.Instance.SaveResponse(fresh, w.provider, user, { kick: NO_DRAIN })).toMatchObject({ success: true });
+    const [freshRow] = await scalar<{ FormVersionID: string }>(w, `SELECT CAST(FormVersionID AS NVARCHAR(36)) AS FormVersionID FROM __mj_BizAppsForms.FormResponse WHERE ID='${fresh.clientResponseId}'`);
+    expect(freshRow.FormVersionID.toLowerCase()).toBe(republished.formVersionId.toLowerCase());
   }, 60_000);
 });
 

@@ -1000,6 +1000,25 @@ export const MUTANTS = [
     suite: 'packages/CoreEntitiesServer',
     killedBy: ['src/engines/__tests__/submission/save-recipient-scope.spec.ts'],
   },
+  // --- exec-comp plan Task A3: a response stays on the version it started under -----------------
+  {
+    name: 'version-pin/existing-row-restamped',
+    behaviour: 'a write to an existing response keeps the version it was answered under; only a new row takes a version',
+    file: 'packages/CoreEntitiesServer/src/submission/persistence.ts',
+    find: '  if (!response.FormVersionID) {\n    response.FormVersionID = inputs.formVersionId;',
+    replace: '  if (true) {\n    response.FormVersionID = inputs.formVersionId;',
+    suite: 'packages/CoreEntitiesServer',
+    killedBy: ['src/engines/__tests__/submission/save-version-pinning.spec.ts'],
+  },
+  {
+    name: 'version-pin/old-version-served-to-a-stranger',
+    behaviour: "an older version is served only to a caller whose own response is on it — another session's draft id proves nothing",
+    file: 'packages/CoreEntitiesServer/src/submission/version-pin.ts',
+    find: '  return found.ok && found.response !== undefined && responseIsOurs(found.response, { sessionId: args.sessionId });',
+    replace: '  return found.ok && found.response !== undefined;',
+    suite: 'packages/CoreEntitiesServer',
+    killedBy: ['src/engines/__tests__/submission/save-version-pinning.spec.ts'],
+  },
   {
     name: 'respondent/unpublished-form-served',
     behaviour: 'a form whose own Status is not Published is neither served nor accepts saves',

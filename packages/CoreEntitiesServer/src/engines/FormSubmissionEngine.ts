@@ -6,11 +6,12 @@
  *
  * SAVE PIPELINE (fail-closed at each gate; every refusal is a RESULT, never a throw):
  *   in-flight cap → shape → respondent scope (CanCreate, no accretion) → resolve the link (form
- *   Published, link Active and in its window, the version the widget rendered, a parseable snapshot)
- *   → embed origin → answer structure pre-scan (size, width, nesting; no recursion) → preliminary
- *   outcome (settled visibility, score, knockout, ending — `resolveResponseOutcome`) → rate limit
- *   (charged even for a payload the pre-scan refuses, which is refused right after) → Turnstile (final
- *   only) → scoped response / foreign hint → dedupe → quota pre-check → file provenance → outcome
+ *   Published, link Active and in its window) → the scoped response → the version (the one the
+ *   response is pinned to, else the Published one — exec-comp plan Task A3; the version the widget
+ *   rendered, a parseable snapshot) → embed origin → answer structure pre-scan (size, width, nesting;
+ *   no recursion) → preliminary outcome (settled visibility, score, knockout, ending —
+ *   `resolveResponseOutcome`) → rate limit (charged even for a payload the pre-scan refuses, which is
+ *   refused right after) → Turnstile (final only) → foreign hint → dedupe → quota pre-check → file provenance → outcome
  *   re-judged over the vouched answers → `validateAnswers` (incl. each answer's shape for its question
  *   type) → existing draft → draft ceiling
  *   → ONE TRANSACTION { form-level quota (locked) → response + answers + file links (persistence)
@@ -67,7 +68,8 @@ import { withIsolatedProvider } from '../shared/isolated-provider.js';
 import { revokeResponseInvites } from '../magic-link/response-invite-revocation.js';
 import { getPublicSubmitConfig } from '../submission/config.js';
 import { FOREIGN_RESPONSE_MESSAGE, isValidUuid, persistSubmission, type PersistenceInputs, type PersistenceResult } from '../submission/persistence.js';
-import { resolvePublishedDefinition, type ResolvedDefinition } from '../submission/published-link.js';
+import { resolveLinkVersion, resolveOpenLink, type ResolvedDefinition } from '../submission/published-link.js';
+import { resolveSaveVersion } from '../submission/version-pin.js';
 import { partialSaveKey, queuedTrigger } from '../submission/queued-automations.js';
 import { consumeDistributionSlot, distributionQuotaExceeded, formQuotaReached } from '../submission/quota.js';
 import { FormsRateLimiter, rateLimitedMessage } from '../submission/rate-limit.js';
@@ -90,7 +92,7 @@ import {
   type SaveGateContext,
 } from '../submission/save-gates.js';
 import type { RespondentCaller, RespondentSaveRequest, RespondentSaveResult } from '../submission/save-request.js';
-import { resolveScopedResponseId, scopeNamesDistribution } from '../submission/scoped-response.js';
+import { resolveScopedResponseId, scopeNamesDistribution, type ScopedResponseResult } from '../submission/scoped-response.js';
 import { claimRecipientResponse, findRecipientOfDistribution, markRecipientOpened, type RecipientScopeRow } from '../submission/recipient-scope.js';
 import { buildSourceMetadata, warnOnceIfAbuseKeyingDegraded } from '../submission/source-metadata.js';
 import { createStageTimer, formatTimings } from '../submission/stage-timer.js';
@@ -243,18 +245,26 @@ export class FormSubmissionEngine extends BaseSingleton<FormSubmissionEngine> {
     seams: SubmissionSeams,
   ): Promise<RespondentFormView> {
     const system = this.systemUserFor(seams);
-    const loaded = await resolvePublishedDefinition(provider, slug, user, system, { now: seams.now });
-    if (!loaded.ok || !loaded.value) {
-      LogStatus(`[Forms] GetRespondentForm(${slug}) refused: ${loaded.failure}.`);
+    const link = await resolveOpenLink(provider, slug, user, system, seams.now);
+    if (!link.ok || !link.distribution) {
+      LogStatus(`[Forms] GetRespondentForm(${slug}) refused: ${link.failure}.`);
       throw new RespondentFormUnavailableError(false);
     }
-    const { definition, distribution, version } = loaded.value;
+    const distribution = link.distribution;
     const embedOrigin = checkEmbedOrigin(distribution.AllowedOrigins, caller.origin);
     if (!embedOrigin.allowed) {
       LogError(`[Forms] GetRespondentForm refused for ${slug}: ${embedOrigin.reason ?? 'origin not allowed'}`);
       throw new RespondentFormUnavailableError(false);
     }
+    // The response this session resumes is read FIRST: it pins the version rendered (exec-comp plan
+    // Task A3) — a draft started before a republish is shown the snapshot it was answered under.
     const resume = await this.scopedResume(provider, user, distribution.ID, system);
+    const loaded = await resolveLinkVersion(provider, distribution, system, { slug, pinnedVersionId: resume?.formVersionId });
+    if (!loaded.ok || !loaded.value) {
+      LogStatus(`[Forms] GetRespondentForm(${slug}) refused: ${loaded.failure}.`);
+      throw new RespondentFormUnavailableError(false);
+    }
+    const { definition, version } = loaded.value;
     const projected = respondentDefinitionFor(definition, distribution.CaptchaRequired);
     return {
       formVersionId: version.ID,
@@ -371,17 +381,11 @@ export class FormSubmissionEngine extends BaseSingleton<FormSubmissionEngine> {
     timer.mark('scope');
 
     const system = this.systemUserFor(seams);
-    const loaded = await resolvePublishedDefinition(provider, request.distributionSlug, user, system, {
-      expectedVersionId: request.formVersionId,
-      now: seams.now,
-    });
-    if (!loaded.ok || !loaded.value) {
-      // One sentence for every reason (closed, archived, a stale version, unreadable), as the read
-      // answers; which one goes to the log, never to a caller probing the link (review minor 4).
-      LogStatus(`[Forms] save refused for ${request.distributionSlug}: ${loaded.failure}.`);
-      return report(refusal(FORM_UNAVAILABLE_MESSAGE));
+    const target = await this.resolveSaveTarget(request, provider, user, system, seams);
+    if ('refused' in target) {
+      return report(target.refused);
     }
-    const resolved = loaded.value;
+    const { resolved, scoped } = target;
     const complete = request.mode === 'final';
     timer.mark('resolve-form');
 
@@ -459,17 +463,6 @@ export class FormSubmissionEngine extends BaseSingleton<FormSubmissionEngine> {
     }
     timer.mark('captcha');
 
-    // WHOSE session this is, settled ONCE (#138): the verified scope claim, never a header.
-    const scoped = await resolveScopedResponseId(
-      provider,
-      { scopeResourceId: user.MagicLinkScope?.ResourceID, distributionId: resolved.distribution.ID },
-      system,
-    );
-    if (!scoped.ok && scoped.failedRecipientRead) {
-      // A personal-link session whose recipient could not be read: saving now would create a response
-      // nobody links to the recipient. Refused so the retry links it.
-      return report(refusal(SUBMIT_FAILED_MESSAGE));
-    }
     const scopedResponseId = scoped.responseId;
     const recipient = scoped.recipient;
     // A response-scoped session naming SOMEBODY ELSE'S response id is refused with the one ownership
@@ -611,6 +604,47 @@ export class FormSubmissionEngine extends BaseSingleton<FormSubmissionEngine> {
       ...ending,
       ...alreadySubmittedFlags(recipient, committed.status, committed.deduped === true),
     });
+  }
+
+  /**
+   * The link, WHOSE session this is, and the version the save runs against — in that order, because
+   * the version depends on the session (exec-comp plan Task A3): a response stays on the version it
+   * started under, so the scope claim (#138: the verified claim, never a header) is settled ONCE,
+   * here, before any version is chosen. One sentence for every reason the link or version is refused
+   * (closed, archived, a stale version, unreadable), as the read answers; which one goes to the log,
+   * never to a caller probing the link (review minor 4).
+   */
+  private async resolveSaveTarget(
+    request: RespondentSaveRequest,
+    provider: DatabaseProviderBase,
+    user: UserInfo,
+    system: UserInfo,
+    seams: SubmissionSeams,
+  ): Promise<{ resolved: ResolvedDefinition; scoped: ScopedResponseResult } | { refused: RespondentSaveResult }> {
+    const link = await resolveOpenLink(provider, request.distributionSlug, user, system, seams.now);
+    if (!link.ok || !link.distribution) {
+      LogStatus(`[Forms] save refused for ${request.distributionSlug}: ${link.failure}.`);
+      return { refused: refusal(FORM_UNAVAILABLE_MESSAGE) };
+    }
+    const scoped = await resolveScopedResponseId(provider, { scopeResourceId: user.MagicLinkScope?.ResourceID, distributionId: link.distribution.ID }, system);
+    if (!scoped.ok && scoped.failedRecipientRead) {
+      // A personal-link session whose recipient could not be read: saving now would create a response
+      // nobody links to the recipient. Refused so the retry links it.
+      return { refused: refusal(SUBMIT_FAILED_MESSAGE) };
+    }
+    const loaded = await resolveSaveVersion(provider, link.distribution, system, {
+      slug: request.distributionSlug,
+      expectedVersionId: request.formVersionId,
+      scopedResponseId: scoped.responseId,
+      recipientScoped: scoped.recipient !== undefined,
+      clientResponseId: request.clientResponseId,
+      sessionId: request.caller.sessionId,
+    });
+    if (!loaded.ok || !loaded.value) {
+      LogStatus(`[Forms] save refused for ${request.distributionSlug}: ${loaded.failure}.`);
+      return { refused: refusal(FORM_UNAVAILABLE_MESSAGE) };
+    }
+    return { resolved: loaded.value, scoped };
   }
 
   /**

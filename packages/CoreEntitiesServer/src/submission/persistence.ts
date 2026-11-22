@@ -450,7 +450,13 @@ function applyResponseIdentity(
     return refusal;
   }
   response.FormID = inputs.formId;
-  response.FormVersionID = inputs.formVersionId;
+  // PINNED, write-once (exec-comp plan Task A3): a response stays on the version it started under,
+  // so only a row being created takes the version — an existing row keeps the one it was answered
+  // under. The engine already saves against that version; this is what keeps a write that adopts a
+  // row (a recipient claim, a duplicate-key recovery) from relabelling it.
+  if (!response.FormVersionID) {
+    response.FormVersionID = inputs.formVersionId;
+  }
   // WRITE-ONCE, and stored in the SAME normalized form the ownership check compares. Two rules,
   // and the second is what keeps the first honest.
   //

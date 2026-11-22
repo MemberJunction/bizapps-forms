@@ -268,6 +268,7 @@ export { distributionQuotaExceeded } from './submission/quota.js';
 export {
   publishedVersionFilter,
   readFormPublication,
+  resolveLinkVersion,
   resolvePublishedDefinition,
   type FormPublication,
   type DefinitionLoadFailure,

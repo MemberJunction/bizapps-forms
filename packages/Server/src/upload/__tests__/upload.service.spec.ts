@@ -79,6 +79,13 @@ function makeUploadDefinition() {
   return definition;
 }
 
+/** A retired version 'ver-old' whose definition carries a file question ('q-old-file') the current one no longer has. */
+function retiredVersionWithOldFileQuestion() {
+  const definition = makeDefinition({ formVersionId: 'ver-old' });
+  definition.pages[0].questions.push({ id: 'q-old-file', type: 'FileUpload', prompt: 'Upload last year\'s report', isRequired: false, displayOrder: 2, options: [] });
+  return { ...makeVersion(definition), ID: 'ver-old', Status: 'Retired' };
+}
+
 /** RunView provider that resolves an open published distribution for slug 'public-1'. */
 function runViewProvider(
   options: {
@@ -86,8 +93,8 @@ function runViewProvider(
     allowedOrigins?: string | null;
     formStatus?: string;
     formReadFails?: boolean;
-    /** Existing Form Response rows by id: their Status (in 'dist-1'), or a Status and a distribution. */
-    responses?: Record<string, string | { status: string; distributionId: string }>;
+    /** Existing Form Response rows by id: their Status (in 'dist-1'), or a Status, a distribution and (optionally) the version it is on. */
+    responses?: Record<string, string | { status: string; distributionId: string; formVersionId?: string }>;
     responseReadFails?: boolean;
     /** Every Form Response read, with the principal it ran as. */
     responseReads?: { filter: string | undefined; user: UserInfo | undefined }[];
@@ -109,9 +116,13 @@ function runViewProvider(
         // Matched the way SQL would: by id AND by the distribution the filter names (a string entry
         // lives in the fake distribution, 'dist-1').
         const found = Object.entries(options.responses ?? {})
-          .map(([ID, row]) => (typeof row === 'string' ? { ID, Status: row, dist: 'dist-1' } : { ID, Status: row.status, dist: row.distributionId }))
+          .map(([ID, row]) =>
+            typeof row === 'string'
+              ? { ID, Status: row, dist: 'dist-1', FormVersionID: 'ver-1' }
+              : { ID, Status: row.status, dist: row.distributionId, FormVersionID: row.formVersionId ?? 'ver-1' },
+          )
           .filter((row) => filter?.toLowerCase().includes(row.ID.toLowerCase()) && filter.includes(`FormDistributionID='${row.dist}'`))
-          .map(({ ID, Status }) => ({ ID, Status }));
+          .map(({ ID, Status, FormVersionID }) => ({ ID, Status, FormVersionID }));
         return { Success: true, Results: found as T[], RowCount: found.length, TotalRowCount: found.length, ExecutionTime: 0, ErrorMessage: '' } as RunViewResult<T>;
       }
       let rows: unknown[] = [];
@@ -121,7 +132,10 @@ function runViewProvider(
         // The form's own Status — the respondent path refuses a form that is not Published (#303).
         rows = [{ ID: 'form-1', Status: options.formStatus ?? 'Published' }];
       } else if (params.EntityName === FORM_VERSION_ENTITY && open) {
-        rows = [makeVersion(makeUploadDefinition())];
+        // A read by ID is the pinned version of a response (exec-comp plan Task A3): 'ver-old' is a
+        // retired version whose file question the current version removed.
+        const filter = typeof params.ExtraFilter === 'string' ? params.ExtraFilter : '';
+        rows = filter.includes("ID='ver-old'") ? [retiredVersionWithOldFileQuestion()] : [makeVersion(makeUploadDefinition())];
       }
       return { Success: true, Results: rows as T[], RowCount: rows.length, TotalRowCount: rows.length, ExecutionTime: 0, ErrorMessage: '' } as RunViewResult<T>;
     },
@@ -161,7 +175,7 @@ function context(opts: {
   formStatus?: string;
   formReadFails?: boolean;
   noSystemUser?: boolean;
-  responses?: Record<string, string | { status: string; distributionId: string }>;
+  responses?: Record<string, string | { status: string; distributionId: string; formVersionId?: string }>;
   responseReadFails?: boolean;
   responseReads?: { filter: string | undefined; user: UserInfo | undefined }[];
 }): UploadContext {
@@ -811,6 +825,41 @@ describe('runUpload — a response that is already submitted', () => {
     );
 
     expect(result.failure).toEqual({ status: 503, error: UPLOAD_FAILED_MESSAGE });
+    expect(upload).not.toHaveBeenCalled();
+  });
+});
+
+describe('runUpload — a response pinned to an older version (exec-comp plan Task A3)', () => {
+  const RESPONSE_ID = '6d63fa23-00af-44de-a74d-7483feabb1aa';
+
+  it('accepts a file for a question on the version the response is pinned to', async () => {
+    const { engine, upload } = storageEngine();
+    const result = await runUpload(
+      context({ storage: engine, responses: { [RESPONSE_ID]: { status: 'Partial', distributionId: 'dist-1', formVersionId: 'ver-old' } } }),
+      request({ responseId: RESPONSE_ID, questionId: 'q-old-file' }),
+    );
+
+    expect(result.ok).toBe(true);
+    expect(upload).toHaveBeenCalledOnce();
+    expect(recordedProvenance[0]?.questionId).toBe('q-old-file');
+  });
+
+  it('refuses a question only the CURRENT version has, for a response pinned to the old one', async () => {
+    const { engine, upload } = storageEngine();
+    const result = await runUpload(
+      context({ storage: engine, responses: { [RESPONSE_ID]: { status: 'Partial', distributionId: 'dist-1', formVersionId: 'ver-old' } } }),
+      request({ responseId: RESPONSE_ID, questionId: 'q-file' }),
+    );
+
+    expect(result.failure?.status).toBe(400);
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it('a response with no row yet uploads against the current version', async () => {
+    const { engine, upload } = storageEngine();
+    const result = await runUpload(context({ storage: engine, responses: {} }), request({ responseId: RESPONSE_ID, questionId: 'q-old-file' }));
+
+    expect(result.failure?.status).toBe(400);
     expect(upload).not.toHaveBeenCalled();
   });
 });

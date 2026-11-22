@@ -226,7 +226,7 @@ Also verified by the review and relied on here: **question ids are stable across
 | 4 | Does the emailed address become identity | **No.** `Email` is a delivery address and a re-send key only; `RespondentPersonID` belongs to #137 |
 | 5 | Interstitial or direct redeem on GET | **Interstitial**, and the token rides the **URL fragment** (`#resume=`) so it never reaches access logs, proxies or `Referer` |
 | 6 | Device token numbers | 15 days, single use, rotated on every resume, host-configurable; `AllowDeviceResume` default on. The window **slides**; every sitting leaves an invite row plus an audit row |
-| 7 | A resumed row whose version moved on | **Re-stamp `FormVersionID`** on the next save and reconcile by question id. Answers to removed questions are deleted on the first save after resume; a changed question type fails the autosave, so the widget marks the offending question |
+| 7 | A resumed row whose version moved on | **REVISED 2026-11-22 (exec-comp plan Task A3): pin, do not re-stamp.** A response stays on the version it started under: `FormVersionID` is written only when the row is created, resume renders that version's snapshot (`GetRespondentForm` returns the pinned `formVersionId`), and every later save is judged against and stored under it — a save naming any other version is refused as `version-mismatch`. A public-link tab still open on the old version keeps saving its own draft (its client response id, proven by `SourceMetadata` and the ownership rule, pins it). Only a new response takes the Published version. *Originally:* re-stamp `FormVersionID` on the next save and reconcile by question id, which relabelled answers given to the older wording |
 | 8 | Same-device resume for embeds | **Not in this version.** Embeds get the emailed link only; the email copy says the link opens the hosted page |
 
 ## 6. Deliberately not built
@@ -284,9 +284,10 @@ submission contracts.
     cookie unchanged.
 17. `/remember` without the owning session id (header absent or wrong) mints nothing, even with a
     valid distribution JWT and a real response id.
-18. A resumed session whose row is on a retired version: `resumeJSON` returns the answers, the first
-    save re-stamps `FormVersionID`, answers to removed questions are deleted, every surviving answer
-    is unchanged (SQL-verified).
+18. A resumed session whose row is on a retired version: `resumeJSON` returns the answers and the
+    definition is that retired version's snapshot; saves keep `FormVersionID` on the retired version
+    and every answer is unchanged (SQL-verified). *(Revised with decision 7: the row is pinned, never
+    re-stamped.)*
 19. A resumed widget on a sealed row never issues `SubmitFormResponse`; the only control is start over.
 20. Final submit revokes every `Active` invite whose `ResourceID` is the response.
 21. Re-send for one response id is refused after N per day whatever the caller address.

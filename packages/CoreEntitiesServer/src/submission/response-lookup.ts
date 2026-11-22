@@ -364,3 +364,30 @@ export async function findOwnedResponseById(
   }
   return { ok: true, response: result.Results[0] };
 }
+
+/**
+ * The version a response row is ON — what a save or a resume pins to (exec-comp plan Task A3).
+ * Any status: a submitted response a personal link names is still on the version it was answered
+ * under. `ok:false` only when the read failed (logged); `formVersionId` absent when no such row.
+ */
+export async function findResponseVersion(
+  provider: DefinitionRunViewProvider,
+  responseId: string,
+  contextUser: UserInfo,
+): Promise<{ ok: boolean; formVersionId?: string }> {
+  const result = await provider.RunView<Pick<mjBizAppsFormsFormResponseEntityType, 'ID' | 'FormVersionID'>>(
+    {
+      EntityName: FORMS_ENTITY.FormResponse,
+      ExtraFilter: `ID=${quoteSqlString(responseId)}`,
+      Fields: ['ID', 'FormVersionID'],
+      ResultType: 'simple',
+      MaxRows: 1,
+    },
+    contextUser,
+  );
+  if (!result.Success) {
+    logFailedRead('findResponseVersion', result.ErrorMessage);
+    return { ok: false };
+  }
+  return { ok: true, formVersionId: result.Results[0]?.FormVersionID };
+}
