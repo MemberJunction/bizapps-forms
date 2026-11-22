@@ -62,11 +62,11 @@ import {
 } from '@mj-biz-apps/forms-core-entities-server';
 import { frameAncestorsDirective, parseAllowedOrigins } from '@mj-biz-apps/forms-entities';
 
-import { matchesExactRoute, matchSingleSegmentRoute } from '../http/route-match.js';
+import { matchesExactRoute, matchPersonalLinkRoute, matchSingleSegmentRoute } from '../http/route-match.js';
 import { getRequestOrigin } from '../http/request-origin.js';
 import { getGraphqlUrlForRequest, getRespondentHostConfig, graphqlRootPathWarning } from './config.js';
 import { renderRespondentHostPage } from './host-page.js';
-import { redeemSlugToToken } from './redeem.service.js';
+import { redeemPersonalLinkToToken, redeemSlugToToken, type RedeemDeps, type RedeemOutcome } from './redeem.service.js';
 import { loadFormIdentity } from './form-identity.js';
 import {
   assessDatabaseReadiness,
@@ -110,6 +110,21 @@ export const RESPONDENT_HOST_PREFIX = '/f';
  * for the same reason.
  */
 export const RESPONDENT_RESUME_ROUTE = '/f/:slug/resume';
+
+/**
+ * A recipient's PERSONAL link (exec-comp plan Task A2): the recipient's own invite token in the path.
+ * Served by the same pre-auth handler as {@link RESPONDENT_HOST_ROUTE} — same meter, same page — with
+ * the token redeemed instead of the link's shared one. Reads and redeems only; see
+ * `redeemPersonalLinkToToken` for why the GET never touches the recipient's status.
+ */
+export const RESPONDENT_PERSONAL_LINK_ROUTE = '/f/:slug/i/:token';
+
+/** Which door a host-page request came through: the shared link, or a recipient's personal one. */
+export interface HostPageRequest {
+  readonly slug: string;
+  /** Set for `/f/:slug/i/:token` only. Never logged. */
+  readonly personalToken?: string;
+}
 
 /** A resume request body is two UUIDs at most; anything larger is not one. */
 const RESUME_BODY_CAP_BYTES = 2048;
@@ -267,24 +282,22 @@ export class RespondentHostMiddleware extends BaseServerMiddleware {
   private hostPageHandler(): RequestHandler {
     const withIdentity = requestIdentityHandler();
     return (req: Request, res: Response, next: NextFunction): void => {
-      const slug =
-        req.method === 'GET' || req.method === 'HEAD'
-          ? matchSingleSegmentRoute(req.path, RESPONDENT_HOST_PREFIX)
-          : undefined;
-      if (slug === undefined) {
+      const page = req.method === 'GET' || req.method === 'HEAD' ? matchHostPage(req.path) : undefined;
+      if (page === undefined) {
         next();
         return;
       }
       withIdentity(req, res, () => {
         // PRESENCE of the pointer only. This route stays side-effect-free — a mail scanner or a
         // browser prefetch must not be able to spend a single-use invite — so nothing is redeemed
-        // here and the token is never read.
-        const hasDraft = readResumeCookie(req.headers.cookie) !== undefined;
+        // here and the token is never read. A personal link IS the person's resume, so it never
+        // consults the device pointer.
+        const hasDraft = page.personalToken === undefined && readResumeCookie(req.headers.cookie) !== undefined;
         // Never let an unexpected error crash the route — always render a page.
-        void this.handleMetered(slug, hasDraft, getRequestOrigin(req), res).catch((e: unknown) => {
+        void this.handleMetered(page, hasDraft, getRequestOrigin(req), res).catch((e: unknown) => {
           LogError(
             // JSON-quoted: the slug is percent-decoded caller input and may carry a newline.
-            `[Forms] Respondent host route error for slug ${JSON.stringify(slug)}: ` +
+            `[Forms] Respondent host route error for slug ${JSON.stringify(page.slug)}: ` +
               `${e instanceof Error ? e.message : String(e)}`,
           );
           this.sendError(res, {
@@ -438,7 +451,7 @@ export class RespondentHostMiddleware extends BaseServerMiddleware {
    * and the slot wraps the whole request in a `finally` so it releases on every exit path.
    */
   private async handleMetered(
-    slug: string,
+    page: HostPageRequest,
     hasDraft: boolean,
     requestOrigin: string | undefined,
     res: Response,
@@ -463,7 +476,7 @@ export class RespondentHostMiddleware extends BaseServerMiddleware {
         );
         return;
       }
-      await this.handleRequest(slug, hasDraft, requestOrigin, res);
+      await this.handleRequest(page, hasDraft, requestOrigin, res);
     } finally {
       redeemInFlightLimiter().Exit();
     }
@@ -489,16 +502,17 @@ export class RespondentHostMiddleware extends BaseServerMiddleware {
    * `hostPageHandler`'s own `.catch`.
    */
   private async handleRequest(
-    slug: string,
+    page: HostPageRequest,
     hasDraft: boolean,
     requestOrigin: string | undefined,
     res: Response,
   ): Promise<void> {
+    const slug = page.slug;
     const cfg = getRespondentHostConfig();
     const graphqlUrl = getGraphqlUrlForRequest(cfg, requestOrigin);
     await withIsolatedProvider(`respondent page for form ${JSON.stringify(slug)}`, async (instance) => {
       const provider = new RunView(instance);
-      const outcome = await redeemSlugToToken(
+      const outcome = await redeemForPage(
         {
           provider,
           contextUser: this.systemUser(),
@@ -509,7 +523,7 @@ export class RespondentHostMiddleware extends BaseServerMiddleware {
           // deployment shares one bucket (register row 29).
           clientIp: currentRequestIdentity()?.ip,
         },
-        slug,
+        page,
       );
 
       // Names BOTH things an identified page needs, because `RedeemOutcome` is a flat optional-field
@@ -540,6 +554,7 @@ export class RespondentHostMiddleware extends BaseServerMiddleware {
         token: outcome.token,
         turnstileSiteKey: cfg.turnstileSiteKey,
         hasDraft,
+        personalLink: page.personalToken !== undefined,
       });
       // The embed control that can actually SEE the customer's origin, and therefore the real one
       // (#203). This product's embed snippet is an `<iframe>` (`distribution.service.ts`
@@ -758,6 +773,27 @@ export class RespondentHostMiddleware extends BaseServerMiddleware {
  * "no icon" without logging an error. Origin-wide by nature of the path; contributed with the host
  * page so disabling the page (`FORMS_RESPONDENT_HOST_ENABLED=false`) takes this with it.
  */
+/**
+ * Which host page a GET path names: `/f/:slug/i/:token` (a personal link) or `/f/:slug` (the shared
+ * link), or neither. The personal form is tried first — it is three segments, so the single-segment
+ * match could never claim it anyway, but naming the order keeps the two from depending on that.
+ */
+export function matchHostPage(requestPath: string): HostPageRequest | undefined {
+  const personal = matchPersonalLinkRoute(requestPath, RESPONDENT_HOST_PREFIX);
+  if (personal) {
+    return { slug: personal.slug, personalToken: personal.token };
+  }
+  const slug = matchSingleSegmentRoute(requestPath, RESPONDENT_HOST_PREFIX);
+  return slug === undefined ? undefined : { slug };
+}
+
+/** Redeem the credential the page request carries: the recipient's own token, or the link's shared one. */
+function redeemForPage(deps: RedeemDeps, page: HostPageRequest): Promise<RedeemOutcome> {
+  return page.personalToken === undefined
+    ? redeemSlugToToken(deps, page.slug)
+    : redeemPersonalLinkToToken(deps, page.slug, page.personalToken);
+}
+
 function faviconHandler(): RequestHandler {
   return (req: Request, res: Response, next: NextFunction): void => {
     if ((req.method !== 'GET' && req.method !== 'HEAD') || !matchesExactRoute(req.path, FAVICON_ROUTE)) {

@@ -90,5 +90,15 @@ export interface RespondentSaveResult {
   confirmationMessage?: string;
   /** Where to send the respondent when ended: the ending's redirect, else the form-wide one. */
   redirectUrl?: string;
+  /**
+   * Set (true) when a personal-link save met the recipient's response already submitted: nothing
+   * was written, and the respondent is shown the response's own stored ending (exec-comp plan A2).
+   */
+  alreadySubmitted?: boolean;
+  /**
+   * With `alreadySubmitted`: whether the respondent may still change that submitted response. Always
+   * false until edit-after-submit (plan Task A4) adds the explicit reopen that makes it true.
+   */
+  editable?: boolean;
   errors: FieldError[];
 }

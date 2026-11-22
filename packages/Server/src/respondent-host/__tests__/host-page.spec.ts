@@ -30,6 +30,14 @@ describe('renderRespondentHostPage', () => {
     expect(html()).toContain('width=device-width, initial-scale=1');
   });
 
+  it('marks a personal-link page so it wires no same-device resume pointer', () => {
+    const personal = renderRespondentHostPage({ graphqlUrl: 'http://localhost:4121/', widgetBundleUrl: '/w.js', personalLink: true });
+    expect(personal).toContain('data-personal-link="1"');
+    expect(html()).not.toContain('data-personal-link="1"');
+    // The boot script reads the flag and returns before wiring /remember.
+    expect(personal).toMatch(/if \(PERSONAL_LINK\) \{[\s\S]*?return;[\s\S]*?\}[\s\S]*?postHost\('remember'/);
+  });
+
   it('keeps the page out of search indexes', () => {
     expect(html()).toContain('name="robots" content="noindex"');
   });

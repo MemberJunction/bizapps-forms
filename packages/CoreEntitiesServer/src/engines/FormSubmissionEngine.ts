@@ -66,7 +66,7 @@ import { InFlightLimiter } from '../shared/in-flight-limiter.js';
 import { withIsolatedProvider } from '../shared/isolated-provider.js';
 import { revokeResponseInvites } from '../magic-link/response-invite-revocation.js';
 import { getPublicSubmitConfig } from '../submission/config.js';
-import { FOREIGN_RESPONSE_MESSAGE, isValidUuid, persistSubmission, type PersistenceResult } from '../submission/persistence.js';
+import { FOREIGN_RESPONSE_MESSAGE, isValidUuid, persistSubmission, type PersistenceInputs, type PersistenceResult } from '../submission/persistence.js';
 import { resolvePublishedDefinition, type ResolvedDefinition } from '../submission/published-link.js';
 import { partialSaveKey, queuedTrigger } from '../submission/queued-automations.js';
 import { consumeDistributionSlot, distributionQuotaExceeded, formQuotaReached } from '../submission/quota.js';
@@ -91,6 +91,7 @@ import {
 } from '../submission/save-gates.js';
 import type { RespondentCaller, RespondentSaveRequest, RespondentSaveResult } from '../submission/save-request.js';
 import { resolveScopedResponseId, scopeNamesDistribution } from '../submission/scoped-response.js';
+import { claimRecipientResponse, findRecipientOfDistribution, markRecipientOpened, type RecipientScopeRow } from '../submission/recipient-scope.js';
 import { buildSourceMetadata, warnOnceIfAbuseKeyingDegraded } from '../submission/source-metadata.js';
 import { createStageTimer, formatTimings } from '../submission/stage-timer.js';
 import { captchaRequired, expectedTurnstileHostnames, TURNSTILE_NOT_CONFIGURED, verifyTurnstile } from '../submission/turnstile.js';
@@ -181,6 +182,8 @@ interface CommitPlan {
   readonly validated: ReturnType<typeof validateAnswers>;
   readonly existingResponseId: string | undefined;
   readonly scopedResponseId: string | undefined;
+  /** The recipient a personal-link session names; its first save is claimed in the transaction. */
+  readonly recipient: RecipientScopeRow | undefined;
   readonly trigger: ResponseSubmittedTrigger | null;
   readonly queue: ResponseSubmittedQueue;
 }
@@ -251,12 +254,7 @@ export class FormSubmissionEngine extends BaseSingleton<FormSubmissionEngine> {
       LogError(`[Forms] GetRespondentForm refused for ${slug}: ${embedOrigin.reason ?? 'origin not allowed'}`);
       throw new RespondentFormUnavailableError(false);
     }
-    // A resume session and a public-link session reach this identically; only what their scope
-    // claim names differs, and only a claim that is NOT this distribution can name a response — so an
-    // ordinary public link pays for no read. Read as the RESPONDENT: the row filter
-    // (`Respondent Own Response`) is the gate on whose answers come back.
-    const scope = user.MagicLinkScope?.ResourceID;
-    const resume = scope && !scopeNamesDistribution(scope, distribution.ID) ? await loadResumeSnapshot(provider, scope, user) : undefined;
+    const resume = await this.scopedResume(provider, user, distribution.ID, system);
     const projected = respondentDefinitionFor(definition, distribution.CaptchaRequired);
     return {
       formVersionId: version.ID,
@@ -264,6 +262,42 @@ export class FormSubmissionEngine extends BaseSingleton<FormSubmissionEngine> {
       resume,
       captchaRequired: projected.captchaRequired,
     };
+  }
+
+  /**
+   * The saved answers this session's scope claim names, if any.
+   *
+   * A resume session and a public-link session reach this identically; only what their scope claim
+   * names differs, and only a claim that is NOT this distribution can name a response — so an ordinary
+   * public link pays for no read. The snapshot is read as the RESPONDENT: the row filter
+   * (`Respondent Own Response`) is the gate on whose answers come back.
+   *
+   * A claim that names no response may name a RECIPIENT of this link (a personal link, exec-comp plan
+   * Task A2): this load is the recipient's first real interaction, so it marks them `Opened` — the
+   * link's GET does not, because mail scanners fetch every link in an inbox — and their response, once
+   * a first save has linked one, is loaded through the same row filter, which follows the recipient
+   * row to it.
+   */
+  private async scopedResume(
+    provider: DatabaseProviderBase,
+    user: UserInfo,
+    distributionId: string,
+    system: UserInfo,
+  ): Promise<ResumeSnapshot | undefined> {
+    const scope = user.MagicLinkScope?.ResourceID;
+    if (!scope || scopeNamesDistribution(scope, distributionId)) {
+      return undefined;
+    }
+    const resumed = await loadResumeSnapshot(provider, scope, user);
+    if (resumed) {
+      return resumed;
+    }
+    const found = await findRecipientOfDistribution(provider, { recipientId: scope, distributionId }, system);
+    if (!found.recipient) {
+      return undefined;
+    }
+    await markRecipientOpened(provider, found.recipient.ID, system);
+    return found.recipient.FormResponseID ? loadResumeSnapshot(provider, found.recipient.FormResponseID, user) : undefined;
   }
 
   // --- SaveResponse -------------------------------------------------------------------------------
@@ -431,16 +465,24 @@ export class FormSubmissionEngine extends BaseSingleton<FormSubmissionEngine> {
       { scopeResourceId: user.MagicLinkScope?.ResourceID, distributionId: resolved.distribution.ID },
       system,
     );
+    if (!scoped.ok && scoped.failedRecipientRead) {
+      // A personal-link session whose recipient could not be read: saving now would create a response
+      // nobody links to the recipient. Refused so the retry links it.
+      return report(refusal(SUBMIT_FAILED_MESSAGE));
+    }
     const scopedResponseId = scoped.responseId;
-    // A scoped session naming SOMEBODY ELSE'S response id is refused with the one ownership sentence.
-    if (scopedResponseId && request.clientResponseId && request.clientResponseId.trim().toLowerCase() !== scopedResponseId.trim().toLowerCase()) {
+    const recipient = scoped.recipient;
+    // A response-scoped session naming SOMEBODY ELSE'S response id is refused with the one ownership
+    // sentence. A RECIPIENT session is not: its client id is a per-device proposal, and the save is
+    // folded onto the recipient's own response whatever the device minted.
+    if (!recipient && scopedResponseId && request.clientResponseId && request.clientResponseId.trim().toLowerCase() !== scopedResponseId.trim().toLowerCase()) {
       return report(refusal(FOREIGN_RESPONSE_MESSAGE));
     }
 
     // Dedupe — a final save, when this caller already holds a sealed row for this version:
     // short-circuit to it rather than write a second.
     if (complete) {
-      const repeat = await findSealedRepeat(gate, resolved.version.ID, request.clientResponseId, scopedResponseId);
+      const repeat = await findSealedRepeat(gate, resolved.version.ID, request.clientResponseId, scopedResponseId, recipient !== undefined);
       if (repeat && 'success' in repeat) {
         return report(repeat);
       }
@@ -452,7 +494,15 @@ export class FormSubmissionEngine extends BaseSingleton<FormSubmissionEngine> {
         if (!stored) {
           return report(refusal(SUBMIT_FAILED_MESSAGE));
         }
-        return report({ success: true, responseId: repeat.row.ID, status: repeat.row.Status, outcome: 'ended', errors: [], ...stored });
+        return report({
+          success: true,
+          responseId: repeat.row.ID,
+          status: repeat.row.Status,
+          outcome: 'ended',
+          errors: [],
+          ...stored,
+          ...alreadySubmittedFlags(recipient, repeat.row.Status, true),
+        });
       }
     }
     timer.mark('dedupe');
@@ -488,7 +538,7 @@ export class FormSubmissionEngine extends BaseSingleton<FormSubmissionEngine> {
     }
     timer.mark('validate');
 
-    const existing = await findExistingDraft(gate, resolved.version.ID, request.clientResponseId, scopedResponseId);
+    const existing = await findExistingDraft(gate, resolved.version.ID, request.clientResponseId, scopedResponseId, recipient !== undefined);
     timer.mark('find-partial');
     // The durable bound on rows no quota counts: a save that would CREATE a draft or a knockout row.
     if (!existing.response && !terminalCompletion) {
@@ -516,6 +566,7 @@ export class FormSubmissionEngine extends BaseSingleton<FormSubmissionEngine> {
       validated,
       existingResponseId: existing.response?.ID,
       scopedResponseId,
+      recipient,
       trigger,
       queue,
     });
@@ -558,6 +609,7 @@ export class FormSubmissionEngine extends BaseSingleton<FormSubmissionEngine> {
       outcome: ended ? 'ended' : 'continue',
       errors: [],
       ...ending,
+      ...alreadySubmittedFlags(recipient, committed.status, committed.deduped === true),
     });
   }
 
@@ -571,38 +623,20 @@ export class FormSubmissionEngine extends BaseSingleton<FormSubmissionEngine> {
     requireEntityTransactions(gate.provider, `Saving a response to ${request.distributionSlug}`);
     try {
       return await RunInEntityTransaction(gate.provider, async () => {
-        const ownResponseId = plan.existingResponseId ?? (isValidUuid(request.clientResponseId) ? request.clientResponseId : undefined);
+        // FIRST, before anything is inserted: a personal-link save takes the recipient row lock and
+        // adopts the response a concurrent first save (another device) already linked.
+        const claimed = plan.recipient ? await claimRecipientResponse(gate.provider, { recipientId: plan.recipient.ID, responseId: null }, gate.system) : null;
+        const target = { existingResponseId: claimed ?? plan.existingResponseId, scopedResponseId: claimed ?? plan.scopedResponseId };
+        const ownResponseId = target.existingResponseId ?? (isValidUuid(request.clientResponseId) ? request.clientResponseId : undefined);
         if (plan.terminalCompletion && (await formQuotaReached(gate.provider, resolved.definition.formId, resolved.definition.settings, gate.system, ownResponseId))) {
           throw new SaveRefusal(QUOTA_REACHED_MESSAGE);
         }
-        const persisted = await persistSubmission(
-          gate.provider,
-          {
-            formId: resolved.definition.formId,
-            formVersionId: resolved.version.ID,
-            distributionId: resolved.distribution.ID,
-            complete: plan.complete,
-            disqualified: plan.knockout !== undefined,
-            startedAt: request.startedAt,
-            sessionId: gate.sessionId,
-            sourceMetadata: buildSourceMetadata({
-              sessionId: gate.sessionId,
-              distributionId: resolved.distribution.ID,
-              clientMeta: request.clientMeta,
-              clientResponseId: request.clientResponseId,
-              // The screen, not merely the fact: on the zero-answer knockout path this is the row's
-              // entire content.
-              disqualifiedByScreenId: plan.knockout?.id,
-            }),
-            answers: plan.validated.answers,
-            existingResponseId: plan.existingResponseId,
-            scopedResponseId: plan.scopedResponseId,
-            clientResponseId: request.clientResponseId,
-          },
-          gate.system,
-        );
+        const persisted = await persistSubmission(gate.provider, persistenceInputsFor(plan, target), gate.system);
         if (persisted.outcome === 'failed') {
           throw new SaveRefusal(persisted.message);
+        }
+        if (plan.recipient && !claimed) {
+          await linkRecipientResponse(gate, plan.recipient.ID, persisted.responseId);
         }
         // The quota DECISION: one conditional UPDATE, serialised by the database on the row.
         if (persisted.completedNow && !(await consumeDistributionSlot(gate.provider, resolved.distribution.ID, gate.system))) {
@@ -765,6 +799,65 @@ function drainAfterCommit(responseId: string, provider: DatabaseProviderBase, sy
       `[Forms] the automations of response ${responseId} did not run after its save (the sweep will run them): ${err instanceof Error ? err.message : String(err)}`,
     );
   });
+}
+
+/** Which row the transaction writes and whose scope proves it: the recipient claim wins over the pre-reads. */
+interface WriteTarget {
+  readonly existingResponseId: string | undefined;
+  readonly scopedResponseId: string | undefined;
+}
+
+/** What persistence is asked to write for this plan, against `target`. */
+function persistenceInputsFor(plan: CommitPlan, target: WriteTarget): PersistenceInputs {
+  const { gate, resolved, request } = plan;
+  return {
+    formId: resolved.definition.formId,
+    formVersionId: resolved.version.ID,
+    distributionId: resolved.distribution.ID,
+    complete: plan.complete,
+    disqualified: plan.knockout !== undefined,
+    startedAt: request.startedAt,
+    sessionId: gate.sessionId,
+    sourceMetadata: buildSourceMetadata({
+      sessionId: gate.sessionId,
+      distributionId: resolved.distribution.ID,
+      clientMeta: request.clientMeta,
+      clientResponseId: request.clientResponseId,
+      // The screen, not merely the fact: on the zero-answer knockout path this is the row's entire content.
+      disqualifiedByScreenId: plan.knockout?.id,
+    }),
+    answers: plan.validated.answers,
+    existingResponseId: target.existingResponseId,
+    scopedResponseId: target.scopedResponseId,
+    clientResponseId: request.clientResponseId,
+    respondentPersonId: plan.recipient?.PersonID ?? undefined,
+  };
+}
+
+/**
+ * Link the response this transaction just wrote to its recipient. The recipient row has been locked
+ * since the claim at the top of the transaction, so nothing can have linked another response since —
+ * a different answer means the database broke that promise, and the save rolls back rather than leave
+ * the recipient with two responses.
+ */
+async function linkRecipientResponse(gate: SaveGateContext, recipientId: string, responseId: string): Promise<void> {
+  const linked = await claimRecipientResponse(gate.provider, { recipientId, responseId }, gate.system);
+  if ((linked ?? '').trim().toLowerCase() !== responseId.trim().toLowerCase()) {
+    throw new Error(`recipient ${recipientId} could not be linked to response ${responseId} (it links ${linked ?? 'nothing'}).`);
+  }
+}
+
+/**
+ * The personal-link flags of a save result: a recipient whose response was already submitted, met by
+ * a save that wrote nothing, is told so. `editable` stays false until edit-after-submit (plan Task A4)
+ * adds the reopen.
+ */
+function alreadySubmittedFlags(
+  recipient: RecipientScopeRow | undefined,
+  status: RespondentSaveResult['status'],
+  wroteNothing: boolean,
+): Pick<RespondentSaveResult, 'alreadySubmitted' | 'editable'> {
+  return recipient && wroteNothing && status === 'Complete' ? { alreadySubmitted: true, editable: false } : {};
 }
 
 /** The outbox event this save owes, given what persistence actually did — or none. */

@@ -9,8 +9,11 @@
  * RESOLVED IN A FIXED ORDER rather than by type, and the order is chosen so the ordinary public
  * path pays nothing: the distribution id is already in hand from the definition load, so a
  * public-link session is settled by a string comparison and never reaches the database. Only a
- * claim that is NOT this distribution costs one narrow read. A claim that is neither (a #137
- * recipient id, an id from a deleted row) misses, and the request behaves exactly as it does today.
+ * claim that is NOT this distribution costs one narrow read — two when it is not a resumable response
+ * either, because it may be a RECIPIENT of this distribution (a personal link, exec-comp plan Task A2),
+ * which names that recipient's response (or none, before their first save). A claim that is none of
+ * the three (an id from a deleted row, a recipient of another link) misses, and the request behaves
+ * as an ordinary public-link session.
  *
  * All three ids are UUID primary keys of different tables, so the order is CORRECT rather than
  * merely convenient — no value can be both. It is still a second spelling of a rule core could tell
@@ -21,6 +24,7 @@
 import type { UserInfo } from '@memberjunction/core';
 
 import type { DefinitionRunViewProvider } from './published-link.js';
+import { findRecipientOfDistribution, type RecipientScopeRow } from './recipient-scope.js';
 import { findScopedResponse } from './response-lookup.js';
 
 /**
@@ -41,8 +45,18 @@ export function scopeNamesDistribution(scopeResourceId: string | undefined, dist
 export interface ScopedResponseResult {
   /** False only when the lookup itself failed — never for "the claim named something else". */
   ok: boolean;
-  /** The response this session may act on, when the claim named one. */
+  /** The response this session may act on, when the claim named one (or a recipient who owns one). */
   responseId?: string;
+  /**
+   * The recipient the claim named, when it is a personal-link session for this distribution. Set
+   * even before their first save (`responseId` then absent): the save must link what it creates.
+   */
+  recipient?: RecipientScopeRow;
+  /**
+   * With `ok:false`: it was the RECIPIENT read that failed. Unlike a failed response read, the caller
+   * must not carry on as a public-link session — it would create a response no recipient links.
+   */
+  failedRecipientRead?: boolean;
 }
 
 /**
@@ -70,5 +84,18 @@ export async function resolveScopedResponseId(
   if (!found.ok) {
     return { ok: false };
   }
-  return { ok: true, responseId: found.response?.ID };
+  if (found.response) {
+    return { ok: true, responseId: found.response.ID };
+  }
+  // Not a resumable response: a recipient of this distribution, or nothing. The recipient's response
+  // is returned WHATEVER its status — a submitted one must be found, so the save can say it was
+  // already submitted instead of starting a second response.
+  const recipient = await findRecipientOfDistribution(provider, { recipientId: scope, distributionId: args.distributionId }, contextUser);
+  if (!recipient.ok) {
+    return { ok: false, failedRecipientRead: true };
+  }
+  if (!recipient.recipient) {
+    return { ok: true };
+  }
+  return { ok: true, responseId: recipient.recipient.FormResponseID ?? undefined, recipient: recipient.recipient };
 }

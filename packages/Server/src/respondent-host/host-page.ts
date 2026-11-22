@@ -64,6 +64,13 @@ export interface RespondentHostPageOptions {
    * clicked), so the page only learns that a cookie was there. The boot script POSTs to redeem it.
    */
   hasDraft?: boolean;
+  /**
+   * The page was opened through a recipient's PERSONAL link (`/f/:slug/i/:token`, exec-comp plan
+   * Task A2). That link already reopens the recipient's own response on any device, so the page wires
+   * none of the same-device resume pointer (`/remember`, `/forget`): minting a second, device-bound
+   * credential for a response the person's own link already reaches would only add live tokens.
+   */
+  personalLink?: boolean;
 }
 
 /**
@@ -99,6 +106,7 @@ export function renderRespondentHostPage(options: RespondentHostPageOptions): st
     : '';
   // A flag, not a value: the cookie is HttpOnly and its token never reaches this page.
   const draftAttr = options.hasDraft ? ' data-has-draft="1"' : '';
+  const personalAttr = options.personalLink ? ' data-personal-link="1"' : '';
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -114,7 +122,7 @@ export function renderRespondentHostPage(options: RespondentHostPageOptions): st
     class="mjf-host"
     id="mjf-host"
     data-graphql-url="${graphqlUrl}"
-    data-default-slug="${defaultSlug}"${tokenAttr}${siteKeyAttr}${draftAttr}
+    data-default-slug="${defaultSlug}"${tokenAttr}${siteKeyAttr}${draftAttr}${personalAttr}
   >
     <div class="mjf-host__loading" role="status" aria-live="polite">Loading…</div>
   </main>
@@ -262,6 +270,7 @@ const BOOT_SCRIPT = `
   // widget never learns any of it exists, which is why an embedded widget (a page without this
   // script) simply makes none of these calls.
   var HAS_DRAFT = host.getAttribute('data-has-draft') === '1';
+  var PERSONAL_LINK = host.getAttribute('data-personal-link') === '1';
   var RESUME_NOTICE =
     "We couldn't reopen your saved answers on this device. Start fresh, or request a link by email.";
   var OPEN_ELSEWHERE_NOTICE = 'This form is already open in another tab. Continue there, or start fresh here.';
@@ -310,6 +319,12 @@ const BOOT_SCRIPT = `
   }
 
   function wireResumeEvents(el) {
+    // A personal link is its own cross-device resume: no device pointer to remember or forget. Its
+    // start-over can only reload — the link always names the same person's response.
+    if (PERSONAL_LINK) {
+      el.addEventListener('mjf-start-over', reload);
+      return;
+    }
     el.addEventListener('mjf-partial-saved', function (e) {
       var d = (e && e.detail) || {};
       if (!d.responseId || !d.sessionId) { return; }

@@ -84,8 +84,17 @@ export interface PersistenceInputs {
    *
    * NEVER taken from the request body — it is copied off the verified JWT claim by the pipeline. A
    * caller who could name their own scope would have re-invented the header replay #138 closes.
+   *
+   * Under a personal (recipient) link it is the response the recipient row links — read by the save's
+   * transaction under the recipient row lock — so a second device's session, whose header names a
+   * different sitting, is recognised as the owner of the response the first device started.
    */
   scopedResponseId?: string;
+  /**
+   * The bizapps-common Person the response is attributed to: a personal link's recipient
+   * `PersonID`, never taken from the request body. Written once, when the row has none.
+   */
+  respondentPersonId?: string;
 }
 
 /** The caller identity these inputs describe. One place builds it, so no call site can forget half. */
@@ -287,7 +296,10 @@ export function foldId(value: string | null | undefined): string {
 export interface ResponseCaller {
   /** The `x-session-id` header, as `UserPayload.sessionId`. Blank for a client that omits it. */
   readonly sessionId: string;
-  /** The response this caller's JWT is scoped to, when their session is a resume session. */
+  /**
+   * The response this caller's JWT is scoped to: a resume session's response, or the response a
+   * personal-link session's recipient owns.
+   */
   readonly scopedResponseId?: string;
 }
 
@@ -473,6 +485,10 @@ function applyResponseIdentity(
     response.SourceMetadata = JSON.stringify(inputs.sourceMetadata);
   }
   stampFormDistribution(response, inputs.distributionId);
+  // Write-once like the owner: a response attributed to a person stays attributed to them.
+  if (inputs.respondentPersonId && !response.RespondentPersonID) {
+    response.RespondentPersonID = inputs.respondentPersonId;
+  }
   return { ok: true };
 }
 

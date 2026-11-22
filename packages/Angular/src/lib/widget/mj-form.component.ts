@@ -1296,6 +1296,7 @@ export class MjFormComponent implements OnInit, OnDestroy {
     this.result.set(res);
     if (res.Success && res.ResponseID) {
       this.responseId = res.ResponseID;
+      this.adoptServerResponseId(res.ResponseID);
     }
     const outcome = outcomeForResult(res);
     this.phase.set(outcome.phase);
@@ -1470,6 +1471,7 @@ export class MjFormComponent implements OnInit, OnDestroy {
     }
     if (res.ResponseID) {
       this.responseId = res.ResponseID;
+      this.adoptServerResponseId(res.ResponseID);
       this.announceFirstPartial(res.ResponseID);
     }
     this.ledger.Acknowledge(sentKey, res);
@@ -1521,6 +1523,21 @@ export class MjFormComponent implements OnInit, OnDestroy {
       return;
     }
     host.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
+  }
+
+  /**
+   * Follow the server when it saved to a DIFFERENT response than the one this widget named.
+   *
+   * A personal link opened on two devices before either saved: each minted its own client id, and
+   * the server serialised the recipient's first save on the recipient row, folding the loser's save
+   * onto the winner's response. Every later save from this widget must target that response — its
+   * own minted id names no row this recipient owns. Compared case-folded, because SQL Server hands
+   * the SAME GUID back upper-cased and that is an echo, not an adoption.
+   */
+  private adoptServerResponseId(serverResponseId: string): void {
+    if (serverResponseId.trim().toLowerCase() !== this.clientResponseId.trim().toLowerCase()) {
+      this.clientResponseId = serverResponseId;
+    }
   }
 
   /**
