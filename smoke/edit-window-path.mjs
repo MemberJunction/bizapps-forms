@@ -42,8 +42,8 @@ const fold = (id) => String(id ?? '').trim().toLowerCase();
 
 const RECIPIENT_A = randomUUID().toUpperCase();
 const RECIPIENT_B = randomUUID().toUpperCase();
-const TOKEN_A = randomBytes(24).toString('base64url');
-const TOKEN_B = randomBytes(24).toString('base64url');
+const TOKEN_A = `mj_ml_${randomBytes(32).toString('hex')}`;
+const TOKEN_B = `mj_ml_${randomBytes(32).toString('hex')}`;
 const RESPONSE_ID = randomUUID();
 const hashOf = (raw) => createHash('sha256').update(raw).digest('base64url');
 
@@ -99,7 +99,8 @@ function cleanup() {
     sql(`UPDATE __mj_BizAppsForms.FormDistribution SET Status='${originalStatus}', IsActive=1 WHERE ID='${distributionId}';`);
   }
   const ids = [RECIPIENT_A, RECIPIENT_B].map((id) => `'${id.toLowerCase()}'`).join(',');
-  sql(`DELETE FROM __mj.MagicLinkInvite WHERE ResourceID IN (${ids});
+  sql(`DELETE FROM __mj.MagicLinkRedemption WHERE InviteID IN (SELECT ID FROM __mj.MagicLinkInvite WHERE ResourceID IN (${ids}));
+       DELETE FROM __mj.MagicLinkInvite WHERE ResourceID IN (${ids});
        DELETE FROM __mj_BizAppsForms.FormDistributionRecipient WHERE ID IN ('${RECIPIENT_A}','${RECIPIENT_B}');
        DELETE FROM __mj_BizAppsForms.FormAutomationRun WHERE FormResponseID='${RESPONSE_ID}';
        DELETE FROM __mj_BizAppsForms.FormAutomationEvent WHERE FormResponseID='${RESPONSE_ID}';
@@ -177,7 +178,7 @@ async function run() {
   check(resubmitted.output?.Success === true && resubmitted.output?.SubmissionRevision === 2, 'resubmit increments revision to 2', firstSaveError(resubmitted));
   check(responseRow(RESPONSE_ID)?.revision === 2 && responseRow(RESPONSE_ID)?.editOpen === null, 'resubmit clears EditOpenRevision in the database');
   check(responseCount() === countAfterSubmit, 'resubmit does not re-count against the distribution');
-  const events = sql(`SELECT COUNT(*) FROM __mj_BizAppsForms.FormAutomationEvent WHERE FormResponseID='${RESPONSE_ID}' AND Trigger='OnComplete' AND SubmissionRevision IN (1, 2);`);
+  const events = sql(`SELECT COUNT(*) FROM __mj_BizAppsForms.FormAutomationEvent WHERE FormResponseID='${RESPONSE_ID}' AND [Trigger]='OnComplete' AND SubmissionRevision IN (1, 2);`);
   check(Number(events) >= 1, 'OnComplete outbox accepts the new revision');
 
   const retrySame = await saveResponse(BASE, owner, {

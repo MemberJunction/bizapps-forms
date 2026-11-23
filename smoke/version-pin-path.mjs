@@ -40,7 +40,7 @@ const check = (c, m, d) => (c ? pass(m) : fail(m, d));
 const fold = (id) => String(id ?? '').trim().toLowerCase();
 
 const RECIPIENT = randomUUID().toUpperCase();
-const TOKEN = randomBytes(24).toString('base64url');
+const TOKEN = `mj_ml_${randomBytes(32).toString('hex')}`;
 const hashOf = (raw) => createHash('sha256').update(raw).digest('base64url');
 /** Every response this run created, so cleanup removes exactly those. */
 const created = new Set();
@@ -78,10 +78,12 @@ function cleanup() {
   if (linked) {
     created.add(linked);
   }
-  sql(`DELETE FROM __mj.MagicLinkInvite WHERE ResourceID='${RECIPIENT.toLowerCase()}';
+  sql(`DELETE FROM __mj.MagicLinkRedemption WHERE InviteID IN (SELECT ID FROM __mj.MagicLinkInvite WHERE ResourceID='${RECIPIENT.toLowerCase()}');
+       DELETE FROM __mj.MagicLinkInvite WHERE ResourceID='${RECIPIENT.toLowerCase()}';
        DELETE FROM __mj_BizAppsForms.FormDistributionRecipient WHERE ID='${RECIPIENT}';`);
   for (const r of created) {
-    sql(`DELETE FROM __mj_BizAppsForms.FormAutomationEvent WHERE FormResponseID='${r}';
+    sql(`DELETE FROM __mj_BizAppsForms.FormAutomationRun WHERE FormResponseID='${r}';
+         DELETE FROM __mj_BizAppsForms.FormAutomationEvent WHERE FormResponseID='${r}';
          DELETE FROM __mj_BizAppsForms.FormResponseAnswer WHERE ResponseID='${r}';
          DELETE FROM __mj_BizAppsForms.FormResponse WHERE ID='${r}';`);
   }

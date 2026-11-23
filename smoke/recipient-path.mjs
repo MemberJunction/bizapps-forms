@@ -38,8 +38,8 @@ const fold = (id) => String(id ?? '').trim().toLowerCase();
 
 const RECIPIENT_A = randomUUID().toUpperCase();
 const RECIPIENT_B = randomUUID().toUpperCase();
-const TOKEN_A = randomBytes(24).toString('base64url');
-const TOKEN_B = randomBytes(24).toString('base64url');
+const TOKEN_A = `mj_ml_${randomBytes(32).toString('hex')}`;
+const TOKEN_B = `mj_ml_${randomBytes(32).toString('hex')}`;
 const hashOf = (raw) => createHash('sha256').update(raw).digest('base64url');
 
 function recipientRow(id) {
@@ -79,10 +79,12 @@ function cleanup() {
     .map((id) => sql(`SELECT ISNULL(CAST(FormResponseID AS NVARCHAR(36)), '') FROM __mj_BizAppsForms.FormDistributionRecipient WHERE ID='${id}';`))
     .filter(Boolean);
   const ids = [RECIPIENT_A, RECIPIENT_B].map((id) => `'${id.toLowerCase()}'`).join(',');
-  sql(`DELETE FROM __mj.MagicLinkInvite WHERE ResourceID IN (${ids});
+  sql(`DELETE FROM __mj.MagicLinkRedemption WHERE InviteID IN (SELECT ID FROM __mj.MagicLinkInvite WHERE ResourceID IN (${ids}));
+       DELETE FROM __mj.MagicLinkInvite WHERE ResourceID IN (${ids});
        DELETE FROM __mj_BizAppsForms.FormDistributionRecipient WHERE ID IN ('${RECIPIENT_A}','${RECIPIENT_B}');`);
   for (const r of responses) {
-    sql(`DELETE FROM __mj_BizAppsForms.FormAutomationEvent WHERE FormResponseID='${r}';
+    sql(`DELETE FROM __mj_BizAppsForms.FormAutomationRun WHERE FormResponseID='${r}';
+         DELETE FROM __mj_BizAppsForms.FormAutomationEvent WHERE FormResponseID='${r}';
          DELETE FROM __mj_BizAppsForms.FormResponseAnswer WHERE ResponseID='${r}';
          DELETE FROM __mj_BizAppsForms.FormResponse WHERE ID='${r}';`);
   }
