@@ -34,6 +34,7 @@ import {
   LoadPublishFormOperation,
   LoadReissueDistributionLinkOperation,
   LoadRemoveAutomationOperation,
+  LoadReopenResponseOperation,
   LoadReorderAutomationsOperation,
   LoadRestoreFormOperation,
   LoadFormsAutomationDrainDriver,
@@ -160,8 +161,9 @@ export function LoadBizAppsFormsServer(): void {
     LoadReorderAutomationsOperation();
     LoadRemoveAutomationOperation();
     LoadReplayAutomationEventOperation();
-    // The respondent operations (#303 Task 8): what an anonymous respondent loads, and every save.
+    // The respondent operations (#303 Task 8, exec-comp plan Task A4): what an anonymous respondent loads, every save, and reopen.
     LoadGetRespondentFormOperation();
+    LoadReopenResponseOperation();
     LoadSaveResponseOperation();
     // Response reporting (#303 Task 9): the dashboard summary, the paged list and export, one response.
     LoadGetResponseSummaryOperation();

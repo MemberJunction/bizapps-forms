@@ -277,7 +277,7 @@ describe('adopting a Complete response overwrites nothing', () => {
     expect(result.responseId).toBe(OWN_RESPONSE);
     expect(result.status).toBe('Complete');
     expect(result.alreadySubmitted).toBe(true);
-    expect(result.editable).toBe(false);
+    expect(result.editable).toBe(true);
     expect(answerWrites(w.fake)).toEqual([]);
     expect(responseWrites(w.fake)).toEqual([]);
   });

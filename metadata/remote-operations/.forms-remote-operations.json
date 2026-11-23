@@ -475,5 +475,27 @@
     "primaryKey": {
       "ID": "2A8946C7-0045-4B58-9B34-5E030D9D0DF0"
     }
+  },
+  {
+    "fields": {
+      "Name": "Reopen Response",
+      "OperationKey": "Forms.ReopenResponse",
+      "CategoryID": "@lookup:MJ: Remote Operation Categories.Name=Forms",
+      "Description": "Edit after submit: the owner of a submitted response opens an edit on it while its distribution is open. Ownership needs explicit proof (a personal-link session whose recipient links the response, or the non-empty session id that submitted it); under the response row lock it records the revision being edited and returns it. No answers change: the response stays Complete and counted until one final Forms.SaveResponse naming that revision replaces them. No RequiredScope: its Authorize() admits only a magic-link session scoped to the link, which is never an API key.",
+      "InputTypeName": "FormsReopenResponseInput",
+      "InputTypeDefinition": "@file:types/forms-reopen-response.input.ts",
+      "InputTypeIsArray": false,
+      "OutputTypeName": "FormsReopenResponseOutput",
+      "OutputTypeDefinition": "@file:types/forms-reopen-response.output.ts",
+      "OutputTypeIsArray": false,
+      "ExecutionMode": "Sync",
+      "RequiresSystemUser": false,
+      "GenerationType": "Manual",
+      "CodeApprovalStatus": "Approved",
+      "Status": "Active"
+    },
+    "primaryKey": {
+      "ID": "C18293AE-FB6F-4EEA-8755-012D96E5AA6D"
+    }
   }
 ]

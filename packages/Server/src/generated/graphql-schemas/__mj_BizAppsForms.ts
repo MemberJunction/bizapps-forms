@@ -73,6 +73,9 @@ export class mjBizAppsFormsFormAutomationEvent_ {
     @Field() 
     _mj__UpdatedAt: Date;
         
+    @Field(() => Int, {nullable: true, description: "The response revision whose completion this event announces; an OnComplete event behind the response's current revision settles as stale without running"}) 
+    SubmissionRevision?: number;
+        
     @Field(() => [String], { nullable: true, description: `Field-level security: when non-null, the fields on this entity the calling user may read. Any other field arriving as null was withheld by the server rather than genuinely empty. Null for callers with no field restrictions.` })
     ReadableFields___?: string[];
         
@@ -119,6 +122,9 @@ export class CreatemjBizAppsFormsFormAutomationEventInput {
     @Field({ nullable: true })
     CompletedAt: Date | null;
 
+    @Field(() => Int, { nullable: true })
+    SubmissionRevision?: number;
+
     @Field(() => RestoreContextInput, { nullable: true })
     RestoreContext___?: RestoreContextInput;
 }
@@ -164,6 +170,9 @@ export class UpdatemjBizAppsFormsFormAutomationEventInput {
 
     @Field({ nullable: true })
     CompletedAt?: Date | null;
+
+    @Field(() => Int, { nullable: true })
+    SubmissionRevision?: number;
 
     @Field(() => [KeyValuePairInput], { nullable: true })
     OldValues___?: KeyValuePairInput[];
@@ -2950,6 +2959,12 @@ export class mjBizAppsFormsFormResponse_ {
     @MaxLength(36)
     FormDistributionID?: string;
         
+    @Field(() => Int, {nullable: true, description: "Which submission of this response the stored answers are: 1 on first completion, incremented by each accepted edit-after-submit while the distribution is open. Never re-counted against a quota"}) 
+    SubmissionRevision?: number;
+        
+    @Field(() => Int, {nullable: true, description: "The revision an owner reopened for editing (Forms.ReopenResponse); a final save naming this revision replaces the answers and clears it. NULL when no edit is open"}) 
+    EditOpenRevision?: number;
+        
     @Field({nullable: true}) 
     @MaxLength(255)
     Form?: string;
@@ -3002,6 +3017,12 @@ export class CreatemjBizAppsFormsFormResponseInput {
     @Field({ nullable: true })
     FormDistributionID: string | null;
 
+    @Field(() => Int, { nullable: true })
+    SubmissionRevision?: number;
+
+    @Field(() => Int, { nullable: true })
+    EditOpenRevision: number | null;
+
     @Field(() => RestoreContextInput, { nullable: true })
     RestoreContext___?: RestoreContextInput;
 }
@@ -3041,6 +3062,12 @@ export class UpdatemjBizAppsFormsFormResponseInput {
 
     @Field({ nullable: true })
     FormDistributionID?: string | null;
+
+    @Field(() => Int, { nullable: true })
+    SubmissionRevision?: number;
+
+    @Field(() => Int, { nullable: true })
+    EditOpenRevision?: number | null;
 
     @Field(() => [KeyValuePairInput], { nullable: true })
     OldValues___?: KeyValuePairInput[];

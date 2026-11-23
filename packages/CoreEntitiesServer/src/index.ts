@@ -219,6 +219,7 @@ export {
   GetRespondentFormServerOperation,
   LoadGetRespondentFormOperation,
 } from './operations/GetRespondentFormServerOperation.js';
+export { ReopenResponseServerOperation, LoadReopenResponseOperation } from './operations/ReopenResponseServerOperation.js';
 export { SaveResponseServerOperation, LoadSaveResponseOperation } from './operations/SaveResponseServerOperation.js';
 export {
   GetResponseSummaryServerOperation,
@@ -240,8 +241,10 @@ export { authorizeRespondent, respondentSessionRefusal } from './operations/resp
 export {
   FormSubmissionEngine,
   RespondentFormUnavailableError,
+  EDIT_CONFLICT_MESSAGE,
   FORM_UNAVAILABLE_MESSAGE,
   QUOTA_REACHED_MESSAGE,
+  REOPEN_REFUSED_MESSAGE,
   SUBMIT_FAILED_MESSAGE,
   type RespondentFormView,
   type SubmissionSeams,
@@ -249,6 +252,8 @@ export {
 export type {
   RespondentCaller,
   RespondentEnding,
+  RespondentReopenRequest,
+  RespondentReopenResult,
   RespondentResponseStatus,
   RespondentSaveMode,
   RespondentSaveRequest,

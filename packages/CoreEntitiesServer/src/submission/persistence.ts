@@ -45,6 +45,8 @@ import { MJFileLinkGateway } from '../file-links/mj-file-link-gateway.js';
 import { FORMS_ENTITY } from '../shared/entity-names.js';
 import { procedureCallInSchema } from '../shared/forms-procedure.js';
 import { isTerminalResponseStatus } from './response-status.js';
+import { answersMatchStored } from './answer-sameness.js';
+import { loadStoredAnswerRows } from './resume-snapshot.js';
 import { stampFormDistribution } from './resume-columns.js';
 import type { ValidatedAnswer } from '@mj-biz-apps/forms-entities';
 import { isGuid } from '../shared/guid.js';
@@ -95,6 +97,11 @@ export interface PersistenceInputs {
    * `PersonID`, never taken from the request body. Written once, when the row has none.
    */
   respondentPersonId?: string;
+  /**
+   * Edit after submit (exec-comp plan A4): the revision the owner reopened. Read only on a FINAL save
+   * that meets a `Complete` row — see {@link decideSealedWrite}.
+   */
+  editingRevision?: number;
 }
 
 /** The caller identity these inputs describe. One place builds it, so no call site can forget half. */
@@ -105,6 +112,11 @@ function callerOf(inputs: PersistenceInputs): ResponseCaller {
 /** Outcome of persistence. */
 export type PersistenceResult =
   | { outcome: 'failed'; message: string }
+  /**
+   * An edit naming a revision the response has moved past, with answers that differ from the ones
+   * stored: another device changed it since this one reopened it. Nothing was written.
+   */
+  | { outcome: 'conflict'; responseId: string; submissionRevision: number }
   | {
       outcome: 'saved';
       responseId: string;
@@ -127,6 +139,14 @@ export type PersistenceResult =
        * the `OnComplete` message; a re-completion or a deduped no-op is neither.
        */
       completedNow: boolean;
+      /**
+       * True when this write was an accepted EDIT of a submitted response: its answers were replaced
+       * and its revision bumped. Owes a new `OnComplete` event (for {@link submissionRevision}) and
+       * never a quota slot.
+       */
+      resubmitted?: boolean;
+      /** The row's `SubmissionRevision` after this write. */
+      submissionRevision: number;
     };
 
 /** Internal result of saving the parent response row. Flat, so field access needs no narrowing. */
@@ -155,6 +175,10 @@ interface SaveResponseResult {
    * concurrent request already Completed the row (idempotent no-op).
    */
   skipAnswers?: boolean;
+  /** The row is Complete and this write is an accepted edit of it (see {@link decideSealedWrite}). */
+  resubmit?: boolean;
+  /** The row is Complete and this edit lost to a newer revision with different answers. */
+  conflict?: boolean;
 }
 
 /** Internal result of saving a single answer row. */
@@ -624,7 +648,7 @@ async function reconcileDuplicate(
  *
  * A database error propagates: the caller's transaction rolls back on it like any other.
  */
-async function lockResponseRow(provider: DatabaseProviderBase, responseId: string, contextUser: UserInfo): Promise<void> {
+export async function lockResponseRow(provider: DatabaseProviderBase, responseId: string, contextUser: UserInfo): Promise<void> {
   const entity = provider.EntityByName(FORMS_ENTITY.FormResponse);
   if (!entity) {
     throw new Error(`"${FORMS_ENTITY.FormResponse}" is not in this host's metadata, so response ${responseId} cannot be locked.`);
@@ -637,6 +661,43 @@ async function lockResponseRow(provider: DatabaseProviderBase, responseId: strin
   const q = (name: string): string => provider.QuoteIdentifier(name);
   const table = provider.QuoteSchemaAndView(entity.SchemaName, entity.BaseTable);
   await provider.ExecuteSQL(`SELECT ${q('ID')} FROM ${table} WHERE ${q('ID')} = ${quoteSqlString(responseId)} FOR UPDATE`, undefined, undefined, contextUser);
+}
+
+/**
+ * What a write that met a SEALED row may do — read under the response row lock, so two devices'
+ * edits are decided one at a time (exec-comp plan Task A4):
+ *   - a FINAL save naming the revision that is open for editing (`EditOpenRevision` set and equal to
+ *     `SubmissionRevision`) is an accepted edit: its answers replace the stored ones and the revision
+ *     moves on (in {@link persistSubmission});
+ *   - a final naming an OLDER revision whose answers differ from the stored ones is a conflict —
+ *     another device's edit won — and writes nothing;
+ *   - anything else (a partial, a plain final, a retry of the accepted edit, a Disqualified row) is
+ *     today's idempotent no-op.
+ * A stored-answer read that fails is a failure, never a guess in either direction.
+ */
+async function decideSealedWrite(
+  provider: DatabaseProviderBase,
+  response: mjBizAppsFormsFormResponseEntity,
+  inputs: PersistenceInputs,
+  contextUser: UserInfo,
+): Promise<SaveResponseResult> {
+  const noOp: SaveResponseResult = { ok: true, entity: response, pendingSeal: false, countable: false, skipAnswers: true };
+  const revision = inputs.editingRevision;
+  if (!inputs.complete || inputs.disqualified || revision === undefined || response.Status !== 'Complete') {
+    return noOp;
+  }
+  const stored = response.SubmissionRevision;
+  if (response.EditOpenRevision !== null && revision === stored) {
+    return { ok: true, entity: response, pendingSeal: false, countable: false, resubmit: true };
+  }
+  if (revision >= stored) {
+    return noOp;
+  }
+  const current = await loadStoredAnswerRows(provider, response.ID, contextUser);
+  if (!current) {
+    return { ok: false, message: SAVE_FAILED_MESSAGE };
+  }
+  return answersMatchStored(inputs.answers, current) ? noOp : { ok: true, entity: response, pendingSeal: false, countable: false, conflict: true };
 }
 
 /** UPDATE/PROMOTE an existing parent FormResponse row in place; returns it or a failure. */
@@ -667,8 +728,11 @@ async function updateResponse(
   // whole window. Without this the row was downgraded, its answers deleted and rewritten, and
   // the quota counted it again, because the promotion check below asks only about `Complete`.
   // `reconcileDuplicate` has always made this check; this is the path that never learned it.
+  //
+  // One exception, decided HERE because only here is the row read under its lock: an owner's edit of
+  // a submitted response (exec-comp plan A4) — see `decideSealedWrite`.
   if (isTerminalStatus(response.Status)) {
-    return { ok: true, entity: response, pendingSeal: false, countable: false, skipAnswers: true };
+    return decideSealedWrite(provider, response, inputs, contextUser);
   }
   // The row is `Partial` — the guard above is exhaustive over every other status — so this write
   // can only ever be an update in place or a promotion, and a promotion counts once. The old
@@ -943,11 +1007,15 @@ export async function persistSubmission(
     return { outcome: 'failed', message: saved.message ?? SAVE_FAILED_MESSAGE };
   }
   const responseId = saved.entity.ID;
+  const revision = saved.entity.SubmissionRevision || 1;
 
   // A concurrent request already Completed this row (duplicate-key recovery): it is terminal, so
   // its answers and count are already recorded — return the existing id/status untouched.
   if (saved.skipAnswers) {
-    return { outcome: 'saved', responseId, status: saved.entity.Status, deduped: true, completedNow: false, sourceMetadata: saved.entity.SourceMetadata };
+    return { outcome: 'saved', responseId, status: saved.entity.Status, deduped: true, completedNow: false, sourceMetadata: saved.entity.SourceMetadata, submissionRevision: revision };
+  }
+  if (saved.conflict) {
+    return { outcome: 'conflict', responseId, submissionRevision: revision };
   }
 
   // One pass for both paths. A fresh CREATE has nothing stored, so this inserts; an upsert or a
@@ -968,6 +1036,9 @@ export async function persistSubmission(
       return { outcome: 'failed', message: logSaveFailure('sealing', FORMS_ENTITY.FormResponse, saved.entity) };
     }
   }
+  if (saved.resubmit) {
+    return completeResubmit(provider, inputs, saved.entity, contextUser);
+  }
 
   // Runs on partial saves too: a respondent who uploaded on page one should see the file on the
   // response before they finish. Reconciling from the CURRENT answers is what makes the upsert
@@ -975,5 +1046,25 @@ export async function persistSubmission(
   // change, and the attachments follow the answers.
   await attachResponseFiles(provider, inputs, responseId, contextUser);
 
-  return { outcome: 'saved', responseId, status: statusFor(inputs), completedNow: saved.countable === true };
+  return { outcome: 'saved', responseId, status: statusFor(inputs), completedNow: saved.countable === true, submissionRevision: revision };
+}
+
+/**
+ * Close an accepted edit, its answers already replaced: the next revision, the edit closed, the row
+ * still `Complete` and counted once (no quota slot — `completedNow` stays false). `SubmittedAt` keeps
+ * the first submission's instant; the revision and MJ's record changes date the edit.
+ */
+async function completeResubmit(
+  provider: DatabaseProviderBase,
+  inputs: PersistenceInputs,
+  response: mjBizAppsFormsFormResponseEntity,
+  contextUser: UserInfo,
+): Promise<PersistenceResult> {
+  response.SubmissionRevision = response.SubmissionRevision + 1;
+  response.EditOpenRevision = null;
+  if (!(await response.Save())) {
+    return { outcome: 'failed', message: logSaveFailure('resubmitting', FORMS_ENTITY.FormResponse, response) };
+  }
+  await attachResponseFiles(provider, inputs, response.ID, contextUser);
+  return { outcome: 'saved', responseId: response.ID, status: 'Complete', completedNow: false, resubmitted: true, submissionRevision: response.SubmissionRevision };
 }

@@ -243,6 +243,20 @@ export class mjBizAppsFormsFormAutomationEventEntity extends BaseEntity<mjBizApp
     get __mj_UpdatedAt(): Date {
         return this.Get('__mj_UpdatedAt');
     }
+
+    /**
+    * * Field Name: SubmissionRevision
+    * * Display Name: Submission Revision
+    * * SQL Data Type: int
+    * * Default Value: 1
+    * * Description: The response revision whose completion this event announces; an OnComplete event behind the response's current revision settles as stale without running
+    */
+    get SubmissionRevision(): number {
+        return this.Get('SubmissionRevision');
+    }
+    set SubmissionRevision(value: number) {
+        this.Set('SubmissionRevision', value);
+    }
 }
 
 
@@ -3057,6 +3071,33 @@ export class mjBizAppsFormsFormResponseEntity extends BaseEntity<mjBizAppsFormsF
     }
     set FormDistributionID(value: string | null) {
         this.Set('FormDistributionID', value);
+    }
+
+    /**
+    * * Field Name: SubmissionRevision
+    * * Display Name: Submission Revision
+    * * SQL Data Type: int
+    * * Default Value: 1
+    * * Description: Which submission of this response the stored answers are: 1 on first completion, incremented by each accepted edit-after-submit while the distribution is open. Never re-counted against a quota
+    */
+    get SubmissionRevision(): number {
+        return this.Get('SubmissionRevision');
+    }
+    set SubmissionRevision(value: number) {
+        this.Set('SubmissionRevision', value);
+    }
+
+    /**
+    * * Field Name: EditOpenRevision
+    * * Display Name: Edit Open Revision
+    * * SQL Data Type: int
+    * * Description: The revision an owner reopened for editing (Forms.ReopenResponse); a final save naming this revision replaces the answers and clears it. NULL when no edit is open
+    */
+    get EditOpenRevision(): number | null {
+        return this.Get('EditOpenRevision');
+    }
+    set EditOpenRevision(value: number | null) {
+        this.Set('EditOpenRevision', value);
     }
 
     /**

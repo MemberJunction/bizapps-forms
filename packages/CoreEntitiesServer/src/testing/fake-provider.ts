@@ -58,6 +58,10 @@ export interface ExistingResponseRow {
   SourceMetadata?: string;
   /** The link the response came through — what binds a resume session to a link (#303 Task 8). */
   FormDistributionID?: string;
+  /** Which submission the stored answers are (edit after submit, exec-comp plan A4). Absent reads as 1. */
+  SubmissionRevision?: number;
+  /** The revision an owner reopened for editing; absent/null = no edit open. */
+  EditOpenRevision?: number | null;
 }
 
 /** Configuration for {@link makeFakeProvider}. */
@@ -234,6 +238,8 @@ export interface FakeProvider {
   viewCalls: RecordedCall<RunViewParams>[];
   /** Every `RunQuery`, in order, with its user. */
   queryCalls: RecordedCall<RunQueryParams>[];
+  /** The persistent FormResponse rows as the fake database holds them now (writes included). */
+  responses: ReadonlyMap<string, ExistingResponseRow>;
 }
 
 const FORM_RESPONSE_ENTITY = 'MJ_BizApps_Forms: Form Responses';
@@ -244,6 +250,12 @@ const FORM_ENTITY = 'MJ_BizApps_Forms: Forms';
 const FORM_UPLOAD_ENTITY = 'MJ_BizApps_Forms: Form Uploads';
 /** MJ core's file-link entity; the file-link reconciler in forms-server reads and writes it. */
 const FILE_ENTITY_RECORD_LINK_ENTITY = 'MJ: File Entity Record Links';
+const CLAIM_RECIPIENT_PROC = /spClaimRecipientResponse/i;
+
+function claimArgOf(sql: string, name: string): string | null {
+  const match = new RegExp(`@${name}\\s*=\\s*(NULL|'([^']*)')`, 'i').exec(sql);
+  return !match || match[1].toUpperCase() === 'NULL' ? null : match[2];
+}
 
 /**
  * A shared "row store" keyed by FormResponse ID — the persistent side of the fake DB. Seeded with
@@ -287,6 +299,11 @@ function makeFakeEntity(
             if (stored.SourceMetadata !== undefined) {
               values.SourceMetadata = stored.SourceMetadata;
             }
+            if (stored.FormDistributionID !== undefined) {
+              values.FormDistributionID = stored.FormDistributionID;
+            }
+            values.SubmissionRevision = stored.SubmissionRevision ?? 1;
+            values.EditOpenRevision = stored.EditOpenRevision ?? null;
           }
         }
         isNew = false;
@@ -313,12 +330,16 @@ function makeFakeEntity(
         // twice (sealing a response after its answers are stored).
         isNew = false;
         if (isResponse) {
+          const prior = responseStore.get(record.ID);
           responseStore.set(record.ID, {
+            ...prior,
             ID: record.ID,
             Status: values.Status as 'Complete' | 'Partial',
             FormVersionID: values.FormVersionID as string,
             AnonymousSessionID: (values.AnonymousSessionID as string) ?? '',
             SourceMetadata: values.SourceMetadata as string | undefined,
+            SubmissionRevision: typeof values.SubmissionRevision === 'number' ? values.SubmissionRevision : prior?.SubmissionRevision,
+            EditOpenRevision: values.EditOpenRevision === undefined ? prior?.EditOpenRevision : (values.EditOpenRevision as number | null),
           });
         }
         return true;
@@ -564,6 +585,19 @@ export function makeFakeProvider(config: FakeProviderConfig): FakeProvider {
       if (!script && config.distribution && DISTRIBUTION_SLOT_UPDATE.test(sql)) {
         return [{ AffectedRows: takeDistributionSlot(config.distribution, tx) }] as T[];
       }
+      if (!script && CLAIM_RECIPIENT_PROC.test(sql)) {
+        const recipientId = (claimArgOf(sql, 'RecipientID') ?? '').trim().toLowerCase();
+        const responseId = claimArgOf(sql, 'ResponseID');
+        const recipients = tables[ 'MJ_BizApps_Forms: Form Distribution Recipients'] ?? [];
+        const row = recipients.find((r) => String(r.ID ?? '').trim().toLowerCase() === recipientId);
+        if (!row) {
+          return [] as T[];
+        }
+        if (responseId && !row.FormResponseID) {
+          row.FormResponseID = responseId;
+        }
+        return [{ FormResponseID: (row.FormResponseID as string | null) ?? null }] as T[];
+      }
       const rows = typeof script?.rows === 'function' ? script.rows(sql) : script?.rows ?? [];
       return rows.map((row) => ({ ...row })) as T[];
     },
@@ -579,6 +613,7 @@ export function makeFakeProvider(config: FakeProviderConfig): FakeProvider {
     tables,
     viewCalls,
     queryCalls,
+    responses: responseStore,
   };
 }
 
@@ -907,7 +942,9 @@ function orderRows(rows: FakeRow[], orderBy: string): FakeRow[] {
  */
 function matchesRowFilter(row: FakeRow, filter: string): boolean {
   for (const m of filter.matchAll(/(?:^|[^\w.])\[?(\w+)\]?\s*=\s*N?'((?:[^']|'')*)'/g)) {
-    if (String(row[m[1]] ?? '') !== m[2].replace(/''/g, "'")) {
+    const actual = String(row[m[1]] ?? '');
+    const expected = m[2].replace(/''/g, "'");
+    if (actual !== expected && !(m[1] === 'ID' && actual.toLowerCase() === expected.toLowerCase())) {
       return false;
     }
   }

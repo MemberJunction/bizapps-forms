@@ -8,7 +8,8 @@
  * automations are owed but were never queued. A duplicate OnComplete event is not special-cased —
  * `messageFor` emits one only for the write that newly completed the row, under the response's row
  * lock, so the table's unique index firing means that invariant broke, and refusing the save is the
- * honest outcome.
+ * honest outcome. The index is per (response, `SubmissionRevision`): an accepted edit after submit is
+ * a new revision and owes its own event (exec-comp plan A4).
  */
 import type { DatabaseProviderBase, UserInfo } from '@memberjunction/core';
 import { quoteSqlString, type mjBizAppsFormsFormAutomationEventEntity } from '@mj-biz-apps/forms-entities';
@@ -40,6 +41,7 @@ async function enqueueResponseSubmitted(payload: ResponseSubmittedPayload, provi
   event.FormResponseID = payload.ResponseID;
   event.Trigger = payload.Trigger;
   event.PartialSaveKey = payload.PartialSaveKey;
+  event.SubmissionRevision = payload.SubmissionRevision;
   event.Status = 'Pending';
   if (!(await event.Save())) {
     throw new Error(

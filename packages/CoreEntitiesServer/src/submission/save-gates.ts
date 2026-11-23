@@ -152,7 +152,18 @@ export function rateLimitGatesFor(
 
 /** A sealed row this caller already holds for the version, as the dedupe gate found it. */
 export interface SealedRepeat {
-  readonly row: { ID: string; Status: RespondentResponseStatus; SourceMetadata?: string | null };
+  readonly row: { ID: string; Status: RespondentResponseStatus; SourceMetadata?: string | null; SubmissionRevision?: number };
+}
+
+/**
+ * The sealed repeat a final save is EDITING rather than repeating (exec-comp plan Task A4): the
+ * caller's own `Complete` row, when the save names the revision it reopened. Such a save is let
+ * through to the write — where the response row lock decides whether it is an accepted edit, a
+ * conflict with another device's newer revision, or the idempotent no-op every other repeat is.
+ * `undefined` means the repeat short-circuits exactly as before.
+ */
+export function editTargetOf(request: Pick<RespondentSaveRequest, 'editingRevision'>, repeat: SealedRepeat): string | undefined {
+  return request.editingRevision !== undefined && repeat.row.Status === 'Complete' ? repeat.row.ID : undefined;
 }
 
 /**

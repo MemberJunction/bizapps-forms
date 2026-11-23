@@ -30,7 +30,7 @@ import { FORMS_ENTITY } from '../shared/entity-names.js';
 /** The response columns the snapshot is built from. Narrow on purpose — see `Fields` below. */
 type ResumeResponseRow = Pick<
   mjBizAppsFormsFormResponseEntityType,
-  'ID' | 'Status' | 'FormVersionID' | 'StartedAt'
+  'ID' | 'Status' | 'FormVersionID' | 'StartedAt' | 'SubmissionRevision'
 >;
 
 /**
@@ -69,6 +69,10 @@ export async function loadResumeSnapshot(
     formVersionId: response.FormVersionID,
     startedAt: toIsoString(response.StartedAt),
     answers,
+    // Whether the caller may reopen it is the ENGINE's call (it knows whose session this is and that
+    // the link is open); a bare read never grants it.
+    editable: false,
+    submissionRevision: response.SubmissionRevision || 1,
   };
 }
 
@@ -88,7 +92,7 @@ async function loadScopedResponseRow(
     {
       EntityName: FORMS_ENTITY.FormResponse,
       ExtraFilter: `ID=${quoteSqlString(responseId)}`,
-      Fields: ['ID', 'Status', 'FormVersionID', 'StartedAt'],
+      Fields: ['ID', 'Status', 'FormVersionID', 'StartedAt', 'SubmissionRevision'],
       ResultType: 'simple',
       MaxRows: 1,
     },

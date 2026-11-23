@@ -47,24 +47,40 @@ export function shouldIgnoreSubmit(phase: WidgetPhase): boolean {
   return phase === 'submitting' || phase === 'done' || phase === 'expired';
 }
 
-/** The phase a submit result maps to, plus whether the widget should redirect. */
+/** The phase a submit result maps to, plus whether the widget should redirect or reload on conflict. */
 export interface SubmitOutcome {
   phase: WidgetPhase;
   /** True only when a redirect URL is present on a successful result. */
   redirect: boolean;
+  /** True when an edit after submit lost to a newer revision on another device and the widget must reload. */
+  reload?: boolean;
 }
 
 /**
  * Decide the phase (and redirect intent) for a submit RESULT. On success the widget ALWAYS
  * reaches 'done' — for both render modes and whether or not a redirect URL is set (a redirect
  * still shows 'done' first, so a blocked/slow navigation never leaves a blank screen). On
- * failure it returns to 'ready' so the respondent can fix + retry.
+ * failure it returns to 'ready' so the respondent can fix + retry — or signals `reload: true`
+ * when an edit after submit hit a conflict with a newer revision from another device.
  */
-export function outcomeForResult(result: Pick<FormsSaveResponseOutput, 'Success' | 'RedirectURL'>): SubmitOutcome {
+export function outcomeForResult(result: Pick<FormsSaveResponseOutput, 'Success' | 'RedirectURL' | 'Conflict'>): SubmitOutcome {
   if (!result.Success) {
-    return { phase: 'ready', redirect: false };
+    return result.Conflict ? { phase: 'ready', redirect: false, reload: true } : { phase: 'ready', redirect: false };
   }
   return { phase: 'done', redirect: Boolean(result.RedirectURL) };
+}
+
+/**
+ * Whether the confirmation screen (`done`) offers "Edit your response" (exec-comp plan Task A4):
+ * the response is `Complete` (never `Disqualified`), the server says the caller may reopen it
+ * (`Editable === true`: they own it and the distribution is open), and there is a stored response
+ * id to reopen (Preview has none).
+ */
+export function canEditSubmittedResponse(
+  phase: WidgetPhase,
+  result: Pick<FormsSaveResponseOutput, 'Status' | 'Editable' | 'ResponseID'> | null,
+): boolean {
+  return phase === 'done' && result?.Status === 'Complete' && result.Editable === true && Boolean(result.ResponseID);
 }
 
 /**

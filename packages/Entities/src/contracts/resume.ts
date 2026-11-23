@@ -46,6 +46,18 @@ export interface ResumeSnapshot {
   startedAt?: string;
   /** Every stored answer of this response, unfiltered — the widget drops what its version lost. */
   answers: StoredAnswerRow[];
+  /**
+   * Edit after submit (exec-comp plan A4): true when the response is `Complete`, the caller can prove
+   * they own it (a personal-link recipient), and the distribution is open — the widget then offers
+   * "Edit your response" on the sealed screen. Always false for a draft.
+   */
+  editable: boolean;
+  /**
+   * Which submission the stored answers are: 1 on first completion, incremented by each accepted
+   * edit. The widget sends it back as `EditingRevision` only after reopening; it is informational on
+   * a draft.
+   */
+  submissionRevision: number;
 }
 
 /**
@@ -60,4 +72,6 @@ export const RESUME_SNAPSHOT_FIELDS: readonly (keyof ResumeSnapshot)[] = [
   'formVersionId',
   'startedAt',
   'answers',
+  'editable',
+  'submissionRevision',
 ] as const;

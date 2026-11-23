@@ -55,6 +55,8 @@ export interface EngineSaveSubmission {
   clientMeta?: ClientMeta;
   answers: FormAnswerInput[];
   clientResponseId?: string;
+  /** Edit after submit: the revision `ReopenResponse` returned (exec-comp plan A4). */
+  editingRevision?: number;
 }
 
 /** Run one save through the engine. */
@@ -72,6 +74,7 @@ export function saveThroughEngine(ctx: EngineSaveContext, submission: EngineSave
       turnstileToken: submission.turnstileToken,
       clientMeta: submission.clientMeta,
       answers: submission.answers,
+      editingRevision: submission.editingRevision,
       caller: { sessionId: ctx.sessionId, ipHash: ctx.clientIpHash, forwardableIp: ctx.forwardableIp, origin: ctx.requestOrigin },
     },
     ctx.provider,

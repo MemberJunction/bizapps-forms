@@ -111,7 +111,10 @@ export interface ResponseAutomationReport {
   stale: boolean;
 }
 
-type ResponseRow = Pick<mjBizAppsFormsFormResponseEntityType, 'ID' | 'FormID' | 'FormVersionID' | 'FormDistributionID' | 'Status'>;
+type ResponseRow = Pick<
+  mjBizAppsFormsFormResponseEntityType,
+  'ID' | 'FormID' | 'FormVersionID' | 'FormDistributionID' | 'Status' | 'SubmissionRevision'
+>;
 
 /** A run row as the event scope reads it. */
 interface RunRow {
@@ -144,6 +147,8 @@ interface LoadedResponse {
   /** Every run row of the response; {@link eventRuns} scopes them to an event. */
   runs: RunRow[];
   definition: PublishedFormDefinition;
+  /** The `SubmissionRevision` of the `FormAutomationEvent` `request.eventId` names, when present. */
+  eventRevision?: number;
 }
 
 /**
@@ -159,7 +164,7 @@ export async function runResponseAutomations(
     throw new FormAutomationError(`"${String(request.trigger)}" is not a trigger; it must be one of ${TRIGGERS.join(', ')}.`);
   }
   const principal = request.principal;
-  const loaded = await loadResponse(request.responseId, provider, reader);
+  const loaded = await loadResponse(request.responseId, request.eventId, provider, reader);
   if (request.trigger === 'OnPartial' && loaded.response.Status === 'Complete') {
     // Stale (controller ruling, Task 7 fix round 2): the completion has its own event. Running the
     // partial's steps now would at best repeat work, and at worst write run rows the final event
@@ -174,6 +179,16 @@ export async function runResponseAutomations(
     throw new FormAutomationError(
       `Response ${request.responseId} is ${loaded.response.Status}, not Complete, so its completion automations do not run.`,
     );
+  }
+  const responseRevision = loaded.response.SubmissionRevision || 1;
+  if (request.trigger === 'OnComplete' && loaded.eventRevision !== undefined && loaded.eventRevision < responseRevision) {
+    // Stale (exec-comp plan Task A4): a newer resubmit already updated the response and queued its
+    // own OnComplete event. Running an older revision's event against the newer answers (or failing
+    // it to dead-letter) would be wrong; settle stale like a superseded partial save.
+    LogStatus(
+      `[FormAutomationEngine] completion automations for response ${loaded.response.ID} (revision ${loaded.eventRevision}) not run: the response is already at revision ${responseRevision}.`,
+    );
+    return { dispatch: 'configured', results: [], legacy: [], retry: false, stopped: false, stale: true };
   }
   const dispatch = resolveOnSubmitDispatch(loaded.definition);
   if (dispatch.kind === 'legacy') {
@@ -383,13 +398,19 @@ function requireResponseId(responseId: string): string {
  * A failed read is retryable and says so — it is never "no response" or "nothing succeeded", which
  * would skip or repeat side effects. Its words go to the log only.
  */
-async function loadResponse(responseId: string, provider: DatabaseProviderBase, user: UserInfo): Promise<LoadedResponse> {
+async function loadResponse(
+  responseId: string,
+  eventId: string | undefined,
+  provider: DatabaseProviderBase,
+  user: UserInfo,
+): Promise<LoadedResponse> {
   const id = requireResponseId(responseId);
+  const event = eventId && isGuid(eventId) ? eventId.trim() : undefined;
   const reads: RunViewParams[] = [
     {
       EntityName: FORMS_ENTITY.FormResponse,
       ExtraFilter: `ID=${quoteSqlString(id)}`,
-      Fields: ['ID', 'FormID', 'FormVersionID', 'FormDistributionID', 'Status'],
+      Fields: ['ID', 'FormID', 'FormVersionID', 'FormDistributionID', 'Status', 'SubmissionRevision'],
       ResultType: 'simple',
       BypassCache: true,
     },
@@ -411,9 +432,20 @@ async function loadResponse(responseId: string, provider: DatabaseProviderBase, 
       // Ascending by creation, so a row cap would drop the NEWEST runs — the current event's.
       IgnoreMaxRows: true,
     },
+    ...(event
+      ? [
+          {
+            EntityName: FORMS_ENTITY.FormAutomationEvent,
+            ExtraFilter: `ID=${quoteSqlString(event)}`,
+            Fields: ['ID', 'SubmissionRevision'],
+            ResultType: 'simple' as const,
+            BypassCache: true,
+          },
+        ]
+      : []),
   ];
-  const [responses, answers, runs] = await provider.RunViews<unknown>(reads, user);
-  const failed = [responses, answers, runs].find((r) => !r?.Success);
+  const [responses, answers, runs, events] = await provider.RunViews<unknown>(reads, user);
+  const failed = [responses, answers, runs, events].find((r) => r !== undefined && !r.Success);
   if (failed || !responses || !answers || !runs) {
     throw readFailure(id, failed?.ErrorMessage);
   }
@@ -421,11 +453,13 @@ async function loadResponse(responseId: string, provider: DatabaseProviderBase, 
   if (!response) {
     throw new FormAutomationError(`Response ${id} does not exist, so it has no automations to run.`);
   }
+  const eventRow = events?.Results[0] as { SubmissionRevision?: number } | undefined;
   return {
     response,
     answers: new CanonicalAnswers(answers.Results as StoredAnswerRow[]),
     runs: runs.Results as RunRow[],
     definition: await loadDefinition(response, provider, user),
+    eventRevision: typeof eventRow?.SubmissionRevision === 'number' ? eventRow.SubmissionRevision : undefined,
   };
 }
 

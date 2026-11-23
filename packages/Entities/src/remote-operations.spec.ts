@@ -60,6 +60,7 @@ const EXPECTED_KEYS = [
   'Forms.PublishForm',
   'Forms.ReissueDistributionLink',
   'Forms.RemoveAutomation',
+  'Forms.ReopenResponse',
   'Forms.ReorderAutomations',
   'Forms.ReplayAutomationEvent',
   'Forms.RestoreForm',
@@ -95,6 +96,7 @@ const EXPECTED_SCOPES: Record<string, string | undefined> = {
   'Forms.ReplayAutomationEvent': 'forms:write',
   'Forms.GetRespondentForm': undefined,
   'Forms.SaveResponse': undefined,
+  'Forms.ReopenResponse': undefined,
 };
 
 const records: RemoteOperationRecord[] = JSON.parse(

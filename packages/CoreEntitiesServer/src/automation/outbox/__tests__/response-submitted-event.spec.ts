@@ -16,6 +16,7 @@ function finalPayload(overrides: Partial<ResponseSubmittedPayload> = {}): Respon
     FormDistributionID: DISTRIBUTION,
     Trigger: 'OnComplete',
     PartialSaveKey: null,
+    SubmissionRevision: 1,
     ...overrides,
   };
 }
@@ -23,6 +24,7 @@ function finalPayload(overrides: Partial<ResponseSubmittedPayload> = {}): Respon
 describe('the event is checked before it is written', () => {
   it('accepts a final submit and a partial save', () => {
     expect(responseSubmittedPayloadRefusal(finalPayload())).toBeNull();
+    expect(responseSubmittedPayloadRefusal(finalPayload({ SubmissionRevision: 2 }))).toBeNull();
     expect(responseSubmittedPayloadRefusal(finalPayload({ Trigger: 'OnPartial', PartialSaveKey: 'h-3f9a' }))).toBeNull();
   });
 
@@ -33,6 +35,7 @@ describe('the event is checked before it is written', () => {
     ['a partial save without its key', { ...finalPayload(), Trigger: 'OnPartial', PartialSaveKey: null }, /needs a PartialSaveKey/],
     ['a partial key carrying the separator', { ...finalPayload(), Trigger: 'OnPartial', PartialSaveKey: 'a:b' }, /needs a PartialSaveKey/],
     ['a final submit WITH a partial key', { ...finalPayload(), PartialSaveKey: '1' }, /carries no PartialSaveKey/],
+    ['a zero or non-integer SubmissionRevision', { ...finalPayload(), SubmissionRevision: 0 }, /SubmissionRevision must be a positive whole number/],
   ])('refuses %s', (_label, payload, reason) => {
     expect(responseSubmittedPayloadRefusal(payload as never)).toMatch(reason);
   });

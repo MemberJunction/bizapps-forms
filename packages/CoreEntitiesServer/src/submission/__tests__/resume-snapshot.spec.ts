@@ -54,6 +54,8 @@ describe('loadResumeSnapshot', () => {
       formVersionId: 'ver-1',
       startedAt: '2026-09-03T10:00:00.000Z',
       answers: [{ QuestionID: 'q-name', TextValue: 'Ada' }],
+      editable: false,
+      submissionRevision: 1,
     });
   });
 

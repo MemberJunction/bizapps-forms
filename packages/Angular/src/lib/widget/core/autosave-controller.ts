@@ -82,6 +82,8 @@ export class AutosaveController {
   /** A ping arrived while a save was in flight — save again once it settles. */
   private rearm = false;
   private disposed = false;
+  /** False once {@link disable} turns autosave off while editing a reopened submitted response. */
+  private enabled = true;
   private currentStatus: AutosaveStatus = 'idle';
   /** How many consecutive failures the backoff has already spent; reset to 0 on any success. */
   private failedAttempts = 0;
@@ -110,7 +112,7 @@ export class AutosaveController {
 
   /** Register progress worth saving. Restarts the debounce window. */
   public ping(): void {
-    if (this.disposed) {
+    if (this.disposed || !this.enabled) {
       return;
     }
     if (this.inFlight) {
@@ -121,6 +123,17 @@ export class AutosaveController {
     this.quiesced = false;
     this.setStatus('pending');
     this.arm();
+  }
+
+  /**
+   * Turn autosave off while editing a reopened submitted response (exec-comp plan Task A4): edits
+   * are held in the widget and sent as one final save tied to the revision being edited, so
+   * abandoning the edit changes nothing on the server.
+   */
+  public disable(): void {
+    this.enabled = false;
+    this.cancel();
+    this.setStatus('idle');
   }
 
   /** Cancel any pending timer (e.g. on final submit, which persists everything). */
@@ -171,7 +184,7 @@ export class AutosaveController {
    * Never throws — a checkpoint is background work like any other autosave (fail-soft).
    */
   public async flushNow(): Promise<void> {
-    if (this.disposed) {
+    if (this.disposed || !this.enabled) {
       return;
     }
     this.quiesced = false;
@@ -181,7 +194,7 @@ export class AutosaveController {
     // A ping landing during that await may have re-armed the debounce; this call supersedes it.
     this.clearTimer();
     this.rearm = false;
-    if (this.disposed) {
+    if (this.disposed || !this.enabled) {
       return;
     }
     this.flush();
@@ -196,7 +209,7 @@ export class AutosaveController {
    * recover), while quiesced by `settle()`/`cancel()`, or after {@link dispose}.
    */
   public resume(): void {
-    if (this.disposed || this.quiesced || this.settledStatus !== 'error') {
+    if (this.disposed || !this.enabled || this.quiesced || this.settledStatus !== 'error') {
       return;
     }
     this.clearTimer();
@@ -211,6 +224,9 @@ export class AutosaveController {
    * right behind the submit that just failed.
    */
   public reopen(): void {
+    if (!this.enabled) {
+      return;
+    }
     this.quiesced = false;
   }
 
@@ -230,7 +246,7 @@ export class AutosaveController {
 
   /** Perform one save now; re-arm if a ping arrived meanwhile. */
   private flush(): void {
-    if (this.disposed || this.inFlight) {
+    if (this.disposed || !this.enabled || this.inFlight) {
       return;
     }
     this.inFlight = true;

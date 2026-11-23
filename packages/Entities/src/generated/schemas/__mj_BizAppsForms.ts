@@ -91,6 +91,12 @@ export const mjBizAppsFormsFormAutomationEventSchema = z.object({
         * * Display Name: Updated At
         * * SQL Data Type: datetimeoffset
         * * Default Value: getutcdate()`),
+    SubmissionRevision: z.number().describe(`
+        * * Field Name: SubmissionRevision
+        * * Display Name: Submission Revision
+        * * SQL Data Type: int
+        * * Default Value: 1
+        * * Description: The response revision whose completion this event announces; an OnComplete event behind the response's current revision settles as stale without running`),
 });
 
 export type mjBizAppsFormsFormAutomationEventEntityType = z.infer<typeof mjBizAppsFormsFormAutomationEventSchema>;
@@ -1199,6 +1205,17 @@ export const mjBizAppsFormsFormResponseSchema = z.object({
         * * SQL Data Type: uniqueidentifier
         * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Distributions (vwFormDistributions.ID)
         * * Description: The distribution this response was submitted through, stamped once when the row is created and never rewritten. A resume session is scoped to one FormResponse, and it must still be able to load the definition of the link it came through — so the row-level-security filter that permits that read needs a real column to name. Putting it on JSON_VALUE(SourceMetadata) instead would make a free-form JSON blob the authorization key. NULL on rows created before resume shipped; those rows are not resumable by either channel.`),
+    SubmissionRevision: z.number().describe(`
+        * * Field Name: SubmissionRevision
+        * * Display Name: Submission Revision
+        * * SQL Data Type: int
+        * * Default Value: 1
+        * * Description: Which submission of this response the stored answers are: 1 on first completion, incremented by each accepted edit-after-submit while the distribution is open. Never re-counted against a quota`),
+    EditOpenRevision: z.number().nullable().describe(`
+        * * Field Name: EditOpenRevision
+        * * Display Name: Edit Open Revision
+        * * SQL Data Type: int
+        * * Description: The revision an owner reopened for editing (Forms.ReopenResponse); a final save naming this revision replaces the answers and clears it. NULL when no edit is open`),
     Form: z.string().nullable().describe(`
         * * Field Name: Form
         * * Display Name: Form Name

@@ -27,6 +27,7 @@ vi.mock('@memberjunction/generic-database-provider', () => ({
 }));
 
 const { GetRespondentFormServerOperation, LoadGetRespondentFormOperation } = await import('../GetRespondentFormServerOperation.js');
+const { ReopenResponseServerOperation, LoadReopenResponseOperation } = await import('../ReopenResponseServerOperation.js');
 const { SaveResponseServerOperation, LoadSaveResponseOperation } = await import('../SaveResponseServerOperation.js');
 const { FormsRateLimiter } = await import('../../submission/rate-limit.js');
 const { resetPublicSubmitConfigForTests } = await import('../../submission/config.js');
@@ -173,6 +174,8 @@ describe('Forms.SaveResponse', () => {
       Errors: [],
       Ending: { ID: 'end-1', Title: 'Done', Body: null, ButtonLabel: null, MediaURL: null, RedirectURL: null, SocialLinks: [], IsDisqualification: false },
       ConfirmationMessage: 'Done',
+      Editable: true,
+      SubmissionRevision: 1,
     });
     // The session header from the request-identity store keyed the row's owner.
     const response = fake.saved.find((r) => r.entityName === 'MJ_BizApps_Forms: Form Responses');
@@ -266,5 +269,52 @@ describe('Forms.SaveResponse', () => {
 
     const noClientId = await save(db(), respondent(DIST), { ...SAVE, ClientResponseID: '' });
     expect(noClientId.ErrorMessage).toBe('Forms.SaveResponse: ClientResponseID is required.');
+
+    const badRevision = await save(db(), respondent(DIST), { ...SAVE, EditingRevision: 0 });
+    expect(badRevision.ErrorMessage).toBe('Forms.SaveResponse: EditingRevision must be a whole number of at least 1 when given.');
+  });
+});
+
+describe('Forms.ReopenResponse', () => {
+  it('is registered under its key, unscoped, with an anchor the server bootstrap calls', () => {
+    const op = new ReopenResponseServerOperation();
+    expect(op.OperationKey).toBe('Forms.ReopenResponse');
+    expect((op as { RequiredScope?: string }).RequiredScope).toBeUndefined();
+    expect(LoadReopenResponseOperation()).toBeUndefined();
+  });
+
+  it('reopens an owned Complete response on the link and returns its revision', async () => {
+    const fake = testing.makeFakeProvider({
+      distribution: testing.makeDistribution(),
+      version: testing.makeVersion(definition()),
+      createPermissions: testing.respondentPermissions(),
+      existingResponses: [
+        { ID: RESUMED, Status: 'Complete', FormVersionID: 'ver-1', AnonymousSessionID: 'sess-owner', FormDistributionID: DIST, SubmissionRevision: 2 },
+      ],
+    });
+    const result = await runWithRequestIdentity({ sessionId: 'sess-owner' }, () =>
+      new ReopenResponseServerOperation().ExecuteServer({ Slug: 'public-1', ResponseID: RESUMED }, context(fake, respondent(DIST))),
+    );
+
+    expect(result.ResultCode).toBe('SUCCESS');
+    expect(result.Output).toEqual({ Success: true, SubmissionRevision: 2, Message: null });
+    expect(fake.responses.get(RESUMED)?.EditOpenRevision).toBe(2);
+  });
+
+  it('is FORBIDDEN to a magic-link session scoped to a different link', async () => {
+    const result = await new ReopenResponseServerOperation().ExecuteServer(
+      { Slug: 'public-1', ResponseID: RESUMED },
+      context(db(), respondent('dist-other')),
+    );
+    expect(result.ResultCode).toBe('FORBIDDEN');
+  });
+
+  it('refuses a missing ResponseID as an input error', async () => {
+    const result = await new ReopenResponseServerOperation().ExecuteServer(
+      { Slug: 'public-1', ResponseID: '  ' },
+      context(db(), respondent(DIST)),
+    );
+    expect(result.ResultCode).toBe('EXECUTION_ERROR');
+    expect(result.ErrorMessage).toBe('Forms.ReopenResponse: ResponseID is required.');
   });
 });

@@ -853,6 +853,44 @@ export interface FormsRemoveAutomationOutput {
 }
 
 /**
+ * Input for `Forms.ReopenResponse`: the owner of a submitted response asks to edit it while its
+ * distribution is open ("Edit your response").
+ *
+ * Authorized only for a magic-link session scoped to the slug's link, like `Forms.SaveResponse`; the
+ * server then demands explicit proof that the caller owns the response — a personal-link (recipient)
+ * session whose recipient links it, or a non-empty `x-session-id` equal to the one that submitted it.
+ *
+ * NO import statements — definitions are emitted verbatim into remote_operations.ts.
+ */
+export interface FormsReopenResponseInput {
+    /** The share link's slug; the response must have been submitted through this link. */
+    Slug: string;
+    /** The submitted (`Complete`) response to reopen. */
+    ResponseID: string;
+}
+
+/**
+ * Output for `Forms.ReopenResponse`.
+ *
+ * Reopening changes no answers: the response stays `Complete` and counted, and its sealed answers
+ * stand until ONE final save naming `SubmissionRevision` (as `Forms.SaveResponse`'s
+ * `EditingRevision`) replaces them. Abandoning the edit changes nothing.
+ *
+ * A refusal (not the owner, not submitted, the distribution closed) is `Success: false` with one
+ * Message — the same sentence for every reason, so a caller holding a guessed id learns nothing.
+ *
+ * NO import statements — definitions are emitted verbatim into remote_operations.ts.
+ */
+export interface FormsReopenResponseOutput {
+    /** Whether an edit is now open on the response. */
+    Success: boolean;
+    /** The revision being edited: send it back as `EditingRevision` on the final save. `null` when refused. */
+    SubmissionRevision: number | null;
+    /** Why the reopen was refused; `null` on success. */
+    Message: string | null;
+}
+
+/**
  * Input for `Forms.ReorderAutomations`.
  *
  * The COMPLETE desired order, not a single move: the server rewrites DisplayOrder for every step in
@@ -1099,6 +1137,12 @@ export interface FormsSaveResponseInput {
     ClientMeta?: FormsClientMeta;
     /** Every answer the respondent currently has; the server reconciles stored answers to this set. */
     Answers: FormsAnswerInput[];
+    /**
+     * Edit after submit: the `SubmissionRevision` `Forms.ReopenResponse` returned. A `final` save
+     * carrying it replaces a submitted response's answers when that revision is still the one open
+     * for editing; absent on every ordinary save.
+     */
+    EditingRevision?: number;
 }
 
 /**
@@ -1168,6 +1212,18 @@ export interface FormsSaveResponseOutput {
     RedirectURL?: string;
     /** Why the save was refused, or problems with individual answers. Empty on success. */
     Errors: FormsFieldError[];
+    /** True when the response was already submitted and this save wrote nothing (a personal link met its submitted response). */
+    AlreadySubmitted?: boolean;
+    /** True when the caller may reopen this submitted response (`Forms.ReopenResponse`): they own it and the distribution is open. */
+    Editable?: boolean;
+    /** The response's stored revision when it is Complete: 1 on first submission, incremented by each accepted edit. */
+    SubmissionRevision?: number;
+    /**
+     * True when an edit was refused because the response was changed elsewhere since it was reopened
+     * (another device submitted a newer revision with different answers). Nothing was written; the
+     * widget reloads the response.
+     */
+    Conflict?: boolean;
 }
 
 // ============================================================
@@ -1425,6 +1481,22 @@ export class FormsRemoveAutomationOperation extends BaseRemotableOperation<Forms
 }
 
 // ============================================================
+// Forms.ReopenResponse — Reopen Response
+// ============================================================
+/**
+ * Reopen Response
+ * Edit after submit: the owner of a submitted response opens an edit on it while its distribution is open. Ownership needs explicit proof (a personal-link session whose recipient links the response, or the non-empty session id that submitted it); under the response row lock it records the revision being edited and returns it. No answers change: the response stays Complete and counted until one final Forms.SaveResponse naming that revision replaces them. No RequiredScope: its Authorize() admits only a magic-link session scoped to the link, which is never an API key.
+ * GenerationType=Manual — the server body is supplied by a hand-authored subclass registered
+ * under 'Forms.ReopenResponse'. This generated base provides the typed contract only (client-safe).
+ */
+export class FormsReopenResponseOperation extends BaseRemotableOperation<FormsReopenResponseInput, FormsReopenResponseOutput> {
+    public readonly OperationKey = "Forms.ReopenResponse";
+    public readonly ExecutionMode = 'Sync' as const;
+    public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_7f4cd7c00076d351";
+}
+
+// ============================================================
 // Forms.ReorderAutomations — Reorder Automations
 // ============================================================
 /**
@@ -1505,6 +1577,6 @@ export class FormsSaveResponseOperation extends BaseRemotableOperation<FormsSave
     public readonly OperationKey = "Forms.SaveResponse";
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiresSystemUser = false;
-    public readonly ContractFingerprint = "ro_fp_0e57de9fa8f684f8";
+    public readonly ContractFingerprint = "ro_fp_5cfda5040bf2d5de";
 }
 

@@ -17,15 +17,19 @@ import type { PersistenceResult } from '../persistence.js';
  * actually happened instead of a bare "expected undefined".
  */
 export function expectPersistFailure(result: PersistenceResult): Extract<PersistenceResult, { outcome: 'failed' }> {
-  if (result.outcome === 'saved') {
-    throw new Error(`expected the save to FAIL, but it succeeded with response ${result.responseId}`);
+  if (result.outcome !== 'failed') {
+    throw new Error(`expected the save to FAIL, but it returned ${result.outcome} for response ${result.responseId}`);
   }
   return result;
 }
 
 export function expectPersistSuccess(result: PersistenceResult): Extract<PersistenceResult, { outcome: 'saved' }> {
-  if (result.outcome === 'failed') {
-    throw new Error(`expected the save to SUCCEED, but it failed: ${result.message}`);
+  if (result.outcome !== 'saved') {
+    throw new Error(
+      result.outcome === 'failed'
+        ? `expected the save to SUCCEED, but it failed: ${result.message}`
+        : `expected the save to SUCCEED, but it conflicted on response ${result.responseId} (revision ${result.submissionRevision})`,
+    );
   }
   return result;
 }

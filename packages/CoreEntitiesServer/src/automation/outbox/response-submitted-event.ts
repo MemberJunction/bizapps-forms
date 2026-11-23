@@ -4,7 +4,8 @@
  * `FormAutomationEvent` row it became (`claim.ts`), so the shape cannot drift between the two ends.
  *
  * Two kinds of event, told apart by `Trigger`:
- *  - `OnComplete` — one per final submission (the table's filtered unique index enforces it).
+ *  - `OnComplete` — one per submission REVISION: the first completion, and each accepted edit after
+ *    submit (exec-comp plan A4). The table's filtered unique index on (response, revision) enforces it.
  *  - `OnPartial` — one per partial save of a version that has OnPartial automations. Its
  *    `PartialSaveKey` is a hash of the answers that save stored, so an autosave that changed nothing
  *    since the response's previous partial event queues no second run.
@@ -27,6 +28,11 @@ export interface ResponseSubmittedPayload {
   Trigger: ResponseSubmittedTrigger;
   /** Required on an `OnPartial` event, refused on an `OnComplete` one; see the header. */
   PartialSaveKey: string | null;
+  /**
+   * The response's `SubmissionRevision` the event announces (1 until an edit after submit). The drain
+   * settles an `OnComplete` event whose revision the response has moved past as stale.
+   */
+  SubmissionRevision: number;
 }
 
 /** A partial save's key: short, and fits `FormAutomationEvent.PartialSaveKey` (NVARCHAR(64)). */
@@ -48,7 +54,10 @@ export function responseSubmittedPayloadRefusal(payload: ResponseSubmittedPayloa
     return 'an OnPartial event needs a PartialSaveKey of 1-64 letters, digits, "-" or "_"';
   }
   if (trigger === 'OnComplete' && key !== null) {
-    return 'an OnComplete event carries no PartialSaveKey: a response completes once';
+    return 'an OnComplete event carries no PartialSaveKey: each revision completes once';
+  }
+  if (!Number.isInteger(payload.SubmissionRevision) || payload.SubmissionRevision < 1) {
+    return 'SubmissionRevision must be a positive whole number';
   }
   return null;
 }
