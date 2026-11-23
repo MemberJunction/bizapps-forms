@@ -388,6 +388,7 @@
     "primaryKey": {
       "ID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Distribution Recipients"
     },
+    "fields": {},
     "relatedEntities": {
       "MJ: Entity Fields": [
         {
