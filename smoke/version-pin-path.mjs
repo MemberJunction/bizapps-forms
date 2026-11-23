@@ -58,10 +58,18 @@ function seedRecipient() {
   if (!publicInviteId) {
     throw new Error(`link "${SLUG}" holds no public invite to copy the respondent role from; open it in the builder first.`);
   }
+  const recipientResourceTypeId = sql(
+    `SELECT TOP 1 CAST(rt.ID AS NVARCHAR(36)) FROM __mj.ResourceType rt
+     JOIN __mj.Entity e ON e.ID = rt.EntityID
+     WHERE e.Name = 'MJ_BizApps_Forms: Form Distribution Recipients';`,
+  );
+  if (!recipientResourceTypeId) {
+    throw new Error(`no __mj.ResourceType row found for 'MJ_BizApps_Forms: Form Distribution Recipients'; apply Forms' latest migrations first.`);
+  }
   sql(`INSERT INTO __mj_BizAppsForms.FormDistributionRecipient (ID, FormDistributionID, Email, Status)
        VALUES ('${RECIPIENT}', '${distributionId}', 'version-pin-smoke-${RECIPIENT.slice(0, 8)}@example.test', 'Invited');
-       INSERT INTO __mj.MagicLinkInvite (ID, TokenHash, ApplicationID, RoleID, ExpiresAt, MaxUses, UseCount, CreatedByUserID, Status, IdentityMode, Kind, ResourceID)
-       SELECT NEWID(), '${hashOf(TOKEN)}', ApplicationID, RoleID, '9999-12-31', 1000, 0, CreatedByUserID, 'Active', IdentityMode, Kind, '${RECIPIENT.toLowerCase()}'
+       INSERT INTO __mj.MagicLinkInvite (ID, TokenHash, ApplicationID, RoleID, ExpiresAt, MaxUses, UseCount, CreatedByUserID, Status, IdentityMode, Kind, ResourceTypeID, ResourceID)
+       SELECT NEWID(), '${hashOf(TOKEN)}', ApplicationID, RoleID, '9999-12-31', 1000, 0, CreatedByUserID, 'Active', IdentityMode, Kind, '${recipientResourceTypeId}', '${RECIPIENT.toLowerCase()}'
        FROM __mj.MagicLinkInvite WHERE ID='${publicInviteId}';`);
 }
 

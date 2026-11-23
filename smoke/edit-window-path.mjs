@@ -77,11 +77,19 @@ function seed() {
   }
   distributionId = id;
   originalStatus = status || 'Active';
+  const recipientResourceTypeId = sql(
+    `SELECT TOP 1 CAST(rt.ID AS NVARCHAR(36)) FROM __mj.ResourceType rt
+     JOIN __mj.Entity e ON e.ID = rt.EntityID
+     WHERE e.Name = 'MJ_BizApps_Forms: Form Distribution Recipients';`,
+  );
+  if (!recipientResourceTypeId) {
+    throw new Error(`no __mj.ResourceType row found for 'MJ_BizApps_Forms: Form Distribution Recipients'; apply Forms' latest migrations first.`);
+  }
   for (const [recId, token, tag] of [[RECIPIENT_A, TOKEN_A, 'a'], [RECIPIENT_B, TOKEN_B, 'b']]) {
     sql(`INSERT INTO __mj_BizAppsForms.FormDistributionRecipient (ID, FormDistributionID, Email, Status)
          VALUES ('${recId}', '${distributionId}', 'edit-smoke-${tag}-${recId.slice(0, 8)}@example.test', 'Invited');
-         INSERT INTO __mj.MagicLinkInvite (ID, TokenHash, ApplicationID, RoleID, ExpiresAt, MaxUses, UseCount, CreatedByUserID, Status, IdentityMode, Kind, ResourceID)
-         SELECT NEWID(), '${hashOf(token)}', ApplicationID, RoleID, '9999-12-31', 1000, 0, CreatedByUserID, 'Active', IdentityMode, Kind, '${recId.toLowerCase()}'
+         INSERT INTO __mj.MagicLinkInvite (ID, TokenHash, ApplicationID, RoleID, ExpiresAt, MaxUses, UseCount, CreatedByUserID, Status, IdentityMode, Kind, ResourceTypeID, ResourceID)
+         SELECT NEWID(), '${hashOf(token)}', ApplicationID, RoleID, '9999-12-31', 1000, 0, CreatedByUserID, 'Active', IdentityMode, Kind, '${recipientResourceTypeId}', '${recId.toLowerCase()}'
          FROM __mj.MagicLinkInvite WHERE ID='${publicInviteId}';`);
   }
 }
