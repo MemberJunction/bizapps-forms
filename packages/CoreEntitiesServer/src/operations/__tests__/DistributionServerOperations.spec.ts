@@ -56,6 +56,22 @@ const { CloseDistributionServerOperation, LoadCloseDistributionOperation } = awa
 const { GetDistributionClaimsServerOperation, LoadGetDistributionClaimsOperation } = await import(
   '../GetDistributionClaimsServerOperation.js'
 );
+const { AddRecipientsServerOperation, LoadAddRecipientsOperation } = await import(
+  '../AddRecipientsServerOperation.js'
+);
+const { SendInvitationsServerOperation, LoadSendInvitationsOperation } = await import(
+  '../SendInvitationsServerOperation.js'
+);
+const { SendRemindersServerOperation, LoadSendRemindersOperation } = await import(
+  '../SendRemindersServerOperation.js'
+);
+const { ReissueRecipientLinkServerOperation, LoadReissueRecipientLinkOperation } = await import(
+  '../ReissueRecipientLinkServerOperation.js'
+);
+const { RevokeRecipientServerOperation, LoadRevokeRecipientOperation } = await import(
+  '../RevokeRecipientServerOperation.js'
+);
+const { FORMS_ENTITY } = await import('../../shared/entity-names.js');
 const { FormEntityServer } = await import('../../entities/FormEntityServer.js');
 const { FormVersionEntityServer } = await import('../../entities/FormVersionEntityServer.js');
 const { FormDistributionEntityServer } = await import('../../magic-link/FormDistributionEntityServer.js');
@@ -87,9 +103,14 @@ interface Grants {
   updateLinks?: boolean;
 }
 
-function world(links: FakeRow[] = [], grants: Grants = {}) {
+function world(links: FakeRow[] = [], grants: Grants = {}, recipients: FakeRow[] = []) {
   const { forms = true, createLinks = true, updateLinks = true } = grants;
-  const tables = { ...draftTables(), [FORMS]: [{ ...draftTables()[FORMS][0], ID: FORM }], [DISTRIBUTIONS]: links };
+  const tables = {
+    ...draftTables(),
+    [FORMS]: [{ ...draftTables()[FORMS][0], ID: FORM }],
+    [DISTRIBUTIONS]: links,
+    [FORMS_ENTITY.DistributionRecipient]: recipients,
+  };
   const db = formsWorld(SUBCLASSES, tables, {
     updatePermissions: { [FORMS]: forms, [DISTRIBUTIONS]: updateLinks },
     createPermissions: { [DISTRIBUTIONS]: createLinks },
@@ -163,6 +184,41 @@ const OPERATIONS = [
     make: () => new GetDistributionClaimsServerOperation(),
     load: LoadGetDistributionClaimsOperation,
     input: { FormID: FORM },
+  },
+  {
+    key: 'Forms.AddRecipients',
+    scope: 'forms:write',
+    make: () => new AddRecipientsServerOperation(),
+    load: LoadAddRecipientsOperation,
+    input: { FormDistributionID: 'a40a7e57-4c4d-51b7-9e3e-a7b972231f5c', Recipients: [{ Email: 'ada@pool.org' }] },
+  },
+  {
+    key: 'Forms.SendInvitations',
+    scope: 'forms:write',
+    make: () => new SendInvitationsServerOperation(),
+    load: LoadSendInvitationsOperation,
+    input: { FormDistributionID: 'a40a7e57-4c4d-51b7-9e3e-a7b972231f5c' },
+  },
+  {
+    key: 'Forms.SendReminders',
+    scope: 'forms:write',
+    make: () => new SendRemindersServerOperation(),
+    load: LoadSendRemindersOperation,
+    input: { FormDistributionID: 'a40a7e57-4c4d-51b7-9e3e-a7b972231f5c' },
+  },
+  {
+    key: 'Forms.ReissueRecipientLink',
+    scope: 'forms:write',
+    make: () => new ReissueRecipientLinkServerOperation(),
+    load: LoadReissueRecipientLinkOperation,
+    input: { RecipientID: 'b7c1a2d3-0000-4000-8000-0000000000a1' },
+  },
+  {
+    key: 'Forms.RevokeRecipient',
+    scope: 'forms:write',
+    make: () => new RevokeRecipientServerOperation(),
+    load: LoadRevokeRecipientOperation,
+    input: { RecipientID: 'b7c1a2d3-0000-4000-8000-0000000000a1' },
   },
 ] as const;
 
@@ -328,5 +384,78 @@ describe('Forms.GetDistributionClaims', () => {
 
     expect(result.ResultCode).toBe('EXECUTION_ERROR');
     expect(result.ErrorMessage).toContain(message);
+  });
+});
+
+describe('Forms.AddRecipients / SendInvitations / SendReminders / ReissueRecipientLink / RevokeRecipient', () => {
+  const DIST_ID = 'a40a7e57-4c4d-51b7-9e3e-a7b972231f5c';
+  const RECIP_ID = 'b7c1a2d3-0000-4000-8000-0000000000a1';
+
+  it('adds recipients, sends invitations, reissues a personal link, and revokes the recipient over ExecuteServer', async () => {
+    const db = world([LIVE()]);
+
+    const added = await run(new AddRecipientsServerOperation(), db, {
+      FormDistributionID: DIST_ID,
+      Recipients: [
+        { Email: 'ada@pool.org', Name: 'Ada Lovelace', ExternalKey: 'mem-1' },
+        { Email: 'ada@pool.org', Name: 'Ada Duplicate' },
+      ],
+    });
+    expect(added.ResultCode).toBe('SUCCESS');
+    expect(added.Output).toEqual({ Added: 1, Skipped: 1 });
+
+    const [stored] = rowsOf(db, FORMS_ENTITY.DistributionRecipient);
+    const invited = await run(new SendInvitationsServerOperation(), db, { FormDistributionID: DIST_ID });
+    expect(invited.ResultCode).toBe('SUCCESS');
+    expect(invited.Output).toEqual({
+      Sent: 1,
+      Failed: [],
+      Links: [{ RecipientID: stored.ID, URL: `${PUBLIC_URL}/f/lobby/i/tok-new` }],
+    });
+
+    const reissued = await run(new ReissueRecipientLinkServerOperation(), db, { RecipientID: stored.ID });
+    expect(reissued.ResultCode).toBe('SUCCESS');
+    expect(reissued.Output).toEqual({
+      RecipientID: stored.ID,
+      URL: `${PUBLIC_URL}/f/lobby/i/tok-new`,
+    });
+
+    const revoked = await run(new RevokeRecipientServerOperation(), db, { RecipientID: stored.ID });
+    expect(revoked.ResultCode).toBe('SUCCESS');
+    expect(revoked.Output).toEqual({
+      RecipientID: stored.ID,
+      Status: 'Revoked',
+    });
+    expect(rowsOf(db, FORMS_ENTITY.DistributionRecipient)[0].Status).toBe('Revoked');
+
+    const reminded = await run(new SendRemindersServerOperation(), db, { FormDistributionID: DIST_ID });
+    expect(reminded.ResultCode).toBe('SUCCESS');
+    expect(reminded.Output).toEqual({ Sent: 0 });
+  });
+
+  it('refuses invalid recipient operation payloads with EXECUTION_ERROR', async () => {
+    const db = world([LIVE()]);
+
+    expect((await run(new AddRecipientsServerOperation(), db, {})).ErrorMessage).toBe(
+      'Forms.AddRecipients: FormDistributionID is required.',
+    );
+    expect(
+      (await run(new AddRecipientsServerOperation(), db, { FormDistributionID: DIST_ID, Recipients: 'bad' })).ErrorMessage,
+    ).toBe('Forms.AddRecipients: Recipients must be an array.');
+    expect((await run(new SendInvitationsServerOperation(), db, {})).ErrorMessage).toBe(
+      'Forms.SendInvitations: FormDistributionID is required.',
+    );
+    expect((await run(new SendRemindersServerOperation(), db, {})).ErrorMessage).toBe(
+      'Forms.SendReminders: FormDistributionID is required.',
+    );
+    expect((await run(new ReissueRecipientLinkServerOperation(), db, {})).ErrorMessage).toBe(
+      'Forms.ReissueRecipientLink: RecipientID is required.',
+    );
+    expect((await run(new RevokeRecipientServerOperation(), db, { RecipientID: '   ' })).ErrorMessage).toBe(
+      'Forms.RevokeRecipient: RecipientID is required.',
+    );
+    expect((await run(new RevokeRecipientServerOperation(), db, { RecipientID: RECIP_ID })).ResultCode).toBe(
+      'EXECUTION_ERROR',
+    );
   });
 });

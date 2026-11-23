@@ -37,6 +37,7 @@ export const VERSION_COLUMNS = ['ID', 'FormID', 'VersionNumber', 'Status', 'Publ
 export const DISTRIBUTION_COLUMNS = [
   'ID', 'FormID', 'Name', 'Slug', 'ChannelType', 'Status', 'OpenAt', 'CloseAt', 'MaxResponses', 'ResponseCount',
   'MagicLinkInviteID', 'PublicLinkToken', 'CaptchaRequired', 'IsActive', 'AllowedOrigins',
+  'ReminderIntervalDays', 'MaxReminders',
 ] as const;
 
 export const AUTHOR = {
@@ -185,6 +186,8 @@ export function distributionRow(overrides: Partial<FakeRow> & { ID: string }): F
     PublicLinkToken: null,
     CaptchaRequired: false,
     AllowedOrigins: null,
+    ReminderIntervalDays: null,
+    MaxReminders: 0,
     ...overrides,
   };
 }

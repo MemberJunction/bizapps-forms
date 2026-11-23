@@ -1003,6 +1003,7 @@ function persistenceInputsFor(plan: CommitPlan, target: WriteTarget): Persistenc
     scopedResponseId: target.scopedResponseId,
     clientResponseId: request.clientResponseId,
     respondentPersonId: plan.recipient?.PersonID ?? undefined,
+    recipientId: plan.recipient?.ID,
     editingRevision: plan.editing ? request.editingRevision : undefined,
   };
 }

@@ -35,6 +35,7 @@ import type { BaseEntity, DatabaseProviderBase, UserInfo } from '@memberjunction
 import { dateAnswerInstant, quoteSqlString } from '@mj-biz-apps/forms-entities';
 import type {
   JSONValue,
+  mjBizAppsFormsFormDistributionRecipientEntity,
   mjBizAppsFormsFormResponseAnswerEntity,
   mjBizAppsFormsFormResponseAnswerEntityType,
   mjBizAppsFormsFormResponseEntity,
@@ -42,6 +43,7 @@ import type {
 } from '@mj-biz-apps/forms-entities';
 import { syncFileLinks } from '../file-links/file-links.js';
 import { MJFileLinkGateway } from '../file-links/mj-file-link-gateway.js';
+import { advanceRecipientStatus } from '../recipients/recipient-status.js';
 import { FORMS_ENTITY } from '../shared/entity-names.js';
 import { procedureCallInSchema } from '../shared/forms-procedure.js';
 import { isTerminalResponseStatus } from './response-status.js';
@@ -102,6 +104,12 @@ export interface PersistenceInputs {
    * that meets a `Complete` row — see {@link decideSealedWrite}.
    */
   editingRevision?: number;
+  /**
+   * The `FormDistributionRecipient` row this personal-link save belongs to (exec-comp plan A5).
+   * When present, the recipient's `Started` or `Submitted` status is advanced inside the save
+   * transaction right next to the response write, not after commit.
+   */
+  recipientId?: string;
 }
 
 /** The caller identity these inputs describe. One place builds it, so no call site can forget half. */
@@ -1040,6 +1048,12 @@ export async function persistSubmission(
     return completeResubmit(provider, inputs, saved.entity, contextUser);
   }
 
+  // Recipient status hook (exec-comp plan Task A5): Started and Submitted are written INSIDE the
+  // save transaction, next to the response write, not after commit.
+  if (!(await advanceRecipientStatusInTransaction(provider, inputs, contextUser))) {
+    return { outcome: 'failed', message: SAVE_FAILED_MESSAGE };
+  }
+
   // Runs on partial saves too: a respondent who uploaded on page one should see the file on the
   // response before they finish. Reconciling from the CURRENT answers is what makes the upsert
   // and promotion paths need no special casing here — a replaced or removed upload is an answer
@@ -1047,6 +1061,38 @@ export async function persistSubmission(
   await attachResponseFiles(provider, inputs, responseId, contextUser);
 
   return { outcome: 'saved', responseId, status: statusFor(inputs), completedNow: saved.countable === true, submissionRevision: revision };
+}
+
+/**
+ * Advance the personal-link recipient's status (`Started` on a draft/knockout, `Submitted` on a
+ * completion) inside the save transaction, forward-only via {@link advanceRecipientStatus}.
+ */
+async function advanceRecipientStatusInTransaction(
+  provider: DatabaseProviderBase,
+  inputs: PersistenceInputs,
+  contextUser: UserInfo,
+): Promise<boolean> {
+  const recipientId = inputs.recipientId?.trim();
+  if (!recipientId) {
+    return true;
+  }
+  const recipient = await provider.GetEntityObject<mjBizAppsFormsFormDistributionRecipientEntity>(
+    FORMS_ENTITY.DistributionRecipient,
+    contextUser,
+  );
+  if (!(await recipient.Load(recipientId))) {
+    return true;
+  }
+  const target = inputs.complete && !inputs.disqualified ? 'Submitted' : 'Started';
+  if (!advanceRecipientStatus(recipient, target)) {
+    return true;
+  }
+  if (!(await recipient.Save())) {
+    const raw = recipient.LatestResult?.CompleteMessage ?? NO_PROVIDER_DETAIL;
+    LogError(`[Forms] updating recipient ${recipientId} status to ${target} failed: ${withoutQueryEcho(raw)}`);
+    return false;
+  }
+  return true;
 }
 
 /**

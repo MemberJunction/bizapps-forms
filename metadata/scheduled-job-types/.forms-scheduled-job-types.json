@@ -19,5 +19,28 @@
     "primaryKey": {
       "ID": "13CCEF27-0BE4-4194-945C-53FAD408F69A"
     }
+  },
+  {
+    "_comments": [
+      "The recipient reminder sweep (exec-comp plan Task A5). RecipientReminderDriver lives in",
+      "forms-core-entities-server (automation/RecipientReminderDriver.ts) and registers under",
+      "FormsRecipientReminderDriver. Every hour it sweeps open Email distributions with a reminder",
+      "schedule and sends reminders to due non-responders via spClaimRecipientsForSend. No sync block."
+    ],
+    "fields": {
+      "Name": "Forms Recipient Reminder Sweep",
+      "Description": "Sweeps open Email distributions that configure ReminderIntervalDays and MaxReminders, atomically claiming due non-responders and sending reminder emails reusing their personal links. Takes no Configuration.",
+      "DriverClass": "FormsRecipientReminderDriver",
+      "DomainRunEntity": "MJ_BizApps_Forms: Form Distribution Recipients",
+      "DomainRunEntityFKey": null,
+      "NotificationsAvailable": false
+    },
+    "primaryKey": {
+      "ID": "7B4E8A12-3D6C-4F90-B2A1-8E5F0C1D3A77"
+    },
+    "sync": {
+      "lastModified": "2026-11-23T15:50:12.594Z",
+      "checksum": "e2cb158c92d80a8bee55350b45c1f867ba3381d609b6c711fc5511f195f22fe4"
+    }
   }
 ]

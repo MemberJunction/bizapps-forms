@@ -17,12 +17,14 @@ import '@mj-biz-apps/forms-actions';
 // (`Forms.<Name>`) — importing registers them. The operations register over the CodeGen-emitted
 // bases in forms-entities, which is one more reason that package must load first.
 import {
+  LoadAddRecipientsOperation,
   LoadArchiveFormOperation,
   LoadCloneFormOperation,
   LoadCloseDistributionOperation,
   LoadCreateFormFromTemplateOperation,
   LoadDeleteTemplateOperation,
   LoadFormsEntityServerSubclasses,
+  LoadFormsRecipientReminderDriver,
   LoadGetDistributionClaimsOperation,
   LoadGetRespondentFormOperation,
   LoadGetResponseDetailOperation,
@@ -33,13 +35,17 @@ import {
   LoadOpenDistributionOperation,
   LoadPublishFormOperation,
   LoadReissueDistributionLinkOperation,
+  LoadReissueRecipientLinkOperation,
   LoadRemoveAutomationOperation,
   LoadReopenResponseOperation,
   LoadReorderAutomationsOperation,
   LoadRestoreFormOperation,
+  LoadRevokeRecipientOperation,
   LoadFormsAutomationDrainDriver,
   LoadSaveAutomationOperation,
   LoadSaveResponseOperation,
+  LoadSendInvitationsOperation,
+  LoadSendRemindersOperation,
   MagicLinkMinterRegistry,
 } from '@mj-biz-apps/forms-core-entities-server';
 
@@ -157,6 +163,11 @@ export function LoadBizAppsFormsServer(): void {
     LoadOpenDistributionOperation();
     LoadCloseDistributionOperation();
     LoadGetDistributionClaimsOperation();
+    LoadAddRecipientsOperation();
+    LoadSendInvitationsOperation();
+    LoadSendRemindersOperation();
+    LoadReissueRecipientLinkOperation();
+    LoadRevokeRecipientOperation();
     LoadSaveAutomationOperation();
     LoadReorderAutomationsOperation();
     LoadRemoveAutomationOperation();
@@ -169,9 +180,11 @@ export function LoadBizAppsFormsServer(): void {
     LoadGetResponseSummaryOperation();
     LoadListResponsesOperation();
     LoadGetResponseDetailOperation();
-    // The automation outbox sweep (#303): the scheduled-job driver the shipped Forms job names by
-    // DriverClass. Kept from tree-shaking here; MJ's scheduler resolves it once the host is up.
+    // The automation outbox sweep (#303) and the hourly recipient reminder sweep (exec-comp plan Task A5):
+    // the scheduled-job drivers the shipped Forms jobs name by DriverClass. Kept from tree-shaking here;
+    // MJ's scheduler resolves them once the host is up.
     LoadFormsAutomationDrainDriver();
+    LoadFormsRecipientReminderDriver();
     // Register the concrete magic-link minter so the FormDistribution hook can provision anonymous
     // links. Idempotent: re-registering simply replaces the instance.
     MagicLinkMinterRegistry.Instance.Register(new MagicLinkInviteMinter());

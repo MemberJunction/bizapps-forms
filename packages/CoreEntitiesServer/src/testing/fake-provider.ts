@@ -251,10 +251,106 @@ const FORM_UPLOAD_ENTITY = 'MJ_BizApps_Forms: Form Uploads';
 /** MJ core's file-link entity; the file-link reconciler in forms-server reads and writes it. */
 const FILE_ENTITY_RECORD_LINK_ENTITY = 'MJ: File Entity Record Links';
 const CLAIM_RECIPIENT_PROC = /spClaimRecipientResponse/i;
+const CLAIM_RECIPIENTS_FOR_SEND_PROC = /spClaimRecipientsForSend/i;
 
 function claimArgOf(sql: string, name: string): string | null {
-  const match = new RegExp(`@${name}\\s*=\\s*(NULL|'([^']*)')`, 'i').exec(sql);
-  return !match || match[1].toUpperCase() === 'NULL' ? null : match[2];
+  const match = new RegExp(`@${name}\\s*=\\s*(NULL|'([^']*)'|([0-9]+))`, 'i').exec(sql);
+  if (!match || match[1].toUpperCase() === 'NULL') {
+    return null;
+  }
+  return match[2] ?? match[3] ?? null;
+}
+
+function emulateClaimRecipientsForSend(
+  sql: string,
+  tables: Record<string, FakeRow[]>,
+  fallbackDistribution: mjBizAppsFormsFormDistributionEntityType | undefined,
+  responseStore: ResponseStore,
+): { ID: string }[] {
+  const distributionId = (claimArgOf(sql, 'DistributionID') ?? '').trim().toLowerCase();
+  const kind = (claimArgOf(sql, 'Kind') ?? '').trim().toLowerCase();
+  const cutoffRaw = claimArgOf(sql, 'Cutoff');
+  const maxRaw = claimArgOf(sql, 'Max');
+  const max = maxRaw ? Number(maxRaw) : 500;
+  if (!distributionId || !Number.isFinite(max) || max <= 0) {
+    return [];
+  }
+  const recipients = tables['MJ_BizApps_Forms: Form Distribution Recipients'] ?? [];
+  const now = new Date();
+  if (kind === 'invite') {
+    const claimed: { ID: string }[] = [];
+    for (const row of recipients) {
+      if (claimed.length >= max) break;
+      if (String(row.FormDistributionID ?? '').trim().toLowerCase() !== distributionId) continue;
+      const status = String(row.Status ?? '');
+      const hasToken = typeof row.InviteToken === 'string' && row.InviteToken.trim().length > 0;
+      const hasError = typeof row.LastSendError === 'string' && row.LastSendError.trim().length > 0;
+      if (status === 'Pending' || (status === 'Invited' && (!hasToken || hasError))) {
+        row.Status = 'Invited';
+        row.InvitedAt = row.InvitedAt ?? now;
+        claimed.push({ ID: row.ID });
+      }
+    }
+    return claimed;
+  }
+  if (kind === 'reminder') {
+    const distRows = tables[FORM_DISTRIBUTION_ENTITY] ?? [];
+    const dist =
+      distRows.find((d) => String(d.ID ?? '').trim().toLowerCase() === distributionId) ??
+      (fallbackDistribution && String(fallbackDistribution.ID ?? '').trim().toLowerCase() === distributionId
+        ? (fallbackDistribution as unknown as FakeRow)
+        : undefined);
+    if (!dist || dist.Status !== 'Active' || dist.IsActive !== true) {
+      return [];
+    }
+    const openAt = dist.OpenAt instanceof Date ? dist.OpenAt : typeof dist.OpenAt === 'string' ? new Date(dist.OpenAt) : null;
+    const closeAt = dist.CloseAt instanceof Date ? dist.CloseAt : typeof dist.CloseAt === 'string' ? new Date(dist.CloseAt) : null;
+    if ((openAt && openAt.getTime() > now.getTime()) || (closeAt && closeAt.getTime() <= now.getTime())) {
+      return [];
+    }
+    const maxResponses = typeof dist.MaxResponses === 'number' ? dist.MaxResponses : null;
+    const responseCount = typeof dist.ResponseCount === 'number' ? dist.ResponseCount : 0;
+    if (maxResponses !== null && responseCount >= maxResponses) {
+      return [];
+    }
+    const maxReminders = typeof dist.MaxReminders === 'number' ? dist.MaxReminders : 0;
+    const intervalDays = typeof dist.ReminderIntervalDays === 'number' ? dist.ReminderIntervalDays : null;
+    if (maxReminders <= 0 || (!cutoffRaw && (intervalDays === null || intervalDays <= 0))) {
+      return [];
+    }
+    const cutoff = cutoffRaw
+      ? new Date(cutoffRaw)
+      : new Date(now.getTime() - (intervalDays as number) * 86_400_000);
+    const tableResponses = tables[FORM_RESPONSE_ENTITY] ?? [];
+    const claimed: { ID: string }[] = [];
+    for (const row of recipients) {
+      if (claimed.length >= max) break;
+      if (String(row.FormDistributionID ?? '').trim().toLowerCase() !== distributionId) continue;
+      const status = String(row.Status ?? '');
+      if (status !== 'Invited' && status !== 'Opened' && status !== 'Started') continue;
+      const respId = typeof row.FormResponseID === 'string' ? row.FormResponseID : null;
+      if (respId) {
+        const storedResp =
+          responseStore.get(respId) ??
+          tableResponses.find((r) => String(r.ID ?? '').trim().toLowerCase() === respId.trim().toLowerCase());
+        if (storedResp && storedResp.Status === 'Complete') continue;
+      }
+      const reminderCount = typeof row.ReminderCount === 'number' ? row.ReminderCount : 0;
+      if (reminderCount >= maxReminders) continue;
+      const lastReminder =
+        row.LastReminderAt instanceof Date
+          ? row.LastReminderAt
+          : typeof row.LastReminderAt === 'string'
+            ? new Date(row.LastReminderAt)
+            : null;
+      if (lastReminder && lastReminder.getTime() > cutoff.getTime()) continue;
+      row.LastReminderAt = now;
+      row.ReminderCount = reminderCount + 1;
+      claimed.push({ ID: row.ID });
+    }
+    return claimed;
+  }
+  return [];
 }
 
 /**
@@ -597,6 +693,9 @@ export function makeFakeProvider(config: FakeProviderConfig): FakeProvider {
           row.FormResponseID = responseId;
         }
         return [{ FormResponseID: (row.FormResponseID as string | null) ?? null }] as T[];
+      }
+      if (!script && CLAIM_RECIPIENTS_FOR_SEND_PROC.test(sql)) {
+        return emulateClaimRecipientsForSend(sql, tables, config.distribution, responseStore) as T[];
       }
       const rows = typeof script?.rows === 'function' ? script.rows(sql) : script?.rows ?? [];
       return rows.map((row) => ({ ...row })) as T[];

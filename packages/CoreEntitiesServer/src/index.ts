@@ -209,6 +209,14 @@ export {
   GetDistributionClaimsServerOperation,
   LoadGetDistributionClaimsOperation,
 } from './operations/GetDistributionClaimsServerOperation.js';
+export { AddRecipientsServerOperation, LoadAddRecipientsOperation } from './operations/AddRecipientsServerOperation.js';
+export { SendInvitationsServerOperation, LoadSendInvitationsOperation } from './operations/SendInvitationsServerOperation.js';
+export { SendRemindersServerOperation, LoadSendRemindersOperation } from './operations/SendRemindersServerOperation.js';
+export {
+  ReissueRecipientLinkServerOperation,
+  LoadReissueRecipientLinkOperation,
+} from './operations/ReissueRecipientLinkServerOperation.js';
+export { RevokeRecipientServerOperation, LoadRevokeRecipientOperation } from './operations/RevokeRecipientServerOperation.js';
 export { SaveAutomationServerOperation, LoadSaveAutomationOperation } from './operations/SaveAutomationServerOperation.js';
 export {
   ReorderAutomationsServerOperation,
@@ -299,6 +307,73 @@ export { OUTBOX_RESPONSE_SUBMITTED, type ResponseSubmittedQueue } from './automa
 export { drainAutomationOutbox, backoffSeconds, MAX_ATTEMPTS, type DrainReport, type DrainRequest } from './automation/outbox/drain.js';
 export { DRAIN_BATCH_SIZE, LEASE_SECONDS, type ClaimedEvent, type EventSettlement } from './automation/outbox/claim.js';
 export { FormsAutomationDrainDriver, FORMS_AUTOMATION_DRAIN_DRIVER, LoadFormsAutomationDrainDriver } from './automation/outbox/FormsAutomationDrainDriver.js';
+export {
+  RecipientReminderDriver,
+  FormsRecipientReminderDriver,
+  FORMS_RECIPIENT_REMINDER_DRIVER,
+  LoadFormsRecipientReminderDriver,
+  LoadRecipientReminderDriver,
+  sweepRecipientReminders,
+  type ReminderSweepReport,
+  type ReminderSweepSeams,
+} from './automation/RecipientReminderDriver.js';
+export {
+  RECIPIENT_PROGRESS_ORDER,
+  TERMINAL_RECIPIENT_STATUSES,
+  advanceRecipientStatus,
+  canAdvanceRecipientStatus,
+  isTerminalRecipientStatus,
+  nextRecipientStatus,
+  type RecipientProgressStatus,
+  type RecipientStatus,
+  type RecipientStatusTarget,
+  type TerminalRecipientStatus,
+} from './recipients/recipient-status.js';
+export {
+  CLAIM_RECIPIENTS_FOR_SEND_PROCEDURE,
+  DEFAULT_RECIPIENT_CLAIM_MAX,
+  addDistributionRecipients,
+  claimRecipientsForSend,
+  ensureRecipientInvite,
+  mintFreshRecipientInvite,
+  recipientPersonalUrl,
+  reissueDistributionRecipientLink,
+  reissueRecipientInvite,
+  revokeDistributionRecipient,
+  revokeRecipientInvite,
+  sendDistributionInvitations,
+  sendDistributionReminders,
+  type AddRecipientEntry,
+  type AddRecipientsRequest,
+  type AddRecipientsResult,
+  type MintedRecipientInvite,
+  type RecipientPersonalLink,
+  type RecipientSendClaimKind,
+  type RecipientSendFailure,
+  type ReissueRecipientLinkRequest,
+  type ReissueRecipientLinkResult,
+  type RevokeRecipientRequest,
+  type RevokeRecipientResult,
+  type SendInvitationsRequest,
+  type SendInvitationsResult,
+  type SendRemindersRequest,
+  type SendRemindersResult,
+} from './recipients/recipient-invites.js';
+export {
+  DEFAULT_RECIPIENT_EMAIL_MESSAGE_TYPE,
+  RecipientEmailSender,
+  composeRecipientEmail,
+  getRecipientEmailSender,
+  readRecipientEmailConfig,
+  resetRecipientEmailSenderForTests,
+  setRecipientEmailSender,
+  type IRecipientEmailSender,
+  type RecipientCommunicationMessage,
+  type RecipientEmail,
+  type RecipientEmailConfig,
+  type RecipientEmailEngine,
+  type RecipientEmailResult,
+} from './recipients/RecipientEmailSender.js';
 
 export {
   authorizeDistributionAuthoring,

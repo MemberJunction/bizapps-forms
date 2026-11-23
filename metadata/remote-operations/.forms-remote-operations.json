@@ -497,5 +497,140 @@
     "primaryKey": {
       "ID": "C18293AE-FB6F-4EEA-8755-012D96E5AA6D"
     }
+  },
+  {
+    "fields": {
+      "Name": "Add Recipients",
+      "OperationKey": "Forms.AddRecipients",
+      "CategoryID": "@lookup:MJ: Remote Operation Categories.Name=Forms",
+      "Description": "Add one or more recipients to a distribution row by row; duplicate email addresses on the distribution are skipped rather than failing the batch.",
+      "InputTypeName": "FormsAddRecipientsInput",
+      "InputTypeDefinition": "@file:types/forms-add-recipients.input.ts",
+      "InputTypeIsArray": false,
+      "OutputTypeName": "FormsAddRecipientsOutput",
+      "OutputTypeDefinition": "@file:types/forms-add-recipients.output.ts",
+      "OutputTypeIsArray": false,
+      "ExecutionMode": "Sync",
+      "RequiredScope": "forms:write",
+      "RequiresSystemUser": false,
+      "GenerationType": "Manual",
+      "CodeApprovalStatus": "Approved",
+      "Status": "Active"
+    },
+    "primaryKey": {
+      "ID": "E8A12C45-6B3F-4D89-9A1E-52C40B7E9101"
+    },
+    "sync": {
+      "lastModified": "2026-11-23T15:49:59.262Z",
+      "checksum": "ffee671484e79c87fae76284cc3e9ae24d5185ceeb507f2da2915bec13682053"
+    }
+  },
+  {
+    "fields": {
+      "Name": "Send Invitations",
+      "OperationKey": "Forms.SendInvitations",
+      "CategoryID": "@lookup:MJ: Remote Operation Categories.Name=Forms",
+      "Description": "Claim due recipients on a distribution, mint and record each personal invite before sending, and deliver invitation emails after commit (or log locally and return the copyable personal links when no email provider is configured).",
+      "InputTypeName": "FormsSendInvitationsInput",
+      "InputTypeDefinition": "@file:types/forms-send-invitations.input.ts",
+      "InputTypeIsArray": false,
+      "OutputTypeName": "FormsSendInvitationsOutput",
+      "OutputTypeDefinition": "@file:types/forms-send-invitations.output.ts",
+      "OutputTypeIsArray": false,
+      "ExecutionMode": "Sync",
+      "RequiredScope": "forms:write",
+      "RequiresSystemUser": false,
+      "GenerationType": "Manual",
+      "CodeApprovalStatus": "Approved",
+      "Status": "Active"
+    },
+    "primaryKey": {
+      "ID": "E8A12C45-6B3F-4D89-9A1E-52C40B7E9102"
+    },
+    "sync": {
+      "lastModified": "2026-11-23T15:49:59.321Z",
+      "checksum": "21172c33e9edcff0a9e523b4cbb5954e03441a587d1ee8a5106ae284b0b86727"
+    }
+  },
+  {
+    "fields": {
+      "Name": "Send Reminders",
+      "OperationKey": "Forms.SendReminders",
+      "CategoryID": "@lookup:MJ: Remote Operation Categories.Name=Forms",
+      "Description": "Atomically claim due non-responders on an open Email distribution (Invited, Opened or Started, linked response not Complete, LastReminderAt older than ReminderIntervalDays, ReminderCount below MaxReminders) and send reminder emails reusing each recipient's personal link.",
+      "InputTypeName": "FormsSendRemindersInput",
+      "InputTypeDefinition": "@file:types/forms-send-reminders.input.ts",
+      "InputTypeIsArray": false,
+      "OutputTypeName": "FormsSendRemindersOutput",
+      "OutputTypeDefinition": "@file:types/forms-send-reminders.output.ts",
+      "OutputTypeIsArray": false,
+      "ExecutionMode": "Sync",
+      "RequiredScope": "forms:write",
+      "RequiresSystemUser": false,
+      "GenerationType": "Manual",
+      "CodeApprovalStatus": "Approved",
+      "Status": "Active"
+    },
+    "primaryKey": {
+      "ID": "E8A12C45-6B3F-4D89-9A1E-52C40B7E9103"
+    },
+    "sync": {
+      "lastModified": "2026-11-23T15:49:59.400Z",
+      "checksum": "65906e1f00bc05a3d0b3a64fe70748433960ef9cd0a01d9efee3e9f71ea0bdb7"
+    }
+  },
+  {
+    "fields": {
+      "Name": "Reissue Recipient Link",
+      "OperationKey": "Forms.ReissueRecipientLink",
+      "CategoryID": "@lookup:MJ: Remote Operation Categories.Name=Forms",
+      "Description": "Revoke a recipient's previous magic-link invite and mint a fresh personal link token in the same unit of work, returning the new personal URL.",
+      "InputTypeName": "FormsRecipientVerbInput",
+      "InputTypeDefinition": "@file:types/forms-recipient-verb.input.ts",
+      "InputTypeIsArray": false,
+      "OutputTypeName": "FormsReissueRecipientLinkOutput",
+      "OutputTypeDefinition": "@file:types/forms-reissue-recipient-link.output.ts",
+      "OutputTypeIsArray": false,
+      "ExecutionMode": "Sync",
+      "RequiredScope": "forms:write",
+      "RequiresSystemUser": false,
+      "GenerationType": "Manual",
+      "CodeApprovalStatus": "Approved",
+      "Status": "Active"
+    },
+    "primaryKey": {
+      "ID": "E8A12C45-6B3F-4D89-9A1E-52C40B7E9104"
+    },
+    "sync": {
+      "lastModified": "2026-11-23T15:49:59.447Z",
+      "checksum": "fa13d6ae6ffcd4b9d65406c611fac8c684d9a511181c0fdd084c1e76a954b05b"
+    }
+  },
+  {
+    "fields": {
+      "Name": "Revoke Recipient",
+      "OperationKey": "Forms.RevokeRecipient",
+      "CategoryID": "@lookup:MJ: Remote Operation Categories.Name=Forms",
+      "Description": "Revoke a recipient's personal magic-link invite, clear their stored token and mark the recipient Revoked in the same unit of work.",
+      "InputTypeName": "FormsRecipientVerbInput",
+      "InputTypeDefinition": "@file:types/forms-recipient-verb.input.ts",
+      "InputTypeIsArray": false,
+      "OutputTypeName": "FormsRevokeRecipientOutput",
+      "OutputTypeDefinition": "@file:types/forms-revoke-recipient.output.ts",
+      "OutputTypeIsArray": false,
+      "ExecutionMode": "Sync",
+      "RequiredScope": "forms:write",
+      "RequiresSystemUser": false,
+      "GenerationType": "Manual",
+      "CodeApprovalStatus": "Approved",
+      "Status": "Active"
+    },
+    "primaryKey": {
+      "ID": "E8A12C45-6B3F-4D89-9A1E-52C40B7E9105"
+    },
+    "sync": {
+      "lastModified": "2026-11-23T15:49:59.500Z",
+      "checksum": "a67d5761c9e3d097c372844ba6b4580c8dd784d337e417d85f1dfa6fe656d96e"
+    }
   }
 ]
