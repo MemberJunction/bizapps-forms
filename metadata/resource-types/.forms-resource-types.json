@@ -1,0 +1,41 @@
+[
+  {
+    "_comments": [
+      "The resource an anonymous public-link magic-link invite is scoped to (Kind='resource-share').",
+      "MJ refuses to redeem a resource-share invite whose ResourceTypeID does not resolve (MJ 6.3,",
+      "MagicLinkService.RedeemInvite), and MagicLinkInviteMinter refuses to mint one without it.",
+      "Also shipped by V202611231200, under this ID and with these values, because that migration",
+      "backfills existing invites and needs the row at its point in the chain. No sync block."
+    ],
+    "fields": {
+      "Name": "MJ_BizApps_Forms: Form Distributions",
+      "DisplayName": "Form Links",
+      "Description": "A MJ Forms distribution (public link, embed or direct link). The resource an anonymous public-link magic-link invite is scoped to: redeeming it grants a session for that one distribution.",
+      "Icon": "fa-solid fa-link",
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Distributions",
+      "CategoryEntityID": null,
+      "DriverClass": null
+    },
+    "primaryKey": {
+      "ID": "2FF92271-9CDD-44EC-AB7C-EB30DB1BC6BC"
+    }
+  },
+  {
+    "_comments": [
+      "The resource an anonymous resume-a-draft magic-link invite is scoped to: one FormResponse.",
+      "Same contract and same migration as the record above."
+    ],
+    "fields": {
+      "Name": "MJ_BizApps_Forms: Form Responses",
+      "DisplayName": "Form Responses",
+      "Description": "A single MJ Forms response. The resource an anonymous resume-a-draft magic-link invite is scoped to: redeeming it grants a session that can read and continue that one response.",
+      "Icon": "fa-solid fa-inbox",
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Responses",
+      "CategoryEntityID": null,
+      "DriverClass": null
+    },
+    "primaryKey": {
+      "ID": "D92D0E40-C616-414D-A7DE-7DA1E9558AC8"
+    }
+  }
+]

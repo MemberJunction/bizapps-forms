@@ -10,10 +10,10 @@
 -- remove, and the next install re-INSERTs the same fixed UUIDs and fails on a primary-key
 -- collision. That is the whole reason the file exists.
 --
--- WHAT IS LISTED BELOW IS ONLY THE ROOTS. Fifty-three rows — the ones this app's migrations create
+-- WHAT IS LISTED BELOW IS ONLY THE ROOTS. Fifty-five rows — the ones this app's migrations create
 -- that nothing else creates: fifty from the metadata seed (nineteen before the #303 server
 -- engines added twenty-nine, then #311 two), plus the three row-level-security filters V202608131600 adds for
--- #39. (This line said "Eighteen" while the list held nineteen, from
+-- #39, plus the two resource types V202611231200 adds. (This line said "Eighteen" while the list held nineteen, from
 -- the file's first revision until 2026-08-13. Recounted rather than incremented, which is how the
 -- off-by-one was found; if you add a row here, count the list again instead of trusting this number.) Their children are NOT listed, because listing them is what breaks: a static
 -- delete list only orders rows the SEED made, while a real installation also holds runtime
@@ -162,7 +162,15 @@ INSERT INTO #FormsDoomed (SchemaName, TableName, RowID, Depth) VALUES
     -- row above — so nothing would reach it unless it is a root. Its UserNotification rows point at it
     -- through a NULLABLE NotificationTypeID: they are the users' inbox, so they are released, not deleted.
     -- A user's UserNotificationPreference for it is a NOT NULL child and goes with it.
-    ('${mjSchema}', 'UserNotificationType', '231405B3-CA10-4E78-9213-F15493CFD855', 0);  -- Form Automation Failed
+    ('${mjSchema}', 'UserNotificationType', '231405B3-CA10-4E78-9213-F15493CFD855', 0),  -- Form Automation Failed
+    -- The two Resource Types V202611231200 adds, which the magic-link invites Forms mints are scoped
+    -- to. `ResourceType.EntityID` is NULLABLE, so the entity walk in `mj app remove` would release the
+    -- reference and keep the rows — and the next install's guarded INSERT would then find the fixed
+    -- ID, skip, and leave a type with no entity, which the minter cannot resolve and MJ will not
+    -- redeem. Every reference TO them (MagicLinkInvite, ResourcePermission, ResourceLink,
+    -- UserNotification) is nullable and is released, not deleted.
+    ('${mjSchema}', 'ResourceType',      '2FF92271-9CDD-44EC-AB7C-EB30DB1BC6BC', 0),  -- MJ_BizApps_Forms: Form Distributions
+    ('${mjSchema}', 'ResourceType',      'D92D0E40-C616-414D-A7DE-7DA1E9558AC8', 0);  -- MJ_BizApps_Forms: Form Responses
 
 -- MJ's own AtomicBatchScript sets this, and for the same reason: with XACT_ABORT OFF an error
 -- inside EXEC sp_executesql does NOT abort the batch, so the loop would keep issuing destructive

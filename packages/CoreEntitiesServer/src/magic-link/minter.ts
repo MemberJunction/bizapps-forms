@@ -3,17 +3,17 @@
  * magic-link credential — minting it, and revoking it again.
  *
  * WHY a seam (and not a direct call into MJ core's `MagicLinkService`):
- *  - `@memberjunction/server` does NOT re-export `MagicLinkService`, and its
- *    package `exports` map only exposes `.`, so the class cannot be imported
- *    from this package (deep imports throw `ERR_PACKAGE_PATH_NOT_EXPORTED`).
- *    Re-checked on the current `6.1.0-edge` pin — still true.
- *  - Even where reachable, `@memberjunction/server` is heavy (Apollo, the whole
- *    GraphQL stack, AI/action bundles) and validates DB config at import time —
- *    pulling it into this lightweight entity-subclass package would be wrong.
- *  - `MagicLinkService.CreateInvite` cannot set the `IdentityMode='anonymous'` /
- *    `Kind='resource-share'` / resource-scope fields a Forms distribution link
- *    requires anyway, and MJ ships no revoke method at all (see the revoke side
- *    of the contract below).
+ *  - `MagicLinkService` lives in `@memberjunction/server`, which is heavy (Apollo, the
+ *    whole GraphQL stack, AI/action bundles) and validates DB config at import time —
+ *    pulling it into this lightweight entity-subclass package would be wrong. (It is
+ *    root-exported as of MJ 6.3; it was not on 6.1.)
+ *  - Its trusted resource-share methods (`CreateResourceShareInvite` /
+ *    `RevokeResourceShareInvite`, MJ 6.3) are gated on the ARTIFACT guest-sharing
+ *    switch and cannot express what a Forms link needs; `MagicLinkInviteMinter`'s
+ *    header in forms-server records each reason. Whatever implements this contract
+ *    must still produce the invite shape core's `ValidateInviteShape` enforces — a
+ *    `resource-share` invite carries a resolved `ResourceTypeID`, or MJ refuses to
+ *    redeem it.
  *
  * So this package (the entity-lifecycle layer) defines a minimal CONTRACT and a
  * registry; `@mj-biz-apps/forms-server` (which already depends on
@@ -33,7 +33,11 @@ export interface MintAnonymousInviteParams {
   applicationName: string;
   /** Restricted role the invite grants (e.g. "Form Respondent"). Must be magic-link grantable on the host. */
   roleName: string;
-  /** Resource-share scope: the entity name of the scoped resource (e.g. the distribution entity). */
+  /**
+   * Resource-share scope: the entity name of the scoped resource (e.g. the distribution entity).
+   * The minter resolves the `MJ: Resource Types` row registered for it and REFUSES to mint when there
+   * is none — MJ will not redeem a resource-share invite without a resource type.
+   */
   resourceTypeName: string;
   /** Resource-share scope: the primary key (stringified) of the scoped resource. */
   resourceId: string;
