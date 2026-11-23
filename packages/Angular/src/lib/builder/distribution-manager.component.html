@@ -16,20 +16,25 @@
       <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Loading share links&hellip;
     </p>
   } @else if (links.length === 0) {
-    <!-- First run. One button, no fields: the person is here for a URL, and every box
-         between them and it is a chance to give up. -->
+    <!-- First run: offer either a shared link or personal invitations by email. -->
     <div class="dm-pad">
     <div class="mjf-empty">
       <span class="mjf-empty-icon"><i class="fa-solid fa-link" aria-hidden="true"></i></span>
       <span class="mjf-empty-title">Share this form</span>
       <p class="mjf-empty-body">
-        Create a link and anyone can open this form — no sign-in needed. You also get a QR code
-        and a snippet to embed the form in your own site.
+        Create a shared link anyone can open without signing in, or send personal invitations by
+        email to track who has responded and send reminders.
       </p>
-      <button type="button" class="mjf-btn mjf-btn--primary" [disabled]="busy" (click)="create()">
-        <i class="fa-solid fa-plus" aria-hidden="true"></i>
-        {{ busy ? 'Creating…' : 'Create a share link' }}
-      </button>
+      <div class="dm-create-choices">
+        <button type="button" class="mjf-btn mjf-btn--primary" [disabled]="busy" (click)="create()">
+          <i class="fa-solid fa-link" aria-hidden="true"></i>
+          {{ busy ? 'Creating…' : 'Shared link' }}
+        </button>
+        <button type="button" class="mjf-btn mjf-btn--ghost" [disabled]="busy" (click)="create('Email')">
+          <i class="fa-solid fa-envelope" aria-hidden="true"></i>
+          Personal invitations (email)
+        </button>
+      </div>
       @if (actionError) {
         <p class="mjf-alert" role="alert">{{ actionError }}</p>
       }
@@ -44,15 +49,26 @@
       <aside class="dm-rail" aria-label="Share links">
         <div class="dm-rail-head">
           <p class="dm-rail-title">Share links</p>
-          <button
-            type="button"
-            class="mjf-btn mjf-btn--ghost mjf-btn--sm"
-            [disabled]="busy"
-            title="Create another link with its own settings and its own response count"
-            (click)="create()"
-          >
-            <i class="fa-solid fa-plus" aria-hidden="true"></i> New
-          </button>
+          <div class="dm-rail-actions">
+            <button
+              type="button"
+              class="mjf-btn mjf-btn--ghost mjf-btn--sm"
+              [disabled]="busy"
+              title="Create a shared link anyone can open"
+              (click)="create()"
+            >
+              <i class="fa-solid fa-plus" aria-hidden="true"></i> Shared link
+            </button>
+            <button
+              type="button"
+              class="mjf-btn mjf-btn--ghost mjf-btn--sm"
+              [disabled]="busy"
+              title="Create a personal-invitation distribution for named email recipients"
+              (click)="create('Email')"
+            >
+              <i class="fa-solid fa-envelope" aria-hidden="true"></i> Personal invitations (email)
+            </button>
+          </div>
         </div>
 
         <ul class="dm-rail-list" role="list">
@@ -174,22 +190,227 @@
             </div>
           }
 
-          <!-- Three renderings of ONE link. Every link has all three; picking between them
-               is a view, not a property of the link, and never has to be decided up front. -->
-          <div class="mjf-seg dm-views" role="group" aria-label="Ways to share this link">
-            <button type="button" [class.is-on]="view === 'link'" [attr.aria-pressed]="view === 'link'" (click)="view = 'link'">
-              <i class="fa-solid fa-link" aria-hidden="true"></i> Link
-            </button>
-            <button type="button" [class.is-on]="view === 'qr'" [attr.aria-pressed]="view === 'qr'" (click)="view = 'qr'">
-              <i class="fa-solid fa-qrcode" aria-hidden="true"></i> QR code
-            </button>
-            <button type="button" [class.is-on]="view === 'embed'" [attr.aria-pressed]="view === 'embed'" (click)="view = 'embed'">
-              <i class="fa-solid fa-code" aria-hidden="true"></i> Embed
-            </button>
-          </div>
+          <!-- Three renderings of ONE shared link, or the recipients surface for personal invitations. -->
+          @if (isEmail(link)) {
+            <div class="mjf-seg dm-views" role="group" aria-label="Personal invitations view">
+              <button type="button" [class.is-on]="view === 'recipients'" [attr.aria-pressed]="view === 'recipients'" (click)="view = 'recipients'">
+                <i class="fa-solid fa-users" aria-hidden="true"></i> Recipients
+              </button>
+            </div>
+          } @else {
+            <div class="mjf-seg dm-views" role="group" aria-label="Ways to share this link">
+              <button type="button" [class.is-on]="view === 'link'" [attr.aria-pressed]="view === 'link'" (click)="view = 'link'">
+                <i class="fa-solid fa-link" aria-hidden="true"></i> Link
+              </button>
+              <button type="button" [class.is-on]="view === 'qr'" [attr.aria-pressed]="view === 'qr'" (click)="view = 'qr'">
+                <i class="fa-solid fa-qrcode" aria-hidden="true"></i> QR code
+              </button>
+              <button type="button" [class.is-on]="view === 'embed'" [attr.aria-pressed]="view === 'embed'" (click)="view = 'embed'">
+                <i class="fa-solid fa-code" aria-hidden="true"></i> Embed
+              </button>
+            </div>
+          }
 
           <div class="dm-panel">
             @switch (view) {
+              @case ('recipients') {
+                @let counts = recipientStatusCounts;
+                @if (recipientNotice) {
+                  <p class="dm-note" role="status">{{ recipientNotice }}</p>
+                }
+
+                <div class="dm-recipient-counts" aria-label="Recipient status counts">
+                  <span class="mjf-badge">Total: {{ counts.total }}</span>
+                  <span class="mjf-badge">Pending: {{ counts.Pending }}</span>
+                  <span class="mjf-badge mjf-badge--info">Invited: {{ counts.Invited }}</span>
+                  <span class="mjf-badge mjf-badge--info">Opened: {{ counts.Opened }}</span>
+                  <span class="mjf-badge mjf-badge--info">Started: {{ counts.Started }}</span>
+                  <span class="mjf-badge mjf-badge--success">Submitted: {{ counts.Submitted }}</span>
+                  @if (counts.Bounced > 0) {
+                    <span class="mjf-badge mjf-badge--danger">Bounced: {{ counts.Bounced }}</span>
+                  }
+                  @if (counts.Declined > 0) {
+                    <span class="mjf-badge mjf-badge--danger">Declined: {{ counts.Declined }}</span>
+                  }
+                  @if (counts.Revoked > 0) {
+                    <span class="mjf-badge">Revoked: {{ counts.Revoked }}</span>
+                  }
+                </div>
+
+                <div class="dm-recipient-add">
+                  <input
+                    type="email"
+                    class="mjf-input dm-recipient-email"
+                    aria-label="Recipient email address"
+                    placeholder="person@example.org"
+                    [disabled]="busy"
+                    [(ngModel)]="recipientEmailDraft"
+                    (keydown.enter)="addRecipient()"
+                  />
+                  <input
+                    type="text"
+                    class="mjf-input dm-recipient-name"
+                    aria-label="Recipient name (optional)"
+                    placeholder="Name (optional)"
+                    [disabled]="busy"
+                    [(ngModel)]="recipientNameDraft"
+                    (keydown.enter)="addRecipient()"
+                  />
+                  <button
+                    type="button"
+                    class="mjf-btn mjf-btn--ghost"
+                    [disabled]="busy"
+                    (click)="addRecipient()"
+                  >
+                    <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Add recipient
+                  </button>
+                </div>
+
+                <div class="dm-recipient-toolbar">
+                  <button
+                    type="button"
+                    class="mjf-btn mjf-btn--primary"
+                    [disabled]="busy || recipients.length === 0"
+                    (click)="sendInvitations()"
+                  >
+                    <i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Send invitations
+                  </button>
+                  <button
+                    type="button"
+                    class="mjf-btn mjf-btn--ghost"
+                    [disabled]="busy || recipients.length === 0"
+                    (click)="sendReminders()"
+                  >
+                    <i class="fa-solid fa-bell" aria-hidden="true"></i> Send reminders
+                  </button>
+                </div>
+
+                @if (recipientsLoading) {
+                  <p class="mjf-state">
+                    <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Loading recipients&hellip;
+                  </p>
+                } @else if (recipients.length === 0) {
+                  <p class="dm-note">
+                    No recipients yet. Add an email address above, then send invitations to mint
+                    each person's personal link.
+                  </p>
+                } @else {
+                  <ul class="dm-recipient-list" role="list" aria-label="Recipients">
+                    @for (recipient of recipients; track recipient.ID) {
+                      @let personalLink = recipientUrl(link, recipient);
+                      <li class="dm-recipient-row">
+                        <div class="dm-recipient-identity">
+                          <span class="dm-recipient-primary">
+                            @if (recipient.Name) {
+                              <span class="dm-recipient-display">{{ recipient.Name }}</span>
+                              <span class="dm-recipient-addr">{{ recipient.Email }}</span>
+                            } @else {
+                              <span class="dm-recipient-display">{{ recipient.Email }}</span>
+                            }
+                          </span>
+                          @if (recipient.LastSendError) {
+                            <span class="dm-recipient-error">
+                              Send failed: {{ recipient.LastSendError }}
+                            </span>
+                          }
+                        </div>
+
+                        <div class="dm-recipient-meta">
+                          <span [class]="recipientBadgeClass(recipient.Status)">{{ recipient.Status }}</span>
+                          @if (recipient.ReminderCount > 0) {
+                            <span class="dm-count">
+                              {{ recipient.ReminderCount }} {{ recipient.ReminderCount === 1 ? 'reminder' : 'reminders' }}
+                            </span>
+                          }
+                        </div>
+
+                        <div class="dm-recipient-actions">
+                          @if (personalLink) {
+                            <button
+                              type="button"
+                              class="mjf-btn mjf-btn--ghost mjf-btn--sm"
+                              [disabled]="busy"
+                              (click)="copyRecipientLink(recipient)"
+                            >
+                              @if (copied === recipientCopyTarget(recipient.ID)) {
+                                <i class="fa-solid fa-check" aria-hidden="true"></i> Copied
+                              } @else {
+                                <i class="fa-regular fa-copy" aria-hidden="true"></i> Copy personal link
+                              }
+                            </button>
+                          }
+                          @if (recipient.Status !== 'Revoked') {
+                            <button
+                              type="button"
+                              class="mjf-btn mjf-btn--quiet mjf-btn--sm"
+                              [disabled]="busy"
+                              (click)="reissueRecipient(recipient)"
+                            >
+                              <i class="fa-solid fa-key" aria-hidden="true"></i> Reissue link
+                            </button>
+                            <button
+                              type="button"
+                              class="mjf-btn mjf-btn--quiet mjf-btn--sm"
+                              [disabled]="busy"
+                              (click)="revokeRecipient(recipient)"
+                            >
+                              <i class="fa-solid fa-ban" aria-hidden="true"></i> Revoke
+                            </button>
+                          }
+                        </div>
+                      </li>
+                    }
+                  </ul>
+                }
+
+                <div class="dm-reminder-settings" aria-label="Reminder settings">
+                  <div class="dm-setting">
+                    <span class="dm-setting-text">
+                      <label class="dm-setting-label" for="dm-reminder-interval">Reminder interval (days)</label>
+                      <span class="dm-setting-hint">
+                        Days between reminder emails to invited recipients who have not submitted.
+                        Leave empty for no automatic reminders.
+                      </span>
+                    </span>
+                    <span class="dm-setting-control">
+                      <input
+                        #reminderIntervalBox
+                        id="dm-reminder-interval"
+                        type="number"
+                        min="0"
+                        step="1"
+                        class="mjf-input dm-num"
+                        placeholder="Off"
+                        [disabled]="busy"
+                        [value]="link.ReminderIntervalDays ?? ''"
+                        (change)="saveReminderSettings(reminderIntervalBox.value, maxRemindersBox.value)"
+                      />
+                    </span>
+                  </div>
+                  <div class="dm-setting">
+                    <span class="dm-setting-text">
+                      <label class="dm-setting-label" for="dm-max-reminders">Maximum reminders</label>
+                      <span class="dm-setting-hint">
+                        The most reminder emails any one recipient will receive. Set to 0 to disable
+                        automatic reminders.
+                      </span>
+                    </span>
+                    <span class="dm-setting-control">
+                      <input
+                        #maxRemindersBox
+                        id="dm-max-reminders"
+                        type="number"
+                        min="0"
+                        step="1"
+                        class="mjf-input dm-num"
+                        [disabled]="busy"
+                        [value]="link.MaxReminders"
+                        (change)="saveReminderSettings(reminderIntervalBox.value, maxRemindersBox.value)"
+                      />
+                    </span>
+                  </div>
+                </div>
+              }
               @case ('link') {
                 <div class="dm-linkbar">
                   <input

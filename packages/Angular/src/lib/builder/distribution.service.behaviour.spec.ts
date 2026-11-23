@@ -242,3 +242,76 @@ describe('DistributionService — the sites allowed to show a link', () => {
     expect(d.writes).toEqual({});
   });
 });
+
+describe('DistributionService — personal-invitation (A5) recipient operations', () => {
+  let operations: FakeOperations | null = null;
+  afterEach(() => {
+    operations?.restore();
+    operations = null;
+  });
+
+  it('adds recipients via Forms.AddRecipients', async () => {
+    operations = installFakeOperations(() => succeeded({ Added: 2, Skipped: 1 }));
+    const out = await new DistributionService().addRecipients('dist-1', [
+      { Email: 'a@agrip.org', Name: 'Alice' },
+      { Email: 'b@agrip.org' },
+    ]);
+    expect(out).toEqual({ ok: true, added: 2, skipped: 1 });
+    expect(operations.calls).toEqual([
+      {
+        key: 'Forms.AddRecipients',
+        input: {
+          FormDistributionID: 'dist-1',
+          Recipients: [
+            { Email: 'a@agrip.org', Name: 'Alice' },
+            { Email: 'b@agrip.org' },
+          ],
+        },
+      },
+    ]);
+  });
+
+  it('sends invitations and reminders via Forms.SendInvitations and Forms.SendReminders', async () => {
+    operations = installFakeOperations((key) =>
+      key === 'Forms.SendInvitations'
+        ? succeeded({
+            Sent: 1,
+            Failed: [],
+            Links: [{ RecipientID: 'rec-1', URL: 'https://forms.example/f/summer/i/tok-1' }],
+          })
+        : succeeded({ Sent: 1 }),
+    );
+    const svc = new DistributionService();
+    const inv = await svc.sendInvitations('dist-1');
+    const rem = await svc.sendReminders('dist-1');
+    expect(inv).toEqual({
+      ok: true,
+      sent: 1,
+      failed: [],
+      links: [{ RecipientID: 'rec-1', URL: 'https://forms.example/f/summer/i/tok-1' }],
+    });
+    expect(rem).toEqual({ ok: true, sent: 1 });
+    expect(operations.calls.map((c) => c.key)).toEqual(['Forms.SendInvitations', 'Forms.SendReminders']);
+  });
+
+  it('reissues and revokes a recipient link via Forms.ReissueRecipientLink and Forms.RevokeRecipient', async () => {
+    operations = installFakeOperations((key) =>
+      key === 'Forms.ReissueRecipientLink'
+        ? succeeded({ RecipientID: 'rec-1', URL: 'https://forms.example/f/summer/i/tok-2' })
+        : succeeded({ RecipientID: 'rec-1', Status: 'Revoked' }),
+    );
+    const svc = new DistributionService();
+    const reissued = await svc.reissueRecipientLink('rec-1');
+    const revoked = await svc.revokeRecipient('rec-1');
+    expect(reissued).toEqual({
+      ok: true,
+      recipientId: 'rec-1',
+      url: 'https://forms.example/f/summer/i/tok-2',
+    });
+    expect(revoked).toEqual({ ok: true });
+    expect(operations.calls).toEqual([
+      { key: 'Forms.ReissueRecipientLink', input: { RecipientID: 'rec-1' } },
+      { key: 'Forms.RevokeRecipient', input: { RecipientID: 'rec-1' } },
+    ]);
+  });
+});

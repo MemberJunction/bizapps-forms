@@ -32,6 +32,7 @@ type LinkShape = Pick<
   | 'ID'
   | 'Name'
   | 'Slug'
+  | 'ChannelType'
   | 'Status'
   | 'IsActive'
   | 'PublicLinkToken'
@@ -40,6 +41,8 @@ type LinkShape = Pick<
   | 'CloseAt'
   | 'MaxResponses'
   | 'ResponseCount'
+  | 'ReminderIntervalDays'
+  | 'MaxReminders'
 >;
 
 function link(overrides: Partial<LinkShape> = {}): mjBizAppsFormsFormDistributionEntity {
@@ -47,6 +50,7 @@ function link(overrides: Partial<LinkShape> = {}): mjBizAppsFormsFormDistributio
     ID: 'dist-1',
     Name: 'Summer survey',
     Slug: 'summer-survey',
+    ChannelType: 'PublicLink',
     Status: 'Active',
     IsActive: true,
     PublicLinkToken: 'mj_ml_live',
@@ -55,6 +59,8 @@ function link(overrides: Partial<LinkShape> = {}): mjBizAppsFormsFormDistributio
     CloseAt: null,
     MaxResponses: null,
     ResponseCount: 0,
+    ReminderIntervalDays: null,
+    MaxReminders: 0,
     ...overrides,
   };
   return base as unknown as mjBizAppsFormsFormDistributionEntity;
@@ -326,5 +332,196 @@ describe('DistributionManagerComponent: copying another app\'s link', () => {
     expect(d.copied).toBe(d.consumerCopyTarget('App A'));
     expect(d.copied === d.consumerCopyTarget('App A')).toBe(true);
     expect(d.copied === d.consumerCopyTarget('App B')).toBe(false);
+  });
+});
+
+describe('DistributionManagerComponent — personal-invitation (Email) distributions', () => {
+  it('can create a personal-invitation distribution', async () => {
+    const emailDist = link({
+      ID: 'dist-email-1',
+      Name: 'Personal invitations',
+      Slug: 'personal-invitations',
+      ChannelType: 'Email',
+      PublicLinkToken: null,
+      MagicLinkInviteID: null,
+    });
+    const double = serviceDouble([]);
+    double.reloads.push([emailDist]);
+    const createCalls: unknown[] = [];
+    (double.service as unknown as Record<string, unknown>).create = async (input: unknown) => {
+      createCalls.push(input);
+      return { ok: true, distributionId: 'dist-email-1', respondentUrl: null };
+    };
+    (double.service as unknown as Record<string, unknown>).listRecipients = async () => ({
+      ok: true,
+      items: [],
+    });
+
+    const d = construct(double) as Driver & {
+      view: string;
+      create(channelType?: 'PublicLink' | 'Email'): Promise<void>;
+    };
+    await d.create('Email');
+
+    expect(createCalls).toEqual([
+      expect.objectContaining({
+        formId: 'form-1',
+        channelType: 'Email',
+      }),
+    ]);
+    expect(d.selectedId).toBe('dist-email-1');
+    expect(d.view).toBe('recipients');
+  });
+
+  it('Email distribution shows recipients with status counts', async () => {
+    const emailDist = link({
+      ID: 'dist-email-1',
+      Name: 'Member invitations',
+      Slug: 'member-invitations',
+      ChannelType: 'Email',
+      PublicLinkToken: null,
+      MagicLinkInviteID: null,
+    });
+    const recipients = [
+      { ID: 'rec-1', FormDistributionID: 'dist-email-1', Email: 'a@agrip.org', Name: 'Alice', Status: 'Pending', InviteToken: null, ReminderCount: 0, LastSendError: null },
+      { ID: 'rec-2', FormDistributionID: 'dist-email-1', Email: 'b@agrip.org', Name: 'Bob', Status: 'Invited', InviteToken: 'tok-b', ReminderCount: 0, LastSendError: null },
+      { ID: 'rec-3', FormDistributionID: 'dist-email-1', Email: 'c@agrip.org', Name: 'Carol', Status: 'Opened', InviteToken: 'tok-c', ReminderCount: 1, LastSendError: null },
+      { ID: 'rec-4', FormDistributionID: 'dist-email-1', Email: 'd@agrip.org', Name: 'Dan', Status: 'Started', InviteToken: 'tok-d', ReminderCount: 1, LastSendError: null },
+      { ID: 'rec-5', FormDistributionID: 'dist-email-1', Email: 'e@agrip.org', Name: 'Erin', Status: 'Submitted', InviteToken: 'tok-e', ReminderCount: 0, LastSendError: null },
+      { ID: 'rec-6', FormDistributionID: 'dist-email-1', Email: 'f@agrip.org', Name: 'Frank', Status: 'Revoked', InviteToken: null, ReminderCount: 0, LastSendError: null },
+    ];
+    const double = serviceDouble([emailDist]);
+    (double.service as unknown as Record<string, unknown>).listRecipients = async () => ({
+      ok: true,
+      items: recipients,
+    });
+
+    const d = construct(double) as Driver & {
+      view: string;
+      recipients: unknown[];
+      recipientStatusCounts: Record<string, number>;
+    };
+    await d.reload();
+
+    expect(d.view).toBe('recipients');
+    expect(d.recipients).toHaveLength(6);
+    expect(d.recipientStatusCounts).toEqual({
+      total: 6,
+      Pending: 1,
+      Invited: 1,
+      Opened: 1,
+      Started: 1,
+      Submitted: 1,
+      Bounced: 0,
+      Declined: 0,
+      Revoked: 1,
+    });
+  });
+
+  it('adds a recipient, sends invitations and reminders, updates reminder settings, and copies/reissues/revokes personal links', async () => {
+    vi.useFakeTimers();
+    const writeText = vi.fn(async () => undefined);
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+
+    const emailDist = link({
+      ID: 'dist-email-1',
+      Name: 'Member invitations',
+      Slug: 'member-invitations',
+      ChannelType: 'Email',
+      PublicLinkToken: null,
+      MagicLinkInviteID: null,
+    });
+    const rec1 = {
+      ID: 'rec-1',
+      FormDistributionID: 'dist-email-1',
+      Email: 'exec@pool.org',
+      Name: 'Pool Exec',
+      Status: 'Invited',
+      InviteToken: 'tok-initial',
+      ReminderCount: 0,
+      LastSendError: null,
+    };
+    const double = serviceDouble([emailDist]);
+    const ops: Array<{ op: string; args: unknown[] }> = [];
+    const svc = double.service as unknown as Record<string, unknown>;
+    svc.listRecipients = async () => ({ ok: true, items: [rec1] });
+    svc.addRecipients = async (...args: unknown[]) => {
+      ops.push({ op: 'addRecipients', args });
+      return { ok: true, added: 1, skipped: 0 };
+    };
+    svc.sendInvitations = async (...args: unknown[]) => {
+      ops.push({ op: 'sendInvitations', args });
+      return {
+        ok: true,
+        sent: 1,
+        failed: [],
+        links: [{ RecipientID: 'rec-1', URL: 'https://forms.example/f/member-invitations/i/tok-initial' }],
+      };
+    };
+    svc.sendReminders = async (...args: unknown[]) => {
+      ops.push({ op: 'sendReminders', args });
+      return { ok: true, sent: 1 };
+    };
+    svc.setReminderSettings = async (...args: unknown[]) => {
+      ops.push({ op: 'setReminderSettings', args });
+      return { ok: true };
+    };
+    svc.reissueRecipientLink = async (...args: unknown[]) => {
+      ops.push({ op: 'reissueRecipientLink', args });
+      return { ok: true, recipientId: 'rec-1', url: 'https://forms.example/f/member-invitations/i/tok-rotated' };
+    };
+    svc.revokeRecipient = async (...args: unknown[]) => {
+      ops.push({ op: 'revokeRecipient', args });
+      return { ok: true };
+    };
+    svc.personalUrl = (_dist: unknown, token: string) =>
+      `https://forms.example/f/member-invitations/i/${token}`;
+
+    const d = construct(double) as Driver & {
+      recipientEmailDraft: string;
+      recipientNameDraft: string;
+      addRecipient(): Promise<void>;
+      sendInvitations(): Promise<void>;
+      sendReminders(): Promise<void>;
+      saveReminderSettings(interval: string, max: string): Promise<void>;
+      copyRecipientLink(recipient: unknown): Promise<void>;
+      reissueRecipient(recipient: unknown): Promise<void>;
+      revokeRecipient(recipient: unknown): Promise<void>;
+      stateOf(dist: mjBizAppsFormsFormDistributionEntity): { kind: string };
+    };
+    await d.reload();
+
+    expect(d.stateOf(emailDist).kind).toBe('live');
+
+    d.recipientEmailDraft = 'new@pool.org';
+    d.recipientNameDraft = 'New Member';
+    await d.addRecipient();
+    expect(d.recipientEmailDraft).toBe('');
+    expect(d.recipientNameDraft).toBe('');
+
+    await d.sendInvitations();
+    await d.sendReminders();
+    await d.saveReminderSettings('7', '3');
+
+    await d.copyRecipientLink(rec1);
+    expect(writeText).toHaveBeenCalledWith('https://forms.example/f/member-invitations/i/tok-initial');
+
+    await d.reissueRecipient(rec1);
+    await d.copyRecipientLink(rec1);
+    expect(writeText).toHaveBeenLastCalledWith('https://forms.example/f/member-invitations/i/tok-rotated');
+
+    await d.revokeRecipient(rec1);
+
+    expect(ops.map((o) => o.op)).toEqual([
+      'addRecipients',
+      'sendInvitations',
+      'sendReminders',
+      'setReminderSettings',
+      'reissueRecipientLink',
+      'revokeRecipient',
+    ]);
+
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
   });
 });
