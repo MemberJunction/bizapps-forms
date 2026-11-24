@@ -2251,7 +2251,7 @@ export class mjBizAppsFormsFormPageEntity extends BaseEntity<mjBizAppsFormsFormP
     * * Display Name: Form
     * * SQL Data Type: nvarchar(255)
     */
-    get Form(): string {
+    get Form(): string | null {
         return this.Get('Form');
     }
 }

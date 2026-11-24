@@ -875,7 +875,7 @@ export const mjBizAppsFormsFormPageSchema = z.object({
         * * SQL Data Type: bit
         * * Default Value: 0
         * * Description: When set, advancing past this page banks a Partial response immediately instead of waiting for the autosave debounce`),
-    Form: z.string().describe(`
+    Form: z.string().nullable().describe(`
         * * Field Name: Form
         * * Display Name: Form
         * * SQL Data Type: nvarchar(255)`),
