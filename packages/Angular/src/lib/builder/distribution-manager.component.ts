@@ -509,6 +509,14 @@ export class DistributionManagerComponent implements OnInit, OnDestroy {
       }
       if (outcome.failed.length > 0) {
         this.actionError = `Could not deliver ${outcome.failed.length} invitation(s): ${outcome.failed.map((f) => `${f.Email} (${f.Error})`).join('; ')}`;
+      } else if (outcome.sent === 0 && outcome.linkOnly > 0) {
+        this.recipientNotice =
+          outcome.linkOnly === 1
+            ? '1 personal link created (email is not configured — copy links from the recipient list).'
+            : `${outcome.linkOnly} personal links created (email is not configured — copy links from the recipient list).`;
+      } else if (outcome.sent > 0 && outcome.linkOnly > 0) {
+        this.recipientNotice =
+          `${outcome.sent} invitation${outcome.sent === 1 ? '' : 's'} sent; ${outcome.linkOnly} personal link${outcome.linkOnly === 1 ? '' : 's'} created without email.`;
       } else {
         this.recipientNotice =
           outcome.sent === 1 ? '1 invitation sent.' : `${outcome.sent} invitations sent.`;
@@ -536,8 +544,18 @@ export class DistributionManagerComponent implements OnInit, OnDestroy {
         this.actionError = outcome.error;
         return;
       }
-      this.recipientNotice =
-        outcome.sent === 1 ? '1 reminder sent.' : `${outcome.sent} reminders sent.`;
+      if (outcome.sent === 0 && outcome.linkOnly > 0) {
+        this.recipientNotice =
+          outcome.linkOnly === 1
+            ? '1 reminder logged (email is not configured — copy links from the recipient list).'
+            : `${outcome.linkOnly} reminders logged (email is not configured — copy links from the recipient list).`;
+      } else if (outcome.sent > 0 && outcome.linkOnly > 0) {
+        this.recipientNotice =
+          `${outcome.sent} reminder${outcome.sent === 1 ? '' : 's'} sent; ${outcome.linkOnly} logged without email.`;
+      } else {
+        this.recipientNotice =
+          outcome.sent === 1 ? '1 reminder sent.' : `${outcome.sent} reminders sent.`;
+      }
       await this.loadRecipients(link.ID);
     } finally {
       this.busy = false;

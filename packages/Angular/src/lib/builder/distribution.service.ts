@@ -101,6 +101,7 @@ export type SendInvitationsOutcome =
   | {
       ok: true;
       sent: number;
+      linkOnly: number;
       failed: FormsRecipientSendFailure[];
       links: FormsRecipientPersonalLink[];
     }
@@ -108,7 +109,7 @@ export type SendInvitationsOutcome =
 
 /** The outcome of sending reminders (`Forms.SendReminders`). */
 export type SendRemindersOutcome =
-  | { ok: true; sent: number }
+  | { ok: true; sent: number; linkOnly: number }
   | { ok: false; error: string };
 
 /** The outcome of reissuing a recipient's personal link (`Forms.ReissueRecipientLink`). */
@@ -455,6 +456,7 @@ export class DistributionService {
       ? {
           ok: true,
           sent: outcome.output.Sent,
+          linkOnly: outcome.output.LinkOnly ?? 0,
           failed: outcome.output.Failed,
           links: outcome.output.Links,
         }
@@ -470,7 +472,7 @@ export class DistributionService {
       [RECIPIENT_ENTITY_NAME],
     );
     return outcome.ok
-      ? { ok: true, sent: outcome.output.Sent }
+      ? { ok: true, sent: outcome.output.Sent, linkOnly: outcome.output.LinkOnly ?? 0 }
       : { ok: false, error: `Could not send reminders. ${outcome.error}` };
   }
 

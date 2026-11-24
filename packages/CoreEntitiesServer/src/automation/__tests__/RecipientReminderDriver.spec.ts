@@ -82,7 +82,7 @@ describe('RecipientReminderDriver', () => {
       heartbeat,
       sendForDistribution: async (id: string, _db: DatabaseProviderBase, _user: UserInfo) => {
         called.push(id);
-        return { sent: id.startsWith('1') ? 2 : 1 };
+        return id.startsWith('1') ? { sent: 2, linkOnly: 0 } : { sent: 1, linkOnly: 1 };
       },
     });
 
@@ -94,6 +94,7 @@ describe('RecipientReminderDriver', () => {
     expect(report).toEqual({
       distributionsChecked: 2,
       sent: 3,
+      linkOnly: 1,
       failedDistributions: 0,
     });
   });

@@ -408,7 +408,8 @@ describe('Forms.AddRecipients / SendInvitations / SendReminders / ReissueRecipie
     const invited = await run(new SendInvitationsServerOperation(), db, { FormDistributionID: DIST_ID });
     expect(invited.ResultCode).toBe('SUCCESS');
     expect(invited.Output).toEqual({
-      Sent: 1,
+      Sent: 0,
+      LinkOnly: 1,
       Failed: [],
       Links: [{ RecipientID: stored.ID, URL: `${PUBLIC_URL}/f/lobby/i/tok-new` }],
     });
@@ -430,7 +431,7 @@ describe('Forms.AddRecipients / SendInvitations / SendReminders / ReissueRecipie
 
     const reminded = await run(new SendRemindersServerOperation(), db, { FormDistributionID: DIST_ID });
     expect(reminded.ResultCode).toBe('SUCCESS');
-    expect(reminded.Output).toEqual({ Sent: 0 });
+    expect(reminded.Output).toEqual({ Sent: 0, LinkOnly: 0 });
   });
 
   it('refuses invalid recipient operation payloads with EXECUTION_ERROR', async () => {

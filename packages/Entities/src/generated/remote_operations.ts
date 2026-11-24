@@ -1340,8 +1340,10 @@ export interface FormsRecipientSendFailure {
 }
 
 export interface FormsSendInvitationsOutput {
-    /** How many invitations were sent (or logged locally when no email provider is configured). */
+    /** How many invitation emails were delivered by a configured email provider. */
     Sent: number;
+    /** How many personal links were minted locally without email delivery (no email provider configured). */
+    LinkOnly: number;
     /** Recipients whose email delivery failed; their personal link is still minted and recorded, and `LastSendError` holds the failure for retry. */
     Failed: FormsRecipientSendFailure[];
     /** The personal link for every recipient processed in this run. */
@@ -1364,8 +1366,10 @@ export interface FormsSendRemindersInput {
  * NO import statements — definitions are emitted verbatim into remote_operations.ts.
  */
 export interface FormsSendRemindersOutput {
-    /** How many reminder emails were sent (or logged locally when no email provider is configured). */
+    /** How many reminder emails were delivered by a configured email provider. */
     Sent: number;
+    /** How many reminders were logged locally without email delivery (no email provider configured). */
+    LinkOnly: number;
 }
 
 // ============================================================
@@ -1787,7 +1791,7 @@ export class FormsSendInvitationsOperation extends BaseRemotableOperation<FormsS
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:write";
     public readonly RequiresSystemUser = false;
-    public readonly ContractFingerprint = "ro_fp_dd79f8849bd51c7b";
+    public readonly ContractFingerprint = "ro_fp_4986a868d78bde47";
 }
 
 // ============================================================
@@ -1804,6 +1808,6 @@ export class FormsSendRemindersOperation extends BaseRemotableOperation<FormsSen
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:write";
     public readonly RequiresSystemUser = false;
-    public readonly ContractFingerprint = "ro_fp_b8daeb79d4b781e2";
+    public readonly ContractFingerprint = "ro_fp_aefdcf4294506e0c";
 }
 

@@ -275,22 +275,24 @@ describe('DistributionService — personal-invitation (A5) recipient operations'
     operations = installFakeOperations((key) =>
       key === 'Forms.SendInvitations'
         ? succeeded({
-            Sent: 1,
+            Sent: 0,
+            LinkOnly: 1,
             Failed: [],
             Links: [{ RecipientID: 'rec-1', URL: 'https://forms.example/f/summer/i/tok-1' }],
           })
-        : succeeded({ Sent: 1 }),
+        : succeeded({ Sent: 1, LinkOnly: 0 }),
     );
     const svc = new DistributionService();
     const inv = await svc.sendInvitations('dist-1');
     const rem = await svc.sendReminders('dist-1');
     expect(inv).toEqual({
       ok: true,
-      sent: 1,
+      sent: 0,
+      linkOnly: 1,
       failed: [],
       links: [{ RecipientID: 'rec-1', URL: 'https://forms.example/f/summer/i/tok-1' }],
     });
-    expect(rem).toEqual({ ok: true, sent: 1 });
+    expect(rem).toEqual({ ok: true, sent: 1, linkOnly: 0 });
     expect(operations.calls.map((c) => c.key)).toEqual(['Forms.SendInvitations', 'Forms.SendReminders']);
   });
 

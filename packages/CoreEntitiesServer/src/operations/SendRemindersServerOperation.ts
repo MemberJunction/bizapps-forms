@@ -35,7 +35,7 @@ export class SendRemindersServerOperation extends FormsSendRemindersOperation {
     );
     const database = requireDatabaseProvider(provider, key);
     const result = await FormDistributionEngine.Instance.SendReminders({ distributionId }, database, user);
-    return { Sent: result.sent };
+    return { Sent: result.sent, LinkOnly: result.linkOnly };
   }
 }
 

@@ -105,7 +105,10 @@ export interface RecipientSendFailure {
 
 /** Result of `SendInvitations`. */
 export interface SendInvitationsResult {
+  /** Invitations actually delivered by a configured email provider. */
   sent: number;
+  /** Personal links minted locally without email delivery (no email provider configured). */
+  linkOnly: number;
   failed: RecipientSendFailure[];
   links: RecipientPersonalLink[];
 }
@@ -118,7 +121,10 @@ export interface SendRemindersRequest {
 
 /** Result of `SendReminders`. */
 export interface SendRemindersResult {
+  /** Reminders actually delivered by a configured email provider. */
   sent: number;
+  /** Reminders logged locally without email delivery (no email provider configured). */
+  linkOnly: number;
 }
 
 /** Input to `ReissueRecipientLink`. */
@@ -355,15 +361,17 @@ export async function sendDistributionInvitations(
       user,
     );
     let sent = 0;
+    let linkOnly = 0;
     const failed: RecipientSendFailure[] = [];
     const links: RecipientPersonalLink[] = [];
     for (const recipientId of claimedIds) {
       const outcome = await inviteOneClaimedRecipient(recipientId, distribution, slug, form.Name, provider, user);
       links.push(outcome.link);
       if (outcome.failure) failed.push(outcome.failure);
+      else if (outcome.linkOnly) linkOnly += 1;
       else sent += 1;
     }
-    return { sent, failed, links };
+    return { sent, linkOnly, failed, links };
   });
 }
 
@@ -385,12 +393,13 @@ export async function sendDistributionReminders(
     const cutoff = intervalDays > 0 ? new Date(now.getTime() - intervalDays * 86_400_000) : null;
     const claimedIds = await claimRecipientsForSend(provider, { distributionId, kind: 'reminder', cutoff }, user);
     let sent = 0;
+    let linkOnly = 0;
     for (const recipientId of claimedIds) {
-      if (await remindOneClaimedRecipient(recipientId, distribution, slug, form.Name, provider, user)) {
-        sent += 1;
-      }
+      const outcome = await remindOneClaimedRecipient(recipientId, distribution, slug, form.Name, provider, user);
+      if (outcome === 'sent') sent += 1;
+      else if (outcome === 'linkOnly') linkOnly += 1;
     }
-    return { sent };
+    return { sent, linkOnly };
   });
 }
 
@@ -469,7 +478,7 @@ async function inviteOneClaimedRecipient(
   formName: string,
   provider: DatabaseProviderBase,
   user: UserInfo,
-): Promise<{ link: RecipientPersonalLink; failure?: RecipientSendFailure }> {
+): Promise<{ link: RecipientPersonalLink; linkOnly: boolean; failure?: RecipientSendFailure }> {
   const { recipient, invite } = await RunInEntityTransaction(provider, async () => {
     const row = await loadRecipientEntity(recipientId, provider, user);
     const minted = await ensureRecipientInvite(row, distribution, user, provider);
@@ -494,11 +503,15 @@ async function inviteOneClaimedRecipient(
   });
   const delivery = await safeSendEmail(email);
   await settleRecipientEmailDelivery(recipient, delivery, true);
-  if (delivery.delivered || delivery.skipped) {
-    return { link };
+  if (delivery.delivered) {
+    return { link, linkOnly: false };
+  }
+  if (delivery.skipped) {
+    return { link, linkOnly: true };
   }
   return {
     link,
+    linkOnly: false,
     failure: { recipientId: recipient.ID, email: recipient.Email, error: delivery.detail },
   };
 }
@@ -510,7 +523,7 @@ async function remindOneClaimedRecipient(
   formName: string,
   provider: DatabaseProviderBase,
   user: UserInfo,
-): Promise<boolean> {
+): Promise<'sent' | 'linkOnly' | 'failed'> {
   const { recipient, invite } = await RunInEntityTransaction(provider, async () => {
     const row = await loadRecipientEntity(recipientId, provider, user);
     const hadToken = Boolean(row.MagicLinkInviteID && row.InviteToken);
@@ -534,7 +547,9 @@ async function remindOneClaimedRecipient(
   });
   const delivery = await safeSendEmail(email);
   await settleRecipientEmailDelivery(recipient, delivery);
-  return delivery.delivered || delivery.skipped === true;
+  if (delivery.delivered) return 'sent';
+  if (delivery.skipped) return 'linkOnly';
+  return 'failed';
 }
 
 async function safeSendEmail(email: RecipientEmail): Promise<RecipientEmailResult> {

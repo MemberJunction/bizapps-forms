@@ -49,6 +49,7 @@ export class SendInvitationsServerOperation extends FormsSendInvitationsOperatio
     );
     return {
       Sent: result.sent,
+      LinkOnly: result.linkOnly,
       Failed: result.failed.map((f) => ({ RecipientID: f.recipientId, Email: f.email, Error: f.error })),
       Links: result.links.map((l) => ({ RecipientID: l.recipientId, URL: l.url })),
     };

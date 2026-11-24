@@ -33,6 +33,7 @@ export const FORMS_RECIPIENT_REMINDER_DRIVER = 'FormsRecipientReminderDriver';
 export interface ReminderSweepReport {
   distributionsChecked: number;
   sent: number;
+  linkOnly: number;
   failedDistributions: number;
 }
 
@@ -41,7 +42,11 @@ export interface ReminderSweepSeams {
   readonly provider?: DatabaseProviderBase;
   readonly source?: IMetadataProvider | null;
   readonly heartbeat?: () => Promise<void>;
-  readonly sendForDistribution?: (distributionId: string, provider: DatabaseProviderBase, user: UserInfo) => Promise<{ sent: number }>;
+  readonly sendForDistribution?: (
+    distributionId: string,
+    provider: DatabaseProviderBase,
+    user: UserInfo,
+  ) => Promise<{ sent: number; linkOnly?: number }>;
 }
 
 /**
@@ -86,12 +91,13 @@ async function runSweep(
     ((distributionId: string, db: DatabaseProviderBase, user: UserInfo) =>
       FormDistributionEngine.Instance.SendReminders({ distributionId }, db, user));
 
-  const report: ReminderSweepReport = { distributionsChecked: 0, sent: 0, failedDistributions: 0 };
+  const report: ReminderSweepReport = { distributionsChecked: 0, sent: 0, linkOnly: 0, failedDistributions: 0 };
   for (const row of read.Results ?? []) {
     report.distributionsChecked += 1;
     try {
       const outcome = await send(row.ID, provider, contextUser);
       report.sent += outcome.sent;
+      report.linkOnly += outcome.linkOnly ?? 0;
     } catch (err) {
       report.failedDistributions += 1;
       LogError(

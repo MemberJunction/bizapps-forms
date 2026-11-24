@@ -453,14 +453,15 @@ describe('DistributionManagerComponent — personal-invitation (Email) distribut
       ops.push({ op: 'sendInvitations', args });
       return {
         ok: true,
-        sent: 1,
+        sent: 0,
+        linkOnly: 1,
         failed: [],
         links: [{ RecipientID: 'rec-1', URL: 'https://forms.example/f/member-invitations/i/tok-initial' }],
       };
     };
     svc.sendReminders = async (...args: unknown[]) => {
       ops.push({ op: 'sendReminders', args });
-      return { ok: true, sent: 1 };
+      return { ok: true, sent: 1, linkOnly: 0 };
     };
     svc.setReminderSettings = async (...args: unknown[]) => {
       ops.push({ op: 'setReminderSettings', args });
@@ -478,6 +479,7 @@ describe('DistributionManagerComponent — personal-invitation (Email) distribut
       `https://forms.example/f/member-invitations/i/${token}`;
 
     const d = construct(double) as Driver & {
+      recipientNotice: string | null;
       recipientEmailDraft: string;
       recipientNameDraft: string;
       addRecipient(): Promise<void>;
@@ -500,7 +502,10 @@ describe('DistributionManagerComponent — personal-invitation (Email) distribut
     expect(d.recipientNameDraft).toBe('');
 
     await d.sendInvitations();
+    expect(d.recipientNotice).toContain('personal link');
+    expect(d.recipientNotice).toContain('email is not configured');
     await d.sendReminders();
+    expect(d.recipientNotice).toBe('1 reminder sent.');
     await d.saveReminderSettings('7', '3');
 
     await d.copyRecipientLink(rec1);

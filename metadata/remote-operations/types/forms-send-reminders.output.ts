@@ -4,6 +4,8 @@
  * NO import statements — definitions are emitted verbatim into remote_operations.ts.
  */
 export interface FormsSendRemindersOutput {
-    /** How many reminder emails were sent (or logged locally when no email provider is configured). */
+    /** How many reminder emails were delivered by a configured email provider. */
     Sent: number;
+    /** How many reminders were logged locally without email delivery (no email provider configured). */
+    LinkOnly: number;
 }

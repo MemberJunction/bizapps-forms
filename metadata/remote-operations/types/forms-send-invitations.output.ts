@@ -24,8 +24,10 @@ export interface FormsRecipientSendFailure {
 }
 
 export interface FormsSendInvitationsOutput {
-    /** How many invitations were sent (or logged locally when no email provider is configured). */
+    /** How many invitation emails were delivered by a configured email provider. */
     Sent: number;
+    /** How many personal links were minted locally without email delivery (no email provider configured). */
+    LinkOnly: number;
     /** Recipients whose email delivery failed; their personal link is still minted and recorded, and `LastSendError` holds the failure for retry. */
     Failed: FormsRecipientSendFailure[];
     /** The personal link for every recipient processed in this run. */

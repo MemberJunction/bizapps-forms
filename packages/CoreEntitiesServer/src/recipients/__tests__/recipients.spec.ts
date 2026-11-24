@@ -217,7 +217,8 @@ describe('without an email provider invitations return copyable links', () => {
       AUTHOR,
     );
 
-    expect(result.sent).toBe(2);
+    expect(result.sent).toBe(0);
+    expect(result.linkOnly).toBe(2);
     expect(result.failed).toEqual([]);
     expect(result.links).toEqual([
       { recipientId: RECIP_1, url: `${PUBLIC_URL}/f/exec-comp-2026/i/tok-recip-1` },
@@ -239,6 +240,20 @@ describe('without an email provider invitations return copyable links', () => {
       MagicLinkInviteID: tracker.minted[1].inviteId,
       LastSendError: null,
     });
+  });
+
+  it('counts reminders as linkOnly (and sent=0) when FORMS_EMAIL_PROVIDER is unset', async () => {
+    const fourDaysAgo = new Date(Date.now() - 4 * 86_400_000);
+    const db = world({
+      distribution: emailDist({ ReminderIntervalDays: 3, MaxReminders: 2 }),
+      recipients: [
+        recipientRow({ ID: RECIP_1, Email: 'ada@pool.org', Status: 'Invited', InviteToken: 'tok-1', LastReminderAt: fourDaysAgo, ReminderCount: 0 }),
+      ],
+    });
+
+    const result = await FormDistributionEngine.Instance.SendReminders({ distributionId: DIST_ID }, db.provider, AUTHOR);
+
+    expect(result).toEqual({ sent: 0, linkOnly: 1 });
   });
 });
 
@@ -411,6 +426,7 @@ describe('reminders respect interval and max', () => {
     const result = await FormDistributionEngine.Instance.SendReminders({ distributionId: DIST_ID }, db.provider, AUTHOR);
 
     expect(result.sent).toBe(1);
+    expect(result.linkOnly).toBe(0);
     expect(sentEmails.map((e) => e.to)).toEqual(['due@pool.org']);
     const rows = rowsOf(db, FORMS_ENTITY.DistributionRecipient);
     expect(rows.find((r) => r.ID === RECIP_1)?.ReminderCount).toBe(1);
@@ -506,7 +522,8 @@ describe('an invite claimed but not minted is re-claimed', () => {
 
     const result = await FormDistributionEngine.Instance.SendInvitations({ distributionId: DIST_ID }, db.provider, AUTHOR);
 
-    expect(result.sent).toBe(1);
+    expect(result.sent).toBe(0);
+    expect(result.linkOnly).toBe(1);
     expect(result.failed).toEqual([]);
     expect(result.links).toEqual([
       { recipientId: RECIP_1, url: `${PUBLIC_URL}/f/exec-comp-2026/i/tok-recip-1` },
@@ -785,7 +802,8 @@ describe('two concurrent SendInvitations mint one invite per recipient', () => {
 
     const result = await FormDistributionEngine.Instance.SendInvitations({ distributionId: DIST_ID }, db.provider, AUTHOR);
 
-    expect(result.sent).toBe(1);
+    expect(result.sent).toBe(0);
+    expect(result.linkOnly).toBe(1);
     expect(result.links.map((l) => l.recipientId)).toEqual([RECIP_2]);
     expect(tracker.minted).toHaveLength(1);
     expect(tracker.minted[0].params.resourceId).toBe(RECIP_2);
@@ -865,7 +883,8 @@ describe('SendInvitations with recipientIds claims only those recipients', () =>
       AUTHOR,
     );
 
-    expect(result.sent).toBe(1);
+    expect(result.sent).toBe(0);
+    expect(result.linkOnly).toBe(1);
     expect(result.failed).toEqual([]);
     expect(result.links).toEqual([
       { recipientId: RECIP_2, url: `${PUBLIC_URL}/f/exec-comp-2026/i/tok-recip-1` },
