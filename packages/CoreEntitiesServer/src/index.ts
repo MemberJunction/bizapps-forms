@@ -331,6 +331,7 @@ export {
 } from './recipients/recipient-status.js';
 export {
   CLAIM_RECIPIENTS_FOR_SEND_PROCEDURE,
+  DEFAULT_INVITE_CLAIM_LEASE_SECONDS,
   DEFAULT_RECIPIENT_CLAIM_MAX,
   addDistributionRecipients,
   claimRecipientsForSend,

@@ -254,11 +254,24 @@ const CLAIM_RECIPIENT_PROC = /spClaimRecipientResponse/i;
 const CLAIM_RECIPIENTS_FOR_SEND_PROC = /spClaimRecipientsForSend/i;
 
 function claimArgOf(sql: string, name: string): string | null {
-  const match = new RegExp(`@${name}\\s*=\\s*(NULL|'([^']*)'|([0-9]+))`, 'i').exec(sql);
+  const match = new RegExp(`@${name}\\s*=\\s*(NULL|'((?:[^']|'')*)'|([0-9]+))`, 'i').exec(sql);
   if (!match || match[1].toUpperCase() === 'NULL') {
     return null;
   }
-  return match[2] ?? match[3] ?? null;
+  return match[2] !== undefined ? match[2].replace(/''/g, "'") : (match[3] ?? null);
+}
+
+function parseRecipientIdFilter(raw: string | null): Set<string> | null {
+  if (raw === null) {
+    return null;
+  }
+  const parsed = JSON.parse(raw) as unknown;
+  if (!Array.isArray(parsed)) {
+    throw new Error('spClaimRecipientsForSend: @RecipientIDs must be a valid JSON array of GUIDs.');
+  }
+  return new Set(
+    parsed.filter((entry): entry is string => typeof entry === 'string').map((entry) => entry.trim().toLowerCase()),
+  );
 }
 
 function emulateClaimRecipientsForSend(
@@ -271,23 +284,36 @@ function emulateClaimRecipientsForSend(
   const kind = (claimArgOf(sql, 'Kind') ?? '').trim().toLowerCase();
   const cutoffRaw = claimArgOf(sql, 'Cutoff');
   const maxRaw = claimArgOf(sql, 'Max');
+  const leaseRaw = claimArgOf(sql, 'LeaseSeconds');
+  const recipientFilter = parseRecipientIdFilter(claimArgOf(sql, 'RecipientIDs'));
   const max = maxRaw ? Number(maxRaw) : 500;
+  const leaseSeconds = leaseRaw !== null ? Number(leaseRaw) : 600;
   if (!distributionId || !Number.isFinite(max) || max <= 0) {
     return [];
   }
   const recipients = tables['MJ_BizApps_Forms: Form Distribution Recipients'] ?? [];
   const now = new Date();
+  const leaseCutoffMs = now.getTime() - leaseSeconds * 1000;
   if (kind === 'invite') {
     const claimed: { ID: string }[] = [];
     for (const row of recipients) {
       if (claimed.length >= max) break;
       if (String(row.FormDistributionID ?? '').trim().toLowerCase() !== distributionId) continue;
+      if (recipientFilter && !recipientFilter.has(String(row.ID ?? '').trim().toLowerCase())) continue;
       const status = String(row.Status ?? '');
       const hasToken = typeof row.InviteToken === 'string' && row.InviteToken.trim().length > 0;
       const hasError = typeof row.LastSendError === 'string' && row.LastSendError.trim().length > 0;
-      if (status === 'Pending' || (status === 'Invited' && (!hasToken || hasError))) {
+      const claimedAt =
+        row.InviteClaimedAt instanceof Date
+          ? row.InviteClaimedAt
+          : typeof row.InviteClaimedAt === 'string'
+            ? new Date(row.InviteClaimedAt)
+            : null;
+      const leaseExpired = claimedAt === null || claimedAt.getTime() <= leaseCutoffMs;
+      if (status === 'Pending' || (status === 'Invited' && (!hasToken || hasError) && leaseExpired)) {
         row.Status = 'Invited';
         row.InvitedAt = row.InvitedAt ?? now;
+        row.InviteClaimedAt = now;
         claimed.push({ ID: row.ID });
       }
     }
@@ -326,6 +352,7 @@ function emulateClaimRecipientsForSend(
     for (const row of recipients) {
       if (claimed.length >= max) break;
       if (String(row.FormDistributionID ?? '').trim().toLowerCase() !== distributionId) continue;
+      if (recipientFilter && !recipientFilter.has(String(row.ID ?? '').trim().toLowerCase())) continue;
       const status = String(row.Status ?? '');
       if (status !== 'Invited' && status !== 'Opened' && status !== 'Started') continue;
       const respId = typeof row.FormResponseID === 'string' ? row.FormResponseID : null;

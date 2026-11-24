@@ -1094,6 +1094,9 @@ export class mjBizAppsFormsFormDistributionRecipient_ {
     @Field() 
     _mj__UpdatedAt: Date;
         
+    @Field({nullable: true, description: "When the latest invitation send claimed this row; prevents overlapping SendInvitations calls from re-claiming a token-less or failed row until the claim lease expires"}) 
+    InviteClaimedAt?: Date;
+        
     @Field({nullable: true}) 
     @MaxLength(255)
     FormDistribution?: string;
@@ -1163,6 +1166,9 @@ export class CreatemjBizAppsFormsFormDistributionRecipientInput {
     @Field({ nullable: true })
     LastSendError: string | null;
 
+    @Field({ nullable: true })
+    InviteClaimedAt: Date | null;
+
     @Field(() => RestoreContextInput, { nullable: true })
     RestoreContext___?: RestoreContextInput;
 }
@@ -1223,6 +1229,9 @@ export class UpdatemjBizAppsFormsFormDistributionRecipientInput {
 
     @Field({ nullable: true })
     LastSendError?: string | null;
+
+    @Field({ nullable: true })
+    InviteClaimedAt?: Date | null;
 
     @Field(() => [KeyValuePairInput], { nullable: true })
     OldValues___?: KeyValuePairInput[];

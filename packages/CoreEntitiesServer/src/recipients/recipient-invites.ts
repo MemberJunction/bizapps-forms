@@ -11,7 +11,7 @@
  *  - ` addDistributionRecipients`, `sendDistributionInvitations`, `sendDistributionReminders`,
  *    `reissueDistributionRecipientLink`, `revokeDistributionRecipient`.
  */
-import type { DatabaseProviderBase, UserInfo } from '@memberjunction/core';
+import { RunInEntityTransaction, type DatabaseProviderBase, type UserInfo } from '@memberjunction/core';
 import {
   quoteSqlString,
   type mjBizAppsFormsFormDistributionEntityType,
@@ -51,6 +51,9 @@ export const CLAIM_RECIPIENTS_FOR_SEND_PROCEDURE = 'spClaimRecipientsForSend';
 
 /** Default batch cap passed to `spClaimRecipientsForSend`. */
 export const DEFAULT_RECIPIENT_CLAIM_MAX = 500;
+
+/** Default invite claim lease duration in seconds (10 minutes) passed to `spClaimRecipientsForSend`. */
+export const DEFAULT_INVITE_CLAIM_LEASE_SECONDS = 600;
 
 /** Which send pass is claiming recipients. */
 export type RecipientSendClaimKind = 'invite' | 'reminder';
@@ -159,8 +162,9 @@ export function recipientPersonalUrl(slug: string, inviteToken: string, publicUr
 
 /**
  * Atomically claim due recipients on `distributionId` for an `'invite'` or `'reminder'` send via
- * `spClaimRecipientsForSend`, stamping `InvitedAt` or `LastReminderAt`/`ReminderCount` in the same
- * statement so concurrent sends never double-email. Returns the claimed recipient IDs.
+ * `spClaimRecipientsForSend`, stamping `InvitedAt`/`InviteClaimedAt` or
+ * `LastReminderAt`/`ReminderCount` in the same statement so concurrent sends never double-mint or
+ * double-email. Returns the claimed recipient IDs.
  */
 export async function claimRecipientsForSend(
   provider: DatabaseProviderBase,
@@ -169,17 +173,23 @@ export async function claimRecipientsForSend(
     kind: RecipientSendClaimKind;
     cutoff?: Date | null;
     max?: number;
+    leaseSeconds?: number;
+    recipientIds?: string[];
   },
   contextUser: UserInfo,
 ): Promise<string[]> {
   if (provider.PlatformKey === 'postgresql') {
     throw new Error('Recipient invitation and reminder claims are not supported on PostgreSQL: spClaimRecipientsForSend has no PostgreSQL twin.');
   }
+  const recipientIdsJson =
+    args.recipientIds && args.recipientIds.length > 0 ? JSON.stringify(args.recipientIds) : null;
   const call = formsProcedureCall(provider, FORMS_ENTITY.DistributionRecipient, CLAIM_RECIPIENTS_FOR_SEND_PROCEDURE, {
     DistributionID: args.distributionId,
     Kind: args.kind,
     Cutoff: args.cutoff ? args.cutoff.toISOString() : null,
     Max: args.max ?? DEFAULT_RECIPIENT_CLAIM_MAX,
+    LeaseSeconds: args.leaseSeconds ?? DEFAULT_INVITE_CLAIM_LEASE_SECONDS,
+    RecipientIDs: recipientIdsJson,
   });
   const rows = await provider.ExecuteSQL<{ ID?: string }>(call, undefined, undefined, contextUser);
   return (rows ?? []).map((r) => r.ID).filter((id): id is string => typeof id === 'string' && id.trim().length > 0);
@@ -188,7 +198,8 @@ export async function claimRecipientsForSend(
 /**
  * Ensure `recipient` holds a minted personal invite: reuses the existing `MagicLinkInviteID` +
  * `InviteToken` when both are already present (so resending after an email failure or copying a
- * personal link never re-mints), and mints a fresh one otherwise.
+ * personal link never re-mints), and revokes any previous `MagicLinkInviteID` before minting a
+ * fresh one otherwise.
  */
 export async function ensureRecipientInvite(
   recipient: mjBizAppsFormsFormDistributionRecipientEntity,
@@ -203,7 +214,10 @@ export async function ensureRecipientInvite(
   return mintFreshRecipientInvite(recipient, distribution, user, host, config);
 }
 
-/** Mint a brand-new personal invite for `recipient` per Task A1's policy and assign it onto the entity. */
+/**
+ * Mint a brand-new personal invite for `recipient` per Task A1's policy and assign it onto the
+ * entity. Revokes any previous `MagicLinkInviteID` first so no unrecorded live invite can remain.
+ */
 export async function mintFreshRecipientInvite(
   recipient: mjBizAppsFormsFormDistributionRecipientEntity,
   distribution: RecipientLinkDistribution,
@@ -212,6 +226,7 @@ export async function mintFreshRecipientInvite(
   config: MagicLinkProvisioningConfig = getMagicLinkProvisioningConfig(),
 ): Promise<MintedRecipientInvite> {
   const minter = requireRecipientMinter();
+  await revokePreviousRecipientInvite(recipient, minter, user, host);
   const params = recipientInviteParams({ ID: recipient.ID, Email: recipient.Email }, distribution, config);
   const minted = await minter.MintAnonymousInvite(params, user, host);
   if (!minted.success || !minted.inviteId || !minted.rawToken) {
@@ -233,20 +248,29 @@ export async function reissueRecipientInvite(
   host?: InviteWriteHost,
   config: MagicLinkProvisioningConfig = getMagicLinkProvisioningConfig(),
 ): Promise<MintedRecipientInvite> {
-  const minter = requireRecipientMinter();
-  if (recipient.MagicLinkInviteID) {
-    const revoked = await minter.RevokeAnonymousInvite(
-      { inviteId: recipient.MagicLinkInviteID, resourceId: recipient.ID },
-      user,
-      host,
-    );
-    if (!revoked.success) {
-      throw new Error(
-        revoked.message || `Could not revoke previous magic-link invite ${recipient.MagicLinkInviteID} for recipient ${recipient.ID}.`,
-      );
-    }
-  }
   return mintFreshRecipientInvite(recipient, distribution, user, host, config);
+}
+
+async function revokePreviousRecipientInvite(
+  recipient: mjBizAppsFormsFormDistributionRecipientEntity,
+  minter: IAnonymousMagicLinkMinter,
+  user: UserInfo,
+  host?: InviteWriteHost,
+): Promise<void> {
+  if (!recipient.MagicLinkInviteID) {
+    return;
+  }
+  const revoked = await minter.RevokeAnonymousInvite(
+    { inviteId: recipient.MagicLinkInviteID, resourceId: recipient.ID },
+    user,
+    host,
+  );
+  if (!revoked.success) {
+    throw new Error(
+      revoked.message ||
+        `Could not revoke previous magic-link invite ${recipient.MagicLinkInviteID} for recipient ${recipient.ID}.`,
+    );
+  }
 }
 
 /**
@@ -322,15 +346,18 @@ export async function sendDistributionInvitations(
 ): Promise<SendInvitationsResult> {
   const distributionId = requireGuidArg(request?.distributionId, 'distributionId', 'Sending invitations');
   requireActingUser(user, `Sending invitations for distribution ${distributionId}`);
-  const filterSet = normalizeOptionalGuidFilter(request?.recipientIds, 'recipientIds');
+  const recipientIds = normalizeOptionalGuidFilter(request?.recipientIds, 'recipientIds');
   return runEngineCall(provider, `[FormDistributionEngine] invitations were not sent for distribution ${distributionId}`, async () => {
     const { distribution, slug, form } = await readDistributionWithForm(distributionId, provider, user);
-    const claimedIds = await claimRecipientsForSend(provider, { distributionId, kind: 'invite' }, user);
-    const targetIds = filterSet ? claimedIds.filter((id) => filterSet.has(id.trim().toLowerCase())) : claimedIds;
+    const claimedIds = await claimRecipientsForSend(
+      provider,
+      { distributionId, kind: 'invite', recipientIds },
+      user,
+    );
     let sent = 0;
     const failed: RecipientSendFailure[] = [];
     const links: RecipientPersonalLink[] = [];
-    for (const recipientId of targetIds) {
+    for (const recipientId of claimedIds) {
       const outcome = await inviteOneClaimedRecipient(recipientId, distribution, slug, form.Name, provider, user);
       links.push(outcome.link);
       if (outcome.failure) failed.push(outcome.failure);
@@ -443,15 +470,18 @@ async function inviteOneClaimedRecipient(
   provider: DatabaseProviderBase,
   user: UserInfo,
 ): Promise<{ link: RecipientPersonalLink; failure?: RecipientSendFailure }> {
-  const recipient = await loadRecipientEntity(recipientId, provider, user);
-  const invite = await ensureRecipientInvite(recipient, distribution, user);
-  advanceRecipientStatus(recipient, 'Invited');
-  if (!(await recipient.Save())) {
-    throw new FormDistributionError(`Could not record personal invite for recipient ${recipient.ID}.`, {
-      fault: true,
-      logDetail: saveFailure(recipient),
-    });
-  }
+  const { recipient, invite } = await RunInEntityTransaction(provider, async () => {
+    const row = await loadRecipientEntity(recipientId, provider, user);
+    const minted = await ensureRecipientInvite(row, distribution, user, provider);
+    advanceRecipientStatus(row, 'Invited');
+    if (!(await row.Save())) {
+      throw new FormDistributionError(`Could not record personal invite for recipient ${row.ID}.`, {
+        fault: true,
+        logDetail: saveFailure(row),
+      });
+    }
+    return { recipient: row, invite: minted };
+  });
   const url = recipientPersonalUrl(slug, invite.rawToken);
   const link: RecipientPersonalLink = { recipientId: recipient.ID, url };
   const email = composeRecipientEmail({
@@ -463,7 +493,7 @@ async function inviteOneClaimedRecipient(
     url,
   });
   const delivery = await safeSendEmail(email);
-  await settleRecipientEmailDelivery(recipient, delivery);
+  await settleRecipientEmailDelivery(recipient, delivery, true);
   if (delivery.delivered || delivery.skipped) {
     return { link };
   }
@@ -481,15 +511,18 @@ async function remindOneClaimedRecipient(
   provider: DatabaseProviderBase,
   user: UserInfo,
 ): Promise<boolean> {
-  const recipient = await loadRecipientEntity(recipientId, provider, user);
-  const hadToken = Boolean(recipient.MagicLinkInviteID && recipient.InviteToken);
-  const invite = await ensureRecipientInvite(recipient, distribution, user);
-  if (!hadToken && !(await recipient.Save())) {
-    throw new FormDistributionError(`Could not record personal invite for recipient ${recipient.ID}.`, {
-      fault: true,
-      logDetail: saveFailure(recipient),
-    });
-  }
+  const { recipient, invite } = await RunInEntityTransaction(provider, async () => {
+    const row = await loadRecipientEntity(recipientId, provider, user);
+    const hadToken = Boolean(row.MagicLinkInviteID && row.InviteToken);
+    const minted = await ensureRecipientInvite(row, distribution, user, provider);
+    if (!hadToken && !(await row.Save())) {
+      throw new FormDistributionError(`Could not record personal invite for recipient ${row.ID}.`, {
+        fault: true,
+        logDetail: saveFailure(row),
+      });
+    }
+    return { recipient: row, invite: minted };
+  });
   const url = recipientPersonalUrl(slug, invite.rawToken);
   const email = composeRecipientEmail({
     kind: 'reminder',
@@ -518,12 +551,18 @@ async function safeSendEmail(email: RecipientEmail): Promise<RecipientEmailResul
 async function settleRecipientEmailDelivery(
   recipient: mjBizAppsFormsFormDistributionRecipientEntity,
   delivery: RecipientEmailResult,
+  releaseInviteClaim = false,
 ): Promise<void> {
   const nextError = delivery.delivered || delivery.skipped ? null : delivery.detail;
-  if ((recipient.LastSendError ?? null) === nextError) {
+  const errorChanged = (recipient.LastSendError ?? null) !== nextError;
+  const claimChanged = releaseInviteClaim && recipient.InviteClaimedAt != null;
+  if (!errorChanged && !claimChanged) {
     return;
   }
   recipient.LastSendError = nextError;
+  if (releaseInviteClaim) {
+    recipient.InviteClaimedAt = null;
+  }
   if (!(await recipient.Save())) {
     throw new FormDistributionError(`Could not record send outcome for recipient ${recipient.ID}.`, {
       fault: true,
@@ -690,19 +729,24 @@ function requireGuidArg(value: string | undefined, field: string, what: string):
   return trimmed;
 }
 
-function normalizeOptionalGuidFilter(ids: string[] | undefined, field: string): Set<string> | undefined {
+function normalizeOptionalGuidFilter(ids: string[] | undefined, field: string): string[] | undefined {
   if (!ids || ids.length === 0) {
     return undefined;
   }
-  const set = new Set<string>();
+  const seen = new Set<string>();
+  const normalized: string[] = [];
   for (const raw of ids) {
     const trimmed = typeof raw === 'string' ? raw.trim() : '';
     if (!isGuid(trimmed)) {
       throw new FormDistributionError(`Every entry in ${field} must be a valid GUID.`);
     }
-    set.add(trimmed.toLowerCase());
+    const key = trimmed.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      normalized.push(trimmed);
+    }
   }
-  return set;
+  return normalized;
 }
 
 function requireActingUser(user: UserInfo | undefined, what: string): asserts user is UserInfo {

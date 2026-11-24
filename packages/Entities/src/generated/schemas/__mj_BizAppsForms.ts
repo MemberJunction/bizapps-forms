@@ -532,6 +532,11 @@ export const mjBizAppsFormsFormDistributionRecipientSchema = z.object({
         * * Display Name: Updated At
         * * SQL Data Type: datetimeoffset
         * * Default Value: getutcdate()`),
+    InviteClaimedAt: z.date().nullable().describe(`
+        * * Field Name: InviteClaimedAt
+        * * Display Name: Invite Claimed At
+        * * SQL Data Type: datetimeoffset
+        * * Description: When the latest invitation send claimed this row; prevents overlapping SendInvitations calls from re-claiming a token-less or failed row until the claim lease expires`),
     FormDistribution: z.string().nullable().describe(`
         * * Field Name: FormDistribution
         * * Display Name: Form Distribution
@@ -870,7 +875,7 @@ export const mjBizAppsFormsFormPageSchema = z.object({
         * * SQL Data Type: bit
         * * Default Value: 0
         * * Description: When set, advancing past this page banks a Partial response immediately instead of waiting for the autosave debounce`),
-    Form: z.string().nullable().describe(`
+    Form: z.string().describe(`
         * * Field Name: Form
         * * Display Name: Form
         * * SQL Data Type: nvarchar(255)`),

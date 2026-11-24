@@ -70,6 +70,11 @@ const {
   canAdvanceRecipientStatus,
   nextRecipientStatus,
 } = await import('../recipient-status.js');
+const {
+  ensureRecipientInvite,
+  mintFreshRecipientInvite,
+} = await import('../recipient-invites.js');
+import type { mjBizAppsFormsFormDistributionRecipientEntity } from '@mj-biz-apps/forms-entities';
 import type { RecipientEmail, RecipientEmailResult } from '../RecipientEmailSender.js';
 const {
   resetRecipientEmailSenderForTests,
@@ -144,6 +149,7 @@ function recipientRow(overrides: Partial<FakeRow> & { ID: string; Email: string 
     LastReminderAt: null,
     ReminderCount: 0,
     LastSendError: null,
+    InviteClaimedAt: null,
     ...overrides,
   };
 }
@@ -662,6 +668,234 @@ describe('reissue revokes the previous link', () => {
       ID: RECIP_1,
       Status: 'Revoked',
       MagicLinkInviteID: null,
+      InviteToken: null,
+    });
+  });
+});
+
+describe('two concurrent SendInvitations mint one invite per recipient', () => {
+  it('holds an invite claim lease while minting so overlapping SendInvitations calls mint and email once per recipient', async () => {
+    let releaseFirstMint!: () => void;
+    let firstMintStarted!: () => void;
+    const firstMintGate = new Promise<void>((resolve) => {
+      releaseFirstMint = resolve;
+    });
+    const firstMintEntered = new Promise<void>((resolve) => {
+      firstMintStarted = resolve;
+    });
+
+    const baseMint = tracker.minter.MintAnonymousInvite;
+    let mintCalls = 0;
+    MagicLinkMinterRegistry.Instance.Register({
+      ...tracker.minter,
+      MintAnonymousInvite: async (params, user, host) => {
+        mintCalls += 1;
+        if (mintCalls === 1) {
+          firstMintStarted();
+          await firstMintGate;
+        }
+        return baseMint(params, user, host);
+      },
+    });
+
+    const sentEmails: RecipientEmail[] = [];
+    setRecipientEmailSender({
+      send: async (email): Promise<RecipientEmailResult> => {
+        sentEmails.push(email);
+        return { delivered: true, detail: 'sent' };
+      },
+    });
+
+    const db = world({
+      recipients: [
+        recipientRow({ ID: RECIP_1, Email: 'ada@pool.org', Name: 'Ada Lovelace' }),
+        recipientRow({ ID: RECIP_2, Email: 'grace@pool.org', Name: 'Grace Hopper' }),
+      ],
+    });
+
+    const runAPromise = FormDistributionEngine.Instance.SendInvitations({ distributionId: DIST_ID }, db.provider, AUTHOR);
+    await firstMintEntered;
+
+    // Run B overlaps while Run A has claimed RECIP_1 & RECIP_2 (Status='Invited', InviteToken=NULL)
+    // and is mid-mint on RECIP_1.
+    const runB = await FormDistributionEngine.Instance.SendInvitations({ distributionId: DIST_ID }, db.provider, AUTHOR);
+    releaseFirstMint();
+    const runA = await runAPromise;
+
+    expect(runA.sent + runB.sent).toBe(2);
+    expect(runB.sent).toBe(0);
+    expect(runB.links).toEqual([]);
+    expect(tracker.minted).toHaveLength(2);
+    expect(sentEmails).toHaveLength(2);
+    const stored = rowsOf(db, FORMS_ENTITY.DistributionRecipient);
+    expect(stored[0]).toMatchObject({
+      ID: RECIP_1,
+      Status: 'Invited',
+      InviteToken: 'tok-recip-1',
+      MagicLinkInviteID: tracker.minted[0].inviteId,
+      InviteClaimedAt: null,
+    });
+    expect(stored[1]).toMatchObject({
+      ID: RECIP_2,
+      Status: 'Invited',
+      InviteToken: 'tok-recip-2',
+      MagicLinkInviteID: tracker.minted[1].inviteId,
+      InviteClaimedAt: null,
+    });
+  });
+
+  it('skips a token-less or failed Invited row while its claim lease is fresh and re-claims it once the lease expires', async () => {
+    const now = Date.now();
+    const oneMinuteAgo = new Date(now - 60_000);
+    const elevenMinutesAgo = new Date(now - 11 * 60_000);
+
+    const db = world({
+      recipients: [
+        // Fresh claim lease, token still NULL -> must NOT be re-claimed.
+        recipientRow({
+          ID: RECIP_1,
+          Email: 'inflight@pool.org',
+          Status: 'Invited',
+          InvitedAt: oneMinuteAgo,
+          InviteClaimedAt: oneMinuteAgo,
+          InviteToken: null,
+        }),
+        // Expired claim lease (11 min > 10 min default), token still NULL -> MUST be re-claimed.
+        recipientRow({
+          ID: RECIP_2,
+          Email: 'crashed@pool.org',
+          Status: 'Invited',
+          InvitedAt: elevenMinutesAgo,
+          InviteClaimedAt: elevenMinutesAgo,
+          InviteToken: null,
+        }),
+        // Fresh claim lease on a LastSendError row (in-flight retry) -> must NOT be double-claimed.
+        recipientRow({
+          ID: RECIP_3,
+          Email: 'retrying@pool.org',
+          Status: 'Invited',
+          InvitedAt: elevenMinutesAgo,
+          InviteClaimedAt: oneMinuteAgo,
+          MagicLinkInviteID: '40000000-0000-4000-8000-000000000088',
+          InviteToken: 'tok-existing',
+          LastSendError: 'SMTP 421 temporary failure',
+        }),
+      ],
+    });
+
+    const result = await FormDistributionEngine.Instance.SendInvitations({ distributionId: DIST_ID }, db.provider, AUTHOR);
+
+    expect(result.sent).toBe(1);
+    expect(result.links.map((l) => l.recipientId)).toEqual([RECIP_2]);
+    expect(tracker.minted).toHaveLength(1);
+    expect(tracker.minted[0].params.resourceId).toBe(RECIP_2);
+    expect(rowsOf(db, FORMS_ENTITY.DistributionRecipient).find((r) => r.ID === RECIP_1)?.InviteToken).toBeNull();
+  });
+});
+
+describe('replacing an invite revokes the previous one', () => {
+  it('revokes an existing MagicLinkInviteID inside ensureRecipientInvite before minting when InviteToken is missing', async () => {
+    const order: string[] = [];
+    const baseMint = tracker.minter.MintAnonymousInvite;
+    const baseRevoke = tracker.minter.RevokeAnonymousInvite;
+    MagicLinkMinterRegistry.Instance.Register({
+      ...tracker.minter,
+      RevokeAnonymousInvite: async (ref, user, host) => {
+        order.push(`revoke:${ref.inviteId}`);
+        return baseRevoke(ref, user, host);
+      },
+      MintAnonymousInvite: async (params, user, host) => {
+        order.push(`mint:${params.resourceId}`);
+        return baseMint(params, user, host);
+      },
+    });
+
+    const existingInviteId = '40000000-0000-4000-8000-000000000077';
+    const recipient = {
+      ID: RECIP_1,
+      Email: 'ada@pool.org',
+      MagicLinkInviteID: existingInviteId,
+      InviteToken: null,
+    } as unknown as mjBizAppsFormsFormDistributionRecipientEntity;
+    const dist = { ID: DIST_ID, CloseAt: null };
+
+    const minted = await ensureRecipientInvite(recipient, dist, AUTHOR);
+
+    expect(order).toEqual([`revoke:${existingInviteId}`, `mint:${RECIP_1}`]);
+    expect(tracker.revoked).toEqual([{ inviteId: existingInviteId, resourceId: RECIP_1 }]);
+    expect(recipient.MagicLinkInviteID).toBe(minted.inviteId);
+    expect(recipient.InviteToken).toBe(minted.rawToken);
+  });
+
+  it('refuses to mint or overwrite MagicLinkInviteID if revoking the previous invite fails', async () => {
+    const existingInviteId = '40000000-0000-4000-8000-000000000078';
+    MagicLinkMinterRegistry.Instance.Register({
+      ...tracker.minter,
+      RevokeAnonymousInvite: async () => ({ success: false, changed: false, message: 'revoke rejected' }),
+    });
+
+    const recipient = {
+      ID: RECIP_1,
+      Email: 'ada@pool.org',
+      MagicLinkInviteID: existingInviteId,
+      InviteToken: 'tok-live',
+    } as unknown as mjBizAppsFormsFormDistributionRecipientEntity;
+    const dist = { ID: DIST_ID, CloseAt: null };
+
+    await expect(mintFreshRecipientInvite(recipient, dist, AUTHOR)).rejects.toThrow(/revoke rejected/);
+    expect(tracker.minted).toHaveLength(0);
+    expect(recipient.MagicLinkInviteID).toBe(existingInviteId);
+    expect(recipient.InviteToken).toBe('tok-live');
+  });
+});
+
+describe('SendInvitations with recipientIds claims only those recipients', () => {
+  it('passes @RecipientIDs into spClaimRecipientsForSend so unrequested recipients remain Pending and untouched', async () => {
+    const db = world({
+      recipients: [
+        recipientRow({ ID: RECIP_1, Email: 'ada@pool.org', Name: 'Ada Lovelace' }),
+        recipientRow({ ID: RECIP_2, Email: 'grace@pool.org', Name: 'Grace Hopper' }),
+        recipientRow({ ID: RECIP_3, Email: 'katherine@pool.org', Name: 'Katherine Johnson' }),
+      ],
+    });
+
+    const result = await FormDistributionEngine.Instance.SendInvitations(
+      { distributionId: DIST_ID, recipientIds: [RECIP_2] },
+      db.provider,
+      AUTHOR,
+    );
+
+    expect(result.sent).toBe(1);
+    expect(result.failed).toEqual([]);
+    expect(result.links).toEqual([
+      { recipientId: RECIP_2, url: `${PUBLIC_URL}/f/exec-comp-2026/i/tok-recip-1` },
+    ]);
+    expect(tracker.minted).toHaveLength(1);
+    expect(tracker.minted[0].params.resourceId).toBe(RECIP_2);
+
+    // Verify spClaimRecipientsForSend received @RecipientIDs and @LeaseSeconds.
+    const claimStmt = db.statements.find((s) => /spClaimRecipientsForSend/i.test(s.sql));
+    expect(claimStmt).toBeDefined();
+    expect(claimStmt?.sql).toContain('@LeaseSeconds = 600');
+    expect(claimStmt?.sql).toContain(`@RecipientIDs = '["${RECIP_2}"]'`);
+
+    // Unrequested recipients MUST still be Pending with no InvitedAt / InviteClaimedAt stamped.
+    const stored = rowsOf(db, FORMS_ENTITY.DistributionRecipient);
+    expect(stored.find((r) => r.ID === RECIP_1)).toMatchObject({
+      Status: 'Pending',
+      InvitedAt: null,
+      InviteClaimedAt: null,
+      InviteToken: null,
+    });
+    expect(stored.find((r) => r.ID === RECIP_2)).toMatchObject({
+      Status: 'Invited',
+      InviteToken: 'tok-recip-1',
+      InviteClaimedAt: null,
+    });
+    expect(stored.find((r) => r.ID === RECIP_3)).toMatchObject({
+      Status: 'Pending',
+      InvitedAt: null,
+      InviteClaimedAt: null,
       InviteToken: null,
     });
   });

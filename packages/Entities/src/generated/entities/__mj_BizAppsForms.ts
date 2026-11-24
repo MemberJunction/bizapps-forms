@@ -1373,6 +1373,19 @@ export class mjBizAppsFormsFormDistributionRecipientEntity extends BaseEntity<mj
     }
 
     /**
+    * * Field Name: InviteClaimedAt
+    * * Display Name: Invite Claimed At
+    * * SQL Data Type: datetimeoffset
+    * * Description: When the latest invitation send claimed this row; prevents overlapping SendInvitations calls from re-claiming a token-less or failed row until the claim lease expires
+    */
+    get InviteClaimedAt(): Date | null {
+        return this.Get('InviteClaimedAt');
+    }
+    set InviteClaimedAt(value: Date | null) {
+        this.Set('InviteClaimedAt', value);
+    }
+
+    /**
     * * Field Name: FormDistribution
     * * Display Name: Form Distribution
     * * SQL Data Type: nvarchar(255)
@@ -2238,7 +2251,7 @@ export class mjBizAppsFormsFormPageEntity extends BaseEntity<mjBizAppsFormsFormP
     * * Display Name: Form
     * * SQL Data Type: nvarchar(255)
     */
-    get Form(): string | null {
+    get Form(): string {
         return this.Get('Form');
     }
 }
