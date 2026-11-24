@@ -57,9 +57,19 @@ describe('recipient claim lease and recipientIds filter migration (F-027, F-032)
     expect(body).toContain('OPENJSON(@RecipientIDs)');
     expect(body).toContain('WITH (UPDLOCK, READPAST, ROWLOCK)');
     expect(body).toContain('DATEADD(SECOND, -@LeaseSeconds, @Now)');
-    expect(body).toContain('(r.[InviteToken] IS NULL OR r.[LastSendError] IS NOT NULL)');
+    expect(body).toContain('(r.[InviteToken] IS NULL OR r.[LastSendError] IS NOT NULL OR r.[InviteClaimedAt] IS NOT NULL)');
     expect(body).toContain('(r.[InviteClaimedAt] IS NULL OR r.[InviteClaimedAt] <= @LeaseCutoff)');
     expect(body).toContain("[InviteClaimedAt] = CASE WHEN @Kind = 'invite' THEN @Now ELSE [InviteClaimedAt] END");
+  });
+
+  it('re-claims an invite whose send never settled (claim never released) once the lease expires (F-036)', () => {
+    // Source-text check: the unreleased-claim branch exists and stays behind the lease. Behaviour was
+    // exercised against SQL Server when the fix landed (committed-but-unsettled row re-claimed only
+    // after the lease, settled row never re-claimed).
+    const body = procBody(code);
+    const invitedBranch = body.slice(body.indexOf("r.[Status] = 'Invited'"), body.indexOf("@Kind = 'reminder'"));
+    expect(invitedBranch).toContain('r.[InviteClaimedAt] IS NOT NULL)');
+    expect(invitedBranch).toContain('(r.[InviteClaimedAt] IS NULL OR r.[InviteClaimedAt] <= @LeaseCutoff)');
   });
 
   it('grants EXECUTE only to cdp_Developer and cdp_Integration and avoids dynamic SQL', () => {

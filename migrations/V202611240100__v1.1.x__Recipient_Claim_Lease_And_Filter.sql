@@ -18,7 +18,9 @@
 --   * Replaces `spClaimRecipientsForSend` via `CREATE OR ALTER` with two new optional parameters:
 --       - `@LeaseSeconds INT = 600` (10 minutes): the invite branch stamps `InviteClaimedAt = @Now`
 --         on claim and only re-claims an `Invited` row with `InviteToken IS NULL` or
---         `LastSendError IS NOT NULL` once `InviteClaimedAt IS NULL` or older than `@LeaseSeconds`.
+--         `LastSendError IS NOT NULL` once `InviteClaimedAt IS NULL` or older than `@LeaseSeconds`;
+--         an Invited row whose claim was never released (the send never settled) is re-claimed
+--         after the lease too, and its send reuses the recorded InviteToken.
 --       - `@RecipientIDs NVARCHAR(MAX) = NULL`: optional JSON array of recipient GUIDs parsed via
 --         `OPENJSON` so the claim only touches the requested subset when supplied.
 --
@@ -85,7 +87,9 @@ BEGIN
                       r.[Status] = 'Pending'
                       OR (
                           r.[Status] = 'Invited'
-                          AND (r.[InviteToken] IS NULL OR r.[LastSendError] IS NOT NULL)
+                          -- InviteClaimedAt IS NOT NULL: a claim the send never released (crash after the
+                          -- mint commit) is an unsettled send; re-send it after the lease (F-036).
+                          AND (r.[InviteToken] IS NULL OR r.[LastSendError] IS NOT NULL OR r.[InviteClaimedAt] IS NOT NULL)
                           AND (r.[InviteClaimedAt] IS NULL OR r.[InviteClaimedAt] <= @LeaseCutoff)
                       )
                   )
