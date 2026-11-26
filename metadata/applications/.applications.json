@@ -31,7 +31,7 @@
           "Icon": "fa-solid fa-chart-column",
           "ResourceType": "Dashboards",
           "RecordID": "EB23CCFD-AAF5-48BE-8B81-33A3944AD898",
-          "isDefault": true
+          "isDefault": false
         }
       ]
     },
@@ -148,8 +148,8 @@
       "ID": "BFB97C57-4552-4643-8933-A0B2D76544D8"
     },
     "sync": {
-      "lastModified": "2026-09-12T02:14:08.358Z",
-      "checksum": "c0d305575d86db6498350f0316522390d1bd3c2c16b29fa4a6255b72a1813747"
+      "lastModified": "2026-11-26T01:56:48.095Z",
+      "checksum": "7a4a99cc3a8c2a3444c0e44358d58359e30c784c3cc8748af223504525bef123"
     }
   }
 ]
