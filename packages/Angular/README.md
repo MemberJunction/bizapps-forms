@@ -8,6 +8,23 @@ Angular 21 client package for **MJ Forms** — providing the Explorer studio das
 - **Reporting & Analytics Dashboard (`FormsReportingDashboardComponent`)**: Cross-form response insights, drop-off funnels, question breakdowns, and export controls.
 - **Visual Form Builder (`lib/builder/`)**: Multi-page question authoring, conditional branching rules, design theming, distribution link management, and publish/approval flows.
 - **Standalone Respondent Widget (`lib/widget/`)**: Bundled via `ngc` + `esbuild` (`dist/widget/mj-form.js`) as a framework-free `<mj-form>` custom element.
+- **Pluggable Overview Widget (`FormsOverviewWidgetComponent`)**: Registered as `@RegisterClass(BaseDashboardPart, 'FormsOverviewWidget')` in `lib/home/widgets/` and exported from `public-api.ts` (retained via `LoadFormsOverviewWidget()` inside `LoadBizAppsFormsClient()`).
+
+## Pluggable Dashboard Widgets (`FormsOverviewWidgetComponent`)
+
+`FormsOverviewWidgetComponent` implements `BaseDashboardPart` and `WidgetHostProps` to surface standalone Forms KPIs (published forms, draft forms, and completed response totals) on `home`, `dashboard`, and `desktop-widget` surfaces.
+
+- **ClassFactory Key**: `'FormsOverviewWidget'` (`FORMS_OVERVIEW_WIDGET_CLASS`)
+- **Discovery Metadata (`FormsOverviewWidgetComponent.WidgetDiscoveryMetadata`)**:
+  - `id` / `WidgetId`: `'FormsOverviewWidget'`
+  - `title` / `Title`: `'Forms Overview'`
+  - `category`: `'Forms'`, `sourceApp`: `'mj-bizapps-forms'`
+  - `icon` / `Icon`: `'fa-solid fa-file-lines'`
+  - `kind` / `Kind`: `'compiled-angular'`
+  - `classRegistrationKey` / `CompiledWidgetClassName`: `'FormsOverviewWidget'`
+  - `supportedSurfaces` / `SupportedSurfaces`: `['home', 'dashboard', 'desktop-widget']`
+  - `defaultSpan`: `{ colSpan: 6, rowSpan: 2 }` (`DefaultColSpan: 6`, `DefaultRowSpan: 2`)
+- **Data Access & UI Primitives**: Queries `MJ_BizApps_Forms: Forms` (`IsTemplate = 0`) and `MJ_BizApps_Forms: Form Responses` (`Status = 'Complete'`) using `RunView` with `ResultType: 'simple'`, and renders via `<mj-card>` (`mjCardHeader`, `mjCardBody`, `mjCardFooter`), `<mj-stat-tile>`, `<mj-badge>`, and `<mj-icon>`.
 
 ## MJ UI Primitives Adoption (Wave S6)
 
