@@ -36,11 +36,13 @@
     "@memberjunction/graphql-dataprovider": "^6.3.0-edge.1",
     "@memberjunction/export-engine": "^6.3.0-edge.1",
     "@memberjunction/ng-base-forms": "^6.3.0-edge.1",
+    "@memberjunction/ng-dashboard-viewer": "^6.3.0-edge.1",
     "@memberjunction/ng-entity-viewer": "^6.3.0-edge.1",
     "@memberjunction/ng-export-service": "^6.3.0-edge.1",
     "@memberjunction/ng-hierarchy-tree": "^6.3.0-edge.1",
     "@memberjunction/ng-link-directives": "^6.3.0-edge.1",
-    "@memberjunction/ng-shared": "^6.3.0-edge.1"
+    "@memberjunction/ng-shared": "^6.3.0-edge.1",
+    "@memberjunction/ui-primitives-core": "^6.3.0-edge.1"
   },
   "devDependencies": {
     "@angular/cdk": "21.2.14",
