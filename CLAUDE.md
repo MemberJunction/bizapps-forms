@@ -66,6 +66,7 @@ several details in the originals are wrong here, and each file says where and wh
 | `.claude/rules/migrations-codegen.md` | `migrations/**` | CodeGen SQL is appended under a `-- CodeGen output (appended)` banner; the standalone file is deleted |
 | `.claude/rules/generated-code.md` | `packages/*/src/**/generated/**` | **Never hand-edit CodeGen output** — why the rule survived being followed-in-spirit, and what the durable check would be. Enforced by `.claude/hooks/block-generated-edits.mjs` |
 | `.claude/skills/mj-upgrade/` | on request | Full MJ version-upgrade runbook, including the core `__mj` migration that the pin bump alone does **not** do |
+| `.claude/skills/refresh-readme-screenshots/` | on request | Re-seed the More Cheese (ICF) Forms world, capture all 8 HiDPI README/Showcase screenshots (`0` console errors, `< 500 KB`), and run the 7-point visual QA rubric |
 
 Known corrections applied during the port, so nobody re-derives them: this repo uses `.spec.ts` not
 `.test.ts`; `@memberjunction/test-utils`, `scripts/scaffold-tests.mjs` and MJ's `guides/*.md` do not

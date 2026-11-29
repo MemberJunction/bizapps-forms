@@ -67,7 +67,10 @@
     "smoke:metadata": "node smoke/metadata-integrity-path.mjs",
     "smoke:backfill": "node smoke/backfill-path.mjs",
     "smoke:credentials": "cd apps/MJAPI && node credential-lifecycle-smoke.mjs",
-    "smoke:credentials:least-privilege": "cd apps/MJAPI && node least-privilege-credential-smoke.mjs"
+    "smoke:credentials:least-privilege": "cd apps/MJAPI && node least-privilege-credential-smoke.mjs",
+    "seed:showcase": "node scripts/seed-more-cheese-forms.mjs",
+    "test:integration:live": "node test-harnesses/integration-live.mjs",
+    "screenshots:refresh": "node scripts/capture-readme-screenshots.mjs"
   },
   "repository": {
     "type": "git",
