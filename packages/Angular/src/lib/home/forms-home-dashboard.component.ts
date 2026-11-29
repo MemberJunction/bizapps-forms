@@ -14,6 +14,24 @@ import type { ResourceData } from '@memberjunction/core-entities';
 import { CompositeKey, LogError } from '@memberjunction/core';
 import { RegisterClass } from '@memberjunction/global';
 import type { ActionParam } from '@memberjunction/actions-base';
+import type { PrimitiveTone } from '@memberjunction/ui-primitives-core/core';
+import {
+  MJBadgeComponent,
+  MJCardBodyDirective,
+  MJCardComponent,
+  MJCardFooterDirective,
+  MJCardHeaderDirective,
+  MJIconComponent,
+  MJRowComponent,
+  MJRowContentDirective,
+  MJRowLeadingDirective,
+  MJRowTrailingDirective,
+  MJStatTileComponent,
+  MJSurfaceBodyDirective,
+  MJSurfaceComponent,
+  MJSurfaceFooterDirective,
+  MJSurfaceHeaderDirective,
+} from '@memberjunction/ui-primitives-core/angular';
 
 import { FORMS_UI_CSS, failureMessage } from '../shared';
 import { homeViewFromParams, homeViewToParams } from '../shared/view-urls';
@@ -34,14 +52,21 @@ import {
 import { TemplatesGalleryComponent, type TemplateChoice } from '../templates/templates-gallery.component';
 
 /**
- * Status -> badge tone. Total over `FormStatus`, so widening the CHECK constraint
+ * Status -> MJ UI Primitives semantic tone. Total over `FormStatus`, so widening the CHECK constraint
  * (and therefore the CodeGen union) fails the build here rather than quietly
  * rendering the new state as neutral grey.
  */
-const STATUS_TONE: Record<FormStatus, string> = {
-  Published: 'mjf-badge--success',
-  Draft: 'mjf-badge--info',
-  Closed: 'mjf-badge--warning',
+const STATUS_TONE: Record<FormStatus, PrimitiveTone> = {
+  Published: 'success',
+  Draft: 'info',
+  Closed: 'warning',
+};
+
+/** Status -> MJ UI Primitives built-in icon slug. Total over `FormStatus`. */
+const STATUS_ICON: Record<FormStatus, string> = {
+  Published: 'check',
+  Draft: 'info',
+  Closed: 'alert-triangle',
 };
 
 /**
@@ -119,7 +144,27 @@ export const HOME_URL_DEBOUNCE_MS = 400;
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [FormsHomeService],
-  imports: [FormsModule, DatePipe, TemplatesGalleryComponent, RowActivateDirective],
+  imports: [
+    FormsModule,
+    DatePipe,
+    TemplatesGalleryComponent,
+    RowActivateDirective,
+    MJSurfaceComponent,
+    MJSurfaceHeaderDirective,
+    MJSurfaceBodyDirective,
+    MJSurfaceFooterDirective,
+    MJCardComponent,
+    MJCardHeaderDirective,
+    MJCardBodyDirective,
+    MJCardFooterDirective,
+    MJStatTileComponent,
+    MJBadgeComponent,
+    MJRowComponent,
+    MJRowLeadingDirective,
+    MJRowContentDirective,
+    MJRowTrailingDirective,
+    MJIconComponent,
+  ],
   templateUrl: './forms-home-dashboard.component.html',
   styles: [FORMS_UI_CSS, FORMS_HOME_CSS],
 })
@@ -353,10 +398,42 @@ export class FormsHomeDashboardComponent extends BaseDashboard {
       : plural(this.forms.length, 'form');
   }
 
-  public badgeToneFor(status: FormStatus): string {
+  public badgeToneFor(status: FormStatus): PrimitiveTone {
     // The map is total over the compile-time union; the fallback covers a stored row
     // whose value predates a CHECK-constraint change and so isn't in it yet.
-    return STATUS_TONE[status] ?? '';
+    return STATUS_TONE[status] ?? 'neutral';
+  }
+
+  public statusIconFor(status: FormStatus): string {
+    return STATUS_ICON[status] ?? 'info';
+  }
+
+  public get draftCount(): number {
+    return this.forms.filter((f) => f.status === 'Draft').length;
+  }
+
+  public get publishedCount(): number {
+    return this.forms.filter((f) => f.status === 'Published').length;
+  }
+
+  public get totalResponsesValue(): string | number {
+    const responses = totalResponses(this.forms);
+    return responses === null ? '—' : responses;
+  }
+
+  public get responsesBadgeText(): string {
+    if (this.archivedCount > 0) {
+      return `${this.archivedCount} archived`;
+    }
+    return totalResponses(this.forms) === null ? 'Unavailable' : 'Complete';
+  }
+
+  public get responsesBadgeTone(): PrimitiveTone {
+    return this.archivedCount > 0 ? 'warning' : 'neutral';
+  }
+
+  public get showKpiStrip(): boolean {
+    return this.forms.length > 0 && this.listState !== 'loading' && this.listState !== 'failed';
   }
 
   /** Narrows the list to `query`, and hides archived forms unless asked for. */
