@@ -198,21 +198,32 @@ describe('Chief of Staff Forms Skill — Metadata & Auto-Install Integrity', () 
     ]);
     expect(inherited).toEqual(['Forms']);
 
-    // Bound actions must exist in metadata/actions/.actions.json AND carry AuthorizesCaller = true
+    // Bound actions must include the 2 Forms authoring actions (in metadata/actions/.actions.json with
+    // AuthorizesCaller = true) plus the 2 core MJ RLS-safe read actions (Get Records, Get Record)
     const actionsMetadata = JSON.parse(
       readFileSync(join(METADATA_ROOT, 'actions', '.actions.json'), 'utf8'),
     ) as ActionMetadataRecord[];
     const knownActions = new Set(actionsMetadata.map((a) => a.fields.Name));
+    const coreReadActions = new Set(['Get Records', 'Get Record']);
     const boundActions = skill.relatedEntities?.['MJ: AI Skill Actions'] ?? [];
-    expect(boundActions).toHaveLength(2);
+    expect(boundActions).toHaveLength(4);
+    const boundNames = new Set<string>();
     for (const bound of boundActions) {
       expect(bound.primaryKey.ID).toMatch(UUID_V4_UPPER_RE);
       const name = bound.fields.ActionID.replace('@lookup:MJ: Actions.Name=', '');
-      expect(knownActions.has(name)).toBe(true);
-      const reg = MJGlobal.Instance.ClassFactory.GetRegistration(BaseAction, name);
-      expect(reg, `${name} must be registered`).toBeTruthy();
-      expect(Object.getOwnPropertyDescriptor(reg?.SubClass, 'AuthorizesCaller')?.value).toBe(true);
+      boundNames.add(name);
+      if (coreReadActions.has(name)) {
+        expect(bound.fields.Role).toBe('Tool');
+        expect(bound.fields.ExposeToModel).toBe(true);
+      } else {
+        expect(knownActions.has(name)).toBe(true);
+        const reg = MJGlobal.Instance.ClassFactory.GetRegistration(BaseAction, name);
+        expect(reg, `${name} must be registered`).toBeTruthy();
+        expect(Object.getOwnPropertyDescriptor(reg?.SubClass, 'AuthorizesCaller')?.value).toBe(true);
+      }
     }
+    expect(boundNames.has('Get Records')).toBe(true);
+    expect(boundNames.has('Get Record')).toBe(true);
 
     // Verify zero raw SQL in the bound authoring action sources
     const actionSources = [
