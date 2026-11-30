@@ -37,7 +37,9 @@ import type { WidgetHostProps } from '@memberjunction/interactive-component-type
 import {
   BaseDashboardPart,
   DiscoverCompiledWidgets,
+  type DashboardNavRequest,
   type DashboardPanel,
+  type PartDataChangeEvent,
 } from '@memberjunction/ng-dashboard-viewer';
 import { NavigationService } from '@memberjunction/ng-shared';
 import {
@@ -143,7 +145,7 @@ class StubWidgetProvider extends ProviderBase {
     return this.entityMap.get(entityName.trim().toLowerCase());
   }
 
-  public override async RunView<T = Record<string, unknown>>(
+  public override async RunView<T>(
     params: RunViewParams,
     _contextUser?: UserInfo,
   ): Promise<RunViewResult<T>> {
@@ -152,7 +154,7 @@ class StubWidgetProvider extends ProviderBase {
     return this.dispatchResult(params) as RunViewResult<T>;
   }
 
-  public override async RunViews<T = Record<string, unknown>>(
+  public override async RunViews<T>(
     params: RunViewParams[],
     _contextUser?: UserInfo,
   ): Promise<RunViewResult<T>[]> {
@@ -187,10 +189,10 @@ class StubWidgetProvider extends ProviderBase {
     return false;
   }
   public async SetRecordFavoriteStatus(): Promise<void> {}
-  protected async InternalRunView<T = Record<string, unknown>>(params: RunViewParams): Promise<RunViewResult<T>> {
+  protected async InternalRunView<T>(params: RunViewParams): Promise<RunViewResult<T>> {
     return this.RunView<T>(params);
   }
-  protected async InternalRunViews<T = Record<string, unknown>>(params: RunViewParams[]): Promise<RunViewResult<T>[]> {
+  protected async InternalRunViews<T>(params: RunViewParams[]): Promise<RunViewResult<T>[]> {
     return this.RunViews<T>(params);
   }
   protected async InternalRunQuery(_params: RunQueryParams): Promise<RunQueryResult> {
@@ -444,8 +446,8 @@ describe('FormsOverviewWidgetComponent', () => {
     widget.Panel = panel;
     widget.Provider = provider;
 
-    const dataEvents: unknown[] = [];
-    widget.DataChanged.subscribe((evt) => dataEvents.push(evt.Data));
+    const dataEvents: PartDataChangeEvent[] = [];
+    widget.DataChanged.subscribe((evt) => dataEvents.push(evt));
 
     await widget.loadContent();
 
@@ -480,6 +482,7 @@ describe('FormsOverviewWidgetComponent', () => {
     expect(widget.HeaderBadgeText).toBe('2 live');
     expect(widget.HeaderBadgeTone).toBe('success');
     expect(dataEvents).toHaveLength(1);
+    expect(dataEvents[0].Data).toEqual(widget.Summary);
   });
 
   it('handles RunView failure, partial response failure, empty results, and permission constraints cleanly', async () => {
@@ -552,7 +555,7 @@ describe('FormsOverviewWidgetComponent', () => {
     expect(switchToApp).toHaveBeenCalledWith('Forms');
 
     // When Panel + NavigationRequested observer exist, emits RequestOpenNavItem instead
-    const navEvents: unknown[] = [];
+    const navEvents: DashboardNavRequest[] = [];
     widget.NavigationRequested.subscribe((evt) => navEvents.push(evt.request));
     const panel: DashboardPanel = {
       id: 'p1',
