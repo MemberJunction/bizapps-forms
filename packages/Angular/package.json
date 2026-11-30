@@ -35,6 +35,7 @@
     "@memberjunction/actions-base": "^6.3.0-edge.1",
     "@memberjunction/graphql-dataprovider": "^6.3.0-edge.1",
     "@memberjunction/export-engine": "^6.3.0-edge.1",
+    "@memberjunction/interactive-component-types": "^6.3.0-edge.1",
     "@memberjunction/ng-base-forms": "^6.3.0-edge.1",
     "@memberjunction/ng-dashboard-viewer": "^6.3.0-edge.1",
     "@memberjunction/ng-entity-viewer": "^6.3.0-edge.1",
