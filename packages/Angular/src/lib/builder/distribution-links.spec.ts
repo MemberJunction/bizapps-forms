@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { FORMS_PARENT_MESSAGE_SOURCE } from '@mj-biz-apps/forms-entities';
+import { FORMS_PARENT_MESSAGE_SOURCE, FORMS_SUBMITTED_MESSAGE_TYPE } from '@mj-biz-apps/forms-entities';
 import { publicUrl, redeemUrl, shareUrl, embedSnippet, submitListenerSnippet } from './distribution-links';
 
 describe('publicUrl', () => {
@@ -53,35 +53,54 @@ describe('embedSnippet', () => {
 
 describe('submitListenerSnippet (#372)', () => {
   it('checks the sender is this form\'s own origin, not the page path it was built from', () => {
-    const snippet = submitListenerSnippet('https://forms.acme.com/api/');
+    const snippet = submitListenerSnippet('s1', 'https://forms.acme.com/api/');
     expect(snippet).toContain('event.origin !== "https://forms.acme.com"');
   });
 
-  it('filters on the source and type the host page posts', () => {
-    const snippet = submitListenerSnippet('https://forms.acme.com');
-    expect(snippet).toContain(`m.source === ${JSON.stringify(FORMS_PARENT_MESSAGE_SOURCE)}`);
-    expect(snippet).toContain('m.type === "mjf-submitted"');
+  it('filters on the source, the type and THIS link, so two forms on one page stay apart', () => {
+    const snippet = submitListenerSnippet('s1', 'https://forms.acme.com');
+    expect(snippet).toContain(`m.source !== ${JSON.stringify(FORMS_PARENT_MESSAGE_SOURCE)}`);
+    expect(snippet).toContain(`m.type !== ${JSON.stringify(FORMS_SUBMITTED_MESSAGE_TYPE)}`);
+    expect(snippet).toContain('m.slug !== "s1"');
     expect(snippet).toContain('m.responseId');
   });
 
-  it('is valid JavaScript', () => {
-    const snippet = submitListenerSnippet('https://forms.acme.com');
-    expect(snippet).toBeDefined();
-    expect(() => new Function(snippet ?? '')).not.toThrow();
+  it('warns that a screened-out respondent is submitted too', () => {
+    expect(submitListenerSnippet('s1', 'https://forms.acme.com')).toMatch(/screened out/);
   });
 
-  it('cannot be broken out of by a quote the URL parser lets into a host', () => {
-    // The WHATWG parser keeps ' in a domain: new URL("https://a');alert(1)//.com").origin is
-    // "https://a');alert(1)". Only deployment config reaches this, but the author pastes the result
-    // into their own page, so the origin is a JSON string literal rather than spliced between quotes.
-    const snippet = submitListenerSnippet("https://a');alert(1)//.com");
-    expect(snippet).toContain(`event.origin !== ${JSON.stringify("https://a');alert(1)")}`);
-    expect(() => new Function(snippet ?? '')).not.toThrow();
+  it('runs, and reacts to exactly the messages it should', () => {
+    const snippet = submitListenerSnippet('s1', 'https://forms.acme.com') ?? '';
+    // Execute the copied script against a fake window and count what reaches the handler body.
+    const seen: unknown[] = [];
+    let handler: ((e: { origin: string; data: unknown }) => void) | undefined;
+    const fakeWindow = { addEventListener: (_t: string, h: typeof handler) => (handler = h) };
+    new Function('window', 'onSubmitted', snippet.replace('// A response was submitted', 'onSubmitted(m);//'))(
+      fakeWindow,
+      (m: unknown) => seen.push(m),
+    );
+    const msg = { source: 'mj-forms', type: 'mjf-submitted', slug: 's1', responseId: 'R-1' };
+    handler?.({ origin: 'https://forms.acme.com', data: msg });
+    handler?.({ origin: 'https://evil.example', data: msg });
+    handler?.({ origin: 'https://forms.acme.com', data: { ...msg, slug: 'other-form' } });
+    handler?.({ origin: 'https://forms.acme.com', data: 'noise' });
+    expect(seen).toEqual([msg]);
   });
 
-  it.each(['', 'forms.acme.com', 'not a url'])('builds nothing from a base that is not an absolute URL (%j)', (base) => {
-    // The link built from the same base would be broken too; the panel shows no example rather than
-    // one that checks the wrong origin.
-    expect(submitListenerSnippet(base)).toBeUndefined();
+  it('writes the slug as a JSON literal too', () => {
+    expect(submitListenerSnippet(`a"b`, 'https://forms.acme.com')).toContain('m.slug !== "a\\"b"');
+  });
+
+  it.each([
+    ['', 'empty'],
+    ['forms.acme.com', 'no scheme'],
+    ['not a url', 'not a URL'],
+    ['ftp://forms.acme.com', 'not http(s)'],
+    ['wss://forms.acme.com', 'not http(s)'],
+    ["https://a');alert(1)//.com", 'a host no browser could report'],
+  ])('builds nothing from %j (%s)', (base) => {
+    // The iframe document can only come from an http(s) origin a browser can name; anything else
+    // would produce an example whose event.origin check never matches.
+    expect(submitListenerSnippet('s1', base)).toBeUndefined();
   });
 });

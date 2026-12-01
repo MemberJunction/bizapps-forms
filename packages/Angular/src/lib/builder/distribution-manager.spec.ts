@@ -75,7 +75,7 @@ describe('the Distribute template', () => {
     // Presence only: what the script says is tested in distribution-links.spec.ts, and who receives
     // the message is executed in forms-server's boot-script.spec.ts.
     const origins = template.indexOf('id="dm-origins"');
-    const listener = template.indexOf('submitListener()');
+    const listener = template.indexOf('submitListener(link)');
     expect(origins).toBeGreaterThanOrEqual(0);
     expect(listener).toBeGreaterThan(origins);
     expect(template).toContain("copy('listener', listener)");
