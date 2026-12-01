@@ -12,8 +12,13 @@
  * a server / proxy log). This page therefore reads `#token=` first, falling back to the
  * `?token=` query for manual testing and embeds.
  *
+ * WHY the page posts to its parent: inside the builder's `<iframe>` embed, the widget's
+ * `mjf-submitted` event cannot leave this frame, so the boot script forwards it to the embedding page
+ * with `postMessage` (#372) — only to origins the distribution lists in `AllowedOrigins`.
+ *
  * The page is intentionally a string template (no build step, no framework) so it can be
- * served by a tiny Express route. All colors are `--mj-*` design tokens with safe
+ * served by a tiny Express route. Its boot script is executed in tests by
+ * `__tests__/boot-harness.ts`. All colors are `--mj-*` design tokens with safe
  * fallbacks, and it is mobile-first per FORMS_BUILD_PLAN §2.
  */
 
@@ -64,6 +69,12 @@ export interface RespondentHostPageOptions {
    * clicked), so the page only learns that a cookie was there. The boot script POSTs to redeem it.
    */
   hasDraft?: boolean;
+  /**
+   * The exact origins this page tells, with `window.parent.postMessage`, when a response is sealed
+   * (#372) — from `embedPermissions(distribution.AllowedOrigins)`. Empty or omitted posts nothing:
+   * only an authored allowlist names a parent the browser can deliver to and nobody else.
+   */
+  parentMessageOrigins?: readonly string[];
 }
 
 /**
@@ -99,6 +110,11 @@ export function renderRespondentHostPage(options: RespondentHostPageOptions): st
     : '';
   // A flag, not a value: the cookie is HttpOnly and its token never reaches this page.
   const draftAttr = options.hasDraft ? ' data-has-draft="1"' : '';
+  // A JSON array in an escaped attribute, read with JSON.parse at runtime — the same no-interpolation
+  // rule as every other value here. Omitted when empty, so an unrestricted link's page is unchanged.
+  const parentOriginsAttr = options.parentMessageOrigins?.length
+    ? ` data-parent-origins="${escapeAttr(JSON.stringify(options.parentMessageOrigins))}"`
+    : '';
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -114,7 +130,7 @@ export function renderRespondentHostPage(options: RespondentHostPageOptions): st
     class="mjf-host"
     id="mjf-host"
     data-graphql-url="${graphqlUrl}"
-    data-default-slug="${defaultSlug}"${tokenAttr}${siteKeyAttr}${draftAttr}
+    data-default-slug="${defaultSlug}"${tokenAttr}${siteKeyAttr}${draftAttr}${parentOriginsAttr}
   >
     <div class="mjf-host__loading" role="status" aria-live="polite">Loading…</div>
   </main>
@@ -313,10 +329,15 @@ const BOOT_SCRIPT = `
     el.addEventListener('mjf-partial-saved', function (e) {
       var d = (e && e.detail) || {};
       if (!d.responseId || !d.sessionId) { return; }
-      postHost('remember', { responseId: d.responseId, sessionId: d.sessionId }).catch(function () {});
+      postHost('remember', { responseId: d.responseId, sessionId: d.sessionId }).catch(function (err) {
+        console.warn('[mj-forms] could not remember draft ' + d.responseId + ' on this device for ' + slug, err);
+      });
     });
-    el.addEventListener('mjf-submitted', function () {
-      postHost('forget', null).catch(function () {});
+    el.addEventListener('mjf-submitted', function (e) {
+      postHost('forget', null).catch(function (err) {
+        console.warn('[mj-forms] could not clear the saved-draft pointer for ' + slug, err);
+      });
+      notifyParent(((e && e.detail) || {}).responseId);
     });
     el.addEventListener('mjf-start-over', function () {
       // The reload is the point: under a response-scoped session the pipeline would UPDATE the
@@ -327,6 +348,46 @@ const BOOT_SCRIPT = `
   }
 
   function reload() { window.location.reload(); }
+
+  // Tell the embedding page that a response was sealed (#372). The widget's mjf-submitted event
+  // cannot leave this frame, so the page forwards it. Only to origins the author listed, each as the
+  // exact targetOrigin: the browser then delivers to a listed parent and to nobody else. The shape is
+  // FormsSubmittedParentMessage in forms-entities; boot-script.spec.ts holds the two together.
+  var PARENT_ORIGINS = readParentOrigins();
+
+  function readParentOrigins() {
+    var raw = host.getAttribute('data-parent-origins');
+    if (!raw) { return []; }
+    try {
+      var list = JSON.parse(raw);
+      return Array.isArray(list) ? list : [];
+    } catch (err) {
+      console.warn('[mj-forms] data-parent-origins is unreadable, so the embedding page will not be told about submits', err);
+      return [];
+    }
+  }
+
+  function notifyParent(responseId) {
+    if (window.parent === window || !PARENT_ORIGINS.length || !responseId) { return; }
+    var message = { source: 'mj-forms', type: 'mjf-submitted', slug: slug, responseId: responseId };
+    var targets = parentTargets();
+    for (var i = 0; i < targets.length; i++) {
+      try {
+        window.parent.postMessage(message, targets[i]);
+      } catch (err) {
+        console.warn('[mj-forms] could not tell the embedding page at ' + targets[i] + ' that response ' + responseId + ' was submitted', err);
+      }
+    }
+  }
+
+  // Chromium and WebKit name the parent in location.ancestorOrigins; posting only to it avoids a
+  // console error per non-matching target. Firefox does not, and a no-referrer embed reports "null",
+  // so then every listed origin is tried. The name only CHOOSES a target: delivery is still decided
+  // by the browser against targetOrigin, so a wrong name can drop a message but never leak one.
+  function parentTargets() {
+    var named = window.location.ancestorOrigins && window.location.ancestorOrigins[0];
+    return named && PARENT_ORIGINS.indexOf(named) !== -1 ? [named] : PARENT_ORIGINS;
+  }
 
   // Reopen before mounting, so the widget is built once, with the right session. On ANY failure the
   // respondent still gets a form — with the distribution token they already have — because a

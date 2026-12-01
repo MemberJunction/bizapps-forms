@@ -298,3 +298,24 @@ describe('getRespondentHostConfig', () => {
     expect(getRespondentHostConfig().magicLinkRedeemUrl).toBe('https://api.example.com/ml/redeem');
   });
 });
+
+describe('renderRespondentHostPage — parent message origins (#372)', () => {
+  const base = { graphqlUrl: 'https://api.test/graphql', widgetBundleUrl: '/w.js', defaultSlug: 'share-1' };
+
+  it('stamps the origins as an escaped JSON attribute', () => {
+    const html = renderRespondentHostPage({ ...base, parentMessageOrigins: ['https://a.example', 'https://b.example'] });
+    expect(html).toContain('data-parent-origins="[&quot;https://a.example&quot;,&quot;https://b.example&quot;]"');
+  });
+
+  it.each([[undefined], [[]]])('stamps nothing when there are no origins (%j)', (parentMessageOrigins) => {
+    const html = renderRespondentHostPage({ ...base, parentMessageOrigins });
+    expect(html).not.toContain('data-parent-origins=');
+  });
+
+  it('cannot be broken out of, whatever an origin string holds', () => {
+    // Origins reaching here passed the authoring grammar, so this cannot happen through the
+    // product. The attribute is escaped anyway, like every other per-request value on the page.
+    const html = renderRespondentHostPage({ ...base, parentMessageOrigins: ['"><script>alert(1)</script>'] });
+    expect(html).not.toContain('<script>alert(1)');
+  });
+});

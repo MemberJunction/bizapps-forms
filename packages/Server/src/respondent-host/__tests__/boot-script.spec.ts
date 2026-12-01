@@ -3,6 +3,8 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import { FORMS_PARENT_MESSAGE_SOURCE } from '@mj-biz-apps/forms-entities';
+
 import { RESUME_WIDGET_EVENTS } from '../resume-boot';
 import { bootHostPage } from './boot-harness';
 
@@ -87,5 +89,117 @@ describe('boot script — widget events (#138 resume pointer)', () => {
     await page.emit('mjf-start-over', {});
     expect(page.fetched.map((f) => f.url)).toEqual(['/f/share-1/forget']);
     expect(page.reloads).toBe(1);
+  });
+});
+
+describe('boot script — tells an allowed embedding page about a submit (#372)', () => {
+  const listed = 'https://careers.acme.com';
+  const other = 'https://www.acme.com';
+  const submitted = { source: FORMS_PARENT_MESSAGE_SOURCE, type: 'mjf-submitted', slug: 'share-1', responseId: 'R-1' };
+
+  it('delivers exactly one message to a listed parent', async () => {
+    const page = await bootHostPage(
+      { ...base, parentMessageOrigins: [listed] },
+      { framed: true, parentOrigin: listed, ancestorOrigin: listed },
+    );
+    await page.emit('mjf-submitted', { responseId: 'R-1' });
+    expect(page.delivered).toEqual([submitted]);
+    expect(page.posted).toEqual([{ message: submitted, targetOrigin: listed }]);
+  });
+
+  it('still forgets the resume pointer when it notifies the parent', async () => {
+    const page = await bootHostPage(
+      { ...base, parentMessageOrigins: [listed] },
+      { framed: true, parentOrigin: listed, ancestorOrigin: listed },
+    );
+    await page.emit('mjf-submitted', { responseId: 'R-1' });
+    expect(page.fetched.map((f) => f.url)).toEqual(['/f/share-1/forget']);
+  });
+
+  it('posts once, to the parent the browser names, when several origins are listed', async () => {
+    // Chromium and WebKit expose location.ancestorOrigins. Posting to every listed origin would
+    // still deliver once, but logs a "target origin does not match" error for each of the others.
+    const page = await bootHostPage(
+      { ...base, parentMessageOrigins: [other, listed] },
+      { framed: true, parentOrigin: listed, ancestorOrigin: listed },
+    );
+    await page.emit('mjf-submitted', { responseId: 'R-1' });
+    expect(page.posted.map((p) => p.targetOrigin)).toEqual([listed]);
+    expect(page.delivered).toEqual([submitted]);
+  });
+
+  it('posts to every listed origin when the browser cannot name the parent, and still delivers once', async () => {
+    // Firefox has no ancestorOrigins. Each post names an exact targetOrigin, so the browser hands
+    // the message only to the one that matches.
+    const page = await bootHostPage(
+      { ...base, parentMessageOrigins: [other, listed] },
+      { framed: true, parentOrigin: listed },
+    );
+    await page.emit('mjf-submitted', { responseId: 'R-1' });
+    expect(page.posted.map((p) => p.targetOrigin)).toEqual([other, listed]);
+    expect(page.delivered).toEqual([submitted]);
+  });
+
+  it.each([
+    ['is not listed', 'https://evil.example'],
+    ['is hidden by a no-referrer policy', 'null'],
+  ])('falls back to the listed origins when the named parent %s', async (_label, ancestorOrigin) => {
+    const page = await bootHostPage(
+      { ...base, parentMessageOrigins: [listed] },
+      { framed: true, parentOrigin: listed, ancestorOrigin },
+    );
+    await page.emit('mjf-submitted', { responseId: 'R-1' });
+    expect(page.posted.map((p) => p.targetOrigin)).toEqual([listed]);
+    expect(page.delivered).toEqual([submitted]);
+  });
+
+  it('delivers nothing to a parent that is not listed', async () => {
+    const page = await bootHostPage(
+      { ...base, parentMessageOrigins: [listed] },
+      { framed: true, parentOrigin: 'https://evil.example', ancestorOrigin: 'https://evil.example' },
+    );
+    await page.emit('mjf-submitted', { responseId: 'R-1' });
+    expect(page.delivered).toEqual([]);
+  });
+
+  it('posts nothing when the link lists no origins (unrestricted or closed)', async () => {
+    const page = await bootHostPage(base, { framed: true, parentOrigin: listed, ancestorOrigin: listed });
+    await page.emit('mjf-submitted', { responseId: 'R-1' });
+    expect(page.posted).toEqual([]);
+  });
+
+  it('posts nothing when the page is not framed', async () => {
+    const page = await bootHostPage({ ...base, parentMessageOrigins: [listed] }, topLevel);
+    await page.emit('mjf-submitted', { responseId: 'R-1' });
+    expect(page.posted).toEqual([]);
+  });
+
+  it('posts nothing for a submit event that carries no response id', async () => {
+    const page = await bootHostPage(
+      { ...base, parentMessageOrigins: [listed] },
+      { framed: true, parentOrigin: listed, ancestorOrigin: listed },
+    );
+    await page.emit('mjf-submitted', {});
+    expect(page.posted).toEqual([]);
+  });
+
+  it.each(['mjf-partial-saved', 'mjf-start-over'])('does not forward %s (out of scope for #372)', async (name) => {
+    const page = await bootHostPage(
+      { ...base, parentMessageOrigins: [listed] },
+      { framed: true, parentOrigin: listed, ancestorOrigin: listed },
+    );
+    await page.emit(name, { responseId: 'R-1', sessionId: 'S-1' });
+    expect(page.posted).toEqual([]);
+  });
+
+  it('logs a failed post with context and carries on', async () => {
+    const page = await bootHostPage(
+      { ...base, parentMessageOrigins: [listed] },
+      { framed: true, parentOrigin: listed, ancestorOrigin: listed, postMessageThrows: true },
+    );
+    await page.emit('mjf-submitted', { responseId: 'R-1' });
+    expect(page.warnings).toHaveLength(1);
+    expect(String(page.warnings[0][0])).toMatch(/\[mj-forms\].*embedding page.*https:\/\/careers\.acme\.com/);
+    expect(page.fetched.map((f) => f.url)).toEqual(['/f/share-1/forget']);
   });
 });
