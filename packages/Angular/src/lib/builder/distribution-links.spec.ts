@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { publicUrl, redeemUrl, shareUrl, embedSnippet } from './distribution-links';
+import { FORMS_PARENT_MESSAGE_SOURCE } from '@mj-biz-apps/forms-entities';
+import { publicUrl, redeemUrl, shareUrl, embedSnippet, submitListenerSnippet } from './distribution-links';
 
 describe('publicUrl', () => {
   it('joins base + /f/ + slug', () => {
@@ -47,5 +48,31 @@ describe('embedSnippet', () => {
     expect(snippet).toContain('<iframe');
     expect(snippet).toContain('src="https://x.com/f/s1"');
     expect(snippet).toContain('width:100%');
+  });
+});
+
+describe('submitListenerSnippet (#372)', () => {
+  it('checks the sender is this form\'s own origin, not the page path it was built from', () => {
+    const snippet = submitListenerSnippet('https://forms.acme.com/api/');
+    expect(snippet).toContain("event.origin !== 'https://forms.acme.com'");
+  });
+
+  it('filters on the source and type the host page posts', () => {
+    const snippet = submitListenerSnippet('https://forms.acme.com');
+    expect(snippet).toContain(`m.source === '${FORMS_PARENT_MESSAGE_SOURCE}'`);
+    expect(snippet).toContain("m.type === 'mjf-submitted'");
+    expect(snippet).toContain('m.responseId');
+  });
+
+  it('is valid JavaScript', () => {
+    const snippet = submitListenerSnippet('https://forms.acme.com');
+    expect(snippet).toBeDefined();
+    expect(() => new Function(snippet ?? '')).not.toThrow();
+  });
+
+  it.each(['', 'forms.acme.com', 'not a url'])('builds nothing from a base that is not an absolute URL (%j)', (base) => {
+    // The link built from the same base would be broken too; the panel shows no example rather than
+    // one that checks the wrong origin.
+    expect(submitListenerSnippet(base)).toBeUndefined();
   });
 });
