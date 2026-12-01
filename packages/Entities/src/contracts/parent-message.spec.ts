@@ -3,16 +3,20 @@
  *
  * The respondent host page's boot script is a static string and cannot import this module, so it
  * writes the same literals by hand. `boot-script.spec.ts` in forms-server executes that script and
- * compares what it posts against {@link FORMS_PARENT_MESSAGE_SOURCE} — the drift check lives there.
+ * runs what it posts through {@link isFormsParentMessage} — the drift check lives there.
  */
 import { describe, expect, it } from 'vitest';
-import { FORMS_PARENT_MESSAGE_SOURCE, isFormsParentMessage } from './parent-message';
+import { FORMS_PARENT_MESSAGE_SOURCE, FORMS_SUBMITTED_MESSAGE_TYPE, isFormsParentMessage } from './parent-message';
 
 const good = { source: 'mj-forms', type: 'mjf-submitted', slug: 'share-1', responseId: 'R-1' };
 
 describe('isFormsParentMessage', () => {
   it('names the source a host page filters on', () => {
     expect(FORMS_PARENT_MESSAGE_SOURCE).toBe('mj-forms');
+  });
+
+  it('names the submitted type once, for every writer and reader to share', () => {
+    expect(FORMS_SUBMITTED_MESSAGE_TYPE).toBe('mjf-submitted');
   });
 
   it('accepts a submitted message', () => {

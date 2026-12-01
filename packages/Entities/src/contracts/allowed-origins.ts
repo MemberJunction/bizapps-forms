@@ -355,7 +355,8 @@ export function embedPermissions(allowedOriginsColumn: string | null | undefined
   const policy = parseAllowedOrigins(allowedOriginsColumn);
   return {
     frameAncestors: frameAncestorsDirective(policy),
-    parentMessageOrigins: policy.kind === 'allowlist' ? [...policy.origins] : [],
+    // Frozen: this list decides who is told, so nothing between here and the page may widen it.
+    parentMessageOrigins: Object.freeze(policy.kind === 'allowlist' ? [...policy.origins] : []),
   };
 }
 

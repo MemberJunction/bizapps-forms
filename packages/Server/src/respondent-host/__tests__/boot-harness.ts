@@ -36,6 +36,13 @@ export interface BootEnvironment {
   resumeResponse?: { ok: boolean; body: Record<string, string> };
   /** Make every `postMessage` call throw, to prove the failure is logged and contained. */
   postMessageThrows?: boolean;
+  /** Make every `fetch` reject, as a network failure does, to prove the script logs it. */
+  fetchRejects?: boolean;
+  /**
+   * `#mjf-host` attributes to set AFTER the rendered ones, for values `renderRespondentHostPage`
+   * would never write (a malformed `data-parent-origins`). Tests of the script's own defences only.
+   */
+  hostAttributes?: Record<string, string>;
 }
 
 /** One `fetch` the script made. */
@@ -84,7 +91,7 @@ export async function bootHostPage(
   const html = renderRespondentHostPage(options);
   const script = extractInlineScript(html);
   const host = new FakeElement('main');
-  for (const [name, value] of Object.entries(readHostAttributes(html))) {
+  for (const [name, value] of Object.entries({ ...readHostAttributes(html), ...env.hostAttributes })) {
     host.setAttribute(name, value);
   }
 
@@ -137,6 +144,9 @@ export async function bootHostPage(
         credentials: init.credentials,
         body: init.body === undefined ? undefined : JSON.parse(init.body),
       });
+      if (env.fetchRejects) {
+        return Promise.reject(new TypeError('Failed to fetch (test)'));
+      }
       const answer = url.endsWith('/resume') && env.resumeResponse ? env.resumeResponse : { ok: true, body: {} };
       return Promise.resolve({ ok: answer.ok, json: () => Promise.resolve(answer.body) });
     },
