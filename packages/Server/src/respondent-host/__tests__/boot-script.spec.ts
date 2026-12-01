@@ -27,6 +27,11 @@ describe('boot script — mounting', () => {
     });
   });
 
+  it('arms the 10 s bundle-missing fallback', async () => {
+    const page = await bootHostPage(base, topLevel);
+    expect(page.timers).toEqual([10000]);
+  });
+
   it('shows an error instead of mounting when the link carries no slug', async () => {
     const page = await bootHostPage({ ...base, defaultSlug: '' }, topLevel);
     expect(page.mountedAttributes()).toBeUndefined();
@@ -39,6 +44,8 @@ describe('boot script — mounting', () => {
       { framed: false, resumeResponse: { ok: true, body: { token: 'jwt-resumed' } } },
     );
     expect(page.fetched.map((f) => f.url)).toEqual(['/f/share-1/resume']);
+    // Same-origin credentials are what make the path-scoped, HttpOnly pointer cookie ride along.
+    expect(page.fetched[0].credentials).toBe('same-origin');
     expect(page.mountedAttributes()?.token).toBe('jwt-resumed');
   });
 
@@ -66,6 +73,7 @@ describe('boot script — widget events (#138 resume pointer)', () => {
         url: '/f/share-1/remember',
         method: 'POST',
         headers: { 'content-type': 'application/json', Authorization: 'Bearer jwt-1', 'x-session-id': 'S-1' },
+        credentials: 'same-origin',
         body: { responseId: 'R-1', sessionId: 'S-1' },
       },
     ]);
