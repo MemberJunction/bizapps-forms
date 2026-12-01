@@ -299,11 +299,17 @@ export class FormsHomeDashboardComponent extends BaseDashboard {
     return super.Refresh();
   }
 
-  /** Set on destroy so a write that settles afterwards does not render or focus a dead view. */
-  private destroyed = false;
+  /**
+   * Set on destroy so a write that settles afterwards does not render or focus a dead view.
+   *
+   * Not named `destroyed`: MJ's `BaseDashboard` declares its own `private destroyed` (MJ acb958eaf,
+   * 2026-11-30), and TypeScript refuses a subclass that redeclares a base class's private member
+   * (TS2415), which broke this package's build against MJ next.
+   */
+  private viewDestroyed = false;
 
   public override ngOnDestroy(): void {
-    this.destroyed = true;
+    this.viewDestroyed = true;
     this.formChanges?.unsubscribe();
     this.formChanges = undefined;
     this.stopWatchingUrl?.();
@@ -556,7 +562,7 @@ export class FormsHomeDashboardComponent extends BaseDashboard {
     this.confirmingArchive = null;
     await this.toggleArchive(row);
     // The user may have navigated away during the archive; a destroyed view cannot be rendered.
-    if (this.destroyed) {
+    if (this.viewDestroyed) {
       return;
     }
     // The row usually leaves the list (archived forms are hidden); focus must not fall to <body>.
