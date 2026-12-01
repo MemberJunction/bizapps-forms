@@ -118,7 +118,7 @@ describe('boot script — tells an allowed embedding page about a submit (#372)'
 
   it('posts once, to the parent the browser names, when several origins are listed', async () => {
     // Chromium and WebKit expose location.ancestorOrigins. Posting to every listed origin would
-    // still deliver once, but logs a "target origin does not match" error for each of the others.
+    // still deliver once, but WebKit logs "Unable to post message to <origin>" for each of the others.
     const page = await bootHostPage(
       { ...base, parentMessageOrigins: [other, listed] },
       { framed: true, parentOrigin: listed, ancestorOrigin: listed },

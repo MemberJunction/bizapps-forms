@@ -380,9 +380,10 @@ const BOOT_SCRIPT = `
     }
   }
 
-  // Chromium and WebKit name the parent in location.ancestorOrigins; posting only to it avoids a
-  // console error per non-matching target. Firefox does not, and a no-referrer embed reports "null",
-  // so then every listed origin is tried. The name only CHOOSES a target: delivery is still decided
+  // Chromium and WebKit name the parent in location.ancestorOrigins, so the page posts only to it.
+  // That matters on WebKit (Safari), which logs "Unable to post message to <origin>" as a console
+  // error for every non-matching target (measured 2026-12-01; Chromium logs nothing). Firefox has no
+  // ancestorOrigins, and a no-referrer embed reports "null", so then every listed origin is tried. The name only CHOOSES a target: delivery is still decided
   // by the browser against targetOrigin, so a wrong name can drop a message but never leak one.
   function parentTargets() {
     var named = window.location.ancestorOrigins && window.location.ancestorOrigins[0];
