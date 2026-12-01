@@ -10,6 +10,7 @@ import {
   allowedOriginsRefusal,
   ALLOWED_ORIGIN_GRAMMAR,
   authorAllowedOrigins,
+  embedPermissions,
   frameAncestorsDirective,
   isOriginAdmitted,
   normalizeOrigin,
@@ -200,6 +201,38 @@ describe('frameAncestorsDirective — what the host page sends', () => {
     }
     expect(frameAncestorsDirective(parseAllowedOrigins('["https://acme.com;sandbox", "https://ok.example"]')))
       .toBe("frame-ancestors 'self' https://ok.example");
+  });
+});
+
+describe('embedPermissions — who may frame the page, and who is told about a submit (#372)', () => {
+  it('lets anyone frame an unrestricted link and tells nobody', () => {
+    for (const column of [null, undefined, '', '  ', '[]']) {
+      expect(embedPermissions(column)).toEqual({ frameAncestors: undefined, parentMessageOrigins: [] });
+    }
+  });
+
+  it('tells exactly the listed origins, normalised, and frames them as before', () => {
+    const column = '["HTTPS://A.example:443", "https://b.example"]';
+    expect(embedPermissions(column)).toEqual({
+      frameAncestors: frameAncestorsDirective(parseAllowedOrigins(column)),
+      parentMessageOrigins: ['https://a.example', 'https://b.example'],
+    });
+  });
+
+  it('frames nobody and tells nobody when the list is closed', () => {
+    expect(embedPermissions('["*.acme.com"]')).toEqual({
+      frameAncestors: "frame-ancestors 'none'",
+      parentMessageOrigins: [],
+    });
+  });
+
+  it('never tells an origin the CSP would not let frame the page', () => {
+    // The two halves come from one parse, so a dropped entry is dropped from both.
+    const p = embedPermissions('["https://acme.com;sandbox", "https://ok.example"]');
+    expect(p.parentMessageOrigins).toEqual(['https://ok.example']);
+    for (const origin of p.parentMessageOrigins) {
+      expect(p.frameAncestors).toContain(origin);
+    }
   });
 });
 

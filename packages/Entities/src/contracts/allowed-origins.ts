@@ -329,6 +329,36 @@ export function frameAncestorsDirective(policy: EmbedOriginPolicy): string | und
   return `frame-ancestors 'self' ${policy.origins.join(' ')}`;
 }
 
+/** What one distribution's `AllowedOrigins` means for its respondent host page (#203, #372). */
+export interface EmbedPermissions {
+  /** The `Content-Security-Policy` value to send, or `undefined` for no header. */
+  frameAncestors: string | undefined;
+  /**
+   * The exact origins the page may `postMessage` its parent, as `targetOrigin`. Empty means post
+   * nothing at all.
+   */
+  parentMessageOrigins: readonly string[];
+}
+
+/**
+ * Everything the host page needs from the column, from ONE parse.
+ *
+ * "Who may frame this page" and "who is told when a response is sealed" are the same author decision,
+ * so they are answered together: an origin can never receive the submit message without also being
+ * one the CSP lets frame the page, and an entry dropped from one is dropped from both.
+ *
+ * Only an ALLOWLIST yields message origins. An unrestricted link can be framed by anybody holding it,
+ * so naming a target is impossible and `'*'` would hand the response id to whoever framed a leaked
+ * link (decided on #372). A closed list frames nobody, so there is nobody to tell.
+ */
+export function embedPermissions(allowedOriginsColumn: string | null | undefined): EmbedPermissions {
+  const policy = parseAllowedOrigins(allowedOriginsColumn);
+  return {
+    frameAncestors: frameAncestorsDirective(policy),
+    parentMessageOrigins: policy.kind === 'allowlist' ? [...policy.origins] : [],
+  };
+}
+
 /**
  * Reads an author's free-text block into the origins it names and the entries it got wrong.
  *
