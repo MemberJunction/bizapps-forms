@@ -137,7 +137,7 @@ Setup: branch MJAPI harness on **:4131** with `MJAPI_PUBLIC_URL=http://localhost
   - A on 8919: frame refused by CSP (unchanged behaviour) → nothing.
   - B on 8917: submit → **no** message.
   - `/f/<slug>` opened top-level: submit works, no message, no console error.
-  - Around-flows: partial save + reload resume, start-over, a Disqualified ending, a failed submit (kill network) → no message in each.
+  - Around-flows: partial save + reload resume, start-over, a failed submit (kill network) → no message in each. A Disqualified ending → ONE message: a screened-out response is sealed, the widget fires `mjf-submitted` (pinned by `disqualification.spec.ts`), so the parent is told. (Corrected after review; the first version of this line said "no message".)
   - Measure the Chromium console for the §6.3 "target origin does not match" error with two listed origins; if B is clean, keep it; record the result.
 - [ ] Capture GraphQL responses + MJAPI log during each run; grep log for `Error|not found in metadata`. Any new error → back to Task 3/4.
 - [ ] Give Soham the run steps (he runs the smoke too); tear down: kill by PID, delete fixture rows or the throwaway DB.
