@@ -318,16 +318,18 @@
                   <!-- #372. Here rather than beside the snippet because it only works once a site is
                        listed above: the form tells the page it is embedded in about a submit only
                        when that page's site is on this list. -->
-                  @if (submitListener(); as listener) {
+                  @if (submitListener(link); as listener) {
                     <p class="dm-setting-hint">
                       To know when someone submits, list your site above, then add this script to
                       the page that shows the form. It runs once per submitted response and gives
-                      you the response's ID. Sites not on the list are never told.
+                      you the response's ID — including a respondent your screening questions turned
+                      away, so check the response before booking or confirming anything. Sites not on
+                      the list are never told.
                     </p>
                     <textarea
                       class="mjf-textarea dm-listener"
                       readonly
-                      rows="7"
+                      rows="10"
                       aria-label="Script that hears when a response is submitted"
                       [value]="listener"
                       (focus)="selectAll($event)"

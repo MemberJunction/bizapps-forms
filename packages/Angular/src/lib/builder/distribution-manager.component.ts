@@ -701,9 +701,9 @@ export class DistributionManagerComponent implements OnInit, OnDestroy {
     return this.service.embedSnippet(link, this.effectiveBaseUrl);
   }
 
-  /** How the embedding page hears about a submit (#372), or `undefined` when no example can be built. */
-  protected submitListener(): string | undefined {
-    return submitListenerSnippet(this.effectiveBaseUrl);
+  /** How the embedding page hears about this link's submits (#372), or `undefined` when no example can be built. */
+  protected submitListener(link: mjBizAppsFormsFormDistributionEntity): string | undefined {
+    return link.Slug ? submitListenerSnippet(link.Slug, this.effectiveBaseUrl) : undefined;
   }
 
   /** Render the QR for a link's public URL; returns null if encoding fails. */
