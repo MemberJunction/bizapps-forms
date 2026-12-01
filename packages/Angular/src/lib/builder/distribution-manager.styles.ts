@@ -199,6 +199,16 @@ export const DISTRIBUTION_STYLES = /* css */ `
    handle as an opaque light square that ignores the page's colours, so on a dark theme it shows
    as a white notch. A long list scrolls instead. */
 .dm-origins { display: flex; flex-direction: column; gap: var(--mjf-gap-sm); margin-top: var(--mjf-stack); }
+.dm-listener {
+  min-height: 0;
+  height: 9.5rem;
+  resize: none;
+  font-family: var(--mj-font-family-mono, monospace);
+  font-size: var(--mjf-meta);
+  background: var(--mj-bg-surface-sunken);
+  white-space: pre;
+  overflow-x: auto;
+}
 .dm-origins-input {
   min-height: 0;
   height: 5.5rem;

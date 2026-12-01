@@ -11,7 +11,7 @@
  * which is why the builder keeps composing one for display. Slugs are the server's alone now
  * (`Forms.IssueDistributionLink`), so the slug helpers that lived here are gone.
  */
-import { respondentUrl } from '@mj-biz-apps/forms-entities';
+import { FORMS_PARENT_MESSAGE_SOURCE, respondentUrl } from '@mj-biz-apps/forms-entities';
 
 /** Strip trailing slashes from a base URL so path joins are clean. */
 function trimBase(baseUrl: string): string {
@@ -51,4 +51,36 @@ export function embedSnippet(slug: string, baseUrl: string): string {
     `<iframe src="${url}" title="Form" loading="lazy" ` +
     `style="width:100%;border:0;min-height:600px" allow="clipboard-write"></iframe>`
   );
+}
+
+/**
+ * A copyable example of how the embedding page hears that a response was submitted (#372).
+ *
+ * The embedded `/f/:slug` page posts `{ source, type: 'mjf-submitted', slug, responseId }` to its
+ * parent, but only when the parent's site is in the link's allowed-sites list. The example checks
+ * `event.origin` against the FORM's origin (where the iframe's document comes from, i.e. `baseUrl`'s
+ * origin), because `source` names the protocol and does not prove who sent the message.
+ *
+ * `undefined` when `baseUrl` is not an absolute URL: the link built from it would be broken as well,
+ * and an example that checks the wrong origin is worse than none.
+ */
+export function submitListenerSnippet(baseUrl: string): string | undefined {
+  let origin: string;
+  try {
+    origin = new URL(baseUrl).origin;
+  } catch {
+    return undefined;
+  }
+  if (origin === 'null') {
+    return undefined;
+  }
+  return [
+    `window.addEventListener('message', (event) => {`,
+    `  if (event.origin !== '${origin}') return;`,
+    `  const m = event.data;`,
+    `  if (m && m.source === '${FORMS_PARENT_MESSAGE_SOURCE}' && m.type === 'mjf-submitted') {`,
+    `    // A response was submitted. Read it on your server by m.responseId.`,
+    `  }`,
+    `});`,
+  ].join('\n');
 }

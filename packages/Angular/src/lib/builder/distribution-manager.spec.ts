@@ -71,6 +71,16 @@ describe('the Distribute template', () => {
     }
   });
 
+  it('shows how an embedding page hears about a submit, next to the list that decides it (#372)', () => {
+    // Presence only: what the script says is tested in distribution-links.spec.ts, and who receives
+    // the message is executed in forms-server's boot-script.spec.ts.
+    const origins = template.indexOf('id="dm-origins"');
+    const listener = template.indexOf('submitListener()');
+    expect(origins).toBeGreaterThanOrEqual(0);
+    expect(listener).toBeGreaterThan(origins);
+    expect(template).toContain("copy('listener', listener)");
+  });
+
   it('badges the effective state rather than the Status column', () => {
     // `state.label` comes from shareState(); `link.Status` is the column that lies.
     expect(template).toContain('{{ state.label }}');
