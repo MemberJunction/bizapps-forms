@@ -7,7 +7,7 @@ Issue: https://github.com/MemberJunction/bizapps-forms/issues/372 · Branch: `fe
 
 The builder's only embed is `<iframe src="/f/:slug">`. The widget announces a sealed response with
 the `mjf-submitted` DOM event, but that event lives in the iframe's document. The parent page cannot
-see it, so a host app (first consumer: the AD meeting-routing form, aidp-next#351) cannot open a
+see it, so a host app cannot open a
 booking calendar, show its own thank-you, or fire analytics after submit.
 
 ## 2. Where the code is (verified on `origin/next`)
@@ -87,7 +87,7 @@ not know *which* listed origin, because cross-origin `parent.location` is unread
 
 | | A. Post to every listed origin | B. Pick the parent when the browser says, else A |
 |---|---|---|
-| How | `for (o of origins) parent.postMessage(msg, o)` | If `location.ancestorOrigins?.[0]` is in the list, post once to it; otherwise loop as in A |
+| How | `for (o of origins) parent.postMessage(msg, o)` | If `location.ancestorOrigins?.[0]` names the parent: post once to it when listed, post nothing when not (no listed target could match). Loop as in A only when the browser cannot name it — no `ancestorOrigins` (Firefox), or `"null"` for an opaque (sandboxed) parent. A referrer policy does not hide it (measured, Chromium + WebKit, 2026-12-01). |
 | Delivery | Exactly one (the browser drops the mismatches) | Exactly one |
 | Console | **Measured 2026-12-01:** WebKit logs `Unable to post message to <origin>` as an error per non-matching origin; Chromium logs nothing | Clean in Chromium/WebKit; Firefox has no `ancestorOrigins` and falls back to A |
 | Interface cost | none | none — the branch is inside the script |
