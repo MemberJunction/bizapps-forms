@@ -219,6 +219,11 @@ describe('embedPermissions — who may frame the page, and who is told about a s
     });
   });
 
+  it('hands out a list nobody downstream can widen', () => {
+    expect(Object.isFrozen(embedPermissions('["https://a.example"]').parentMessageOrigins)).toBe(true);
+    expect(Object.isFrozen(embedPermissions(null).parentMessageOrigins)).toBe(true);
+  });
+
   it('frames nobody and tells nobody when the list is closed', () => {
     expect(embedPermissions('["*.acme.com"]')).toEqual({
       frameAncestors: "frame-ancestors 'none'",

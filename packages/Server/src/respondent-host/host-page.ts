@@ -360,11 +360,21 @@ const BOOT_SCRIPT = `
     if (!raw) { return []; }
     try {
       var list = JSON.parse(raw);
-      return Array.isArray(list) ? list : [];
+      // Only a concrete http(s) origin may become a targetOrigin. The middleware writes nothing else,
+      // but this is the last place the "never '*'" rule can be held, so it is held here too.
+      return Array.isArray(list) ? list.filter(isConcreteOrigin) : [];
     } catch (err) {
       console.warn('[mj-forms] data-parent-origins is unreadable, so the embedding page will not be told about submits', err);
       return [];
     }
+  }
+
+  // scheme://host[:port] and nothing else: http(s), no wildcard, no path. Written without a regex
+  // literal because this script lives in a template string, where a backslash escape is eaten.
+  function isConcreteOrigin(value) {
+    if (typeof value !== 'string' || value.indexOf('*') !== -1 || value.indexOf(' ') !== -1) { return false; }
+    var isHttp = value.indexOf('http://') === 0 || value.indexOf('https://') === 0;
+    return isHttp && value.split('/').length === 3 && value.split('/')[2].length > 0;
   }
 
   function notifyParent(responseId) {
@@ -380,14 +390,18 @@ const BOOT_SCRIPT = `
     }
   }
 
-  // Chromium and WebKit name the parent in location.ancestorOrigins, so the page posts only to it.
-  // That matters on WebKit (Safari), which logs "Unable to post message to <origin>" as a console
-  // error for every non-matching target (measured 2026-12-01; Chromium logs nothing). Firefox has no
-  // ancestorOrigins, and a no-referrer embed reports "null", so then every listed origin is tried. The name only CHOOSES a target: delivery is still decided
-  // by the browser against targetOrigin, so a wrong name can drop a message but never leak one.
+  // Chromium and WebKit name the parent in location.ancestorOrigins. A named, listed parent gets the
+  // one post; a named parent that is NOT listed (our own origin, which CSP 'self' admits, or anything
+  // else) can match no listed target, so it gets none — posting anyway only makes WebKit log "Unable
+  // to post message to <origin>" once per entry (measured 2026-12-01; Chromium logs nothing). Every
+  // listed origin is tried only when the browser cannot name the parent: Firefox has no
+  // ancestorOrigins, and an opaque parent (a sandboxed frame) is reported as "null". A referrer
+  // policy does not hide it. The name only CHOOSES targets; delivery is still decided by the browser
+  // against targetOrigin, so a wrong name can drop a message but never leak one.
   function parentTargets() {
     var named = window.location.ancestorOrigins && window.location.ancestorOrigins[0];
-    return named && PARENT_ORIGINS.indexOf(named) !== -1 ? [named] : PARENT_ORIGINS;
+    if (!named || named === 'null') { return PARENT_ORIGINS; }
+    return PARENT_ORIGINS.indexOf(named) !== -1 ? [named] : [];
   }
 
   // Reopen before mounting, so the widget is built once, with the right session. On ANY failure the
