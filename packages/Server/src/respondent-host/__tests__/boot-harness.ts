@@ -46,7 +46,10 @@ export interface RecordedFetch {
   body: unknown;
 }
 
-/** One `window.parent.postMessage` call, whether or not the browser would have delivered it. */
+/**
+ * One `window.parent.postMessage` call, whether or not the browser would have delivered it. A page
+ * that is not framed is its own parent, as in a browser, so a post it makes to itself lands here too.
+ */
 export interface RecordedPost {
   message: unknown;
   targetOrigin: string;
@@ -93,7 +96,7 @@ export async function bootHostPage(
       if (env.postMessageThrows) {
         throw new Error('postMessage refused (test)');
       }
-      if (targetOrigin === '*' || targetOrigin === env.parentOrigin) {
+      if (env.framed && (targetOrigin === '*' || targetOrigin === env.parentOrigin)) {
         delivered.push(structuredClone(message));
       }
     },
@@ -135,6 +138,9 @@ export async function bootHostPage(
     encodeURIComponent,
   };
   win.window = win;
+  // Unframed, `window.parent` is the page itself, and a real window has `postMessage`: recording it
+  // here is what lets a test see a script that forgot to check whether it is framed at all.
+  win.postMessage = fakeParent.postMessage;
   win.parent = env.framed ? fakeParent : win;
 
   runInNewContext(script, win, { filename: 'host-page BOOT_SCRIPT' });
