@@ -75,7 +75,10 @@ function makeProbe(
   service: HomeServiceSurface,
   location: object = fakeLocation().location,
   cdr: ChangeDetectorSurface = { markForCheck: () => undefined, detectChanges: () => undefined },
-  navigation: object = {},
+  // `OpenEntityRecord` because MJ's BaseDashboard (MJ acb958eaf, 2026-11-30) now calls it itself when
+  // nothing subscribes to the component's `OpenEntityRecord` output — which is every spec here, since
+  // no Explorer host is present. Without it, creating a form throws inside `emit()`.
+  navigation: object = { OpenEntityRecord: () => undefined },
 ): HomeProbe {
   const injector = Injector.create({
     providers: [
