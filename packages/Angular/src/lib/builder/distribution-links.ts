@@ -61,6 +61,10 @@ export function embedSnippet(slug: string, baseUrl: string): string {
  * `event.origin` against the FORM's origin (where the iframe's document comes from, i.e. `baseUrl`'s
  * origin), because `source` names the protocol and does not prove who sent the message.
  *
+ * Values are written as JSON string literals, never spliced between quotes: the WHATWG URL parser
+ * keeps `'` in a host (`new URL("https://a');x//.com").origin` is `"https://a');x"`), and the author
+ * pastes this into their own page.
+ *
  * `undefined` when `baseUrl` is not an absolute URL: the link built from it would be broken as well,
  * and an example that checks the wrong origin is worse than none.
  */
@@ -76,9 +80,9 @@ export function submitListenerSnippet(baseUrl: string): string | undefined {
   }
   return [
     `window.addEventListener('message', (event) => {`,
-    `  if (event.origin !== '${origin}') return;`,
+    `  if (event.origin !== ${JSON.stringify(origin)}) return;`,
     `  const m = event.data;`,
-    `  if (m && m.source === '${FORMS_PARENT_MESSAGE_SOURCE}' && m.type === 'mjf-submitted') {`,
+    `  if (m && m.source === ${JSON.stringify(FORMS_PARENT_MESSAGE_SOURCE)} && m.type === "mjf-submitted") {`,
     `    // A response was submitted. Read it on your server by m.responseId.`,
     `  }`,
     `});`,

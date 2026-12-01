@@ -43,6 +43,8 @@ export interface RecordedFetch {
   url: string;
   method: string;
   headers: Record<string, string>;
+  /** `RequestInit.credentials` — the resume pointer cookie rides only on `same-origin`. */
+  credentials: string | undefined;
   body: unknown;
 }
 
@@ -69,6 +71,8 @@ export interface BootedHostPage {
   delivered: unknown[];
   fetched: RecordedFetch[];
   warnings: unknown[][];
+  /** Delays the script passed to `setTimeout`. Recorded, never run. */
+  timers: number[];
   reloads: number;
 }
 
@@ -88,6 +92,7 @@ export async function bootHostPage(
   const delivered: unknown[] = [];
   const fetched: RecordedFetch[] = [];
   const warnings: unknown[][] = [];
+  const timers: number[] = [];
   let reloads = 0;
 
   const fakeParent = {
@@ -121,17 +126,21 @@ export async function bootHostPage(
       whenDefined: (): Promise<void> => Promise.resolve(),
       get: (): boolean => true,
     },
-    fetch: (url: string, init: { method: string; headers: Record<string, string>; body?: string }) => {
+    fetch: (
+      url: string,
+      init: { method: string; headers: Record<string, string>; credentials?: string; body?: string },
+    ) => {
       fetched.push({
         url,
         method: init.method,
         headers: init.headers,
+        credentials: init.credentials,
         body: init.body === undefined ? undefined : JSON.parse(init.body),
       });
       const answer = url.endsWith('/resume') && env.resumeResponse ? env.resumeResponse : { ok: true, body: {} };
       return Promise.resolve({ ok: answer.ok, json: () => Promise.resolve(answer.body) });
     },
-    setTimeout: (): number => 0,
+    setTimeout: (_callback: () => void, delay: number): number => timers.push(delay),
     console: { warn: (...args: unknown[]) => warnings.push(args), log: () => undefined, error: () => undefined },
     URLSearchParams,
     JSON,
@@ -166,6 +175,7 @@ export async function bootHostPage(
     delivered,
     fetched,
     warnings,
+    timers,
     get reloads() {
       return reloads;
     },
