@@ -1,7 +1,14 @@
 # Cutting a release
 
-Two pull requests, and both are opened for you. Nothing is ever pushed to `main` or `next` — not by
-you, not by a workflow. That constraint is not a limitation being worked around; it is the shape of
+Two pull requests, and both are opened for you. You merge the first; GitHub merges the second. Nothing is ever pushed to `main`, `next` or a release line — not by
+you, not by a workflow.
+
+**A release comes from the release line, never from `next`.** `next` builds on MJ edge and never
+publishes ([`guides/RELEASE_LINES.md`](../guides/RELEASE_LINES.md)). The line that publishes as
+`latest` is the one `release-lines.json` (on `next`) marks `releasesThrough: "main"` — today
+`lts/6.2` — and both workflows read it from there: the release is cut from that branch and
+back-merged into it. With no such line they refuse, rather than fall back to `next`. A change reaches
+a release only once its backport PR has merged into the line. That constraint is not a limitation being worked around; it is the shape of
 the design (see [Why it looks like this](#why-it-looks-like-this)).
 
 | Step | Who | What |
@@ -9,8 +16,8 @@ the design (see [Why it looks like this](#why-it-looks-like-this)).
 | 0. Prep the seed | you, once per release | the consolidated `Metadata_Sync` — needs a database, so no workflow can do it |
 | 1. Dispatch **Prepare a release** | you, one click | cuts `release/vX.Y.Z`, bumps, opens the PR into `main` |
 | 2. Review and merge that PR | you | the only place the seed and the version get human eyes |
-| 3. Publish | `publish.yml` | builds, publishes to npm, tags, opens the back-merge PR |
-| 4. Merge the back-merge PR | you | carries `main` back into `next` |
+| 3. Publish | `publish.yml` | builds, publishes to npm, tags, opens the back-merge PR and enables auto-merge on it |
+| 4. The back-merge PR merges | GitHub, when its checks pass (and, on a line, a code-owner review) | carries `main` back into the line; yours only if auto-merge could not finish |
 
 ---
 
@@ -21,7 +28,7 @@ npm run release:plan
 ```
 
 Read-only, runs on any checkout, always exits 0. It reports the current version, how many changesets
-are pending and what version they compute to, whether `main` has reached `next`, and whether all four
+are pending and what version they compute to, which line it releases and whether this checkout is that line's tip, whether `main` has reached the line, and whether all four
 release gates pass — then lists every blocker standing between you and a release.
 
 It is the same code the workflow runs, so it cannot drift from what actually happens. Run it whenever
@@ -50,9 +57,9 @@ plan without anything being written.
 
 It refuses, before writing anything, if: the tree it checked out is not clean, there are no
 changesets, any of the four gates is red, the computed version is already tagged or already on npm,
-or `main` has not reached `next` from the previous release. Each refusal names what to do about it.
+the tree is not the release line's tip, or `main` has not reached the line from the previous release. Each refusal names what to do about it.
 
-Otherwise it cuts `release/vX.Y.Z` from the tip of `next`, runs `pnpm run version` (changesets +
+Otherwise it cuts `release/vX.Y.Z` from the tip of the release line (read from `release-lines.json` on `next`), runs `pnpm run version` (changesets +
 `sync-app-version.mjs`), updates the lockfile, verifies that what came out matches what it predicted,
 commits, pushes the branch, and opens the pull request into `main` with a body listing the changesets
 being consumed.
@@ -78,7 +85,7 @@ diff against `main` spans everything since the last release. On `v0.11.0` `distr
 `build-and-test` is unaffected at ~3m.
 
 The diff is also too large for `gh pr diff` (over 300 files). Review the bump instead, which is the
-part a human can actually judge — `git diff --name-only origin/next origin/release/vX.Y.Z` should be
+part a human can actually judge — `git diff --name-only origin/lts/6.2 origin/release/vX.Y.Z` (the line it was cut from) should be
 the consumed changesets, five `package.json`, five `CHANGELOG.md`, the lockfile and `mj-app.json`,
 and **nothing** under `migrations/`, `metadata/` or any `src/`.
 
@@ -87,7 +94,8 @@ Merge it with a **merge commit**.
 ## 3. Publishing happens by itself
 
 The merge pushes to `main`, which triggers `publish.yml`. It builds, runs the release-readiness
-checks, publishes to npm, pushes the `vX.Y.Z` tag, and opens the back-merge pull request.
+checks, publishes to npm, pushes the `vX.Y.Z` tag, opens the back-merge pull request, and enables
+auto-merge on it.
 
 Every gate sits before `Publish to npm`, so a failure costs a re-run and nothing has been published.
 Three are worth knowing by name:
@@ -105,15 +113,46 @@ Three are worth knowing by name:
 **A green run means the automation did its job.** It is red only when the back-merge pull request
 could not be opened — which means no one is tracking the outstanding merge, and a human is needed.
 
-## 4. Merge the back-merge PR
+## 4. The back-merge PR merges itself
 
-`chore/backmerge-vX.Y.Z → next`, opened for you in step 3. It carries the release merge commit and
-the version bump back to `next`.
+`chore/backmerge-vX.Y.Z → lts/6.2` (the release line), opened for you in step 3. It carries the
+release merge commit and the version bump back to the line. It never goes to `next`: that would drag
+the line's capped MJ pins and version into the edge branch.
+
+`publish.yml` enables GitHub auto-merge on it, so GitHub merges it (merge commit) when its seven
+required checks are green. It is still a pull request and it
+still passes every gate; only the click is gone. A direct push to `next` is not an option, for the
+reason in [Why it looks like this](#why-it-looks-like-this).
+
+Four cases leave it open for you. The publish run can only know about two of them, the first and
+the last: its summary says whether auto-merge was enabled, and the warning on the run gives the
+reason when it was not. The middle two happen after the run has ended, so look at the PR itself.
+
+- **The repository setting *Allow auto-merge* is off.** GitHub then refuses with `Auto merge is not
+  allowed for this repository`, the run shows a warning, and the PR waits. Read the setting, do not
+  recall it: `gh api repos/MemberJunction/bizapps-forms --jq .allow_auto_merge`.
+- **The line moved while the checks ran.** Its ruleset is strict and GitHub does not update an
+  out-of-date branch for you. Press *Update branch*, then confirm the PR still shows auto-merge
+  enabled.
+- **A merge conflict.** GitHub cannot merge a conflicted PR. Resolve it on the branch, then confirm
+  the PR still shows auto-merge enabled; if it does not, merge it yourself.
+- **The PR is not the one this workflow opens.** Auto-merge is enabled only on a PR from a branch in
+  this repository whose head is exactly `main`'s tip at that moment. So a re-run of the publish
+  does not enable it on a branch someone has pushed to, and the warning says which test failed.
+  That test runs once, when auto-merge is enabled (`--match-head-commit`). It is not a standing pin:
+  once enabled, a later push by someone with write access is merged when the checks pass.
+
+A re-run of the publish while the back-merge PR is open with green checks merges it on the spot,
+and the summary then reads "The back-merge is merged".
+
+In each case merge with a **merge commit**. A squash gives the line a commit that is not `main`'s tip,
+so `main` is still not an ancestor of it. On a line, `protect-lts` also requires a code-owner review,
+so an armed auto-merge waits for one.
 
 This is not bookkeeping, and the cost of skipping it lands somewhere surprising: `protect-main` sets
 `strict: true` — "branch must be up to date with base" — so leaving it costs **this** release nothing
 and silently blocks the **next** one. That is enforced rather than trusted: step 1 refuses to cut a
-release while `main` is not an ancestor of `next`, and names this pull request when it does.
+release while `main` is not an ancestor of the line, and names this pull request when it does.
 
 ---
 
@@ -137,7 +176,7 @@ Both rulesets keep `bypass_actors: []`, and `npm run lint:release-pushes` (insid
 still fails any workflow or script that pushes to `main` or `next`. Nothing here asks for an
 exception to anything.
 
-**Why there is still a human merge, twice.** MJ built a one-click release button, never dispatched
+**Why there is still a human merge.** MJ built a one-click release button, never dispatched
 it, and deleted it — because every release carries prep that must be *reviewed*, and a metadata-sync
 migration is permanent, append-only history. That argument holds here verbatim. What is automated is
 the mechanical part: computing the version, writing the commit, opening the pull requests. What stays
@@ -179,5 +218,6 @@ npm: both stopped before `Publish to npm`, which is what every gate sitting ahea
 | Some packages appear published and others do not, right after a green run | **Wait three minutes and look again before doing anything.** npm's packument is eventually consistent: after `v0.11.0` the registry served `0.11.0` for one package and `0.10.0` for four, and converged over ~3 minutes. Read the `Publish to npm` step's own output — `changeset publish` names every package it published — and trust that over the registry. |
 | Some packages genuinely did not publish (the step's output says so, or they are still absent well after the run) | `changeset publish` works concurrently and expects a retry. Re-run the workflow; `release-plan.mjs` asks *publish* and *tag* separately, so it finishes the job rather than reporting a green no-op. |
 | A push in the release path is refused with a 403 naming `github-actions[bot]` | The push used the ambient token, not the App, whatever its remote URL says — `actions/checkout`'s persisted `extraheader` outranks URL credentials. See `#226` and `#229`. |
+| Publish run is green with a warning that auto-merge could not be enabled | The back-merge PR is open and needs a human merge. See step 4; the usual cause is the *Allow auto-merge* repository setting. |
 | The back-merge branch exists at an unexpected SHA | The workflow refuses to force-push over it, because someone may have resolved conflicts there. Delete the branch or open the PR by hand. |
 | `release:plan` says the seed is owed | Step 0. `migrations/README.md`. |

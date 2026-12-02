@@ -314,6 +314,36 @@
                     on its own and answer, from anywhere. Use "Open to responses", "Response limit"
                     and "Expires" below for that.
                   </p>
+
+                  <!-- #372. Here rather than beside the snippet because it only works once a site is
+                       listed above: the form tells the page it is embedded in about a submit only
+                       when that page's site is on this list. -->
+                  @if (submitListener(link); as listener) {
+                    <p class="dm-setting-hint">
+                      To know when someone submits, list your site above, then add this script to
+                      the page that shows the form. It runs once per submitted response and gives
+                      you the response's ID — including a respondent your screening questions turned
+                      away, so check the response before booking or confirming anything. Sites not on
+                      the list are never told.
+                    </p>
+                    <textarea
+                      class="mjf-textarea dm-listener"
+                      readonly
+                      rows="10"
+                      aria-label="Script that hears when a response is submitted"
+                      [value]="listener"
+                      (focus)="selectAll($event)"
+                    ></textarea>
+                    <div class="dm-sub">
+                      <button type="button" class="mjf-btn mjf-btn--ghost dm-copy" (click)="copy('listener', listener)">
+                        @if (copied === 'listener') {
+                          <i class="fa-solid fa-check" aria-hidden="true"></i> Copied
+                        } @else {
+                          <i class="fa-regular fa-copy" aria-hidden="true"></i> Copy script
+                        }
+                      </button>
+                    </div>
+                  }
                 </div>
               }
             }

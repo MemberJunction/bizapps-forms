@@ -2,10 +2,10 @@
  * The decisions the host page's boot script makes about resuming (#138).
  *
  * They live HERE, not inside `BOOT_SCRIPT`, because that string is deliberately static and
- * un-interpolated — nothing attacker-controlled is ever spliced into it — which also means nothing
- * inside it can be imported and tested. A source-text assertion on the script would prove the words
- * are present and nothing about what they decide. So the two decisions that matter are pure
- * functions here, tested directly, and the script transcribes them.
+ * un-interpolated — nothing attacker-controlled is ever spliced into it — so nothing inside it can be
+ * imported. The script transcribes these decisions by hand. That transcription is now checked:
+ * `__tests__/boot-script.spec.ts` executes the real script (`__tests__/boot-harness.ts`) and asserts
+ * it subscribes to exactly {@link RESUME_WIDGET_EVENTS} and posts to the routes listed here.
  */
 
 /** Machine-readable reasons the host returns when a reopen did not happen. */
