@@ -1,5 +1,16 @@
 # @mj-biz-apps/forms-server
 
+## 1.0.1
+
+### Patch Changes
+
+- 025ae1a: An embedded form now tells the page that frames it when a response is submitted (#372). The `/f/:slug` page posts `{ source: 'mj-forms', type: 'mjf-submitted', slug, responseId }` to `window.parent`, only when the share link lists allowed sites, and only to those exact origins. Links with no list post nothing. Host apps can type their `message` listener with `isFormsParentMessage` from `@mj-biz-apps/forms-entities`, and the builder's embed view shows a copyable listener script.
+- Updated dependencies [025ae1a]
+  - @mj-biz-apps/forms-entities@1.0.1
+  - @mj-biz-apps/forms-ng@1.0.1
+  - @mj-biz-apps/forms-actions@1.0.1
+  - @mj-biz-apps/forms-core-entities-server@1.0.1
+
 ## 1.0.0
 
 ### Major Changes
