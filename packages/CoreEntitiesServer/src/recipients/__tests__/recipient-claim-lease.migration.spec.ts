@@ -8,15 +8,23 @@ import { describe, expect, it } from 'vitest';
  * so a later edit cannot silently drop the claim lease, the OPENJSON filter, the grants, or
  * ownership chaining.
  */
-const MIGRATION = 'V202611240100__v1.1.x__Recipient_Claim_Lease_And_Filter.sql';
+const MIGRATION = 'V202612021200__v1.1.x__Identified_Respondents.sql';
 const migrationPath = fileURLToPath(new URL(`../../../../../migrations/${MIGRATION}`, import.meta.url));
 const SCHEMA = '[${flyway:defaultSchema}]';
+
+/** The claim-lease change is one part of the identified-respondents migration; these checks read only that part. */
+const PART_HEADER = '-- PART 6 of 6: Recipient Claim Lease And Filter';
 
 function readMigration(): string {
   if (!existsSync(migrationPath)) {
     throw new Error(`Migration missing: expected it at ${migrationPath}.`);
   }
-  return readFileSync(migrationPath, 'utf8');
+  const full = readFileSync(migrationPath, 'utf8');
+  const start = full.indexOf(PART_HEADER);
+  if (start < 0) {
+    throw new Error(`Migration ${MIGRATION} has no "${PART_HEADER}" section.`);
+  }
+  return full.slice(start);
 }
 
 function codeOf(sql: string): string {

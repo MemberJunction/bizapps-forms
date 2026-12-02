@@ -1,3 +1,22 @@
+-- Identified respondents, personal invitations, version pinning and edit-after-submit (one migration).
+--
+-- Six parts, applied in order. Each part keeps its own hand-written DDL and, where it changed the
+-- schema, the CodeGen output (appended) it produced at that point — exactly the SQL that was applied
+-- and verified part by part — so a fresh install and an upgrade end in the same state:
+--   1. Distribution Recipients
+--   2. Recipient Scope
+--   3. Submission Revisions
+--   4. Recipient Claims
+--   5. Magic Link Resource Types
+--   6. Recipient Claim Lease And Filter
+--
+-- EDGE-ONLY (release-lines.json next.edgeOnlyMigrations): the appended CodeGen output was generated
+-- by MJ 6.3 and seeds MJ: Entity Unique Keys, a core table MJ 6.2 does not have. It waits for the 6.3 line.
+
+-- =============================================================================================
+-- PART 1 of 6: Distribution Recipients
+-- =============================================================================================
+
 -- =============================================================================================
 -- MJ Forms v1.1.x — identified respondents: distribution recipients and their personal links
 -- =============================================================================================
@@ -305,12 +324,12 @@ DECLARE @RecipientEntityID UNIQUEIDENTIFIER = (
     SELECT TOP 1 [ID] FROM [${mjSchema}].[Entity]
     WHERE [BaseTable] = 'FormDistributionRecipient' AND [SchemaName] = '${flyway:defaultSchema}');
 IF @RecipientEntityID IS NULL
-    THROW 51320, 'V202611221200: no [Entity] row for FormDistributionRecipient in this schema. Run the migrations in order.', 1;
+    THROW 51320, 'V202612021200: no [Entity] row for FormDistributionRecipient in this schema. Run the migrations in order.', 1;
 DECLARE @PersonEntityID UNIQUEIDENTIFIER = (
     SELECT TOP 1 [ID] FROM [${mjSchema}].[Entity]
     WHERE [BaseTable] = 'Person' AND [SchemaName] = '__mj_BizAppsCommon');
 IF @PersonEntityID IS NULL
-    THROW 51321, 'V202611221200: no [Entity] row for Person in this schema. Run the migrations in order.', 1;
+    THROW 51321, 'V202612021200: no [Entity] row for Person in this schema. Run the migrations in order.', 1;
 
 /* SQL text to insert 19 new entity field(s) */
 
@@ -2459,7 +2478,7 @@ DECLARE @RecipientEntityID UNIQUEIDENTIFIER = (
     SELECT TOP 1 [ID] FROM [${mjSchema}].[Entity]
     WHERE [BaseTable] = 'FormDistributionRecipient' AND [SchemaName] = '${flyway:defaultSchema}');
 IF @RecipientEntityID IS NULL
-    THROW 51320, 'V202611221200: no [Entity] row for FormDistributionRecipient in this schema. Run the migrations in order.', 1;
+    THROW 51320, 'V202612021200: no [Entity] row for FormDistributionRecipient in this schema. Run the migrations in order.', 1;
 REVOKE EXECUTE ON [${flyway:defaultSchema}].[spDeleteFormDistribution] FROM [cdp_Developer]
 REVOKE EXECUTE ON [${flyway:defaultSchema}].[spDeleteFormDistribution] FROM [cdp_Integration]
 GRANT EXECUTE ON [${flyway:defaultSchema}].[spDeleteFormDistribution] TO [cdp_Developer], [cdp_Integration];
@@ -2723,5 +2742,2070 @@ GRANT EXECUTE ON [${flyway:defaultSchema}].[spDeleteFormDistribution] TO [cdp_De
             GETUTCDATE()
          )
       END;
+GO
+
+-- =============================================================================================
+-- PART 2 of 6: Recipient Scope
+-- =============================================================================================
+
+-- =============================================================================================
+-- MJ Forms v1.1.x — a personal link's session reads its own recipient's response
+-- =============================================================================================
+-- WHY. A recipient's personal link (`GET /f/:slug/i/:token`) mints a magic-link session whose scope
+-- claim ({{ScopeResourceID}}) is the `FormDistributionRecipient` row's ID — the third kind of id the
+-- claim carries, beside a distribution id (public link) and a response id (resume link). The
+-- respondent role's three live row filters only knew the first two, so a recipient session could
+-- read neither the form's link nor the answers it had already saved on another device.
+--
+-- WHAT.
+--   * The three live `{{ScopeResourceID}}` filters each gain ONE clause that follows the recipient
+--     row to what it names — its distribution (7F0E0002) or its one response (7F0E0004, 7F0E0005).
+--     7F0E0003 (versions) is not touched: V202610172102 retired it. The existing clauses are kept
+--     verbatim, so a public-link and a resume session read exactly what they read before.
+--     Each predicate stays wholly parenthesised (MJ ANDs it onto the caller's own filter) and keeps
+--     the cast to text, so an absent scope (the empty string) is a non-match, not a conversion error.
+--     A recipient with no response yet (`FormResponseID IS NULL`) contributes NULL to the IN list,
+--     which matches nothing — fail closed.
+--   * `spClaimRecipientResponse(@RecipientID, @ResponseID)` serialises a recipient's FIRST save. The
+--     save calls it inside its transaction BEFORE any insert with @ResponseID = NULL: that takes
+--     UPDLOCK + HOLDLOCK on the recipient row (held to the end of the caller's transaction) and
+--     returns the response already linked, if any — which the save then adopts instead of creating a
+--     second row. When none is linked, the save inserts its response and calls again with its id:
+--     the link is written only while FormResponseID is still NULL, and the linked id is returned
+--     either way, so the caller can confirm it won. Two devices racing the first save therefore end
+--     on ONE response; `UX_FormDistributionRecipient_Response` (V202612021200) is the backstop.
+--   * `spFormDistributionRecipientMarkOpened(@RecipientID)` — the respondent operation that loads
+--     the form under a recipient session marks the recipient `Opened` (stamping `OpenedAt` once).
+--     Forward-only by its WHERE clause: only `Pending` / `Invited` move, so a recipient who has
+--     already Started, Submitted, Bounced, Declined or been Revoked is left exactly as they are.
+--     The personal-link GET deliberately does NOT call it — mail scanners fetch every link in an
+--     inbox; the widget's own form load is the interaction.
+--   Both procedures are static SQL with no dynamic SQL, so an EXECUTE-only MJAPI login reaches the
+--   base table through ownership chaining (#338's rationale), as `spFormResponseLockRow` does.
+--
+-- No entity, column or view changes, so CodeGen has nothing to emit for this file.
+-- PostgreSQL: no twin. `migrations-pg/` is a converted mirror that stops at v0.8.x (its README).
+-- =============================================================================================
+
+UPDATE [${mjSchema}].[RowLevelSecurityFilter]
+SET Description = N'The distribution this anonymous respondent may read: the one their public link was minted for, OR the one their resumed response was submitted through, OR the one their personal (recipient) link belongs to. Forms sets a public link''s invite ResourceID to the distribution id, a resume invite''s to a FormResponse id, and a personal invite''s to a FormDistributionRecipient id; the second and third clauses follow that row back to its link. Cast to text deliberately: an absent scope substitutes the empty string, which against a uniqueidentifier column is a conversion error rather than a non-match — the cast makes it fail CLOSED. The whole predicate is parenthesised because MJ ANDs this onto the caller''s own filter, and an unparenthesised OR would bind as (caller AND first) OR second. The first clause scopes one form from another and does NOT separate two respondents to the same distribution, who share one scope value; the second and third each name exactly one row.',
+    FilterText  = N'(CAST(ID AS NVARCHAR(450)) = ''{{ScopeResourceID}}'' OR ID IN (SELECT FormDistributionID FROM [${flyway:defaultSchema}].vwFormResponses WHERE CAST(ID AS NVARCHAR(450)) = ''{{ScopeResourceID}}'') OR ID IN (SELECT FormDistributionID FROM [${flyway:defaultSchema}].vwFormDistributionRecipients WHERE CAST(ID AS NVARCHAR(450)) = ''{{ScopeResourceID}}''))'
+WHERE ID = '7F0E0002-A1B2-4C3D-8E4F-000000000002';
+GO
+
+UPDATE [${mjSchema}].[RowLevelSecurityFilter]
+SET Description = N'The single Form Response a session may read: the one a resume invite was scoped to (its ResourceID is the FormResponse primary key), OR the one response owned by the recipient a personal invite was scoped to (its ResourceID is a FormDistributionRecipient id; FormResponseID is that recipient''s response, linked by their first save). A public-link session''s scope is a distribution id — the primary key of a different table — so it matches no response row and reads zero. Note this grant also makes MJ''s generated Form Responses query answerable by the anonymous role, filtered to that one row, forensics columns (AnonymousSessionID, SourceMetadata with the salted IP hash) included; that is more than the resumeJSON field exposes and is accepted deliberately. Cast to text on purpose: an absent scope substitutes the EMPTY STRING, which against a uniqueidentifier column is a conversion error rather than a non-match, so the cast is what makes this fail CLOSED. Parenthesised as a whole for the same reason as the distribution filter.',
+    FilterText  = N'(CAST(ID AS NVARCHAR(450)) = ''{{ScopeResourceID}}'' OR ID IN (SELECT FormResponseID FROM [${flyway:defaultSchema}].vwFormDistributionRecipients WHERE CAST(ID AS NVARCHAR(450)) = ''{{ScopeResourceID}}''))'
+WHERE ID = '7F0E0004-A1B2-4C3D-8E4F-000000000004';
+GO
+
+UPDATE [${mjSchema}].[RowLevelSecurityFilter]
+SET Description = N'The answers of the one Form Response a session may read: the response a resume session is scoped to, OR the response owned by the recipient a personal-link session is scoped to. Keyed on ResponseID by the same two rules the response filter applies to ID, so the two cannot disagree about which response a session may read. Same deliberate cast to text, and the same parenthesisation, for the same fail-closed reason.',
+    FilterText  = N'(CAST(ResponseID AS NVARCHAR(450)) = ''{{ScopeResourceID}}'' OR ResponseID IN (SELECT FormResponseID FROM [${flyway:defaultSchema}].vwFormDistributionRecipients WHERE CAST(ID AS NVARCHAR(450)) = ''{{ScopeResourceID}}''))'
+WHERE ID = '7F0E0005-A1B2-4C3D-8E4F-000000000005';
+GO
+
+-- Postcondition: a security migration that matched nothing and reported success is the worst outcome.
+DECLARE @Updated INT = (
+    SELECT COUNT(*) FROM [${mjSchema}].[RowLevelSecurityFilter]
+    WHERE ID IN ('7F0E0002-A1B2-4C3D-8E4F-000000000002', '7F0E0004-A1B2-4C3D-8E4F-000000000004', '7F0E0005-A1B2-4C3D-8E4F-000000000005')
+      AND FilterText LIKE N'%vwFormDistributionRecipients%'
+);
+IF @Updated <> 3
+    THROW 50000, 'MJ Forms: the respondent row filters 7F0E0002, 7F0E0004 and 7F0E0005 must all exist and name the recipient view; at least one does not.', 1;
+GO
+
+-- submission/recipient-scope.ts claimRecipientResponse: serialise a recipient's first save (see header).
+DROP PROCEDURE IF EXISTS [${flyway:defaultSchema}].[spClaimRecipientResponse];
+GO
+CREATE PROCEDURE [${flyway:defaultSchema}].[spClaimRecipientResponse]
+    @RecipientID UNIQUEIDENTIFIER,
+    @ResponseID UNIQUEIDENTIFIER = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DECLARE @Linked UNIQUEIDENTIFIER;
+    SELECT @Linked = [FormResponseID]
+    FROM [${flyway:defaultSchema}].[FormDistributionRecipient] WITH (UPDLOCK, HOLDLOCK)
+    WHERE [ID] = @RecipientID;
+    IF @@ROWCOUNT = 0
+        RETURN;
+    IF @Linked IS NULL AND @ResponseID IS NOT NULL
+    BEGIN
+        UPDATE [${flyway:defaultSchema}].[FormDistributionRecipient]
+        SET [FormResponseID] = @ResponseID, [__mj_UpdatedAt] = SYSDATETIMEOFFSET()
+        WHERE [ID] = @RecipientID AND [FormResponseID] IS NULL;
+        SET @Linked = @ResponseID;
+    END;
+    SELECT @Linked AS [FormResponseID];
+END;
+GO
+GRANT EXECUTE ON [${flyway:defaultSchema}].[spClaimRecipientResponse] TO [cdp_Developer], [cdp_Integration];
+GO
+
+-- engines/FormSubmissionEngine.ts markRecipientOpened: the form load under a personal-link session.
+DROP PROCEDURE IF EXISTS [${flyway:defaultSchema}].[spFormDistributionRecipientMarkOpened];
+GO
+CREATE PROCEDURE [${flyway:defaultSchema}].[spFormDistributionRecipientMarkOpened]
+    @RecipientID UNIQUEIDENTIFIER
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE [${flyway:defaultSchema}].[FormDistributionRecipient]
+    SET [Status] = 'Opened',
+        [OpenedAt] = ISNULL([OpenedAt], SYSDATETIMEOFFSET()),
+        [__mj_UpdatedAt] = SYSDATETIMEOFFSET()
+    WHERE [ID] = @RecipientID AND [Status] IN ('Pending', 'Invited');
+    SELECT @@ROWCOUNT AS [AffectedRows];
+END;
+GO
+GRANT EXECUTE ON [${flyway:defaultSchema}].[spFormDistributionRecipientMarkOpened] TO [cdp_Developer], [cdp_Integration];
+GO
+GO
+
+-- =============================================================================================
+-- PART 3 of 6: Submission Revisions
+-- =============================================================================================
+
+-- =============================================================================================
+-- MJ Forms v1.1.x — a submitted response can be edited while its distribution is open
+-- =============================================================================================
+-- WHY. An identified respondent (a personal link, or the browser that submitted) may change a
+-- submitted response until the distribution closes (exec-comp plan Task A4). The response stays
+-- `Complete` — counted once, with its sealed answers untouched — while the owner edits; the edit is
+-- held in the widget and sent as ONE final save tied to the revision it was based on. Each accepted
+-- resubmit is a new revision of the response, and the automations (comp ingestion among them) run
+-- again for it.
+--
+-- WHAT.
+--   * `FormResponse.SubmissionRevision` — which submission of the response the stored answers are.
+--     1 for every existing row (the column default fills them: a Complete row is its first
+--     submission; a draft's value is not read until it completes, and it completes as 1). An
+--     accepted edit increments it under the response row lock.
+--   * `FormResponse.EditOpenRevision` — set to `SubmissionRevision` by `Forms.ReopenResponse`, the
+--     owner's explicit "Edit your response". A final save on a Complete row is accepted only while
+--     it is set and the save names the same revision; the accepted save clears it. NULL = no edit
+--     open, which is every existing row.
+--   * `FormAutomationEvent.SubmissionRevision` — the revision whose completion the event announces.
+--     A drain that finds the response already at a later revision settles the event as stale.
+--   * `UQ_FormAutomationEvent_Final` is replaced: one OnComplete event per response AND revision,
+--     instead of one per response. The submit path still writes one only for the write that made the
+--     revision, so the index firing still means that invariant broke.
+--   * NO range CHECKs on the integer columns: CodeGen turns a non-value-list CHECK into an
+--     LLM-generated validator (see V202612021200's header). The engine is the only writer.
+--
+-- PostgreSQL: no twin. `migrations-pg/` is a converted mirror that stops at v0.8.x (its README).
+-- =============================================================================================
+
+ALTER TABLE [${flyway:defaultSchema}].[FormResponse]
+    ADD [SubmissionRevision] INT NOT NULL CONSTRAINT [DF_FormResponse_SubmissionRevision] DEFAULT 1,
+        [EditOpenRevision] INT NULL;
+GO
+
+ALTER TABLE [${flyway:defaultSchema}].[FormAutomationEvent]
+    ADD [SubmissionRevision] INT NOT NULL CONSTRAINT [DF_FormAutomationEvent_SubmissionRevision] DEFAULT 1;
+GO
+
+DROP INDEX [UQ_FormAutomationEvent_Final] ON [${flyway:defaultSchema}].[FormAutomationEvent];
+GO
+
+CREATE UNIQUE INDEX [UQ_FormAutomationEvent_Final]
+    ON [${flyway:defaultSchema}].[FormAutomationEvent] ([FormResponseID], [SubmissionRevision])
+    WHERE [Trigger] = 'OnComplete';
+GO
+
+EXEC sp_addextendedproperty @name = N'MS_Description', @value = N'Which submission of this response the stored answers are: 1 on first completion, incremented by each accepted edit-after-submit while the distribution is open. Never re-counted against a quota',
+    @level0type = N'SCHEMA', @level0name = N'${flyway:defaultSchema}', @level1type = N'TABLE', @level1name = N'FormResponse', @level2type = N'COLUMN', @level2name = N'SubmissionRevision';
+EXEC sp_addextendedproperty @name = N'MS_Description', @value = N'The revision an owner reopened for editing (Forms.ReopenResponse); a final save naming this revision replaces the answers and clears it. NULL when no edit is open',
+    @level0type = N'SCHEMA', @level0name = N'${flyway:defaultSchema}', @level1type = N'TABLE', @level1name = N'FormResponse', @level2type = N'COLUMN', @level2name = N'EditOpenRevision';
+EXEC sp_addextendedproperty @name = N'MS_Description', @value = N'The response revision whose completion this event announces; an OnComplete event behind the response''s current revision settles as stale without running',
+    @level0type = N'SCHEMA', @level0name = N'${flyway:defaultSchema}', @level1type = N'TABLE', @level1name = N'FormAutomationEvent', @level2type = N'COLUMN', @level2name = N'SubmissionRevision';
+GO
 
 
+-- =============================================================================================
+-- CodeGen output (appended)
+-- =============================================================================================
+-- `codegen --skip-commands` (workspace MJ source CLI) against the throwaway database Forms_A1_verify
+-- (MJ core, bizapps-common and bizapps-tasks heads, Forms through V202612021200, all from shipped
+-- migrations) after this file was applied, on 2026-11-22. A second pass emitted nothing.
+--
+-- EDITS to CodeGen's raw output, none changing what a fresh install ends with:
+--   1. The unique-key sync was an UPDATE by the id CodeGen minted for UQ_FormAutomationEvent_Final
+--      on the generating database — a row no shipped SQL seeds, so it would match nothing on a host.
+--      It is an UPDATE by natural key (the entity resolved by BaseTable + SchemaName, with a THROW)
+--      plus a guarded INSERT for hosts that never registered the key.
+--   2. The bizapps-common schema is written `${mjSchema}_BizAppsCommon`, as V202609091600 wrote it
+--      in this same view, rather than the literal schema name.
+-- =============================================================================================
+/* SQL text to insert 3 new entity field(s) */
+
+      IF NOT EXISTS (SELECT 1 FROM [${mjSchema}].[EntityField] WHERE ID = '5fedbe1a-ea43-4e51-8dfe-89e1c6cf7d17' OR (EntityID = '63600739-7165-4BDC-B7D7-19A1B1951DFA' AND Name = 'SubmissionRevision')) BEGIN
+         INSERT INTO [${mjSchema}].[EntityField]
+         (
+            [ID],
+            [EntityID],
+            [Sequence],
+            [Name],
+            [DisplayName],
+            [Description],
+            [Type],
+            [Length],
+            [Precision],
+            [Scale],
+            [AllowsNull],
+            [DefaultValue],
+            [AutoIncrement],
+            [AllowUpdateAPI],
+            [IsVirtual],
+            [IsComputed],
+            [RelatedEntityID],
+            [RelatedEntityFieldName],
+            [IsNameField],
+            [IncludeInUserSearchAPI],
+            [IncludeRelatedEntityNameFieldInBaseView],
+            [DefaultInView],
+            [IsPrimaryKey],
+            [IsUnique],
+            [RelatedEntityDisplayType],
+            [__mj_CreatedAt],
+            [__mj_UpdatedAt]
+         )
+         VALUES
+         (
+            '5fedbe1a-ea43-4e51-8dfe-89e1c6cf7d17',
+            '63600739-7165-4BDC-B7D7-19A1B1951DFA', -- Entity: MJ_BizApps_Forms: Form Responses
+            (SELECT COALESCE(MAX([Sequence]), 0) + 1 FROM [${mjSchema}].[EntityField] WHERE [EntityID] = '63600739-7165-4BDC-B7D7-19A1B1951DFA'),
+            'SubmissionRevision',
+            'Submission Revision',
+            'Which submission of this response the stored answers are: 1 on first completion, incremented by each accepted edit-after-submit while the distribution is open. Never re-counted against a quota',
+            'int',
+            4,
+            10,
+            0,
+            0,
+            '(1)',
+            0,
+            1,
+            0,
+            0,
+            NULL,
+            NULL,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            'Search',
+            GETUTCDATE(),
+            GETUTCDATE()
+         )
+      END;
+
+      IF NOT EXISTS (SELECT 1 FROM [${mjSchema}].[EntityField] WHERE ID = '36ceb848-0971-43e3-bdbf-6003fc35b105' OR (EntityID = '63600739-7165-4BDC-B7D7-19A1B1951DFA' AND Name = 'EditOpenRevision')) BEGIN
+         INSERT INTO [${mjSchema}].[EntityField]
+         (
+            [ID],
+            [EntityID],
+            [Sequence],
+            [Name],
+            [DisplayName],
+            [Description],
+            [Type],
+            [Length],
+            [Precision],
+            [Scale],
+            [AllowsNull],
+            [DefaultValue],
+            [AutoIncrement],
+            [AllowUpdateAPI],
+            [IsVirtual],
+            [IsComputed],
+            [RelatedEntityID],
+            [RelatedEntityFieldName],
+            [IsNameField],
+            [IncludeInUserSearchAPI],
+            [IncludeRelatedEntityNameFieldInBaseView],
+            [DefaultInView],
+            [IsPrimaryKey],
+            [IsUnique],
+            [RelatedEntityDisplayType],
+            [__mj_CreatedAt],
+            [__mj_UpdatedAt]
+         )
+         VALUES
+         (
+            '36ceb848-0971-43e3-bdbf-6003fc35b105',
+            '63600739-7165-4BDC-B7D7-19A1B1951DFA', -- Entity: MJ_BizApps_Forms: Form Responses
+            (SELECT COALESCE(MAX([Sequence]), 0) + 1 FROM [${mjSchema}].[EntityField] WHERE [EntityID] = '63600739-7165-4BDC-B7D7-19A1B1951DFA'),
+            'EditOpenRevision',
+            'Edit Open Revision',
+            'The revision an owner reopened for editing (Forms.ReopenResponse); a final save naming this revision replaces the answers and clears it. NULL when no edit is open',
+            'int',
+            4,
+            10,
+            0,
+            1,
+            NULL,
+            0,
+            1,
+            0,
+            0,
+            NULL,
+            NULL,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            'Search',
+            GETUTCDATE(),
+            GETUTCDATE()
+         )
+      END;
+
+DECLARE @FieldEventEntityID UNIQUEIDENTIFIER = (
+    SELECT TOP 1 [ID] FROM [${mjSchema}].[Entity]
+    WHERE [BaseTable] = 'FormAutomationEvent' AND [SchemaName] = '${flyway:defaultSchema}');
+IF @FieldEventEntityID IS NULL THROW 50000, 'V202612021200: no [Entity] row for FormAutomationEvent in this schema.', 1;
+
+      IF NOT EXISTS (SELECT 1 FROM [${mjSchema}].[EntityField] WHERE ID = 'c600b0b0-1e32-48e0-9206-d9e0554293ec' OR (EntityID = @FieldEventEntityID AND Name = 'SubmissionRevision')) BEGIN
+         INSERT INTO [${mjSchema}].[EntityField]
+         (
+            [ID],
+            [EntityID],
+            [Sequence],
+            [Name],
+            [DisplayName],
+            [Description],
+            [Type],
+            [Length],
+            [Precision],
+            [Scale],
+            [AllowsNull],
+            [DefaultValue],
+            [AutoIncrement],
+            [AllowUpdateAPI],
+            [IsVirtual],
+            [IsComputed],
+            [RelatedEntityID],
+            [RelatedEntityFieldName],
+            [IsNameField],
+            [IncludeInUserSearchAPI],
+            [IncludeRelatedEntityNameFieldInBaseView],
+            [DefaultInView],
+            [IsPrimaryKey],
+            [IsUnique],
+            [RelatedEntityDisplayType],
+            [__mj_CreatedAt],
+            [__mj_UpdatedAt]
+         )
+         VALUES
+         (
+            'c600b0b0-1e32-48e0-9206-d9e0554293ec',
+            @FieldEventEntityID, -- Entity: MJ_BizApps_Forms: Form Automation Events
+            (SELECT COALESCE(MAX([Sequence]), 0) + 1 FROM [${mjSchema}].[EntityField] WHERE [EntityID] = @FieldEventEntityID),
+            'SubmissionRevision',
+            'Submission Revision',
+            'The response revision whose completion this event announces; an OnComplete event behind the response''s current revision settles as stale without running',
+            'int',
+            4,
+            10,
+            0,
+            0,
+            '(1)',
+            0,
+            1,
+            0,
+            0,
+            NULL,
+            NULL,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            'Search',
+            GETUTCDATE(),
+            GETUTCDATE()
+         )
+      END;
+
+/* SQL text to sync entity unique keys (0 added, 1 updated, 0 removed) */
+DECLARE @EventEntityID UNIQUEIDENTIFIER = (
+    SELECT TOP 1 [ID] FROM [${mjSchema}].[Entity]
+    WHERE [BaseTable] = 'FormAutomationEvent' AND [SchemaName] = '${flyway:defaultSchema}');
+IF @EventEntityID IS NULL THROW 50000, 'V202612021200: no [Entity] row for FormAutomationEvent in this schema.', 1;
+UPDATE [${mjSchema}].[EntityUniqueKey] SET [FieldNames] = 'FormResponseID,SubmissionRevision', [FilterDefinition] = '([Trigger]=''OnComplete'')', [__mj_UpdatedAt] = GETUTCDATE()
+WHERE [EntityID] = @EventEntityID AND [Name] = 'UQ_FormAutomationEvent_Final';
+IF NOT EXISTS (SELECT 1 FROM [${mjSchema}].[EntityUniqueKey] WHERE [ID] = 'E1A94BB6-F420-4742-8BFC-8592E23F232F' OR ([EntityID] = @EventEntityID AND [Name] = 'UQ_FormAutomationEvent_Final'))
+    INSERT INTO [${mjSchema}].[EntityUniqueKey] ([ID], [EntityID], [Name], [FieldNames], [FilterDefinition]) VALUES ('E1A94BB6-F420-4742-8BFC-8592E23F232F', @EventEntityID, 'UQ_FormAutomationEvent_Final', 'FormResponseID,SubmissionRevision', '([Trigger]=''OnComplete'')');
+GO
+
+/* Index for Foreign Keys for FormAutomationEvent */
+-----------------------------------------------------------------
+-- SQL Code Generation
+-- Entity: MJ_BizApps_Forms: Form Automation Events
+-- Item: Index for Foreign Keys
+--
+-- This was generated by the MemberJunction CodeGen tool.
+-- This file should NOT be edited by hand.
+-----------------------------------------------------------------
+-- Index for foreign key FormResponseID in table FormAutomationEvent
+-- Skipped when the index exists or another unfiltered index already leads with the column.
+IF NOT EXISTS (
+    SELECT 1
+    FROM sys.indexes
+    WHERE name = 'IDX_AUTO_MJ_FKEY_FormAutomationEvent_FormResponseID'
+    AND object_id = OBJECT_ID('[${flyway:defaultSchema}].[FormAutomationEvent]')
+    UNION ALL
+    SELECT 1
+    FROM sys.indexes i
+    WHERE i.object_id = OBJECT_ID('[${flyway:defaultSchema}].[FormAutomationEvent]')
+    AND i.has_filter = 0
+    AND i.is_disabled = 0
+    AND i.is_hypothetical = 0
+    AND (
+        SELECT COUNT(*)
+        FROM sys.index_columns ic
+        WHERE ic.object_id = i.object_id
+        AND ic.index_id = i.index_id
+        AND ic.is_included_column = 0
+        AND ((ic.key_ordinal = 1 AND COL_NAME(ic.object_id, ic.column_id) = 'FormResponseID'))
+    ) = 1
+)
+CREATE INDEX IDX_AUTO_MJ_FKEY_FormAutomationEvent_FormResponseID ON [${flyway:defaultSchema}].[FormAutomationEvent] ([FormResponseID]);
+
+/* Base View SQL for MJ_BizApps_Forms: Form Automation Events */
+-----------------------------------------------------------------
+-- SQL Code Generation
+-- Entity: MJ_BizApps_Forms: Form Automation Events
+-- Item: vwFormAutomationEvents
+--
+-- This was generated by the MemberJunction CodeGen tool.
+-- This file should NOT be edited by hand.
+-----------------------------------------------------------------
+
+------------------------------------------------------------
+----- BASE VIEW FOR ENTITY:      MJ_BizApps_Forms: Form Automation Events
+-----               SCHEMA:      ${flyway:defaultSchema}
+-----               BASE TABLE:  FormAutomationEvent
+-----               PRIMARY KEY: ID
+------------------------------------------------------------
+IF OBJECT_ID('[${flyway:defaultSchema}].[vwFormAutomationEvents]', 'V') IS NOT NULL
+    DROP VIEW [${flyway:defaultSchema}].[vwFormAutomationEvents];
+GO
+
+CREATE VIEW [${flyway:defaultSchema}].[vwFormAutomationEvents]
+AS
+SELECT
+    f.*
+FROM
+    [${flyway:defaultSchema}].[FormAutomationEvent] AS f
+GO
+REVOKE SELECT ON [${flyway:defaultSchema}].[vwFormAutomationEvents] FROM [cdp_Developer]
+REVOKE SELECT ON [${flyway:defaultSchema}].[vwFormAutomationEvents] FROM [cdp_Integration]
+REVOKE SELECT ON [${flyway:defaultSchema}].[vwFormAutomationEvents] FROM [cdp_UI]
+GRANT SELECT ON [${flyway:defaultSchema}].[vwFormAutomationEvents] TO [cdp_UI], [cdp_Developer], [cdp_Integration];
+
+/* Base View Permissions SQL for MJ_BizApps_Forms: Form Automation Events */
+-----------------------------------------------------------------
+-- SQL Code Generation
+-- Entity: MJ_BizApps_Forms: Form Automation Events
+-- Item: Permissions for vwFormAutomationEvents
+--
+-- This was generated by the MemberJunction CodeGen tool.
+-- This file should NOT be edited by hand.
+-----------------------------------------------------------------
+
+REVOKE SELECT ON [${flyway:defaultSchema}].[vwFormAutomationEvents] FROM [cdp_Developer]
+REVOKE SELECT ON [${flyway:defaultSchema}].[vwFormAutomationEvents] FROM [cdp_Integration]
+REVOKE SELECT ON [${flyway:defaultSchema}].[vwFormAutomationEvents] FROM [cdp_UI]
+GRANT SELECT ON [${flyway:defaultSchema}].[vwFormAutomationEvents] TO [cdp_UI], [cdp_Developer], [cdp_Integration];
+
+/* spCreate SQL for MJ_BizApps_Forms: Form Automation Events */
+-----------------------------------------------------------------
+-- SQL Code Generation
+-- Entity: MJ_BizApps_Forms: Form Automation Events
+-- Item: spCreateFormAutomationEvent
+--
+-- This was generated by the MemberJunction CodeGen tool.
+-- This file should NOT be edited by hand.
+-----------------------------------------------------------------
+
+------------------------------------------------------------
+----- CREATE PROCEDURE FOR FormAutomationEvent
+------------------------------------------------------------
+IF OBJECT_ID('[${flyway:defaultSchema}].[spCreateFormAutomationEvent]', 'P') IS NOT NULL
+    DROP PROCEDURE [${flyway:defaultSchema}].[spCreateFormAutomationEvent];
+GO
+
+CREATE PROCEDURE [${flyway:defaultSchema}].[spCreateFormAutomationEvent]
+    @ID uniqueidentifier = NULL,
+    @FormResponseID uniqueidentifier,
+    @Trigger nvarchar(20),
+    @PartialSaveKey_Clear bit = 0,
+    @PartialSaveKey nvarchar(64) = NULL,
+    @Status nvarchar(20) = NULL,
+    @AttemptCount int = NULL,
+    @NextAttemptAt datetimeoffset = NULL,
+    @LockedBy_Clear bit = 0,
+    @LockedBy nvarchar(100) = NULL,
+    @LockedUntil_Clear bit = 0,
+    @LockedUntil datetimeoffset = NULL,
+    @IsReplay bit = NULL,
+    @LastError_Clear bit = 0,
+    @LastError nvarchar(MAX) = NULL,
+    @CompletedAt_Clear bit = 0,
+    @CompletedAt datetimeoffset = NULL,
+    @SubmissionRevision int = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DECLARE @InsertedRow TABLE ([ID] UNIQUEIDENTIFIER)
+
+    IF @ID IS NOT NULL
+    BEGIN
+        -- User provided a value, use it
+        INSERT INTO [${flyway:defaultSchema}].[FormAutomationEvent]
+            (
+                [ID],
+                [FormResponseID],
+                [Trigger],
+                [PartialSaveKey],
+                [Status],
+                [AttemptCount],
+                [NextAttemptAt],
+                [LockedBy],
+                [LockedUntil],
+                [IsReplay],
+                [LastError],
+                [CompletedAt],
+                [SubmissionRevision]
+            )
+        OUTPUT INSERTED.[ID] INTO @InsertedRow
+        VALUES
+            (
+                @ID,
+                @FormResponseID,
+                @Trigger,
+                CASE WHEN @PartialSaveKey_Clear = 1 THEN NULL ELSE ISNULL(@PartialSaveKey, NULL) END,
+                ISNULL(@Status, 'Pending'),
+                ISNULL(@AttemptCount, 0),
+                ISNULL(@NextAttemptAt, sysdatetimeoffset()),
+                CASE WHEN @LockedBy_Clear = 1 THEN NULL ELSE ISNULL(@LockedBy, NULL) END,
+                CASE WHEN @LockedUntil_Clear = 1 THEN NULL ELSE ISNULL(@LockedUntil, NULL) END,
+                ISNULL(@IsReplay, 0),
+                CASE WHEN @LastError_Clear = 1 THEN NULL ELSE ISNULL(@LastError, NULL) END,
+                CASE WHEN @CompletedAt_Clear = 1 THEN NULL ELSE ISNULL(@CompletedAt, NULL) END,
+                ISNULL(@SubmissionRevision, 1)
+            )
+    END
+    ELSE
+    BEGIN
+        -- No value provided, let database use its default (e.g., NEWSEQUENTIALID())
+        INSERT INTO [${flyway:defaultSchema}].[FormAutomationEvent]
+            (
+                [FormResponseID],
+                [Trigger],
+                [PartialSaveKey],
+                [Status],
+                [AttemptCount],
+                [NextAttemptAt],
+                [LockedBy],
+                [LockedUntil],
+                [IsReplay],
+                [LastError],
+                [CompletedAt],
+                [SubmissionRevision]
+            )
+        OUTPUT INSERTED.[ID] INTO @InsertedRow
+        VALUES
+            (
+                @FormResponseID,
+                @Trigger,
+                CASE WHEN @PartialSaveKey_Clear = 1 THEN NULL ELSE ISNULL(@PartialSaveKey, NULL) END,
+                ISNULL(@Status, 'Pending'),
+                ISNULL(@AttemptCount, 0),
+                ISNULL(@NextAttemptAt, sysdatetimeoffset()),
+                CASE WHEN @LockedBy_Clear = 1 THEN NULL ELSE ISNULL(@LockedBy, NULL) END,
+                CASE WHEN @LockedUntil_Clear = 1 THEN NULL ELSE ISNULL(@LockedUntil, NULL) END,
+                ISNULL(@IsReplay, 0),
+                CASE WHEN @LastError_Clear = 1 THEN NULL ELSE ISNULL(@LastError, NULL) END,
+                CASE WHEN @CompletedAt_Clear = 1 THEN NULL ELSE ISNULL(@CompletedAt, NULL) END,
+                ISNULL(@SubmissionRevision, 1)
+            )
+    END
+    -- return the new record from the base view, which might have some calculated fields
+    SELECT * FROM [${flyway:defaultSchema}].[vwFormAutomationEvents] WHERE [ID] = (SELECT [ID] FROM @InsertedRow)
+END
+GO
+REVOKE EXECUTE ON [${flyway:defaultSchema}].[spCreateFormAutomationEvent] FROM [cdp_Developer]
+REVOKE EXECUTE ON [${flyway:defaultSchema}].[spCreateFormAutomationEvent] FROM [cdp_Integration]
+GRANT EXECUTE ON [${flyway:defaultSchema}].[spCreateFormAutomationEvent] TO [cdp_Developer], [cdp_Integration];
+
+/* spCreate Permissions for MJ_BizApps_Forms: Form Automation Events */
+
+REVOKE EXECUTE ON [${flyway:defaultSchema}].[spCreateFormAutomationEvent] FROM [cdp_Developer]
+REVOKE EXECUTE ON [${flyway:defaultSchema}].[spCreateFormAutomationEvent] FROM [cdp_Integration]
+GRANT EXECUTE ON [${flyway:defaultSchema}].[spCreateFormAutomationEvent] TO [cdp_Developer], [cdp_Integration];
+
+/* spUpdate SQL for MJ_BizApps_Forms: Form Automation Events */
+-----------------------------------------------------------------
+-- SQL Code Generation
+-- Entity: MJ_BizApps_Forms: Form Automation Events
+-- Item: spUpdateFormAutomationEvent
+--
+-- This was generated by the MemberJunction CodeGen tool.
+-- This file should NOT be edited by hand.
+-----------------------------------------------------------------
+
+------------------------------------------------------------
+----- UPDATE PROCEDURE FOR FormAutomationEvent
+------------------------------------------------------------
+IF OBJECT_ID('[${flyway:defaultSchema}].[spUpdateFormAutomationEvent]', 'P') IS NOT NULL
+    DROP PROCEDURE [${flyway:defaultSchema}].[spUpdateFormAutomationEvent];
+GO
+
+CREATE PROCEDURE [${flyway:defaultSchema}].[spUpdateFormAutomationEvent]
+    @ID uniqueidentifier,
+    @FormResponseID uniqueidentifier = NULL,
+    @Trigger nvarchar(20) = NULL,
+    @PartialSaveKey_Clear bit = 0,
+    @PartialSaveKey nvarchar(64) = NULL,
+    @Status nvarchar(20) = NULL,
+    @AttemptCount int = NULL,
+    @NextAttemptAt datetimeoffset = NULL,
+    @LockedBy_Clear bit = 0,
+    @LockedBy nvarchar(100) = NULL,
+    @LockedUntil_Clear bit = 0,
+    @LockedUntil datetimeoffset = NULL,
+    @IsReplay bit = NULL,
+    @LastError_Clear bit = 0,
+    @LastError nvarchar(MAX) = NULL,
+    @CompletedAt_Clear bit = 0,
+    @CompletedAt datetimeoffset = NULL,
+    @SubmissionRevision int = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE
+        [${flyway:defaultSchema}].[FormAutomationEvent]
+    SET
+        [FormResponseID] = ISNULL(@FormResponseID, [FormResponseID]),
+        [Trigger] = ISNULL(@Trigger, [Trigger]),
+        [PartialSaveKey] = CASE WHEN @PartialSaveKey_Clear = 1 THEN NULL ELSE ISNULL(@PartialSaveKey, [PartialSaveKey]) END,
+        [Status] = ISNULL(@Status, [Status]),
+        [AttemptCount] = ISNULL(@AttemptCount, [AttemptCount]),
+        [NextAttemptAt] = ISNULL(@NextAttemptAt, [NextAttemptAt]),
+        [LockedBy] = CASE WHEN @LockedBy_Clear = 1 THEN NULL ELSE ISNULL(@LockedBy, [LockedBy]) END,
+        [LockedUntil] = CASE WHEN @LockedUntil_Clear = 1 THEN NULL ELSE ISNULL(@LockedUntil, [LockedUntil]) END,
+        [IsReplay] = ISNULL(@IsReplay, [IsReplay]),
+        [LastError] = CASE WHEN @LastError_Clear = 1 THEN NULL ELSE ISNULL(@LastError, [LastError]) END,
+        [CompletedAt] = CASE WHEN @CompletedAt_Clear = 1 THEN NULL ELSE ISNULL(@CompletedAt, [CompletedAt]) END,
+        [SubmissionRevision] = ISNULL(@SubmissionRevision, [SubmissionRevision]),
+        [__mj_UpdatedAt] = GETUTCDATE()
+    WHERE
+        [ID] = @ID
+
+    -- Check if the update was successful
+    IF @@ROWCOUNT = 0
+        -- Nothing was updated, return no rows, but column structure from base view intact, semantically correct this way.
+        SELECT TOP 0 * FROM [${flyway:defaultSchema}].[vwFormAutomationEvents] WHERE 1=0
+    ELSE
+        -- Return the updated record so the caller can see the updated values and any calculated fields
+        SELECT
+                                        *
+                                    FROM
+                                        [${flyway:defaultSchema}].[vwFormAutomationEvents]
+                                    WHERE
+                                        [ID] = @ID
+                                    
+END
+GO
+
+REVOKE EXECUTE ON [${flyway:defaultSchema}].[spUpdateFormAutomationEvent] FROM [cdp_Developer]
+REVOKE EXECUTE ON [${flyway:defaultSchema}].[spUpdateFormAutomationEvent] FROM [cdp_Integration]
+GRANT EXECUTE ON [${flyway:defaultSchema}].[spUpdateFormAutomationEvent] TO [cdp_Developer], [cdp_Integration]
+GO
+
+------------------------------------------------------------
+----- TRIGGER FOR __mj_UpdatedAt field for the FormAutomationEvent table
+------------------------------------------------------------
+IF OBJECT_ID('[${flyway:defaultSchema}].[trgUpdateFormAutomationEvent]', 'TR') IS NOT NULL
+    DROP TRIGGER [${flyway:defaultSchema}].[trgUpdateFormAutomationEvent];
+GO
+CREATE TRIGGER [${flyway:defaultSchema}].trgUpdateFormAutomationEvent
+ON [${flyway:defaultSchema}].[FormAutomationEvent]
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT UPDATE([__mj_UpdatedAt])
+    BEGIN
+        UPDATE
+            [${flyway:defaultSchema}].[FormAutomationEvent]
+        SET
+            __mj_UpdatedAt = GETUTCDATE()
+        FROM
+            [${flyway:defaultSchema}].[FormAutomationEvent] AS _organicTable
+        INNER JOIN
+            INSERTED AS I ON
+            _organicTable.[ID] = I.[ID];
+    END
+END;
+GO
+
+/* spUpdate Permissions for MJ_BizApps_Forms: Form Automation Events */
+
+REVOKE EXECUTE ON [${flyway:defaultSchema}].[spUpdateFormAutomationEvent] FROM [cdp_Developer]
+REVOKE EXECUTE ON [${flyway:defaultSchema}].[spUpdateFormAutomationEvent] FROM [cdp_Integration]
+GRANT EXECUTE ON [${flyway:defaultSchema}].[spUpdateFormAutomationEvent] TO [cdp_Developer], [cdp_Integration];
+
+/* spDelete SQL for MJ_BizApps_Forms: Form Automation Events */
+-----------------------------------------------------------------
+-- SQL Code Generation
+-- Entity: MJ_BizApps_Forms: Form Automation Events
+-- Item: spDeleteFormAutomationEvent
+--
+-- This was generated by the MemberJunction CodeGen tool.
+-- This file should NOT be edited by hand.
+-----------------------------------------------------------------
+
+------------------------------------------------------------
+----- DELETE PROCEDURE FOR FormAutomationEvent
+------------------------------------------------------------
+IF OBJECT_ID('[${flyway:defaultSchema}].[spDeleteFormAutomationEvent]', 'P') IS NOT NULL
+    DROP PROCEDURE [${flyway:defaultSchema}].[spDeleteFormAutomationEvent];
+GO
+
+CREATE PROCEDURE [${flyway:defaultSchema}].[spDeleteFormAutomationEvent]
+    @ID uniqueidentifier
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    DELETE FROM
+        [${flyway:defaultSchema}].[FormAutomationEvent]
+    WHERE
+        [ID] = @ID
+
+
+    -- Check if the delete was successful
+    IF @@ROWCOUNT = 0
+        SELECT NULL AS [ID] -- Return NULL for all primary key fields to indicate no record was deleted
+    ELSE
+        SELECT @ID AS [ID] -- Return the primary key values to indicate we successfully deleted the record
+END
+GO
+REVOKE EXECUTE ON [${flyway:defaultSchema}].[spDeleteFormAutomationEvent] FROM [cdp_Developer]
+REVOKE EXECUTE ON [${flyway:defaultSchema}].[spDeleteFormAutomationEvent] FROM [cdp_Integration]
+GRANT EXECUTE ON [${flyway:defaultSchema}].[spDeleteFormAutomationEvent] TO [cdp_Developer], [cdp_Integration];
+
+/* spDelete Permissions for MJ_BizApps_Forms: Form Automation Events */
+
+REVOKE EXECUTE ON [${flyway:defaultSchema}].[spDeleteFormAutomationEvent] FROM [cdp_Developer]
+REVOKE EXECUTE ON [${flyway:defaultSchema}].[spDeleteFormAutomationEvent] FROM [cdp_Integration]
+GRANT EXECUTE ON [${flyway:defaultSchema}].[spDeleteFormAutomationEvent] TO [cdp_Developer], [cdp_Integration];
+
+/* Index for Foreign Keys for FormResponse */
+-----------------------------------------------------------------
+-- SQL Code Generation
+-- Entity: MJ_BizApps_Forms: Form Responses
+-- Item: Index for Foreign Keys
+--
+-- This was generated by the MemberJunction CodeGen tool.
+-- This file should NOT be edited by hand.
+-----------------------------------------------------------------
+-- Index for foreign key FormID in table FormResponse
+-- Skipped when the index exists or another unfiltered index already leads with the column.
+IF NOT EXISTS (
+    SELECT 1
+    FROM sys.indexes
+    WHERE name = 'IDX_AUTO_MJ_FKEY_FormResponse_FormID'
+    AND object_id = OBJECT_ID('[${flyway:defaultSchema}].[FormResponse]')
+    UNION ALL
+    SELECT 1
+    FROM sys.indexes i
+    WHERE i.object_id = OBJECT_ID('[${flyway:defaultSchema}].[FormResponse]')
+    AND i.has_filter = 0
+    AND i.is_disabled = 0
+    AND i.is_hypothetical = 0
+    AND (
+        SELECT COUNT(*)
+        FROM sys.index_columns ic
+        WHERE ic.object_id = i.object_id
+        AND ic.index_id = i.index_id
+        AND ic.is_included_column = 0
+        AND ((ic.key_ordinal = 1 AND COL_NAME(ic.object_id, ic.column_id) = 'FormID'))
+    ) = 1
+)
+CREATE INDEX IDX_AUTO_MJ_FKEY_FormResponse_FormID ON [${flyway:defaultSchema}].[FormResponse] ([FormID]);
+
+-- Index for foreign key FormVersionID in table FormResponse
+-- Skipped when the index exists or another unfiltered index already leads with the column.
+IF NOT EXISTS (
+    SELECT 1
+    FROM sys.indexes
+    WHERE name = 'IDX_AUTO_MJ_FKEY_FormResponse_FormVersionID'
+    AND object_id = OBJECT_ID('[${flyway:defaultSchema}].[FormResponse]')
+    UNION ALL
+    SELECT 1
+    FROM sys.indexes i
+    WHERE i.object_id = OBJECT_ID('[${flyway:defaultSchema}].[FormResponse]')
+    AND i.has_filter = 0
+    AND i.is_disabled = 0
+    AND i.is_hypothetical = 0
+    AND (
+        SELECT COUNT(*)
+        FROM sys.index_columns ic
+        WHERE ic.object_id = i.object_id
+        AND ic.index_id = i.index_id
+        AND ic.is_included_column = 0
+        AND ((ic.key_ordinal = 1 AND COL_NAME(ic.object_id, ic.column_id) = 'FormVersionID'))
+    ) = 1
+)
+CREATE INDEX IDX_AUTO_MJ_FKEY_FormResponse_FormVersionID ON [${flyway:defaultSchema}].[FormResponse] ([FormVersionID]);
+
+-- Index for foreign key RespondentPersonID in table FormResponse
+-- Skipped when the index exists or another unfiltered index already leads with the column.
+IF NOT EXISTS (
+    SELECT 1
+    FROM sys.indexes
+    WHERE name = 'IDX_AUTO_MJ_FKEY_FormResponse_RespondentPersonID'
+    AND object_id = OBJECT_ID('[${flyway:defaultSchema}].[FormResponse]')
+    UNION ALL
+    SELECT 1
+    FROM sys.indexes i
+    WHERE i.object_id = OBJECT_ID('[${flyway:defaultSchema}].[FormResponse]')
+    AND i.has_filter = 0
+    AND i.is_disabled = 0
+    AND i.is_hypothetical = 0
+    AND (
+        SELECT COUNT(*)
+        FROM sys.index_columns ic
+        WHERE ic.object_id = i.object_id
+        AND ic.index_id = i.index_id
+        AND ic.is_included_column = 0
+        AND ((ic.key_ordinal = 1 AND COL_NAME(ic.object_id, ic.column_id) = 'RespondentPersonID'))
+    ) = 1
+)
+CREATE INDEX IDX_AUTO_MJ_FKEY_FormResponse_RespondentPersonID ON [${flyway:defaultSchema}].[FormResponse] ([RespondentPersonID]);
+
+-- Index for foreign key FormDistributionID in table FormResponse
+-- Skipped when the index exists or another unfiltered index already leads with the column.
+IF NOT EXISTS (
+    SELECT 1
+    FROM sys.indexes
+    WHERE name = 'IDX_AUTO_MJ_FKEY_FormResponse_FormDistributionID'
+    AND object_id = OBJECT_ID('[${flyway:defaultSchema}].[FormResponse]')
+    UNION ALL
+    SELECT 1
+    FROM sys.indexes i
+    WHERE i.object_id = OBJECT_ID('[${flyway:defaultSchema}].[FormResponse]')
+    AND i.has_filter = 0
+    AND i.is_disabled = 0
+    AND i.is_hypothetical = 0
+    AND (
+        SELECT COUNT(*)
+        FROM sys.index_columns ic
+        WHERE ic.object_id = i.object_id
+        AND ic.index_id = i.index_id
+        AND ic.is_included_column = 0
+        AND ((ic.key_ordinal = 1 AND COL_NAME(ic.object_id, ic.column_id) = 'FormDistributionID'))
+    ) = 1
+)
+CREATE INDEX IDX_AUTO_MJ_FKEY_FormResponse_FormDistributionID ON [${flyway:defaultSchema}].[FormResponse] ([FormDistributionID]);
+
+/* Base View SQL for MJ_BizApps_Forms: Form Responses */
+-----------------------------------------------------------------
+-- SQL Code Generation
+-- Entity: MJ_BizApps_Forms: Form Responses
+-- Item: vwFormResponses
+--
+-- This was generated by the MemberJunction CodeGen tool.
+-- This file should NOT be edited by hand.
+-----------------------------------------------------------------
+
+------------------------------------------------------------
+----- BASE VIEW FOR ENTITY:      MJ_BizApps_Forms: Form Responses
+-----               SCHEMA:      ${flyway:defaultSchema}
+-----               BASE TABLE:  FormResponse
+-----               PRIMARY KEY: ID
+------------------------------------------------------------
+IF OBJECT_ID('[${flyway:defaultSchema}].[vwFormResponses]', 'V') IS NOT NULL
+    DROP VIEW [${flyway:defaultSchema}].[vwFormResponses];
+GO
+
+CREATE VIEW [${flyway:defaultSchema}].[vwFormResponses]
+AS
+SELECT
+    f.*,
+    mjBizAppsFormsForm_FormID.[Name] AS [Form],
+    mjBizAppsCommonPerson_RespondentPersonID.[DisplayName] AS [RespondentPerson],
+    mjBizAppsFormsFormDistribution_FormDistributionID.[Name] AS [FormDistribution]
+FROM
+    [${flyway:defaultSchema}].[FormResponse] AS f
+LEFT OUTER JOIN
+    [${flyway:defaultSchema}].[Form] AS mjBizAppsFormsForm_FormID
+  ON
+    [f].[FormID] = mjBizAppsFormsForm_FormID.[ID]
+LEFT OUTER JOIN
+    [${mjSchema}_BizAppsCommon].[Person] AS mjBizAppsCommonPerson_RespondentPersonID
+  ON
+    [f].[RespondentPersonID] = mjBizAppsCommonPerson_RespondentPersonID.[ID]
+LEFT OUTER JOIN
+    [${flyway:defaultSchema}].[FormDistribution] AS mjBizAppsFormsFormDistribution_FormDistributionID
+  ON
+    [f].[FormDistributionID] = mjBizAppsFormsFormDistribution_FormDistributionID.[ID]
+GO
+REVOKE SELECT ON [${flyway:defaultSchema}].[vwFormResponses] FROM [cdp_Integration]
+REVOKE SELECT ON [${flyway:defaultSchema}].[vwFormResponses] FROM [cdp_UI]
+REVOKE SELECT ON [${flyway:defaultSchema}].[vwFormResponses] FROM [cdp_Developer]
+GRANT SELECT ON [${flyway:defaultSchema}].[vwFormResponses] TO [cdp_UI], [cdp_Developer], [cdp_Integration];
+
+/* Base View Permissions SQL for MJ_BizApps_Forms: Form Responses */
+-----------------------------------------------------------------
+-- SQL Code Generation
+-- Entity: MJ_BizApps_Forms: Form Responses
+-- Item: Permissions for vwFormResponses
+--
+-- This was generated by the MemberJunction CodeGen tool.
+-- This file should NOT be edited by hand.
+-----------------------------------------------------------------
+
+REVOKE SELECT ON [${flyway:defaultSchema}].[vwFormResponses] FROM [cdp_Integration]
+REVOKE SELECT ON [${flyway:defaultSchema}].[vwFormResponses] FROM [cdp_UI]
+REVOKE SELECT ON [${flyway:defaultSchema}].[vwFormResponses] FROM [cdp_Developer]
+GRANT SELECT ON [${flyway:defaultSchema}].[vwFormResponses] TO [cdp_UI], [cdp_Developer], [cdp_Integration];
+
+/* spCreate SQL for MJ_BizApps_Forms: Form Responses */
+-----------------------------------------------------------------
+-- SQL Code Generation
+-- Entity: MJ_BizApps_Forms: Form Responses
+-- Item: spCreateFormResponse
+--
+-- This was generated by the MemberJunction CodeGen tool.
+-- This file should NOT be edited by hand.
+-----------------------------------------------------------------
+
+------------------------------------------------------------
+----- CREATE PROCEDURE FOR FormResponse
+------------------------------------------------------------
+IF OBJECT_ID('[${flyway:defaultSchema}].[spCreateFormResponse]', 'P') IS NOT NULL
+    DROP PROCEDURE [${flyway:defaultSchema}].[spCreateFormResponse];
+GO
+
+CREATE PROCEDURE [${flyway:defaultSchema}].[spCreateFormResponse]
+    @ID uniqueidentifier = NULL,
+    @FormID uniqueidentifier,
+    @FormVersionID uniqueidentifier,
+    @Status nvarchar(20) = NULL,
+    @AnonymousSessionID_Clear bit = 0,
+    @AnonymousSessionID nvarchar(255) = NULL,
+    @RespondentPersonID_Clear bit = 0,
+    @RespondentPersonID uniqueidentifier = NULL,
+    @StartedAt_Clear bit = 0,
+    @StartedAt datetimeoffset = NULL,
+    @SubmittedAt_Clear bit = 0,
+    @SubmittedAt datetimeoffset = NULL,
+    @SourceMetadata_Clear bit = 0,
+    @SourceMetadata nvarchar(MAX) = NULL,
+    @FormDistributionID_Clear bit = 0,
+    @FormDistributionID uniqueidentifier = NULL,
+    @SubmissionRevision int = NULL,
+    @EditOpenRevision_Clear bit = 0,
+    @EditOpenRevision int = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DECLARE @InsertedRow TABLE ([ID] UNIQUEIDENTIFIER)
+
+    IF @ID IS NOT NULL
+    BEGIN
+        -- User provided a value, use it
+        INSERT INTO [${flyway:defaultSchema}].[FormResponse]
+            (
+                [ID],
+                [FormID],
+                [FormVersionID],
+                [Status],
+                [AnonymousSessionID],
+                [RespondentPersonID],
+                [StartedAt],
+                [SubmittedAt],
+                [SourceMetadata],
+                [FormDistributionID],
+                [SubmissionRevision],
+                [EditOpenRevision]
+            )
+        OUTPUT INSERTED.[ID] INTO @InsertedRow
+        VALUES
+            (
+                @ID,
+                @FormID,
+                @FormVersionID,
+                ISNULL(@Status, 'Partial'),
+                CASE WHEN @AnonymousSessionID_Clear = 1 THEN NULL ELSE ISNULL(@AnonymousSessionID, NULL) END,
+                CASE WHEN @RespondentPersonID_Clear = 1 THEN NULL ELSE ISNULL(@RespondentPersonID, NULL) END,
+                CASE WHEN @StartedAt_Clear = 1 THEN NULL ELSE ISNULL(@StartedAt, NULL) END,
+                CASE WHEN @SubmittedAt_Clear = 1 THEN NULL ELSE ISNULL(@SubmittedAt, NULL) END,
+                CASE WHEN @SourceMetadata_Clear = 1 THEN NULL ELSE ISNULL(@SourceMetadata, NULL) END,
+                CASE WHEN @FormDistributionID_Clear = 1 THEN NULL ELSE ISNULL(@FormDistributionID, NULL) END,
+                ISNULL(@SubmissionRevision, 1),
+                CASE WHEN @EditOpenRevision_Clear = 1 THEN NULL ELSE ISNULL(@EditOpenRevision, NULL) END
+            )
+    END
+    ELSE
+    BEGIN
+        -- No value provided, let database use its default (e.g., NEWSEQUENTIALID())
+        INSERT INTO [${flyway:defaultSchema}].[FormResponse]
+            (
+                [FormID],
+                [FormVersionID],
+                [Status],
+                [AnonymousSessionID],
+                [RespondentPersonID],
+                [StartedAt],
+                [SubmittedAt],
+                [SourceMetadata],
+                [FormDistributionID],
+                [SubmissionRevision],
+                [EditOpenRevision]
+            )
+        OUTPUT INSERTED.[ID] INTO @InsertedRow
+        VALUES
+            (
+                @FormID,
+                @FormVersionID,
+                ISNULL(@Status, 'Partial'),
+                CASE WHEN @AnonymousSessionID_Clear = 1 THEN NULL ELSE ISNULL(@AnonymousSessionID, NULL) END,
+                CASE WHEN @RespondentPersonID_Clear = 1 THEN NULL ELSE ISNULL(@RespondentPersonID, NULL) END,
+                CASE WHEN @StartedAt_Clear = 1 THEN NULL ELSE ISNULL(@StartedAt, NULL) END,
+                CASE WHEN @SubmittedAt_Clear = 1 THEN NULL ELSE ISNULL(@SubmittedAt, NULL) END,
+                CASE WHEN @SourceMetadata_Clear = 1 THEN NULL ELSE ISNULL(@SourceMetadata, NULL) END,
+                CASE WHEN @FormDistributionID_Clear = 1 THEN NULL ELSE ISNULL(@FormDistributionID, NULL) END,
+                ISNULL(@SubmissionRevision, 1),
+                CASE WHEN @EditOpenRevision_Clear = 1 THEN NULL ELSE ISNULL(@EditOpenRevision, NULL) END
+            )
+    END
+    -- return the new record from the base view, which might have some calculated fields
+    SELECT * FROM [${flyway:defaultSchema}].[vwFormResponses] WHERE [ID] = (SELECT [ID] FROM @InsertedRow)
+END
+GO
+REVOKE EXECUTE ON [${flyway:defaultSchema}].[spCreateFormResponse] FROM [cdp_Developer]
+REVOKE EXECUTE ON [${flyway:defaultSchema}].[spCreateFormResponse] FROM [cdp_Integration]
+GRANT EXECUTE ON [${flyway:defaultSchema}].[spCreateFormResponse] TO [cdp_Developer], [cdp_Integration];
+
+/* spCreate Permissions for MJ_BizApps_Forms: Form Responses */
+
+REVOKE EXECUTE ON [${flyway:defaultSchema}].[spCreateFormResponse] FROM [cdp_Developer]
+REVOKE EXECUTE ON [${flyway:defaultSchema}].[spCreateFormResponse] FROM [cdp_Integration]
+GRANT EXECUTE ON [${flyway:defaultSchema}].[spCreateFormResponse] TO [cdp_Developer], [cdp_Integration];
+
+/* spUpdate SQL for MJ_BizApps_Forms: Form Responses */
+-----------------------------------------------------------------
+-- SQL Code Generation
+-- Entity: MJ_BizApps_Forms: Form Responses
+-- Item: spUpdateFormResponse
+--
+-- This was generated by the MemberJunction CodeGen tool.
+-- This file should NOT be edited by hand.
+-----------------------------------------------------------------
+
+------------------------------------------------------------
+----- UPDATE PROCEDURE FOR FormResponse
+------------------------------------------------------------
+IF OBJECT_ID('[${flyway:defaultSchema}].[spUpdateFormResponse]', 'P') IS NOT NULL
+    DROP PROCEDURE [${flyway:defaultSchema}].[spUpdateFormResponse];
+GO
+
+CREATE PROCEDURE [${flyway:defaultSchema}].[spUpdateFormResponse]
+    @ID uniqueidentifier,
+    @FormID uniqueidentifier = NULL,
+    @FormVersionID uniqueidentifier = NULL,
+    @Status nvarchar(20) = NULL,
+    @AnonymousSessionID_Clear bit = 0,
+    @AnonymousSessionID nvarchar(255) = NULL,
+    @RespondentPersonID_Clear bit = 0,
+    @RespondentPersonID uniqueidentifier = NULL,
+    @StartedAt_Clear bit = 0,
+    @StartedAt datetimeoffset = NULL,
+    @SubmittedAt_Clear bit = 0,
+    @SubmittedAt datetimeoffset = NULL,
+    @SourceMetadata_Clear bit = 0,
+    @SourceMetadata nvarchar(MAX) = NULL,
+    @FormDistributionID_Clear bit = 0,
+    @FormDistributionID uniqueidentifier = NULL,
+    @SubmissionRevision int = NULL,
+    @EditOpenRevision_Clear bit = 0,
+    @EditOpenRevision int = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE
+        [${flyway:defaultSchema}].[FormResponse]
+    SET
+        [FormID] = ISNULL(@FormID, [FormID]),
+        [FormVersionID] = ISNULL(@FormVersionID, [FormVersionID]),
+        [Status] = ISNULL(@Status, [Status]),
+        [AnonymousSessionID] = CASE WHEN @AnonymousSessionID_Clear = 1 THEN NULL ELSE ISNULL(@AnonymousSessionID, [AnonymousSessionID]) END,
+        [RespondentPersonID] = CASE WHEN @RespondentPersonID_Clear = 1 THEN NULL ELSE ISNULL(@RespondentPersonID, [RespondentPersonID]) END,
+        [StartedAt] = CASE WHEN @StartedAt_Clear = 1 THEN NULL ELSE ISNULL(@StartedAt, [StartedAt]) END,
+        [SubmittedAt] = CASE WHEN @SubmittedAt_Clear = 1 THEN NULL ELSE ISNULL(@SubmittedAt, [SubmittedAt]) END,
+        [SourceMetadata] = CASE WHEN @SourceMetadata_Clear = 1 THEN NULL ELSE ISNULL(@SourceMetadata, [SourceMetadata]) END,
+        [FormDistributionID] = CASE WHEN @FormDistributionID_Clear = 1 THEN NULL ELSE ISNULL(@FormDistributionID, [FormDistributionID]) END,
+        [SubmissionRevision] = ISNULL(@SubmissionRevision, [SubmissionRevision]),
+        [EditOpenRevision] = CASE WHEN @EditOpenRevision_Clear = 1 THEN NULL ELSE ISNULL(@EditOpenRevision, [EditOpenRevision]) END,
+        [__mj_UpdatedAt] = GETUTCDATE()
+    WHERE
+        [ID] = @ID
+
+    -- Check if the update was successful
+    IF @@ROWCOUNT = 0
+        -- Nothing was updated, return no rows, but column structure from base view intact, semantically correct this way.
+        SELECT TOP 0 * FROM [${flyway:defaultSchema}].[vwFormResponses] WHERE 1=0
+    ELSE
+        -- Return the updated record so the caller can see the updated values and any calculated fields
+        SELECT
+                                        *
+                                    FROM
+                                        [${flyway:defaultSchema}].[vwFormResponses]
+                                    WHERE
+                                        [ID] = @ID
+                                    
+END
+GO
+
+REVOKE EXECUTE ON [${flyway:defaultSchema}].[spUpdateFormResponse] FROM [cdp_Developer]
+REVOKE EXECUTE ON [${flyway:defaultSchema}].[spUpdateFormResponse] FROM [cdp_Integration]
+GRANT EXECUTE ON [${flyway:defaultSchema}].[spUpdateFormResponse] TO [cdp_Developer], [cdp_Integration]
+GO
+
+------------------------------------------------------------
+----- TRIGGER FOR __mj_UpdatedAt field for the FormResponse table
+------------------------------------------------------------
+IF OBJECT_ID('[${flyway:defaultSchema}].[trgUpdateFormResponse]', 'TR') IS NOT NULL
+    DROP TRIGGER [${flyway:defaultSchema}].[trgUpdateFormResponse];
+GO
+CREATE TRIGGER [${flyway:defaultSchema}].trgUpdateFormResponse
+ON [${flyway:defaultSchema}].[FormResponse]
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT UPDATE([__mj_UpdatedAt])
+    BEGIN
+        UPDATE
+            [${flyway:defaultSchema}].[FormResponse]
+        SET
+            __mj_UpdatedAt = GETUTCDATE()
+        FROM
+            [${flyway:defaultSchema}].[FormResponse] AS _organicTable
+        INNER JOIN
+            INSERTED AS I ON
+            _organicTable.[ID] = I.[ID];
+    END
+END;
+GO
+
+/* spUpdate Permissions for MJ_BizApps_Forms: Form Responses */
+
+REVOKE EXECUTE ON [${flyway:defaultSchema}].[spUpdateFormResponse] FROM [cdp_Developer]
+REVOKE EXECUTE ON [${flyway:defaultSchema}].[spUpdateFormResponse] FROM [cdp_Integration]
+GRANT EXECUTE ON [${flyway:defaultSchema}].[spUpdateFormResponse] TO [cdp_Developer], [cdp_Integration];
+
+/* spDelete SQL for MJ_BizApps_Forms: Form Responses */
+-----------------------------------------------------------------
+-- SQL Code Generation
+-- Entity: MJ_BizApps_Forms: Form Responses
+-- Item: spDeleteFormResponse
+--
+-- This was generated by the MemberJunction CodeGen tool.
+-- This file should NOT be edited by hand.
+-----------------------------------------------------------------
+
+------------------------------------------------------------
+----- DELETE PROCEDURE FOR FormResponse
+------------------------------------------------------------
+IF OBJECT_ID('[${flyway:defaultSchema}].[spDeleteFormResponse]', 'P') IS NOT NULL
+    DROP PROCEDURE [${flyway:defaultSchema}].[spDeleteFormResponse];
+GO
+
+CREATE PROCEDURE [${flyway:defaultSchema}].[spDeleteFormResponse]
+    @ID uniqueidentifier
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    DELETE FROM
+        [${flyway:defaultSchema}].[FormResponse]
+    WHERE
+        [ID] = @ID
+
+
+    -- Check if the delete was successful
+    IF @@ROWCOUNT = 0
+        SELECT NULL AS [ID] -- Return NULL for all primary key fields to indicate no record was deleted
+    ELSE
+        SELECT @ID AS [ID] -- Return the primary key values to indicate we successfully deleted the record
+END
+GO
+REVOKE EXECUTE ON [${flyway:defaultSchema}].[spDeleteFormResponse] FROM [cdp_Developer]
+REVOKE EXECUTE ON [${flyway:defaultSchema}].[spDeleteFormResponse] FROM [cdp_Integration]
+GRANT EXECUTE ON [${flyway:defaultSchema}].[spDeleteFormResponse] TO [cdp_Developer], [cdp_Integration];
+
+/* spDelete Permissions for MJ_BizApps_Forms: Form Responses */
+
+REVOKE EXECUTE ON [${flyway:defaultSchema}].[spDeleteFormResponse] FROM [cdp_Developer]
+REVOKE EXECUTE ON [${flyway:defaultSchema}].[spDeleteFormResponse] FROM [cdp_Integration]
+GRANT EXECUTE ON [${flyway:defaultSchema}].[spDeleteFormResponse] TO [cdp_Developer], [cdp_Integration];
+GO
+
+-- =============================================================================================
+-- PART 4 of 6: Recipient Claims
+-- =============================================================================================
+
+-- =============================================================================================
+-- MJ Forms v1.1.x — recipient invitation and reminder claims
+-- =============================================================================================
+-- WHY. Two writers can ask to invite or remind a distribution's recipients at the same time — a
+-- staff user clicking "Send reminders" while the hourly `FormsRecipientReminderDriver` sweep runs, or
+-- two API hosts sweeping overlapping ticks. If both read the due list and then sent mail, every due
+-- recipient would receive two emails.
+--
+-- WHAT. `spClaimRecipientsForSend(@DistributionID, @Kind, @Cutoff, @Max)` claims due rows in ONE
+-- conditional `UPDATE … OUTPUT inserted.ID` under `UPDLOCK, READPAST, ROWLOCK`, stamping the send
+-- state before returning the claimed IDs so a concurrent run skips them:
+--   * `@Kind = 'invite'`: claims recipients on `@DistributionID` that are `Pending`, OR `Invited`
+--     with `InviteToken IS NULL` (a previous claim crashed before minting and recording the invite),
+--     OR `Invited` with `LastSendError IS NOT NULL` (the invite was minted, then the email failed
+--     and is due for a resend). Stamps `Status = 'Invited'` and `InvitedAt` (write-once).
+--   * `@Kind = 'reminder'`: claims recipients on `@DistributionID` whose status is `Invited`,
+--     `Opened` or `Started`, whose linked `FormResponse` (if any) is not `Complete` (so a recipient
+--     whose response is already Complete is skipped even if their recipient status lags), whose
+--     `LastReminderAt` is NULL or older than `@Cutoff` (defaulting to `Now - ReminderIntervalDays`),
+--     and whose `ReminderCount < MaxReminders` on an open distribution (`Status = 'Active'`,
+--     `IsActive = 1`, inside `OpenAt`..`CloseAt`, under `MaxResponses`, with `MaxReminders > 0`).
+--     Stamps `LastReminderAt` and increments `ReminderCount`.
+--
+-- Static SQL with no dynamic SQL, so an EXECUTE-only MJAPI login reaches the base tables through
+-- ownership chaining (#338). No table, column or view changes, so CodeGen has nothing to emit.
+-- PostgreSQL: no twin (`migrations-pg/` stops at v0.8.x).
+-- =============================================================================================
+
+DROP PROCEDURE IF EXISTS [${flyway:defaultSchema}].[spClaimRecipientsForSend];
+GO
+CREATE PROCEDURE [${flyway:defaultSchema}].[spClaimRecipientsForSend]
+    @DistributionID UNIQUEIDENTIFIER,
+    @Kind NVARCHAR(20),
+    @Cutoff DATETIMEOFFSET = NULL,
+    @Max INT = 500
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF @Kind NOT IN ('invite', 'reminder')
+        THROW 50000, 'spClaimRecipientsForSend: @Kind must be ''invite'' or ''reminder''.', 1;
+    IF @Max IS NULL OR @Max <= 0
+        RETURN;
+
+    DECLARE @Now DATETIMEOFFSET = SYSDATETIMEOFFSET();
+    DECLARE @claimed TABLE ([ID] UNIQUEIDENTIFIER);
+
+    WITH due AS (
+        SELECT TOP (@Max) r.*
+        FROM [${flyway:defaultSchema}].[FormDistributionRecipient] r WITH (UPDLOCK, READPAST, ROWLOCK)
+        INNER JOIN [${flyway:defaultSchema}].[FormDistribution] d
+            ON d.[ID] = r.[FormDistributionID]
+        LEFT JOIN [${flyway:defaultSchema}].[FormResponse] resp
+            ON resp.[ID] = r.[FormResponseID]
+        WHERE r.[FormDistributionID] = @DistributionID
+          AND (
+              (
+                  @Kind = 'invite'
+                  AND (
+                      r.[Status] = 'Pending'
+                      OR (r.[Status] = 'Invited' AND (r.[InviteToken] IS NULL OR r.[LastSendError] IS NOT NULL))
+                  )
+              )
+              OR (
+                  @Kind = 'reminder'
+                  AND r.[Status] IN ('Invited', 'Opened', 'Started')
+                  AND (resp.[ID] IS NULL OR resp.[Status] <> 'Complete')
+                  AND d.[Status] = 'Active'
+                  AND d.[IsActive] = 1
+                  AND (d.[OpenAt] IS NULL OR d.[OpenAt] <= @Now)
+                  AND (d.[CloseAt] IS NULL OR d.[CloseAt] > @Now)
+                  AND (d.[MaxResponses] IS NULL OR d.[ResponseCount] < d.[MaxResponses])
+                  AND d.[MaxReminders] > 0
+                  AND r.[ReminderCount] < d.[MaxReminders]
+                  AND (
+                      @Cutoff IS NOT NULL
+                      OR (d.[ReminderIntervalDays] IS NOT NULL AND d.[ReminderIntervalDays] > 0)
+                  )
+                  AND (
+                      r.[LastReminderAt] IS NULL
+                      OR r.[LastReminderAt] <= ISNULL(@Cutoff, DATEADD(DAY, -d.[ReminderIntervalDays], @Now))
+                  )
+              )
+          )
+        ORDER BY r.[ID]
+    )
+    UPDATE due
+    SET [Status] = CASE WHEN @Kind = 'invite' THEN 'Invited' ELSE [Status] END,
+        [InvitedAt] = CASE WHEN @Kind = 'invite' THEN ISNULL([InvitedAt], @Now) ELSE [InvitedAt] END,
+        [LastReminderAt] = CASE WHEN @Kind = 'reminder' THEN @Now ELSE [LastReminderAt] END,
+        [ReminderCount] = CASE WHEN @Kind = 'reminder' THEN [ReminderCount] + 1 ELSE [ReminderCount] END,
+        [__mj_UpdatedAt] = @Now
+    OUTPUT inserted.[ID]
+    INTO @claimed;
+
+    SELECT [ID] FROM @claimed;
+END;
+GO
+GRANT EXECUTE ON [${flyway:defaultSchema}].[spClaimRecipientsForSend] TO [cdp_Developer], [cdp_Integration];
+GO
+GO
+
+-- =============================================================================================
+-- PART 5 of 6: Magic Link Resource Types
+-- =============================================================================================
+
+-- =============================================================================================
+-- MJ Forms v1.1.x — seed ResourceType rows for magic-link scoped Forms entities
+-- =============================================================================================
+-- WHY. MJ 6.3 hardened `MagicLinkService.RedeemInvite` so every `Kind = 'resource-share'` invite
+-- fails closed unless `ResourceTypeID` points at a valid `${mjSchema}.ResourceType` row
+-- (`Invite resource metadata is incomplete.`). Forms previously treated `ResourceTypeID` as
+-- optional and seeded no `ResourceType` rows for its three magic-link scoped entities
+-- (`Form Distributions`, `Form Distribution Recipients`, `Form Responses`), leaving
+-- `MagicLinkInvite.ResourceTypeID` NULL on every public, personal, and device-resume link.
+--
+-- WHAT.
+--   * Seeds three `${mjSchema}.ResourceType` rows with fixed UUIDs (idempotent via
+--     `IF NOT EXISTS` by `Name`), each pointing at its corresponding `${mjSchema}.Entity` row.
+--   * Backfills `ResourceTypeID` on any existing `Kind = 'resource-share'`
+--     `${mjSchema}.MagicLinkInvite` row whose `ResourceTypeID IS NULL` and whose `ResourceID`
+--     matches a `FormDistribution`, `FormDistributionRecipient`, or `FormResponse` row.
+--
+-- No Forms table, column, or view changes, so CodeGen has nothing to emit for this file.
+-- PostgreSQL: no twin (`migrations-pg/` stops at v0.8.x).
+-- =============================================================================================
+
+DECLARE @DistEntityID UNIQUEIDENTIFIER = (
+    SELECT [ID] FROM [${mjSchema}].[Entity] WHERE [Name] = N'MJ_BizApps_Forms: Form Distributions'
+);
+DECLARE @RecipEntityID UNIQUEIDENTIFIER = (
+    SELECT [ID] FROM [${mjSchema}].[Entity] WHERE [Name] = N'MJ_BizApps_Forms: Form Distribution Recipients'
+);
+DECLARE @RespEntityID UNIQUEIDENTIFIER = (
+    SELECT [ID] FROM [${mjSchema}].[Entity] WHERE [Name] = N'MJ_BizApps_Forms: Form Responses'
+);
+
+IF @DistEntityID IS NULL OR @RecipEntityID IS NULL OR @RespEntityID IS NULL
+    THROW 50000, 'MJ Forms: expected Forms Entity rows (Form Distributions, Form Distribution Recipients, Form Responses) before seeding ResourceType rows.', 1;
+
+IF NOT EXISTS (SELECT 1 FROM [${mjSchema}].[ResourceType] WHERE [Name] = N'Form Distributions')
+BEGIN
+    INSERT INTO [${mjSchema}].[ResourceType] ([ID], [Name], [DisplayName], [Description], [Icon], [EntityID])
+    VALUES (
+        '61D89B64-6F0A-49F8-B4E7-35A20D19AF3D',
+        N'Form Distributions',
+        N'Form Distributions',
+        N'MJ Forms distribution links scoped to anonymous public magic-link sessions',
+        N'fa-solid fa-share-nodes',
+        @DistEntityID
+    );
+END;
+
+IF NOT EXISTS (SELECT 1 FROM [${mjSchema}].[ResourceType] WHERE [Name] = N'Form Distribution Recipients')
+BEGIN
+    INSERT INTO [${mjSchema}].[ResourceType] ([ID], [Name], [DisplayName], [Description], [Icon], [EntityID])
+    VALUES (
+        '0538E30E-82C2-4E65-8200-9B4EA1D5737A',
+        N'Form Distribution Recipients',
+        N'Form Distribution Recipients',
+        N'MJ Forms invited recipients scoped to personal magic-link sessions',
+        N'fa-solid fa-envelope-open-text',
+        @RecipEntityID
+    );
+END;
+
+IF NOT EXISTS (SELECT 1 FROM [${mjSchema}].[ResourceType] WHERE [Name] = N'Form Responses')
+BEGIN
+    INSERT INTO [${mjSchema}].[ResourceType] ([ID], [Name], [DisplayName], [Description], [Icon], [EntityID])
+    VALUES (
+        '9B96B7E6-1DB7-44F5-9236-7AAA12D9DD82',
+        N'Form Responses',
+        N'Form Responses',
+        N'MJ Forms responses scoped to device-resume magic-link sessions',
+        N'fa-solid fa-clipboard-check',
+        @RespEntityID
+    );
+END;
+
+DECLARE @DistResourceTypeID UNIQUEIDENTIFIER = (
+    SELECT TOP 1 [ID] FROM [${mjSchema}].[ResourceType] WHERE [EntityID] = @DistEntityID
+);
+DECLARE @RecipResourceTypeID UNIQUEIDENTIFIER = (
+    SELECT TOP 1 [ID] FROM [${mjSchema}].[ResourceType] WHERE [EntityID] = @RecipEntityID
+);
+DECLARE @RespResourceTypeID UNIQUEIDENTIFIER = (
+    SELECT TOP 1 [ID] FROM [${mjSchema}].[ResourceType] WHERE [EntityID] = @RespEntityID
+);
+
+IF @DistResourceTypeID IS NULL OR @RecipResourceTypeID IS NULL OR @RespResourceTypeID IS NULL
+    THROW 50000, 'MJ Forms: all three Forms ResourceType rows must resolve by EntityID after seeding.', 1;
+
+-- Backfill existing Forms resource-share invites minted before ResourceType rows were seeded.
+UPDATE i
+SET i.[ResourceTypeID] = @DistResourceTypeID
+FROM [${mjSchema}].[MagicLinkInvite] i
+INNER JOIN [${flyway:defaultSchema}].[FormDistribution] d
+    ON TRY_CONVERT(UNIQUEIDENTIFIER, i.[ResourceID]) = d.[ID]
+WHERE i.[Kind] = N'resource-share'
+  AND i.[ResourceTypeID] IS NULL;
+
+UPDATE i
+SET i.[ResourceTypeID] = @RecipResourceTypeID
+FROM [${mjSchema}].[MagicLinkInvite] i
+INNER JOIN [${flyway:defaultSchema}].[FormDistributionRecipient] r
+    ON TRY_CONVERT(UNIQUEIDENTIFIER, i.[ResourceID]) = r.[ID]
+WHERE i.[Kind] = N'resource-share'
+  AND i.[ResourceTypeID] IS NULL;
+
+UPDATE i
+SET i.[ResourceTypeID] = @RespResourceTypeID
+FROM [${mjSchema}].[MagicLinkInvite] i
+INNER JOIN [${flyway:defaultSchema}].[FormResponse] resp
+    ON TRY_CONVERT(UNIQUEIDENTIFIER, i.[ResourceID]) = resp.[ID]
+WHERE i.[Kind] = N'resource-share'
+  AND i.[ResourceTypeID] IS NULL;
+GO
+GO
+
+-- =============================================================================================
+-- PART 6 of 6: Recipient Claim Lease And Filter
+-- =============================================================================================
+
+-- =============================================================================================
+-- MJ Forms v1.1.x — recipient invite claim lease and server-side recipientIds filter
+-- =============================================================================================
+-- WHY.
+--   1. F-027 (concurrent SendInvitations double-mint): `V202612021200`'s `spClaimRecipientsForSend`
+--      re-claimed any row with `Status = 'Invited' AND (InviteToken IS NULL OR LastSendError IS NOT NULL)`
+--      with no lease. That is the exact state a claim leaves a Pending row in until the caller mints
+--      and saves the personal invite outside the claim, so two overlapping `SendInvitations` calls
+--      both claimed, minted, and emailed the same recipient — leaving the losing invite live and
+--      unrecorded.
+--   2. F-032 (recipientIds filter applied after claim): `sendDistributionInvitations` claimed every
+--      due recipient on the distribution and only filtered `recipientIds` afterwards, leaving
+--      unrequested recipients stamped `Status = 'Invited'` with no token.
+--
+-- WHAT.
+--   * Adds `FormDistributionRecipient.InviteClaimedAt DATETIMEOFFSET NULL` to record when the
+--     latest invite send claimed a row.
+--   * Replaces `spClaimRecipientsForSend` via `CREATE OR ALTER` with two new optional parameters:
+--       - `@LeaseSeconds INT = 600` (10 minutes): the invite branch stamps `InviteClaimedAt = @Now`
+--         on claim and only re-claims an `Invited` row with `InviteToken IS NULL` or
+--         `LastSendError IS NOT NULL` once `InviteClaimedAt IS NULL` or older than `@LeaseSeconds`;
+--         an Invited row whose claim was never released (the send never settled) is re-claimed
+--         after the lease too, and its send reuses the recorded InviteToken.
+--       - `@RecipientIDs NVARCHAR(MAX) = NULL`: optional JSON array of recipient GUIDs parsed via
+--         `OPENJSON` so the claim only touches the requested subset when supplied.
+--
+-- Static SQL with no dynamic SQL, preserving ownership chaining for EXECUTE-only logins (#338).
+-- PostgreSQL: no twin (`migrations-pg/` stops at v0.8.x).
+-- =============================================================================================
+
+ALTER TABLE [${flyway:defaultSchema}].[FormDistributionRecipient]
+    ADD [InviteClaimedAt] DATETIMEOFFSET NULL;
+GO
+
+EXEC sp_addextendedproperty @name = N'MS_Description', @value = N'When the latest invitation send claimed this row; prevents overlapping SendInvitations calls from re-claiming a token-less or failed row until the claim lease expires',
+    @level0type = N'SCHEMA', @level0name = N'${flyway:defaultSchema}', @level1type = N'TABLE', @level1name = N'FormDistributionRecipient', @level2type = N'COLUMN', @level2name = N'InviteClaimedAt';
+GO
+
+CREATE OR ALTER PROCEDURE [${flyway:defaultSchema}].[spClaimRecipientsForSend]
+    @DistributionID UNIQUEIDENTIFIER,
+    @Kind NVARCHAR(20),
+    @Cutoff DATETIMEOFFSET = NULL,
+    @Max INT = 500,
+    @LeaseSeconds INT = 600,
+    @RecipientIDs NVARCHAR(MAX) = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF @Kind NOT IN ('invite', 'reminder')
+        THROW 50000, 'spClaimRecipientsForSend: @Kind must be ''invite'' or ''reminder''.', 1;
+    IF @Max IS NULL OR @Max <= 0
+        RETURN;
+    IF @LeaseSeconds IS NULL
+        SET @LeaseSeconds = 600;
+    IF @LeaseSeconds < 0
+        THROW 50000, 'spClaimRecipientsForSend: @LeaseSeconds must be non-negative.', 1;
+
+    DECLARE @HasFilter BIT = CASE WHEN @RecipientIDs IS NOT NULL THEN 1 ELSE 0 END;
+    DECLARE @filter TABLE ([ID] UNIQUEIDENTIFIER PRIMARY KEY);
+    IF @HasFilter = 1
+    BEGIN
+        IF ISJSON(@RecipientIDs) <> 1
+            THROW 50000, 'spClaimRecipientsForSend: @RecipientIDs must be a valid JSON array of GUIDs.', 1;
+        INSERT INTO @filter ([ID])
+        SELECT DISTINCT TRY_CAST([value] AS UNIQUEIDENTIFIER)
+        FROM OPENJSON(@RecipientIDs)
+        WHERE TRY_CAST([value] AS UNIQUEIDENTIFIER) IS NOT NULL;
+    END;
+
+    DECLARE @Now DATETIMEOFFSET = SYSDATETIMEOFFSET();
+    DECLARE @LeaseCutoff DATETIMEOFFSET = DATEADD(SECOND, -@LeaseSeconds, @Now);
+    DECLARE @claimed TABLE ([ID] UNIQUEIDENTIFIER);
+
+    WITH due AS (
+        SELECT TOP (@Max) r.*
+        FROM [${flyway:defaultSchema}].[FormDistributionRecipient] r WITH (UPDLOCK, READPAST, ROWLOCK)
+        INNER JOIN [${flyway:defaultSchema}].[FormDistribution] d
+            ON d.[ID] = r.[FormDistributionID]
+        LEFT JOIN [${flyway:defaultSchema}].[FormResponse] resp
+            ON resp.[ID] = r.[FormResponseID]
+        WHERE r.[FormDistributionID] = @DistributionID
+          AND (@HasFilter = 0 OR EXISTS (SELECT 1 FROM @filter f WHERE f.[ID] = r.[ID]))
+          AND (
+              (
+                  @Kind = 'invite'
+                  AND (
+                      r.[Status] = 'Pending'
+                      OR (
+                          r.[Status] = 'Invited'
+                          -- InviteClaimedAt IS NOT NULL: a claim the send never released (crash after the
+                          -- mint commit) is an unsettled send; re-send it after the lease (F-036).
+                          AND (r.[InviteToken] IS NULL OR r.[LastSendError] IS NOT NULL OR r.[InviteClaimedAt] IS NOT NULL)
+                          AND (r.[InviteClaimedAt] IS NULL OR r.[InviteClaimedAt] <= @LeaseCutoff)
+                      )
+                  )
+              )
+              OR (
+                  @Kind = 'reminder'
+                  AND r.[Status] IN ('Invited', 'Opened', 'Started')
+                  AND (resp.[ID] IS NULL OR resp.[Status] <> 'Complete')
+                  AND d.[Status] = 'Active'
+                  AND d.[IsActive] = 1
+                  AND (d.[OpenAt] IS NULL OR d.[OpenAt] <= @Now)
+                  AND (d.[CloseAt] IS NULL OR d.[CloseAt] > @Now)
+                  AND (d.[MaxResponses] IS NULL OR d.[ResponseCount] < d.[MaxResponses])
+                  AND d.[MaxReminders] > 0
+                  AND r.[ReminderCount] < d.[MaxReminders]
+                  AND (
+                      @Cutoff IS NOT NULL
+                      OR (d.[ReminderIntervalDays] IS NOT NULL AND d.[ReminderIntervalDays] > 0)
+                  )
+                  AND (
+                      r.[LastReminderAt] IS NULL
+                      OR r.[LastReminderAt] <= ISNULL(@Cutoff, DATEADD(DAY, -d.[ReminderIntervalDays], @Now))
+                  )
+              )
+          )
+        ORDER BY r.[ID]
+    )
+    UPDATE due
+    SET [Status] = CASE WHEN @Kind = 'invite' THEN 'Invited' ELSE [Status] END,
+        [InvitedAt] = CASE WHEN @Kind = 'invite' THEN ISNULL([InvitedAt], @Now) ELSE [InvitedAt] END,
+        [InviteClaimedAt] = CASE WHEN @Kind = 'invite' THEN @Now ELSE [InviteClaimedAt] END,
+        [LastReminderAt] = CASE WHEN @Kind = 'reminder' THEN @Now ELSE [LastReminderAt] END,
+        [ReminderCount] = CASE WHEN @Kind = 'reminder' THEN [ReminderCount] + 1 ELSE [ReminderCount] END,
+        [__mj_UpdatedAt] = @Now
+    OUTPUT inserted.[ID]
+    INTO @claimed;
+
+    SELECT [ID] FROM @claimed;
+END;
+GO
+
+GRANT EXECUTE ON [${flyway:defaultSchema}].[spClaimRecipientsForSend] TO [cdp_Developer], [cdp_Integration];
+GO
+
+
+-- =============================================================================================
+-- CodeGen output (appended)
+-- =============================================================================================
+-- `node ../MJ/packages/MJCLI/bin/run.js codegen --skipfiles --skip-commands` against local
+-- AGRiP_Forms after this file was applied on 2026-11-24. Scoped to FormDistributionRecipient
+-- (the one table this migration alters): EntityField row for InviteClaimedAt, base view, and
+-- CRUD stored procedures/trigger.
+--
+-- EDITS to CodeGen's raw output:
+--   1. The EntityField INSERT resolves FormDistributionRecipient's EntityID by natural key
+--      (BaseTable + SchemaName) with a THROW if missing, rather than embedding the generating
+--      database's literal EntityID (.claude/rules/migrations-codegen.md).
+-- =============================================================================================
+/* SQL text to insert 1 new entity field(s) */
+
+DECLARE @RecipientEntityID UNIQUEIDENTIFIER = (
+    SELECT TOP 1 [ID]
+    FROM [${mjSchema}].[Entity]
+    WHERE [BaseTable] = 'FormDistributionRecipient' AND [SchemaName] = '${flyway:defaultSchema}'
+);
+IF @RecipientEntityID IS NULL
+    THROW 50000, 'V202612021200: no [Entity] row for FormDistributionRecipient in this schema.', 1;
+
+IF NOT EXISTS (SELECT 1 FROM [${mjSchema}].[EntityField] WHERE ID = '431132e0-4ef4-4221-a804-f1ea6c456afd' OR (EntityID = @RecipientEntityID AND Name = 'InviteClaimedAt')) BEGIN
+   INSERT INTO [${mjSchema}].[EntityField]
+   (
+      [ID],
+      [EntityID],
+      [Sequence],
+      [Name],
+      [DisplayName],
+      [Description],
+      [Type],
+      [Length],
+      [Precision],
+      [Scale],
+      [AllowsNull],
+      [DefaultValue],
+      [AutoIncrement],
+      [AllowUpdateAPI],
+      [IsVirtual],
+      [IsComputed],
+      [RelatedEntityID],
+      [RelatedEntityFieldName],
+      [IsNameField],
+      [IncludeInUserSearchAPI],
+      [IncludeRelatedEntityNameFieldInBaseView],
+      [DefaultInView],
+      [IsPrimaryKey],
+      [IsUnique],
+      [RelatedEntityDisplayType],
+      [__mj_CreatedAt],
+      [__mj_UpdatedAt]
+   )
+   VALUES
+   (
+      '431132e0-4ef4-4221-a804-f1ea6c456afd',
+      @RecipientEntityID, -- Entity: MJ_BizApps_Forms: Form Distribution Recipients
+      (SELECT COALESCE(MAX([Sequence]), 0) + 1 FROM [${mjSchema}].[EntityField] WHERE [EntityID] = @RecipientEntityID),
+      'InviteClaimedAt',
+      'Invite Claimed At',
+      'When the latest invitation send claimed this row; prevents overlapping SendInvitations calls from re-claiming a token-less or failed row until the claim lease expires',
+      'datetimeoffset',
+      10,
+      34,
+      7,
+      1,
+      NULL,
+      0,
+      1,
+      0,
+      0,
+      NULL,
+      NULL,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      'Search',
+      GETUTCDATE(),
+      GETUTCDATE()
+   )
+END;
+GO
+
+
+/* Base View SQL for MJ_BizApps_Forms: Form Distribution Recipients */
+-----------------------------------------------------------------
+-- SQL Code Generation
+-- Entity: MJ_BizApps_Forms: Form Distribution Recipients
+-- Item: vwFormDistributionRecipients
+--
+-- This was generated by the MemberJunction CodeGen tool.
+-- This file should NOT be edited by hand.
+-----------------------------------------------------------------
+
+------------------------------------------------------------
+----- BASE VIEW FOR ENTITY:      MJ_BizApps_Forms: Form Distribution Recipients
+-----               SCHEMA:      ${flyway:defaultSchema}
+-----               BASE TABLE:  FormDistributionRecipient
+-----               PRIMARY KEY: ID
+------------------------------------------------------------
+IF OBJECT_ID('[${flyway:defaultSchema}].[vwFormDistributionRecipients]', 'V') IS NOT NULL
+    DROP VIEW [${flyway:defaultSchema}].[vwFormDistributionRecipients];
+GO
+
+CREATE VIEW [${flyway:defaultSchema}].[vwFormDistributionRecipients]
+AS
+SELECT
+    f.*,
+    mjBizAppsFormsFormDistribution_FormDistributionID.[Name] AS [FormDistribution],
+    mjBizAppsCommonPerson_PersonID.[DisplayName] AS [Person]
+FROM
+    [${flyway:defaultSchema}].[FormDistributionRecipient] AS f
+LEFT OUTER JOIN
+    [${flyway:defaultSchema}].[FormDistribution] AS mjBizAppsFormsFormDistribution_FormDistributionID
+  ON
+    [f].[FormDistributionID] = mjBizAppsFormsFormDistribution_FormDistributionID.[ID]
+LEFT OUTER JOIN
+    [__mj_BizAppsCommon].[Person] AS mjBizAppsCommonPerson_PersonID
+  ON
+    [f].[PersonID] = mjBizAppsCommonPerson_PersonID.[ID]
+GO
+REVOKE SELECT ON [${flyway:defaultSchema}].[vwFormDistributionRecipients] FROM [cdp_Integration]
+REVOKE SELECT ON [${flyway:defaultSchema}].[vwFormDistributionRecipients] FROM [cdp_UI]
+REVOKE SELECT ON [${flyway:defaultSchema}].[vwFormDistributionRecipients] FROM [cdp_Developer]
+GRANT SELECT ON [${flyway:defaultSchema}].[vwFormDistributionRecipients] TO [cdp_UI], [cdp_Developer], [cdp_Integration];
+
+/* Base View Permissions SQL for MJ_BizApps_Forms: Form Distribution Recipients */
+-----------------------------------------------------------------
+-- SQL Code Generation
+-- Entity: MJ_BizApps_Forms: Form Distribution Recipients
+-- Item: Permissions for vwFormDistributionRecipients
+--
+-- This was generated by the MemberJunction CodeGen tool.
+-- This file should NOT be edited by hand.
+-----------------------------------------------------------------
+
+REVOKE SELECT ON [${flyway:defaultSchema}].[vwFormDistributionRecipients] FROM [cdp_Integration]
+REVOKE SELECT ON [${flyway:defaultSchema}].[vwFormDistributionRecipients] FROM [cdp_UI]
+REVOKE SELECT ON [${flyway:defaultSchema}].[vwFormDistributionRecipients] FROM [cdp_Developer]
+GRANT SELECT ON [${flyway:defaultSchema}].[vwFormDistributionRecipients] TO [cdp_UI], [cdp_Developer], [cdp_Integration];
+
+/* spCreate SQL for MJ_BizApps_Forms: Form Distribution Recipients */
+-----------------------------------------------------------------
+-- SQL Code Generation
+-- Entity: MJ_BizApps_Forms: Form Distribution Recipients
+-- Item: spCreateFormDistributionRecipient
+--
+-- This was generated by the MemberJunction CodeGen tool.
+-- This file should NOT be edited by hand.
+-----------------------------------------------------------------
+
+------------------------------------------------------------
+----- CREATE PROCEDURE FOR FormDistributionRecipient
+------------------------------------------------------------
+IF OBJECT_ID('[${flyway:defaultSchema}].[spCreateFormDistributionRecipient]', 'P') IS NOT NULL
+    DROP PROCEDURE [${flyway:defaultSchema}].[spCreateFormDistributionRecipient];
+GO
+
+CREATE PROCEDURE [${flyway:defaultSchema}].[spCreateFormDistributionRecipient]
+    @ID uniqueidentifier = NULL,
+    @FormDistributionID uniqueidentifier,
+    @PersonID_Clear bit = 0,
+    @PersonID uniqueidentifier = NULL,
+    @Email nvarchar(320),
+    @Name_Clear bit = 0,
+    @Name nvarchar(300) = NULL,
+    @ExternalKey_Clear bit = 0,
+    @ExternalKey nvarchar(200) = NULL,
+    @Status nvarchar(20) = NULL,
+    @MagicLinkInviteID_Clear bit = 0,
+    @MagicLinkInviteID uniqueidentifier = NULL,
+    @InviteToken_Clear bit = 0,
+    @InviteToken nvarchar(200) = NULL,
+    @FormResponseID_Clear bit = 0,
+    @FormResponseID uniqueidentifier = NULL,
+    @InvitedAt_Clear bit = 0,
+    @InvitedAt datetimeoffset = NULL,
+    @OpenedAt_Clear bit = 0,
+    @OpenedAt datetimeoffset = NULL,
+    @StartedAt_Clear bit = 0,
+    @StartedAt datetimeoffset = NULL,
+    @SubmittedAt_Clear bit = 0,
+    @SubmittedAt datetimeoffset = NULL,
+    @LastReminderAt_Clear bit = 0,
+    @LastReminderAt datetimeoffset = NULL,
+    @ReminderCount int = NULL,
+    @LastSendError_Clear bit = 0,
+    @LastSendError nvarchar(MAX) = NULL,
+    @InviteClaimedAt_Clear bit = 0,
+    @InviteClaimedAt datetimeoffset = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DECLARE @InsertedRow TABLE ([ID] UNIQUEIDENTIFIER)
+
+    IF @ID IS NOT NULL
+    BEGIN
+        -- User provided a value, use it
+        INSERT INTO [${flyway:defaultSchema}].[FormDistributionRecipient]
+            (
+                [ID],
+                [FormDistributionID],
+                [PersonID],
+                [Email],
+                [Name],
+                [ExternalKey],
+                [Status],
+                [MagicLinkInviteID],
+                [InviteToken],
+                [FormResponseID],
+                [InvitedAt],
+                [OpenedAt],
+                [StartedAt],
+                [SubmittedAt],
+                [LastReminderAt],
+                [ReminderCount],
+                [LastSendError],
+                [InviteClaimedAt]
+            )
+        OUTPUT INSERTED.[ID] INTO @InsertedRow
+        VALUES
+            (
+                @ID,
+                @FormDistributionID,
+                CASE WHEN @PersonID_Clear = 1 THEN NULL ELSE ISNULL(@PersonID, NULL) END,
+                @Email,
+                CASE WHEN @Name_Clear = 1 THEN NULL ELSE ISNULL(@Name, NULL) END,
+                CASE WHEN @ExternalKey_Clear = 1 THEN NULL ELSE ISNULL(@ExternalKey, NULL) END,
+                ISNULL(@Status, 'Pending'),
+                CASE WHEN @MagicLinkInviteID_Clear = 1 THEN NULL ELSE ISNULL(@MagicLinkInviteID, NULL) END,
+                CASE WHEN @InviteToken_Clear = 1 THEN NULL ELSE ISNULL(@InviteToken, NULL) END,
+                CASE WHEN @FormResponseID_Clear = 1 THEN NULL ELSE ISNULL(@FormResponseID, NULL) END,
+                CASE WHEN @InvitedAt_Clear = 1 THEN NULL ELSE ISNULL(@InvitedAt, NULL) END,
+                CASE WHEN @OpenedAt_Clear = 1 THEN NULL ELSE ISNULL(@OpenedAt, NULL) END,
+                CASE WHEN @StartedAt_Clear = 1 THEN NULL ELSE ISNULL(@StartedAt, NULL) END,
+                CASE WHEN @SubmittedAt_Clear = 1 THEN NULL ELSE ISNULL(@SubmittedAt, NULL) END,
+                CASE WHEN @LastReminderAt_Clear = 1 THEN NULL ELSE ISNULL(@LastReminderAt, NULL) END,
+                ISNULL(@ReminderCount, 0),
+                CASE WHEN @LastSendError_Clear = 1 THEN NULL ELSE ISNULL(@LastSendError, NULL) END,
+                CASE WHEN @InviteClaimedAt_Clear = 1 THEN NULL ELSE ISNULL(@InviteClaimedAt, NULL) END
+            )
+    END
+    ELSE
+    BEGIN
+        -- No value provided, let database use its default (e.g., NEWSEQUENTIALID())
+        INSERT INTO [${flyway:defaultSchema}].[FormDistributionRecipient]
+            (
+                [FormDistributionID],
+                [PersonID],
+                [Email],
+                [Name],
+                [ExternalKey],
+                [Status],
+                [MagicLinkInviteID],
+                [InviteToken],
+                [FormResponseID],
+                [InvitedAt],
+                [OpenedAt],
+                [StartedAt],
+                [SubmittedAt],
+                [LastReminderAt],
+                [ReminderCount],
+                [LastSendError],
+                [InviteClaimedAt]
+            )
+        OUTPUT INSERTED.[ID] INTO @InsertedRow
+        VALUES
+            (
+                @FormDistributionID,
+                CASE WHEN @PersonID_Clear = 1 THEN NULL ELSE ISNULL(@PersonID, NULL) END,
+                @Email,
+                CASE WHEN @Name_Clear = 1 THEN NULL ELSE ISNULL(@Name, NULL) END,
+                CASE WHEN @ExternalKey_Clear = 1 THEN NULL ELSE ISNULL(@ExternalKey, NULL) END,
+                ISNULL(@Status, 'Pending'),
+                CASE WHEN @MagicLinkInviteID_Clear = 1 THEN NULL ELSE ISNULL(@MagicLinkInviteID, NULL) END,
+                CASE WHEN @InviteToken_Clear = 1 THEN NULL ELSE ISNULL(@InviteToken, NULL) END,
+                CASE WHEN @FormResponseID_Clear = 1 THEN NULL ELSE ISNULL(@FormResponseID, NULL) END,
+                CASE WHEN @InvitedAt_Clear = 1 THEN NULL ELSE ISNULL(@InvitedAt, NULL) END,
+                CASE WHEN @OpenedAt_Clear = 1 THEN NULL ELSE ISNULL(@OpenedAt, NULL) END,
+                CASE WHEN @StartedAt_Clear = 1 THEN NULL ELSE ISNULL(@StartedAt, NULL) END,
+                CASE WHEN @SubmittedAt_Clear = 1 THEN NULL ELSE ISNULL(@SubmittedAt, NULL) END,
+                CASE WHEN @LastReminderAt_Clear = 1 THEN NULL ELSE ISNULL(@LastReminderAt, NULL) END,
+                ISNULL(@ReminderCount, 0),
+                CASE WHEN @LastSendError_Clear = 1 THEN NULL ELSE ISNULL(@LastSendError, NULL) END,
+                CASE WHEN @InviteClaimedAt_Clear = 1 THEN NULL ELSE ISNULL(@InviteClaimedAt, NULL) END
+            )
+    END
+    -- return the new record from the base view, which might have some calculated fields
+    SELECT * FROM [${flyway:defaultSchema}].[vwFormDistributionRecipients] WHERE [ID] = (SELECT [ID] FROM @InsertedRow)
+END
+GO
+REVOKE EXECUTE ON [${flyway:defaultSchema}].[spCreateFormDistributionRecipient] FROM [cdp_Integration]
+REVOKE EXECUTE ON [${flyway:defaultSchema}].[spCreateFormDistributionRecipient] FROM [cdp_Developer]
+GRANT EXECUTE ON [${flyway:defaultSchema}].[spCreateFormDistributionRecipient] TO [cdp_Developer], [cdp_Integration];
+
+/* spCreate Permissions for MJ_BizApps_Forms: Form Distribution Recipients */
+
+REVOKE EXECUTE ON [${flyway:defaultSchema}].[spCreateFormDistributionRecipient] FROM [cdp_Integration]
+REVOKE EXECUTE ON [${flyway:defaultSchema}].[spCreateFormDistributionRecipient] FROM [cdp_Developer]
+GRANT EXECUTE ON [${flyway:defaultSchema}].[spCreateFormDistributionRecipient] TO [cdp_Developer], [cdp_Integration];
+
+/* spUpdate SQL for MJ_BizApps_Forms: Form Distribution Recipients */
+-----------------------------------------------------------------
+-- SQL Code Generation
+-- Entity: MJ_BizApps_Forms: Form Distribution Recipients
+-- Item: spUpdateFormDistributionRecipient
+--
+-- This was generated by the MemberJunction CodeGen tool.
+-- This file should NOT be edited by hand.
+-----------------------------------------------------------------
+
+------------------------------------------------------------
+----- UPDATE PROCEDURE FOR FormDistributionRecipient
+------------------------------------------------------------
+IF OBJECT_ID('[${flyway:defaultSchema}].[spUpdateFormDistributionRecipient]', 'P') IS NOT NULL
+    DROP PROCEDURE [${flyway:defaultSchema}].[spUpdateFormDistributionRecipient];
+GO
+
+CREATE PROCEDURE [${flyway:defaultSchema}].[spUpdateFormDistributionRecipient]
+    @ID uniqueidentifier,
+    @FormDistributionID uniqueidentifier = NULL,
+    @PersonID_Clear bit = 0,
+    @PersonID uniqueidentifier = NULL,
+    @Email nvarchar(320) = NULL,
+    @Name_Clear bit = 0,
+    @Name nvarchar(300) = NULL,
+    @ExternalKey_Clear bit = 0,
+    @ExternalKey nvarchar(200) = NULL,
+    @Status nvarchar(20) = NULL,
+    @MagicLinkInviteID_Clear bit = 0,
+    @MagicLinkInviteID uniqueidentifier = NULL,
+    @InviteToken_Clear bit = 0,
+    @InviteToken nvarchar(200) = NULL,
+    @FormResponseID_Clear bit = 0,
+    @FormResponseID uniqueidentifier = NULL,
+    @InvitedAt_Clear bit = 0,
+    @InvitedAt datetimeoffset = NULL,
+    @OpenedAt_Clear bit = 0,
+    @OpenedAt datetimeoffset = NULL,
+    @StartedAt_Clear bit = 0,
+    @StartedAt datetimeoffset = NULL,
+    @SubmittedAt_Clear bit = 0,
+    @SubmittedAt datetimeoffset = NULL,
+    @LastReminderAt_Clear bit = 0,
+    @LastReminderAt datetimeoffset = NULL,
+    @ReminderCount int = NULL,
+    @LastSendError_Clear bit = 0,
+    @LastSendError nvarchar(MAX) = NULL,
+    @InviteClaimedAt_Clear bit = 0,
+    @InviteClaimedAt datetimeoffset = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE
+        [${flyway:defaultSchema}].[FormDistributionRecipient]
+    SET
+        [FormDistributionID] = ISNULL(@FormDistributionID, [FormDistributionID]),
+        [PersonID] = CASE WHEN @PersonID_Clear = 1 THEN NULL ELSE ISNULL(@PersonID, [PersonID]) END,
+        [Email] = ISNULL(@Email, [Email]),
+        [Name] = CASE WHEN @Name_Clear = 1 THEN NULL ELSE ISNULL(@Name, [Name]) END,
+        [ExternalKey] = CASE WHEN @ExternalKey_Clear = 1 THEN NULL ELSE ISNULL(@ExternalKey, [ExternalKey]) END,
+        [Status] = ISNULL(@Status, [Status]),
+        [MagicLinkInviteID] = CASE WHEN @MagicLinkInviteID_Clear = 1 THEN NULL ELSE ISNULL(@MagicLinkInviteID, [MagicLinkInviteID]) END,
+        [InviteToken] = CASE WHEN @InviteToken_Clear = 1 THEN NULL ELSE ISNULL(@InviteToken, [InviteToken]) END,
+        [FormResponseID] = CASE WHEN @FormResponseID_Clear = 1 THEN NULL ELSE ISNULL(@FormResponseID, [FormResponseID]) END,
+        [InvitedAt] = CASE WHEN @InvitedAt_Clear = 1 THEN NULL ELSE ISNULL(@InvitedAt, [InvitedAt]) END,
+        [OpenedAt] = CASE WHEN @OpenedAt_Clear = 1 THEN NULL ELSE ISNULL(@OpenedAt, [OpenedAt]) END,
+        [StartedAt] = CASE WHEN @StartedAt_Clear = 1 THEN NULL ELSE ISNULL(@StartedAt, [StartedAt]) END,
+        [SubmittedAt] = CASE WHEN @SubmittedAt_Clear = 1 THEN NULL ELSE ISNULL(@SubmittedAt, [SubmittedAt]) END,
+        [LastReminderAt] = CASE WHEN @LastReminderAt_Clear = 1 THEN NULL ELSE ISNULL(@LastReminderAt, [LastReminderAt]) END,
+        [ReminderCount] = ISNULL(@ReminderCount, [ReminderCount]),
+        [LastSendError] = CASE WHEN @LastSendError_Clear = 1 THEN NULL ELSE ISNULL(@LastSendError, [LastSendError]) END,
+        [InviteClaimedAt] = CASE WHEN @InviteClaimedAt_Clear = 1 THEN NULL ELSE ISNULL(@InviteClaimedAt, [InviteClaimedAt]) END,
+        [__mj_UpdatedAt] = GETUTCDATE()
+    WHERE
+        [ID] = @ID
+
+    -- Check if the update was successful
+    IF @@ROWCOUNT = 0
+        -- Nothing was updated, return no rows, but column structure from base view intact, semantically correct this way.
+        SELECT TOP 0 * FROM [${flyway:defaultSchema}].[vwFormDistributionRecipients] WHERE 1=0
+    ELSE
+        -- Return the updated record so the caller can see the updated values and any calculated fields
+        SELECT
+                                        *
+                                    FROM
+                                        [${flyway:defaultSchema}].[vwFormDistributionRecipients]
+                                    WHERE
+                                        [ID] = @ID
+                                    
+END
+GO
+
+REVOKE EXECUTE ON [${flyway:defaultSchema}].[spUpdateFormDistributionRecipient] FROM [cdp_Developer]
+REVOKE EXECUTE ON [${flyway:defaultSchema}].[spUpdateFormDistributionRecipient] FROM [cdp_Integration]
+GRANT EXECUTE ON [${flyway:defaultSchema}].[spUpdateFormDistributionRecipient] TO [cdp_Developer], [cdp_Integration]
+GO
+
+------------------------------------------------------------
+----- TRIGGER FOR __mj_UpdatedAt field for the FormDistributionRecipient table
+------------------------------------------------------------
+IF OBJECT_ID('[${flyway:defaultSchema}].[trgUpdateFormDistributionRecipient]', 'TR') IS NOT NULL
+    DROP TRIGGER [${flyway:defaultSchema}].[trgUpdateFormDistributionRecipient];
+GO
+CREATE TRIGGER [${flyway:defaultSchema}].trgUpdateFormDistributionRecipient
+ON [${flyway:defaultSchema}].[FormDistributionRecipient]
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT UPDATE([__mj_UpdatedAt])
+    BEGIN
+        UPDATE
+            [${flyway:defaultSchema}].[FormDistributionRecipient]
+        SET
+            __mj_UpdatedAt = GETUTCDATE()
+        FROM
+            [${flyway:defaultSchema}].[FormDistributionRecipient] AS _organicTable
+        INNER JOIN
+            INSERTED AS I ON
+            _organicTable.[ID] = I.[ID];
+    END
+END;
+GO
+
+/* spUpdate Permissions for MJ_BizApps_Forms: Form Distribution Recipients */
+
+REVOKE EXECUTE ON [${flyway:defaultSchema}].[spUpdateFormDistributionRecipient] FROM [cdp_Developer]
+REVOKE EXECUTE ON [${flyway:defaultSchema}].[spUpdateFormDistributionRecipient] FROM [cdp_Integration]
+GRANT EXECUTE ON [${flyway:defaultSchema}].[spUpdateFormDistributionRecipient] TO [cdp_Developer], [cdp_Integration];
+
+/* spDelete SQL for MJ_BizApps_Forms: Form Distribution Recipients */
+-----------------------------------------------------------------
+-- SQL Code Generation
+-- Entity: MJ_BizApps_Forms: Form Distribution Recipients
+-- Item: spDeleteFormDistributionRecipient
+--
+-- This was generated by the MemberJunction CodeGen tool.
+-- This file should NOT be edited by hand.
+-----------------------------------------------------------------
+
+------------------------------------------------------------
+----- DELETE PROCEDURE FOR FormDistributionRecipient
+------------------------------------------------------------
+IF OBJECT_ID('[${flyway:defaultSchema}].[spDeleteFormDistributionRecipient]', 'P') IS NOT NULL
+    DROP PROCEDURE [${flyway:defaultSchema}].[spDeleteFormDistributionRecipient];
+GO
+
+CREATE PROCEDURE [${flyway:defaultSchema}].[spDeleteFormDistributionRecipient]
+    @ID uniqueidentifier
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    DELETE FROM
+        [${flyway:defaultSchema}].[FormDistributionRecipient]
+    WHERE
+        [ID] = @ID
+
+
+    -- Check if the delete was successful
+    IF @@ROWCOUNT = 0
+        SELECT NULL AS [ID] -- Return NULL for all primary key fields to indicate no record was deleted
+    ELSE
+        SELECT @ID AS [ID] -- Return the primary key values to indicate we successfully deleted the record
+END
+GO
+REVOKE EXECUTE ON [${flyway:defaultSchema}].[spDeleteFormDistributionRecipient] FROM [cdp_Developer]
+REVOKE EXECUTE ON [${flyway:defaultSchema}].[spDeleteFormDistributionRecipient] FROM [cdp_Integration]
+GRANT EXECUTE ON [${flyway:defaultSchema}].[spDeleteFormDistributionRecipient] TO [cdp_Developer], [cdp_Integration];
+
+/* spDelete Permissions for MJ_BizApps_Forms: Form Distribution Recipients */
+
+REVOKE EXECUTE ON [${flyway:defaultSchema}].[spDeleteFormDistributionRecipient] FROM [cdp_Developer]
+REVOKE EXECUTE ON [${flyway:defaultSchema}].[spDeleteFormDistributionRecipient] FROM [cdp_Integration]
+GRANT EXECUTE ON [${flyway:defaultSchema}].[spDeleteFormDistributionRecipient] TO [cdp_Developer], [cdp_Integration];
+GO

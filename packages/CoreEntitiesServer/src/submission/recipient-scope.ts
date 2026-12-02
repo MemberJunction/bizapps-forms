@@ -29,10 +29,10 @@ export interface RecipientLookupResult {
   recipient?: RecipientScopeRow;
 }
 
-/** The procedure that serialises a recipient's first save (V202611221210). */
+/** The procedure that serialises a recipient's first save (V202612021200). */
 export const CLAIM_RECIPIENT_RESPONSE_PROCEDURE = 'spClaimRecipientResponse';
 
-/** The procedure that marks a recipient Opened, forward-only (V202611221210). */
+/** The procedure that marks a recipient Opened, forward-only (V202612021200). */
 export const MARK_RECIPIENT_OPENED_PROCEDURE = 'spFormDistributionRecipientMarkOpened';
 
 /**

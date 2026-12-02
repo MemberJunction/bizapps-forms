@@ -46,7 +46,7 @@ import {
 } from './RecipientEmailSender.js';
 import { advanceRecipientStatus } from './recipient-status.js';
 
-/** The stored procedure that atomically claims due recipients for invitation or reminder sends (V202611221230). */
+/** The stored procedure that atomically claims due recipients for invitation or reminder sends (V202612021200). */
 export const CLAIM_RECIPIENTS_FOR_SEND_PROCEDURE = 'spClaimRecipientsForSend';
 
 /** Default batch cap passed to `spClaimRecipientsForSend`. */
