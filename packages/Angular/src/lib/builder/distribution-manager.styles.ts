@@ -224,6 +224,19 @@ export const DISTRIBUTION_STYLES = /* css */ `
    handle as an opaque light square that ignores the page's colours, so on a dark theme it shows
    as a white notch. A long list scrolls instead. */
 .dm-origins { display: flex; flex-direction: column; gap: var(--mjf-gap-sm); margin-top: var(--mjf-stack); }
+/* Sized by the textarea's rows (one more than the script's lines, so a horizontal scrollbar on a
+   narrow screen does not push the last line out of view), not by a fixed height that silently cuts
+   the script off when it grows. */
+.dm-listener {
+  min-height: 0;
+  height: auto;
+  resize: none;
+  font-family: var(--mj-font-family-mono, monospace);
+  font-size: var(--mjf-meta);
+  background: var(--mj-bg-surface-sunken);
+  white-space: pre;
+  overflow-x: auto;
+}
 .dm-origins-input {
   min-height: 0;
   height: 5.5rem;

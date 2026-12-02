@@ -29,6 +29,7 @@ import { claimNotice, claimsBySlug, failureNotice, type ShareLinkClaim } from '.
 import { fromLocalInputValue, toLocalInputValue } from './local-datetime';
 import { resolveApiOrigin } from '../shared/mj-api-origin';
 import { textToQrSvg } from './qr-code';
+import { submitListenerSnippet } from './distribution-links';
 import { readResponseLimit } from './response-limit';
 import { isOpenToResponses } from '@mj-biz-apps/forms-entities';
 import {
@@ -46,7 +47,7 @@ type ShareView = 'link' | 'qr' | 'embed' | 'recipients';
  * app's link for the same form, keyed by app name so two claiming apps confirm independently;
  * `recipient:<id>` is one recipient's personal link on an Email distribution.
  */
-type CopyTarget = 'link' | 'embed' | `consumer:${string}` | `recipient:${string}`;
+type CopyTarget = 'link' | 'embed' | 'listener' | `consumer:${string}` | `recipient:${string}`;
 
 /** Per-status recipient counts on an Email distribution. */
 export interface RecipientStatusCounts {
@@ -1080,6 +1081,11 @@ export class DistributionManagerComponent implements OnInit, OnDestroy {
 
   protected embedSnippet(link: mjBizAppsFormsFormDistributionEntity): string {
     return this.service.embedSnippet(link, this.effectiveBaseUrl);
+  }
+
+  /** How the embedding page hears about this link's submits (#372), or `undefined` when no example can be built. */
+  protected submitListener(link: mjBizAppsFormsFormDistributionEntity): string | undefined {
+    return link.Slug ? submitListenerSnippet(link.Slug, this.effectiveBaseUrl) : undefined;
   }
 
   /** Render the QR for a link's public URL; returns null if encoding fails. */

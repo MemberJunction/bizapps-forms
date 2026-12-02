@@ -45,9 +45,9 @@ export async function loadFormIdentity(
   source: FormIdentitySource,
 ): Promise<FormIdentity> {
   const description = await loadDescription(provider, contextUser, source);
-  // `FormID` is a NOT NULL foreign key, so the joined name is always there; CodeGen 6.3 types every
-  // view-joined name nullable, and the host page's own default title stands in for the impossible case.
-  const name = source.Form ?? 'Form';
+  // `Form` is the join through the distribution's NOT NULL FormID, so it is always present; MJ 6.3's
+  // CodeGen types every joined name as nullable all the same.
+  const name = source.Form ?? '';
   return description ? { name, description } : { name };
 }
 

@@ -3,6 +3,16 @@
 # that reads the artefact rather than the repository, and issue #220 for the two defects that reached
 # every host because nothing did.
 #
+# WHAT IT BUILDS: A RELEASE LINE, NEVER `next`. "What a host installs" is a line (guides/RELEASE_LINES.md):
+# `next` builds on MJ edge and never publishes, so building it here against PUBLISHED MJ and the siblings'
+# edge `next` tested a combination no host runs, and it failed nightly for edge reasons (a sibling's edge
+# migration, an MJ 6.3-only API, peers MJ has not published yet) rather than for anything a host would hit.
+# This matches .github/actions/ci-install, which builds `next` against MJ next from source and everything
+# else against the committed lockfile. So: a PR into a line or `main` builds that line; the nightly and a
+# dispatch build the line released through `main` (release-lines.json on `next`); a PR into `next` skips,
+# and its migrations are checked here when their backport PR comes into the line. Forms and both siblings
+# are checked out on the same line.
+#
 # NOT a required status check, deliberately. It needs a SQL Server service container, two sibling
 # checkouts and ~8 minutes — measured, not estimated: the three runs of this workflow took 5.9, 6.1
 # and 7.7 minutes. That is ~3x the slowest required check (build-and-test, 2m45s) and ~30x the other
@@ -35,6 +45,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       relevant: ${{ steps.decide.outputs.relevant }}
+      line: ${{ steps.line.outputs.line }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -48,6 +59,32 @@ jobs:
       - name: Check the path decider still fires
         run: npm run lint:paths-touched:test
 
+      # Which line to build. Fails closed: no line means no run, never a silent build of `next`.
+      - name: Which release line does this run build?
+        id: line
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = pull_request ] && [ "$BASE_REF" = next ]; then
+            echo "line=" >> "$GITHUB_OUTPUT"
+            echo "A pull request into next: next builds on MJ edge, so there is no host to be true to. Its migrations are checked when they are backported into a line."
+            exit 0
+          fi
+          if [ "$EVENT" = pull_request ] && [[ "$BASE_REF" == lts/* ]]; then
+            LINE="$BASE_REF"
+          else
+            git fetch --no-tags origin next:refs/remotes/origin/next
+            LINE=$(node .github/scripts/release-lines.mjs main-line --ref origin/next | jq -r '.branch // empty')
+            if [ -z "$LINE" ]; then
+              echo "::error::release-lines.json on next names no line with releasesThrough: \"main\", so there is no line to build. See guides/RELEASE_LINES.md."
+              exit 1
+            fi
+          fi
+          echo "line=$LINE" >> "$GITHUB_OUTPUT"
+          echo "host-truth builds the line on $LINE"
+
       - name: Does this change touch anything the host-truth build reads?
         id: decide
         env:
@@ -55,7 +92,13 @@ jobs:
           # check-paths-touched.mjs treats as fail-open — so those always run, which is what we want.
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.sha }}
+          LINE: ${{ steps.line.outputs.line }}
         run: |
+          if [ -z "$LINE" ]; then
+            echo "relevant=false" >> "$GITHUB_OUTPUT"
+            echo "host-truth relevant: false (no line to build — see the step above)"
+            exit 0
+          fi
           RELEVANT=$(node scripts/check-paths-touched.mjs "$BASE_SHA" "$HEAD_SHA" \
             migrations/ \
             metadata/ \
@@ -108,19 +151,24 @@ jobs:
       # GitHub App token here on the premise that they were private; they are not, and that step was
       # the one thing in this job that a pull request from a fork could never run, because forks are
       # given no secrets. Nothing else in the job needs one.
+      # A pull request builds its own merge ref (empty `ref` = the action's default); the nightly and a
+      # dispatch build the line's tip. The siblings are always on the same line, never their `next`.
       - uses: actions/checkout@v4
         with:
           path: bizapps-forms
+          ref: ${{ github.event_name == 'pull_request' && '' || needs.host-truth-scope.outputs.line }}
 
       - uses: actions/checkout@v4
         with:
           repository: MemberJunction/bizapps-common
           path: bizapps-common
+          ref: ${{ needs.host-truth-scope.outputs.line }}
 
       - uses: actions/checkout@v4
         with:
           repository: MemberJunction/bizapps-tasks
           path: bizapps-tasks
+          ref: ${{ needs.host-truth-scope.outputs.line }}
 
       # Must precede setup-node: `cache: 'pnpm'` needs pnpm already on PATH.
       # `package_json_file` is not optional here: the three checkouts live in subdirectories, so

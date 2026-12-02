@@ -31,12 +31,14 @@ import { FORMS_ENTITY } from '../shared/entity-names.js';
 import { parsePublishedDefinition } from '../shared/snapshot-parser.js';
 
 /**
- * The narrow slice of a data provider this flow uses — a single `RunView`. Typed minimally
- * (not the full `IRunViewProvider`) so BOTH the per-request `DatabaseProviderBase` (submit
- * pipeline) and a global `RunView` instance (upload endpoint) satisfy it without casts.
+ * The narrow slice of a data provider this flow uses — `RunView` plus optional `RunViews` batching.
+ * Typed minimally (not the full `IRunViewProvider`) so BOTH the per-request `DatabaseProviderBase`
+ * (submit pipeline) and a global `RunView` instance (upload endpoint) satisfy it without casts,
+ * while unit-test fakes that only implement `RunView` continue to work.
  */
 export interface DefinitionRunViewProvider {
   RunView<T = unknown>(params: RunViewParams, contextUser?: UserInfo): Promise<RunViewResult<T>>;
+  RunViews?<T = unknown>(params: RunViewParams[], contextUser?: UserInfo): Promise<RunViewResult<T>[]>;
 }
 
 /** Why a slug could not be resolved to an open, published form. */
@@ -235,6 +237,11 @@ async function loadVersionById(
 export interface OpenLinkResult {
   ok: boolean;
   distribution?: mjBizAppsFormsFormDistributionEntityType;
+  /**
+   * The form's Published version, read with the publication check: `null` when that read found none
+   * (or failed — already logged), so the caller does not read it a second time.
+   */
+  publishedVersion?: mjBizAppsFormsFormVersionEntityType | null;
   failure?: DefinitionLoadFailure;
 }
 
@@ -264,11 +271,13 @@ export async function resolveOpenLink(
   if (distributionWindowClosed(distribution, now)) {
     return { ok: false, failure: 'distribution-closed' };
   }
-  const publication = await readFormPublication(provider, distribution.FormID, systemReader, `link '${slug}'`);
+  // Publication and the Published version travel in one batched read; the version rides along so the
+  // common (unpinned) path does not read it again in resolveLinkVersion.
+  const { publication, version } = await loadPublicationAndVersion(provider, distribution.FormID, systemReader, slug);
   if (publication !== 'published') {
     return { ok: false, failure: publication === 'unreadable' ? 'form-unreadable' : 'form-not-published' };
   }
-  return { ok: true, distribution };
+  return { ok: true, distribution, publishedVersion: version ?? null };
 }
 
 /**
@@ -284,11 +293,22 @@ export async function resolveLinkVersion(
   provider: DefinitionRunViewProvider,
   distribution: mjBizAppsFormsFormDistributionEntityType,
   systemReader: UserInfo,
-  options: { slug: string; pinnedVersionId?: string; expectedVersionId?: string },
+  options: {
+    slug: string;
+    pinnedVersionId?: string;
+    expectedVersionId?: string;
+    /**
+     * The Published version {@link resolveOpenLink} already read, reused when there is no pin;
+     * `null` means it was read and there is none. Omitted means it was not read yet.
+     */
+    publishedVersion?: mjBizAppsFormsFormVersionEntityType | null;
+  },
 ): Promise<DefinitionLoadResult> {
   const version = options.pinnedVersionId
     ? await loadVersionById(provider, distribution.FormID, options.pinnedVersionId, systemReader)
-    : await loadPublishedVersion(provider, distribution.FormID, systemReader, options.slug);
+    : options.publishedVersion !== undefined
+      ? (options.publishedVersion ?? undefined)
+      : await loadPublishedVersion(provider, distribution.FormID, systemReader, options.slug);
   if (!version) {
     return { ok: false, failure: options.pinnedVersionId ? 'pinned-version-unavailable' : 'no-published-version' };
   }
@@ -323,5 +343,62 @@ export async function resolvePublishedDefinition(
   if (!link.ok || !link.distribution) {
     return { ok: false, failure: link.failure };
   }
-  return resolveLinkVersion(provider, link.distribution, systemReader, { slug, expectedVersionId: options.expectedVersionId });
+  return resolveLinkVersion(provider, link.distribution, systemReader, {
+    slug,
+    expectedVersionId: options.expectedVersionId,
+    publishedVersion: link.publishedVersion,
+  });
+}
+
+/**
+ * Load the form's publication status and its Published version in a single `RunViews` batch when
+ * the provider supports batching, falling back to sequential `RunView`s for minimal test fakes.
+ */
+async function loadPublicationAndVersion(
+  provider: DefinitionRunViewProvider,
+  formId: string,
+  systemReader: UserInfo,
+  slug: string,
+): Promise<{ publication: FormPublication; version: mjBizAppsFormsFormVersionEntityType | undefined }> {
+  if (typeof provider.RunViews === 'function') {
+    const [formResult, versionResult] = await provider.RunViews(
+      [
+        {
+          EntityName: FORMS_ENTITY.Form,
+          ExtraFilter: `ID=${quoteSqlString(formId)}`,
+          Fields: ['ID', 'Status'],
+          ResultType: 'simple',
+          MaxRows: 1,
+        },
+        {
+          EntityName: FORMS_ENTITY.FormVersion,
+          ExtraFilter: publishedVersionFilter(formId),
+          OrderBy: 'VersionNumber DESC',
+          ResultType: 'simple',
+        },
+      ],
+      systemReader,
+    );
+    if (!formResult?.Success) {
+      LogError(`[Forms] Could not read the status of form ${formId} (link '${slug}'): ${formResult?.ErrorMessage}`);
+      return { publication: 'unreadable', version: undefined };
+    }
+    const formRow = (formResult.Results as { Status: string }[] | undefined)?.[0];
+    if (formRow?.Status !== 'Published') {
+      return { publication: 'not-published', version: undefined };
+    }
+    if (!versionResult?.Success) {
+      LogError(`[Forms] Could not read the published version of form ${formId} (link '${slug}'): ${versionResult?.ErrorMessage}`);
+      return { publication: 'published', version: undefined };
+    }
+    const version = (versionResult.Results as mjBizAppsFormsFormVersionEntityType[] | undefined)?.[0];
+    return { publication: 'published', version };
+  }
+
+  const publication = await readFormPublication(provider, formId, systemReader, `link '${slug}'`);
+  if (publication !== 'published') {
+    return { publication, version: undefined };
+  }
+  const version = await loadPublishedVersion(provider, formId, systemReader, slug);
+  return { publication, version };
 }

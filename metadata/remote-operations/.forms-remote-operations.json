@@ -478,6 +478,29 @@
   },
   {
     "fields": {
+      "Name": "Request Publish Approval",
+      "OperationKey": "Forms.RequestPublishApproval",
+      "CategoryID": "@lookup:MJ: Remote Operation Categories.Name=Forms",
+      "Description": "For a form that requires publish approval: build the snapshot of its current authored structure as a new version under review, and start the review workflow — a reviewer from the form's approver role approves or rejects it as a Tasks approval, and the workflow publishes or rejects exactly that version. Refused for a form that does not require approval, has no approver role, or already has a version under review.",
+      "InputTypeName": "FormsRequestPublishApprovalInput",
+      "InputTypeDefinition": "@file:types/forms-request-publish-approval.input.ts",
+      "InputTypeIsArray": false,
+      "OutputTypeName": "FormsRequestPublishApprovalOutput",
+      "OutputTypeDefinition": "@file:types/forms-request-publish-approval.output.ts",
+      "OutputTypeIsArray": false,
+      "ExecutionMode": "Sync",
+      "RequiredScope": "forms:write",
+      "RequiresSystemUser": false,
+      "GenerationType": "Manual",
+      "CodeApprovalStatus": "Approved",
+      "Status": "Active"
+    },
+    "primaryKey": {
+      "ID": "D7B3DC32-40BF-4CC5-9A0A-229B71ECC865"
+    }
+  },
+  {
+    "fields": {
       "Name": "Reopen Response",
       "OperationKey": "Forms.ReopenResponse",
       "CategoryID": "@lookup:MJ: Remote Operation Categories.Name=Forms",
@@ -519,10 +542,6 @@
     },
     "primaryKey": {
       "ID": "E8A12C45-6B3F-4D89-9A1E-52C40B7E9101"
-    },
-    "sync": {
-      "lastModified": "2026-11-23T15:49:59.262Z",
-      "checksum": "ffee671484e79c87fae76284cc3e9ae24d5185ceeb507f2da2915bec13682053"
     }
   },
   {
@@ -546,10 +565,6 @@
     },
     "primaryKey": {
       "ID": "E8A12C45-6B3F-4D89-9A1E-52C40B7E9102"
-    },
-    "sync": {
-      "lastModified": "2026-11-24T17:17:21.666Z",
-      "checksum": "0089612f9a2b487644054388f291f1e25d8b90e9a35b27aeeca2cd76063d5fd1"
     }
   },
   {
@@ -573,10 +588,6 @@
     },
     "primaryKey": {
       "ID": "E8A12C45-6B3F-4D89-9A1E-52C40B7E9103"
-    },
-    "sync": {
-      "lastModified": "2026-11-24T17:17:21.678Z",
-      "checksum": "539295a844464c591ee740072663f55e8687fd5699a13bf6caa78ff3024b5705"
     }
   },
   {
@@ -600,10 +611,6 @@
     },
     "primaryKey": {
       "ID": "E8A12C45-6B3F-4D89-9A1E-52C40B7E9104"
-    },
-    "sync": {
-      "lastModified": "2026-11-23T15:49:59.447Z",
-      "checksum": "fa13d6ae6ffcd4b9d65406c611fac8c684d9a511181c0fdd084c1e76a954b05b"
     }
   },
   {
@@ -627,10 +634,6 @@
     },
     "primaryKey": {
       "ID": "E8A12C45-6B3F-4D89-9A1E-52C40B7E9105"
-    },
-    "sync": {
-      "lastModified": "2026-11-23T15:49:59.500Z",
-      "checksum": "a67d5761c9e3d097c372844ba6b4580c8dd784d337e417d85f1dfa6fe656d96e"
     }
   }
 ]

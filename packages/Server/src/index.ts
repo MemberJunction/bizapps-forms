@@ -34,6 +34,7 @@ import {
   LoadListResponsesOperation,
   LoadOpenDistributionOperation,
   LoadPublishFormOperation,
+  LoadRequestPublishApprovalOperation,
   LoadReissueDistributionLinkOperation,
   LoadReissueRecipientLinkOperation,
   LoadRemoveAutomationOperation,
@@ -153,6 +154,7 @@ export function LoadBizAppsFormsServer(): void {
     // dropping the entity server subclasses and the operation server subclasses as unused.
     LoadFormsEntityServerSubclasses();
     LoadPublishFormOperation();
+    LoadRequestPublishApprovalOperation();
     LoadCloneFormOperation();
     LoadCreateFormFromTemplateOperation();
     LoadArchiveFormOperation();

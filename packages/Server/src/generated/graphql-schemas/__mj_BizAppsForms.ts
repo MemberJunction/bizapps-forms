@@ -3907,7 +3907,7 @@ export class mjBizAppsFormsFormVersion_ {
     @Field(() => Int, {nullable: true, description: "Monotonic version number within a form"}) 
     VersionNumber?: number;
         
-    @Field({nullable: true, description: "Version status: Draft, Published, or Retired"}) 
+    @Field({nullable: true, description: "Draft while being built; InReview while a reviewer decides on it; Published while live; Retired once a newer version is published; Rejected when a reviewer declined it. The snapshot of an InReview, Published, Retired or Rejected version never changes."}) 
     @MaxLength(20)
     Status?: string;
         
@@ -3923,9 +3923,21 @@ export class mjBizAppsFormsFormVersion_ {
     @Field() 
     _mj__UpdatedAt: Date;
         
+    @Field({nullable: true, description: "The workflow run (an MJ: Tasks row) reviewing this version. Set when approval is requested; null for a version published directly."}) 
+    @MaxLength(36)
+    ApprovalWorkflowTaskID?: string;
+        
+    @Field({nullable: true, description: "What the reviewer wrote when approving or rejecting this version."}) 
+    @MaxLength(2000)
+    ReviewNotes?: string;
+        
     @Field({nullable: true}) 
     @MaxLength(255)
     Form?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(255)
+    ApprovalWorkflowTask?: string;
         
     @Field(() => [String], { nullable: true, description: `Field-level security: when non-null, the fields on this entity the calling user may read. Any other field arriving as null was withheld by the server rather than genuinely empty. Null for callers with no field restrictions.` })
     ReadableFields___?: string[];
@@ -3955,6 +3967,12 @@ export class CreatemjBizAppsFormsFormVersionInput {
     @Field({ nullable: true })
     DefinitionSnapshot: string | null;
 
+    @Field({ nullable: true })
+    ApprovalWorkflowTaskID: string | null;
+
+    @Field({ nullable: true })
+    ReviewNotes: string | null;
+
     @Field(() => RestoreContextInput, { nullable: true })
     RestoreContext___?: RestoreContextInput;
 }
@@ -3982,6 +4000,12 @@ export class UpdatemjBizAppsFormsFormVersionInput {
 
     @Field({ nullable: true })
     DefinitionSnapshot?: string | null;
+
+    @Field({ nullable: true })
+    ApprovalWorkflowTaskID?: string | null;
+
+    @Field({ nullable: true })
+    ReviewNotes?: string | null;
 
     @Field(() => [KeyValuePairInput], { nullable: true })
     OldValues___?: KeyValuePairInput[];
@@ -4128,6 +4152,13 @@ export class mjBizAppsFormsForm_ {
     @MaxLength(36)
     TemplateSourceFormID?: string;
         
+    @Field(() => Boolean, {nullable: true, description: "When on, a new version of this form goes live only after a member of PublishApproverRoleID approves it. Publishing directly is refused; the author requests approval instead."}) 
+    RequiresPublishApproval?: boolean;
+        
+    @Field({nullable: true, description: "The role whose members review a new version of this form before it is published. Required while RequiresPublishApproval is on."}) 
+    @MaxLength(36)
+    PublishApproverRoleID?: string;
+        
     @Field({nullable: true}) 
     @MaxLength(255)
     Category?: string;
@@ -4143,6 +4174,10 @@ export class mjBizAppsFormsForm_ {
     @Field({nullable: true}) 
     @MaxLength(255)
     TemplateSourceForm?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(50)
+    PublishApproverRole?: string;
         
     @Field(() => [String], { nullable: true, description: `Field-level security: when non-null, the fields on this entity the calling user may read. Any other field arriving as null was withheld by the server rather than genuinely empty. Null for callers with no field restrictions.` })
     ReadableFields___?: string[];
@@ -4187,6 +4222,12 @@ export class CreatemjBizAppsFormsFormInput {
     @Field({ nullable: true })
     TemplateSourceFormID: string | null;
 
+    @Field(() => Boolean, { nullable: true })
+    RequiresPublishApproval?: boolean;
+
+    @Field({ nullable: true })
+    PublishApproverRoleID: string | null;
+
     @Field(() => RestoreContextInput, { nullable: true })
     RestoreContext___?: RestoreContextInput;
 }
@@ -4229,6 +4270,12 @@ export class UpdatemjBizAppsFormsFormInput {
 
     @Field({ nullable: true })
     TemplateSourceFormID?: string | null;
+
+    @Field(() => Boolean, { nullable: true })
+    RequiresPublishApproval?: boolean;
+
+    @Field({ nullable: true })
+    PublishApproverRoleID?: string | null;
 
     @Field(() => [KeyValuePairInput], { nullable: true })
     OldValues___?: KeyValuePairInput[];

@@ -3881,14 +3881,16 @@ export class mjBizAppsFormsFormVersionEntity extends BaseEntity<mjBizAppsFormsFo
     * * Value List Type: List
     * * Possible Values 
     *   * Draft
+    *   * InReview
     *   * Published
+    *   * Rejected
     *   * Retired
-    * * Description: Version status: Draft, Published, or Retired
+    * * Description: Draft while being built; InReview while a reviewer decides on it; Published while live; Retired once a newer version is published; Rejected when a reviewer declined it. The snapshot of an InReview, Published, Retired or Rejected version never changes.
     */
-    get Status(): 'Draft' | 'Published' | 'Retired' {
+    get Status(): 'Draft' | 'InReview' | 'Published' | 'Rejected' | 'Retired' {
         return this.Get('Status');
     }
-    set Status(value: 'Draft' | 'Published' | 'Retired') {
+    set Status(value: 'Draft' | 'InReview' | 'Published' | 'Rejected' | 'Retired') {
         this.Set('Status', value);
     }
 
@@ -3939,12 +3941,48 @@ export class mjBizAppsFormsFormVersionEntity extends BaseEntity<mjBizAppsFormsFo
     }
 
     /**
+    * * Field Name: ApprovalWorkflowTaskID
+    * * Display Name: Approval Workflow Task ID
+    * * SQL Data Type: uniqueidentifier
+    * * Related Entity/Foreign Key: MJ: Tasks (vwTasks.ID)
+    * * Description: The workflow run (an MJ: Tasks row) reviewing this version. Set when approval is requested; null for a version published directly.
+    */
+    get ApprovalWorkflowTaskID(): string | null {
+        return this.Get('ApprovalWorkflowTaskID');
+    }
+    set ApprovalWorkflowTaskID(value: string | null) {
+        this.Set('ApprovalWorkflowTaskID', value);
+    }
+
+    /**
+    * * Field Name: ReviewNotes
+    * * Display Name: Review Notes
+    * * SQL Data Type: nvarchar(2000)
+    * * Description: What the reviewer wrote when approving or rejecting this version.
+    */
+    get ReviewNotes(): string | null {
+        return this.Get('ReviewNotes');
+    }
+    set ReviewNotes(value: string | null) {
+        this.Set('ReviewNotes', value);
+    }
+
+    /**
     * * Field Name: Form
     * * Display Name: Form Name
     * * SQL Data Type: nvarchar(255)
     */
     get Form(): string | null {
         return this.Get('Form');
+    }
+
+    /**
+    * * Field Name: ApprovalWorkflowTask
+    * * Display Name: Approval Workflow Task
+    * * SQL Data Type: nvarchar(255)
+    */
+    get ApprovalWorkflowTask(): string | null {
+        return this.Get('ApprovalWorkflowTask');
     }
 }
 
@@ -4197,6 +4235,34 @@ export class mjBizAppsFormsFormEntity extends BaseEntity<mjBizAppsFormsFormEntit
     }
 
     /**
+    * * Field Name: RequiresPublishApproval
+    * * Display Name: Requires Publish Approval
+    * * SQL Data Type: bit
+    * * Default Value: 0
+    * * Description: When on, a new version of this form goes live only after a member of PublishApproverRoleID approves it. Publishing directly is refused; the author requests approval instead.
+    */
+    get RequiresPublishApproval(): boolean {
+        return this.Get('RequiresPublishApproval');
+    }
+    set RequiresPublishApproval(value: boolean) {
+        this.Set('RequiresPublishApproval', value);
+    }
+
+    /**
+    * * Field Name: PublishApproverRoleID
+    * * Display Name: Publish Approver Role ID
+    * * SQL Data Type: uniqueidentifier
+    * * Related Entity/Foreign Key: MJ: Roles (vwRoles.ID)
+    * * Description: The role whose members review a new version of this form before it is published. Required while RequiresPublishApproval is on.
+    */
+    get PublishApproverRoleID(): string | null {
+        return this.Get('PublishApproverRoleID');
+    }
+    set PublishApproverRoleID(value: string | null) {
+        this.Set('PublishApproverRoleID', value);
+    }
+
+    /**
     * * Field Name: Category
     * * Display Name: Category
     * * SQL Data Type: nvarchar(255)
@@ -4230,5 +4296,14 @@ export class mjBizAppsFormsFormEntity extends BaseEntity<mjBizAppsFormsFormEntit
     */
     get TemplateSourceForm(): string | null {
         return this.Get('TemplateSourceForm');
+    }
+
+    /**
+    * * Field Name: PublishApproverRole
+    * * Display Name: Publish Approver Role
+    * * SQL Data Type: nvarchar(50)
+    */
+    get PublishApproverRole(): string | null {
+        return this.Get('PublishApproverRole');
     }
 }

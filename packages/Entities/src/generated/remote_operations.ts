@@ -1015,6 +1015,35 @@ export interface FormsReplayAutomationEventOutput {
 }
 
 /**
+ * Input for `Forms.RequestPublishApproval`.
+ *
+ * For a form whose `RequiresPublishApproval` is on: the server builds the snapshot of the form's
+ * CURRENT authored structure as a new version with status `InReview`, then starts the review
+ * workflow. The reviewer approves exactly that snapshot — edits made to the form afterwards are not
+ * in it. Nothing the client holds is trusted, so the only input is which form.
+ *
+ * NO import statements — definitions are emitted verbatim into remote_operations.ts.
+ */
+export interface FormsRequestPublishApprovalInput {
+    /** The `MJ_BizApps_Forms: Forms` row to send for review. */
+    FormID: string;
+}
+
+/**
+ * Output for `Forms.RequestPublishApproval`.
+ *
+ * NO import statements — definitions are emitted verbatim into remote_operations.ts.
+ */
+export interface FormsRequestPublishApprovalOutput {
+    /** The new `MJ_BizApps_Forms: Form Versions` row, now `InReview`. It goes live only if approved. */
+    FormVersionID: string;
+    /** Its version number: the form's highest existing VersionNumber plus one. */
+    VersionNumber: number;
+    /** The review workflow run (the parent `MJ: Tasks` row), also stored on the version. */
+    WorkflowTaskID: string;
+}
+
+/**
  * Output for `Forms.RevokeRecipient`: revokes the recipient's magic-link invite, clears their token
  * and marks the recipient `Revoked`.
  *
@@ -1708,6 +1737,23 @@ export class FormsReplayAutomationEventOperation extends BaseRemotableOperation<
     public readonly RequiredScope = "forms:write";
     public readonly RequiresSystemUser = false;
     public readonly ContractFingerprint = "ro_fp_e414a3c92ad82334";
+}
+
+// ============================================================
+// Forms.RequestPublishApproval — Request Publish Approval
+// ============================================================
+/**
+ * Request Publish Approval
+ * For a form that requires publish approval: build the snapshot of its current authored structure as a new version under review, and start the review workflow — a reviewer from the form's approver role approves or rejects it as a Tasks approval, and the workflow publishes or rejects exactly that version. Refused for a form that does not require approval, has no approver role, or already has a version under review.
+ * GenerationType=Manual — the server body is supplied by a hand-authored subclass registered
+ * under 'Forms.RequestPublishApproval'. This generated base provides the typed contract only (client-safe).
+ */
+export class FormsRequestPublishApprovalOperation extends BaseRemotableOperation<FormsRequestPublishApprovalInput, FormsRequestPublishApprovalOutput> {
+    public readonly OperationKey = "Forms.RequestPublishApproval";
+    public readonly ExecutionMode = 'Sync' as const;
+    public readonly RequiredScope = "forms:write";
+    public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_fb4923bf00bf9a99";
 }
 
 // ============================================================

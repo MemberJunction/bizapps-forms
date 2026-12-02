@@ -60,7 +60,7 @@ import {
   withLazyIsolatedProvider,
   type AcquireIsolatedProvider,
 } from '@mj-biz-apps/forms-core-entities-server';
-import { frameAncestorsDirective, parseAllowedOrigins } from '@mj-biz-apps/forms-entities';
+import { embedPermissions } from '@mj-biz-apps/forms-entities';
 
 import { matchesExactRoute, matchPersonalLinkRoute, matchSingleSegmentRoute } from '../http/route-match.js';
 import { getRequestOrigin } from '../http/request-origin.js';
@@ -545,6 +545,9 @@ export class RespondentHostMiddleware extends BaseServerMiddleware {
       // lease. Best-effort by design: `loadFormIdentity` logs and degrades rather than costing the
       // respondent the form.
       const identity = await loadFormIdentity(provider, this.systemUser(), outcome.distribution);
+      // One parse of AllowedOrigins answers both "who may frame this page" (the CSP below) and "who is
+      // told when a response is sealed" (#372), so the two can never disagree.
+      const embed = embedPermissions(outcome.distribution.AllowedOrigins);
       const html = renderRespondentHostPage({
         graphqlUrl,
         widgetBundleUrl: cfg.widgetBundleUrl,
@@ -555,6 +558,7 @@ export class RespondentHostMiddleware extends BaseServerMiddleware {
         turnstileSiteKey: cfg.turnstileSiteKey,
         hasDraft,
         personalLink: page.personalToken !== undefined,
+        parentMessageOrigins: embed.parentMessageOrigins,
       });
       // The embed control that can actually SEE the customer's origin, and therefore the real one
       // (#203). This product's embed snippet is an `<iframe>` (`distribution.service.ts`
@@ -576,17 +580,16 @@ export class RespondentHostMiddleware extends BaseServerMiddleware {
       // feature exists to permit. A browser too old for `frame-ancestors` therefore gets no framing
       // control at all — which is today's behaviour for every link, stated here rather than papered
       // over with a header that would break the working case to look like protection.
-      const frameAncestors = frameAncestorsDirective(parseAllowedOrigins(outcome.distribution.AllowedOrigins));
       res
         .status(200)
         .type('html')
         // The page carries a per-respondent session JWT now — must NOT be shared-cached.
         .set('Cache-Control', 'no-store');
-      if (frameAncestors) {
+      if (embed.frameAncestors) {
         // Absent, not permissive, when the link authored nothing: a distribution with no allowlist
         // must be framable exactly as it is today, and an empty or catch-all directive would be a
         // behaviour change for every live embed.
-        res.set('Content-Security-Policy', frameAncestors);
+        res.set('Content-Security-Policy', embed.frameAncestors);
       }
       res.send(html);
     });

@@ -62,11 +62,6 @@ describe('the host page and the resume pointer', () => {
     expect(html).not.toContain('mjf_resume');
   });
 
-  it('asks the host to reopen the draft before mounting the widget', () => {
-    // A cheap presence check on the boot script: the behaviour it guards is asserted by the route
-    // specs, and by `resumeNoticeFor` above.
-    const html = renderRespondentHostPage({ ...base, hasDraft: true });
-    expect(html).toContain("postHost('resume'");
-    expect(html).toContain("credentials: 'same-origin'");
-  });
+  // "Reopens before mounting" used to be a substring check here. It is now executed against the
+  // real script in `boot-script.spec.ts`, which asserts the order and the token it mounts with.
 });

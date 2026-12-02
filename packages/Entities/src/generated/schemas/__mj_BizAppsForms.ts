@@ -1519,7 +1519,7 @@ export const mjBizAppsFormsFormVersionSchema = z.object({
         * * Display Name: Version Number
         * * SQL Data Type: int
         * * Description: Monotonic version number within a form`),
-    Status: z.union([z.literal('Draft'), z.literal('Published'), z.literal('Retired')]).describe(`
+    Status: z.union([z.literal('Draft'), z.literal('InReview'), z.literal('Published'), z.literal('Rejected'), z.literal('Retired')]).describe(`
         * * Field Name: Status
         * * Display Name: Status
         * * SQL Data Type: nvarchar(20)
@@ -1527,9 +1527,11 @@ export const mjBizAppsFormsFormVersionSchema = z.object({
     * * Value List Type: List
     * * Possible Values 
     *   * Draft
+    *   * InReview
     *   * Published
+    *   * Rejected
     *   * Retired
-        * * Description: Version status: Draft, Published, or Retired`),
+        * * Description: Draft while being built; InReview while a reviewer decides on it; Published while live; Retired once a newer version is published; Rejected when a reviewer declined it. The snapshot of an InReview, Published, Retired or Rejected version never changes.`),
     PublishedAt: z.date().nullable().describe(`
         * * Field Name: PublishedAt
         * * Display Name: Published At
@@ -1550,9 +1552,24 @@ export const mjBizAppsFormsFormVersionSchema = z.object({
         * * Display Name: Updated At
         * * SQL Data Type: datetimeoffset
         * * Default Value: getutcdate()`),
+    ApprovalWorkflowTaskID: z.string().nullable().describe(`
+        * * Field Name: ApprovalWorkflowTaskID
+        * * Display Name: Approval Workflow Task ID
+        * * SQL Data Type: uniqueidentifier
+        * * Related Entity/Foreign Key: MJ: Tasks (vwTasks.ID)
+        * * Description: The workflow run (an MJ: Tasks row) reviewing this version. Set when approval is requested; null for a version published directly.`),
+    ReviewNotes: z.string().nullable().describe(`
+        * * Field Name: ReviewNotes
+        * * Display Name: Review Notes
+        * * SQL Data Type: nvarchar(2000)
+        * * Description: What the reviewer wrote when approving or rejecting this version.`),
     Form: z.string().nullable().describe(`
         * * Field Name: Form
         * * Display Name: Form Name
+        * * SQL Data Type: nvarchar(255)`),
+    ApprovalWorkflowTask: z.string().nullable().describe(`
+        * * Field Name: ApprovalWorkflowTask
+        * * Display Name: Approval Workflow Task
         * * SQL Data Type: nvarchar(255)`),
 });
 
@@ -1640,6 +1657,18 @@ export const mjBizAppsFormsFormSchema = z.object({
         * * SQL Data Type: uniqueidentifier
         * * Related Entity/Foreign Key: MJ_BizApps_Forms: Forms (vwForms.ID)
         * * Description: On a template row (IsTemplate = 1), the Form this template was saved from — what lets the builder show "Saved" instead of offering to save the same form twice. Never set on forms CREATED from a template: those are independent deep copies that diverge immediately, and a link would wrongly imply edits propagate. Null means the template has no living source`),
+    RequiresPublishApproval: z.boolean().describe(`
+        * * Field Name: RequiresPublishApproval
+        * * Display Name: Requires Publish Approval
+        * * SQL Data Type: bit
+        * * Default Value: 0
+        * * Description: When on, a new version of this form goes live only after a member of PublishApproverRoleID approves it. Publishing directly is refused; the author requests approval instead.`),
+    PublishApproverRoleID: z.string().nullable().describe(`
+        * * Field Name: PublishApproverRoleID
+        * * Display Name: Publish Approver Role ID
+        * * SQL Data Type: uniqueidentifier
+        * * Related Entity/Foreign Key: MJ: Roles (vwRoles.ID)
+        * * Description: The role whose members review a new version of this form before it is published. Required while RequiresPublishApproval is on.`),
     Category: z.string().nullable().describe(`
         * * Field Name: Category
         * * Display Name: Category
@@ -1656,6 +1685,10 @@ export const mjBizAppsFormsFormSchema = z.object({
         * * Field Name: TemplateSourceForm
         * * Display Name: Template Source Name
         * * SQL Data Type: nvarchar(255)`),
+    PublishApproverRole: z.string().nullable().describe(`
+        * * Field Name: PublishApproverRole
+        * * Display Name: Publish Approver Role
+        * * SQL Data Type: nvarchar(50)`),
 });
 
 export type mjBizAppsFormsFormEntityType = z.infer<typeof mjBizAppsFormsFormSchema>;
