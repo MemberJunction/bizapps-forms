@@ -47,7 +47,7 @@ describe('recipientLinkMaxUses', () => {
 describe('recipientInviteParams', () => {
   it('scopes the invite to the recipient and bounds it by the distribution CloseAt only', () => {
     const closeAt = new Date('2027-03-01T00:00:00.000Z');
-    const params = recipientInviteParams({ ID: 'rcpt-1', Email: 'ceo@pool.org' }, { CloseAt: closeAt }, config);
+    const params = recipientInviteParams({ ID: 'rcpt-1', Email: 'ceo@example.org' }, { CloseAt: closeAt }, config);
     expect(params).toEqual({
       applicationName: 'Forms',
       roleName: 'Form Respondent',
@@ -55,12 +55,12 @@ describe('recipientInviteParams', () => {
       resourceId: 'rcpt-1',
       maxUses: 1000,
       expiresAt: closeAt,
-      email: 'ceo@pool.org',
+      email: 'ceo@example.org',
     });
   });
 
   it('a distribution with no CloseAt mints a link with no expiry (the host ceiling never applies)', () => {
-    const params = recipientInviteParams({ ID: 'rcpt-1', Email: 'ceo@pool.org' }, { CloseAt: null }, config);
+    const params = recipientInviteParams({ ID: 'rcpt-1', Email: 'ceo@example.org' }, { CloseAt: null }, config);
     expect(params.expiresAt).toBeNull();
   });
 });

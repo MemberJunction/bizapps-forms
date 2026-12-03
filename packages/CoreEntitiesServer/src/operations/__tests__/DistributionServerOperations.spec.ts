@@ -190,7 +190,7 @@ const OPERATIONS = [
     scope: 'forms:write',
     make: () => new AddRecipientsServerOperation(),
     load: LoadAddRecipientsOperation,
-    input: { FormDistributionID: 'a40a7e57-4c4d-51b7-9e3e-a7b972231f5c', Recipients: [{ Email: 'ada@pool.org' }] },
+    input: { FormDistributionID: 'a40a7e57-4c4d-51b7-9e3e-a7b972231f5c', Recipients: [{ Email: 'ada@example.org' }] },
   },
   {
     key: 'Forms.SendInvitations',
@@ -397,8 +397,8 @@ describe('Forms.AddRecipients / SendInvitations / SendReminders / ReissueRecipie
     const added = await run(new AddRecipientsServerOperation(), db, {
       FormDistributionID: DIST_ID,
       Recipients: [
-        { Email: 'ada@pool.org', Name: 'Ada Lovelace', ExternalKey: 'mem-1' },
-        { Email: 'ada@pool.org', Name: 'Ada Duplicate' },
+        { Email: 'ada@example.org', Name: 'Ada Lovelace', ExternalKey: 'mem-1' },
+        { Email: 'ada@example.org', Name: 'Ada Duplicate' },
       ],
     });
     expect(added.ResultCode).toBe('SUCCESS');

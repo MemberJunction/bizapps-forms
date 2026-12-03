@@ -207,8 +207,8 @@ describe('without an email provider invitations return copyable links', () => {
   it('mints and records each personal invite, marks Invited, logs and returns the copyable links when FORMS_EMAIL_PROVIDER is unset', async () => {
     const db = world({
       recipients: [
-        recipientRow({ ID: RECIP_1, Email: 'ada@pool.org', Name: 'Ada Lovelace' }),
-        recipientRow({ ID: RECIP_2, Email: 'grace@pool.org', Name: 'Grace Hopper' }),
+        recipientRow({ ID: RECIP_1, Email: 'ada@example.org', Name: 'Ada Lovelace' }),
+        recipientRow({ ID: RECIP_2, Email: 'grace@example.org', Name: 'Grace Hopper' }),
       ],
     });
 
@@ -248,7 +248,7 @@ describe('without an email provider invitations return copyable links', () => {
     const db = world({
       distribution: emailDist({ ReminderIntervalDays: 3, MaxReminders: 2 }),
       recipients: [
-        recipientRow({ ID: RECIP_1, Email: 'ada@pool.org', Status: 'Invited', InviteToken: 'tok-1', LastReminderAt: fourDaysAgo, ReminderCount: 0 }),
+        recipientRow({ ID: RECIP_1, Email: 'ada@example.org', Status: 'Invited', InviteToken: 'tok-1', LastReminderAt: fourDaysAgo, ReminderCount: 0 }),
       ],
     });
 
@@ -326,7 +326,7 @@ describe('status only moves forward', () => {
       createPermissions: respondentPermissions(),
       tables: {
         [FORMS_ENTITY.DistributionRecipient]: [
-          recipientRow({ ID: RECIP_1, Email: 'ada@pool.org', Status: 'Opened', OpenedAt: new Date('2026-11-22T10:00:00Z') }),
+          recipientRow({ ID: RECIP_1, Email: 'ada@example.org', Status: 'Opened', OpenedAt: new Date('2026-11-22T10:00:00Z') }),
         ],
       },
     });
@@ -376,9 +376,9 @@ describe('reminders skip submitted and closed', () => {
     const fourDaysAgo = new Date(Date.now() - 4 * 86_400_000);
     const db = world({
       recipients: [
-        recipientRow({ ID: RECIP_1, Email: 'submitted@pool.org', Status: 'Submitted', InviteToken: 'tok-1', InvitedAt: fourDaysAgo }),
-        recipientRow({ ID: RECIP_2, Email: 'pending@pool.org', Status: 'Pending' }),
-        recipientRow({ ID: RECIP_3, Email: 'revoked@pool.org', Status: 'Revoked', InvitedAt: fourDaysAgo }),
+        recipientRow({ ID: RECIP_1, Email: 'submitted@example.org', Status: 'Submitted', InviteToken: 'tok-1', InvitedAt: fourDaysAgo }),
+        recipientRow({ ID: RECIP_2, Email: 'pending@example.org', Status: 'Pending' }),
+        recipientRow({ ID: RECIP_3, Email: 'revoked@example.org', Status: 'Revoked', InvitedAt: fourDaysAgo }),
       ],
     });
 
@@ -390,7 +390,7 @@ describe('reminders skip submitted and closed', () => {
     const closedDb = world({
       distribution: emailDist({ Status: 'Closed' }),
       recipients: [
-        recipientRow({ ID: RECIP_1, Email: 'invited@pool.org', Status: 'Invited', InviteToken: 'tok-1', InvitedAt: fourDaysAgo }),
+        recipientRow({ ID: RECIP_1, Email: 'invited@example.org', Status: 'Invited', InviteToken: 'tok-1', InvitedAt: fourDaysAgo }),
       ],
     });
     const second = await FormDistributionEngine.Instance.SendReminders({ distributionId: DIST_ID }, closedDb.provider, AUTHOR);
@@ -417,11 +417,11 @@ describe('reminders respect interval and max', () => {
       distribution: emailDist({ ReminderIntervalDays: 3, MaxReminders: 2 }),
       recipients: [
         // Recent reminder (1 day ago < 3 days): skip
-        recipientRow({ ID: RECIP_1, Email: 'recent@pool.org', Status: 'Invited', InviteToken: 'tok-1', LastReminderAt: oneDayAgo, ReminderCount: 1 }),
+        recipientRow({ ID: RECIP_1, Email: 'recent@example.org', Status: 'Invited', InviteToken: 'tok-1', LastReminderAt: oneDayAgo, ReminderCount: 1 }),
         // Due reminder (4 days ago >= 3 days, count 1 < max 2): send
-        recipientRow({ ID: RECIP_2, Email: 'due@pool.org', Status: 'Opened', InviteToken: 'tok-2', LastReminderAt: fourDaysAgo, ReminderCount: 1 }),
+        recipientRow({ ID: RECIP_2, Email: 'due@example.org', Status: 'Opened', InviteToken: 'tok-2', LastReminderAt: fourDaysAgo, ReminderCount: 1 }),
         // At max reminders (count 2 == max 2, even though 4 days ago): skip
-        recipientRow({ ID: RECIP_3, Email: 'maxed@pool.org', Status: 'Started', InviteToken: 'tok-3', LastReminderAt: fourDaysAgo, ReminderCount: 2 }),
+        recipientRow({ ID: RECIP_3, Email: 'maxed@example.org', Status: 'Started', InviteToken: 'tok-3', LastReminderAt: fourDaysAgo, ReminderCount: 2 }),
       ],
     });
 
@@ -429,7 +429,7 @@ describe('reminders respect interval and max', () => {
 
     expect(result.sent).toBe(1);
     expect(result.linkOnly).toBe(0);
-    expect(sentEmails.map((e) => e.to)).toEqual(['due@pool.org']);
+    expect(sentEmails.map((e) => e.to)).toEqual(['due@example.org']);
     const rows = rowsOf(db, FORMS_ENTITY.DistributionRecipient);
     expect(rows.find((r) => r.ID === RECIP_1)?.ReminderCount).toBe(1);
     expect(rows.find((r) => r.ID === RECIP_2)?.ReminderCount).toBe(2);
@@ -453,7 +453,7 @@ describe('concurrent reminder runs send once', () => {
       recipients: [
         recipientRow({
           ID: RECIP_1,
-          Email: 'ada@pool.org',
+          Email: 'ada@example.org',
           Status: 'Invited',
           InviteToken: 'tok-1',
           InvitedAt: fourDaysAgo,
@@ -490,7 +490,7 @@ describe('reminders skip a recipient whose response is Complete even if status l
       recipients: [
         recipientRow({
           ID: RECIP_1,
-          Email: 'lagging@pool.org',
+          Email: 'lagging@example.org',
           Status: 'Started',
           InviteToken: 'tok-1',
           FormResponseID: RESP_1,
@@ -524,7 +524,7 @@ describe('an invite claimed but not minted is re-claimed', () => {
       recipients: [
         recipientRow({
           ID: RECIP_1,
-          Email: 'crashed@pool.org',
+          Email: 'crashed@example.org',
           Status: 'Invited',
           InvitedAt: new Date('2026-11-22T09:00:00Z'),
           MagicLinkInviteID: null,
@@ -563,7 +563,7 @@ describe('a failed email is recorded in LastSendError and resent', () => {
 
     const db = world({
       recipients: [
-        recipientRow({ ID: RECIP_1, Email: 'flaky@pool.org', Name: 'Flaky Box' }),
+        recipientRow({ ID: RECIP_1, Email: 'flaky@example.org', Name: 'Flaky Box' }),
       ],
     });
 
@@ -571,7 +571,7 @@ describe('a failed email is recorded in LastSendError and resent', () => {
 
     expect(first.sent).toBe(0);
     expect(first.failed).toEqual([
-      { recipientId: RECIP_1, email: 'flaky@pool.org', error: 'SMTP 550 mailbox unavailable' },
+      { recipientId: RECIP_1, email: 'flaky@example.org', error: 'SMTP 550 mailbox unavailable' },
     ]);
     // The personal invite was minted and recorded BEFORE the email attempt.
     expect(first.links).toEqual([
@@ -594,7 +594,7 @@ describe('a failed email is recorded in LastSendError and resent', () => {
       { recipientId: RECIP_1, url: `${PUBLIC_URL}/f/member-survey-2026/i/tok-recip-1` },
     ]);
     expect(tracker.minted).toHaveLength(1);
-    expect(deliveredTo).toEqual(['flaky@pool.org']);
+    expect(deliveredTo).toEqual(['flaky@example.org']);
     expect(rowsOf(db, FORMS_ENTITY.DistributionRecipient)[0].LastSendError).toBeNull();
   });
 });
@@ -607,9 +607,9 @@ describe('add twice skips duplicates', () => {
       {
         distributionId: DIST_ID,
         recipients: [
-          { email: 'Ada@Pool.org', name: 'Ada Lovelace', externalKey: 'mem-1' },
-          { email: 'grace@pool.org', name: 'Grace Hopper', externalKey: 'mem-2' },
-          { email: 'ada@pool.org', name: 'Ada Duplicate' },
+          { email: 'Ada@Example.org', name: 'Ada Lovelace', externalKey: 'mem-1' },
+          { email: 'grace@example.org', name: 'Grace Hopper', externalKey: 'mem-2' },
+          { email: 'ada@example.org', name: 'Ada Duplicate' },
         ],
       },
       db.provider,
@@ -623,8 +623,8 @@ describe('add twice skips duplicates', () => {
       {
         distributionId: DIST_ID,
         recipients: [
-          { email: 'ADA@pool.org', name: 'Ada Again' },
-          { email: 'katherine@pool.org', name: 'Katherine Johnson', externalKey: 'mem-3' },
+          { email: 'ADA@example.org', name: 'Ada Again' },
+          { email: 'katherine@example.org', name: 'Katherine Johnson', externalKey: 'mem-3' },
         ],
       },
       db.provider,
@@ -642,7 +642,7 @@ describe('reissue revokes the previous link', () => {
       recipients: [
         recipientRow({
           ID: RECIP_1,
-          Email: 'ada@pool.org',
+          Email: 'ada@example.org',
           Status: 'Invited',
           MagicLinkInviteID: '40000000-0000-4000-8000-000000000099',
           InviteToken: 'tok-old',
@@ -676,7 +676,7 @@ describe('reissue revokes the previous link', () => {
       recipients: [
         recipientRow({
           ID: RECIP_1,
-          Email: 'ada@pool.org',
+          Email: 'ada@example.org',
           Status: 'Invited',
           MagicLinkInviteID: '40000000-0000-4000-8000-000000000099',
           InviteToken: 'tok-old',
@@ -738,8 +738,8 @@ describe('two concurrent SendInvitations mint one invite per recipient', () => {
 
     const db = world({
       recipients: [
-        recipientRow({ ID: RECIP_1, Email: 'ada@pool.org', Name: 'Ada Lovelace' }),
-        recipientRow({ ID: RECIP_2, Email: 'grace@pool.org', Name: 'Grace Hopper' }),
+        recipientRow({ ID: RECIP_1, Email: 'ada@example.org', Name: 'Ada Lovelace' }),
+        recipientRow({ ID: RECIP_2, Email: 'grace@example.org', Name: 'Grace Hopper' }),
       ],
     });
 
@@ -784,7 +784,7 @@ describe('two concurrent SendInvitations mint one invite per recipient', () => {
         // Fresh claim lease, token still NULL -> must NOT be re-claimed.
         recipientRow({
           ID: RECIP_1,
-          Email: 'inflight@pool.org',
+          Email: 'inflight@example.org',
           Status: 'Invited',
           InvitedAt: oneMinuteAgo,
           InviteClaimedAt: oneMinuteAgo,
@@ -793,7 +793,7 @@ describe('two concurrent SendInvitations mint one invite per recipient', () => {
         // Expired claim lease (11 min > 10 min default), token still NULL -> MUST be re-claimed.
         recipientRow({
           ID: RECIP_2,
-          Email: 'crashed@pool.org',
+          Email: 'crashed@example.org',
           Status: 'Invited',
           InvitedAt: elevenMinutesAgo,
           InviteClaimedAt: elevenMinutesAgo,
@@ -802,7 +802,7 @@ describe('two concurrent SendInvitations mint one invite per recipient', () => {
         // Fresh claim lease on a LastSendError row (in-flight retry) -> must NOT be double-claimed.
         recipientRow({
           ID: RECIP_3,
-          Email: 'retrying@pool.org',
+          Email: 'retrying@example.org',
           Status: 'Invited',
           InvitedAt: elevenMinutesAgo,
           InviteClaimedAt: oneMinuteAgo,
@@ -844,7 +844,7 @@ describe('replacing an invite revokes the previous one', () => {
     const existingInviteId = '40000000-0000-4000-8000-000000000077';
     const recipient = {
       ID: RECIP_1,
-      Email: 'ada@pool.org',
+      Email: 'ada@example.org',
       MagicLinkInviteID: existingInviteId,
       InviteToken: null,
     } as unknown as mjBizAppsFormsFormDistributionRecipientEntity;
@@ -867,7 +867,7 @@ describe('replacing an invite revokes the previous one', () => {
 
     const recipient = {
       ID: RECIP_1,
-      Email: 'ada@pool.org',
+      Email: 'ada@example.org',
       MagicLinkInviteID: existingInviteId,
       InviteToken: 'tok-live',
     } as unknown as mjBizAppsFormsFormDistributionRecipientEntity;
@@ -884,9 +884,9 @@ describe('SendInvitations with recipientIds claims only those recipients', () =>
   it('passes @RecipientIDs into spClaimRecipientsForSend so unrequested recipients remain Pending and untouched', async () => {
     const db = world({
       recipients: [
-        recipientRow({ ID: RECIP_1, Email: 'ada@pool.org', Name: 'Ada Lovelace' }),
-        recipientRow({ ID: RECIP_2, Email: 'grace@pool.org', Name: 'Grace Hopper' }),
-        recipientRow({ ID: RECIP_3, Email: 'katherine@pool.org', Name: 'Katherine Johnson' }),
+        recipientRow({ ID: RECIP_1, Email: 'ada@example.org', Name: 'Ada Lovelace' }),
+        recipientRow({ ID: RECIP_2, Email: 'grace@example.org', Name: 'Grace Hopper' }),
+        recipientRow({ ID: RECIP_3, Email: 'katherine@example.org', Name: 'Katherine Johnson' }),
       ],
     });
 
@@ -949,7 +949,7 @@ describe('first reminder waits a full ReminderIntervalDays after the invitation'
       recipients: [
         recipientRow({
           ID: RECIP_1,
-          Email: 'fresh@pool.org',
+          Email: 'fresh@example.org',
           Status: 'Invited',
           InviteToken: 'tok-fresh',
           InvitedAt: oneHourAgo,
@@ -984,7 +984,7 @@ describe('first reminder waits a full ReminderIntervalDays after the invitation'
       recipients: [
         recipientRow({
           ID: RECIP_1,
-          Email: 'due@pool.org',
+          Email: 'due@example.org',
           Status: 'Invited',
           InviteToken: 'tok-due',
           InvitedAt: fourDaysAgo,
@@ -997,7 +997,7 @@ describe('first reminder waits a full ReminderIntervalDays after the invitation'
     const result = await FormDistributionEngine.Instance.SendReminders({ distributionId: DIST_ID }, db.provider, AUTHOR);
 
     expect(result.sent).toBe(1);
-    expect(sentEmails.map((e) => e.to)).toEqual(['due@pool.org']);
+    expect(sentEmails.map((e) => e.to)).toEqual(['due@example.org']);
     const row = rowsOf(db, FORMS_ENTITY.DistributionRecipient)[0];
     expect(row.ReminderCount).toBe(1);
     expect(row.LastReminderAt).toBeInstanceOf(Date);
@@ -1021,7 +1021,7 @@ describe('first reminder waits a full ReminderIntervalDays after the invitation'
         // Token-less in-flight invite claim (mint not yet committed).
         recipientRow({
           ID: RECIP_1,
-          Email: 'inflight-notoken@pool.org',
+          Email: 'inflight-notoken@example.org',
           Status: 'Invited',
           InviteToken: null,
           InvitedAt: fourDaysAgo,
@@ -1032,7 +1032,7 @@ describe('first reminder waits a full ReminderIntervalDays after the invitation'
         // Token present, but InviteClaimedAt lease is still active (send in flight).
         recipientRow({
           ID: RECIP_2,
-          Email: 'inflight-leased@pool.org',
+          Email: 'inflight-leased@example.org',
           Status: 'Invited',
           InviteToken: 'tok-leased',
           InvitedAt: fourDaysAgo,
@@ -1068,7 +1068,7 @@ describe('first reminder waits a full ReminderIntervalDays after the invitation'
       recipients: [
         recipientRow({
           ID: RECIP_1,
-          Email: 'failed-invite@pool.org',
+          Email: 'failed-invite@example.org',
           Status: 'Invited',
           InviteToken: 'tok-failed',
           InvitedAt: fourDaysAgo,
@@ -1105,7 +1105,7 @@ describe('first reminder waits a full ReminderIntervalDays after the invitation'
       recipients: [
         recipientRow({
           ID: RECIP_1,
-          Email: 'opened-due@pool.org',
+          Email: 'opened-due@example.org',
           Status: 'Opened',
           InviteToken: 'tok-opened-due',
           InvitedAt: null,
@@ -1115,7 +1115,7 @@ describe('first reminder waits a full ReminderIntervalDays after the invitation'
         }),
         recipientRow({
           ID: RECIP_2,
-          Email: 'opened-fresh@pool.org',
+          Email: 'opened-fresh@example.org',
           Status: 'Opened',
           InviteToken: 'tok-opened-fresh',
           InvitedAt: null,
@@ -1129,7 +1129,7 @@ describe('first reminder waits a full ReminderIntervalDays after the invitation'
     const result = await FormDistributionEngine.Instance.SendReminders({ distributionId: DIST_ID }, db.provider, AUTHOR);
 
     expect(result.sent).toBe(1);
-    expect(sentEmails.map((e) => e.to)).toEqual(['opened-due@pool.org']);
+    expect(sentEmails.map((e) => e.to)).toEqual(['opened-due@example.org']);
     const stored = rowsOf(db, FORMS_ENTITY.DistributionRecipient);
     expect(stored.find((r) => r.ID === RECIP_1)?.ReminderCount).toBe(1);
     expect(stored.find((r) => r.ID === RECIP_2)?.ReminderCount).toBe(0);
@@ -1143,7 +1143,7 @@ describe('first reminder waits a full ReminderIntervalDays after the invitation'
       recipients: [
         recipientRow({
           ID: RECIP_1,
-          Email: 'unsettled@pool.org',
+          Email: 'unsettled@example.org',
           Status: 'Invited',
           InvitedAt: elevenMinutesAgo,
           InviteClaimedAt: elevenMinutesAgo,
@@ -1221,17 +1221,17 @@ describe('invitation sends are isolated per recipient and owned by their claim',
     const sent = recordingSender();
     const db = world({
       recipients: [
-        recipientRow({ ID: RECIP_1, Email: 'ada@pool.org' }),
-        recipientRow({ ID: RECIP_2, Email: 'grace@pool.org' }),
+        recipientRow({ ID: RECIP_1, Email: 'ada@example.org' }),
+        recipientRow({ ID: RECIP_2, Email: 'grace@example.org' }),
       ],
     });
 
     const result = await FormDistributionEngine.Instance.SendInvitations({ distributionId: DIST_ID }, db.provider, AUTHOR);
 
     expect(result.sent).toBe(1);
-    expect(result.failed).toEqual([{ recipientId: RECIP_1, email: 'ada@pool.org', error: 'minter unavailable' }]);
+    expect(result.failed).toEqual([{ recipientId: RECIP_1, email: 'ada@example.org', error: 'minter unavailable' }]);
     expect(result.links.map((l) => l.recipientId)).toEqual([RECIP_2]);
-    expect(sent.map((e) => e.to)).toEqual(['grace@pool.org']);
+    expect(sent.map((e) => e.to)).toEqual(['grace@example.org']);
     expect(storedRecipient(db, RECIP_1).InviteToken).toBeNull();
     expect(storedRecipient(db, RECIP_2).InviteToken).toBe('tok-recip-1');
   });
@@ -1240,8 +1240,8 @@ describe('invitation sends are isolated per recipient and owned by their claim',
     recordingSender();
     const db = world({
       recipients: [
-        recipientRow({ ID: RECIP_1, Email: 'ada@pool.org' }),
-        recipientRow({ ID: RECIP_2, Email: 'grace@pool.org' }),
+        recipientRow({ ID: RECIP_1, Email: 'ada@example.org' }),
+        recipientRow({ ID: RECIP_2, Email: 'grace@example.org' }),
       ],
     });
     let thrown = false;
@@ -1264,13 +1264,13 @@ describe('invitation sends are isolated per recipient and owned by their claim',
   it('a recipient revoked after the claim is skipped, not re-minted or emailed', async () => {
     const db = world({
       recipients: [
-        recipientRow({ ID: RECIP_1, Email: 'ada@pool.org' }),
-        recipientRow({ ID: RECIP_2, Email: 'grace@pool.org' }),
+        recipientRow({ ID: RECIP_1, Email: 'ada@example.org' }),
+        recipientRow({ ID: RECIP_2, Email: 'grace@example.org' }),
       ],
     });
     // RECIP_2 is revoked while the batch is busy with RECIP_1 — after the claim, before its own row.
     const sent = recordingSender((email) => {
-      if (email.to === 'ada@pool.org') {
+      if (email.to === 'ada@example.org') {
         Object.assign(storedRecipient(db, RECIP_2), { Status: 'Revoked', InviteToken: null, MagicLinkInviteID: null });
       }
       return { delivered: true, detail: 'sent' };
@@ -1281,14 +1281,14 @@ describe('invitation sends are isolated per recipient and owned by their claim',
     expect(result.sent).toBe(1);
     expect(result.failed).toEqual([]);
     expect(result.links.map((l) => l.recipientId)).toEqual([RECIP_1]);
-    expect(sent.map((e) => e.to)).toEqual(['ada@pool.org']);
+    expect(sent.map((e) => e.to)).toEqual(['ada@example.org']);
     expect(tracker.minted.map((m) => m.params.resourceId)).toEqual([RECIP_1]);
     expect(storedRecipient(db, RECIP_2)).toMatchObject({ Status: 'Revoked', InviteToken: null, MagicLinkInviteID: null });
   });
 
   it('a revoke that runs while a mint holds the row waits, and the row ends Revoked with no token', async () => {
     recordingSender();
-    const db = world({ recipients: [recipientRow({ ID: RECIP_1, Email: 'ada@pool.org' })] });
+    const db = world({ recipients: [recipientRow({ ID: RECIP_1, Email: 'ada@example.org' })] });
     const revoker = db.forkConnection();
     let revoke: Promise<unknown> | undefined;
     db.hooks.afterLoad = async (entityName) => {
@@ -1310,8 +1310,8 @@ describe('invitation sends are isolated per recipient and owned by their claim',
   it('revoke and reissue take the recipient row lock inside their transaction before anything else', async () => {
     const db = world({
       recipients: [
-        recipientRow({ ID: RECIP_1, Email: 'ada@pool.org', Status: 'Invited', MagicLinkInviteID: '40000000-0000-4000-8000-000000000099', InviteToken: 'tok-old' }),
-        recipientRow({ ID: RECIP_2, Email: 'grace@pool.org', Status: 'Invited', MagicLinkInviteID: '40000000-0000-4000-8000-000000000098', InviteToken: 'tok-old-2' }),
+        recipientRow({ ID: RECIP_1, Email: 'ada@example.org', Status: 'Invited', MagicLinkInviteID: '40000000-0000-4000-8000-000000000099', InviteToken: 'tok-old' }),
+        recipientRow({ ID: RECIP_2, Email: 'grace@example.org', Status: 'Invited', MagicLinkInviteID: '40000000-0000-4000-8000-000000000098', InviteToken: 'tok-old-2' }),
       ],
     });
 
@@ -1329,14 +1329,14 @@ describe('invitation sends are isolated per recipient and owned by their claim',
   it('a row whose claim was taken over by a later claim is skipped', async () => {
     const db = world({
       recipients: [
-        recipientRow({ ID: RECIP_1, Email: 'ada@pool.org' }),
-        recipientRow({ ID: RECIP_2, Email: 'grace@pool.org' }),
+        recipientRow({ ID: RECIP_1, Email: 'ada@example.org' }),
+        recipientRow({ ID: RECIP_2, Email: 'grace@example.org' }),
       ],
     });
     const takeover = new Date(Date.now() + 601_000);
     // While RECIP_1 is being sent, another SendInvitations re-claims RECIP_2 (its lease ran out).
     const sent = recordingSender((email) => {
-      if (email.to === 'ada@pool.org') storedRecipient(db, RECIP_2).InviteClaimedAt = takeover;
+      if (email.to === 'ada@example.org') storedRecipient(db, RECIP_2).InviteClaimedAt = takeover;
       return { delivered: true, detail: 'sent' };
     });
 
@@ -1344,13 +1344,13 @@ describe('invitation sends are isolated per recipient and owned by their claim',
 
     expect(result.sent).toBe(1);
     expect(result.links.map((l) => l.recipientId)).toEqual([RECIP_1]);
-    expect(sent.map((e) => e.to)).toEqual(['ada@pool.org']);
+    expect(sent.map((e) => e.to)).toEqual(['ada@example.org']);
     expect(tracker.minted.map((m) => m.params.resourceId)).toEqual([RECIP_1]);
     expect(storedRecipient(db, RECIP_2)).toMatchObject({ InviteToken: null, InviteClaimedAt: takeover });
   });
 
   it('a settle after a takeover leaves the new claim\'s stamp in place', async () => {
-    const db = world({ recipients: [recipientRow({ ID: RECIP_1, Email: 'ada@pool.org' })] });
+    const db = world({ recipients: [recipientRow({ ID: RECIP_1, Email: 'ada@example.org' })] });
     const takeover = new Date(Date.now() + 601_000);
     recordingSender(() => {
       storedRecipient(db, RECIP_1).InviteClaimedAt = takeover;
@@ -1359,7 +1359,7 @@ describe('invitation sends are isolated per recipient and owned by their claim',
 
     const result = await FormDistributionEngine.Instance.SendInvitations({ distributionId: DIST_ID }, db.provider, AUTHOR);
 
-    expect(result.failed).toEqual([{ recipientId: RECIP_1, email: 'ada@pool.org', error: 'SMTP 421 try later' }]);
+    expect(result.failed).toEqual([{ recipientId: RECIP_1, email: 'ada@example.org', error: 'SMTP 421 try later' }]);
     expect(storedRecipient(db, RECIP_1)).toMatchObject({ InviteClaimedAt: takeover, LastSendError: null });
   });
 
@@ -1368,7 +1368,7 @@ describe('invitation sends are isolated per recipient and owned by their claim',
     try {
       const start = new Date('2026-12-03T10:00:00.000Z');
       vi.setSystemTime(start);
-      const db = world({ recipients: [recipientRow({ ID: RECIP_1, Email: 'ada@pool.org' })] });
+      const db = world({ recipients: [recipientRow({ ID: RECIP_1, Email: 'ada@example.org' })] });
       // Eight minutes pass between the batch's claim and this row's turn.
       db.hooks.afterLoad = async () => {
         vi.setSystemTime(new Date(start.getTime() + 8 * 60_000));
@@ -1400,7 +1400,7 @@ describe('reminder sends report failures honestly and give back the slot', () =>
       recipients: [
         recipientRow({
           ID: RECIP_1,
-          Email: 'ada@pool.org',
+          Email: 'ada@example.org',
           Status: 'Invited',
           MagicLinkInviteID: '40000000-0000-4000-8000-000000000077',
           InviteToken: 'tok-1',
@@ -1423,7 +1423,7 @@ describe('reminder sends report failures honestly and give back the slot', () =>
     expect(result).toEqual({
       sent: 0,
       linkOnly: 0,
-      failed: [{ recipientId: RECIP_1, email: 'ada@pool.org', error: 'SMTP 451 provider down' }],
+      failed: [{ recipientId: RECIP_1, email: 'ada@example.org', error: 'SMTP 451 provider down' }],
     });
     const row = storedRecipient(db, RECIP_1);
     expect(row.ReminderCount).toBe(1);

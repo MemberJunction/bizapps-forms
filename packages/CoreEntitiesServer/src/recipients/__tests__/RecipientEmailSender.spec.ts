@@ -54,7 +54,7 @@ describe('RecipientEmailSender', () => {
     const email = composeRecipientEmail({
       kind: 'invite',
       recipientId: 'recip-1',
-      email: 'ada@pool.org',
+      email: 'ada@example.org',
       name: 'Ada Lovelace',
       formName: 'Member Survey',
       url: 'https://forms.example.org/f/member-survey/i/tok-1',
@@ -67,7 +67,7 @@ describe('RecipientEmailSender', () => {
       {
         providerName: 'SendGrid',
         messageTypeName: 'Email',
-        to: 'ada@pool.org',
+        to: 'ada@example.org',
         subject: 'Invitation: Member Survey',
         from: 'surveys@example.org',
       },
@@ -83,7 +83,7 @@ describe('RecipientEmailSender', () => {
     const email = composeRecipientEmail({
       kind: 'reminder',
       recipientId: 'recip-1',
-      email: 'ada@pool.org',
+      email: 'ada@example.org',
       formName: 'Member Survey',
       url: 'https://forms.example.org/f/member-survey/i/tok-1',
     });
@@ -105,7 +105,7 @@ describe('RecipientEmailSender', () => {
     const email = composeRecipientEmail({
       kind: 'invite',
       recipientId: 'recip-42',
-      email: 'ada@pool.org',
+      email: 'ada@example.org',
       formName: 'Member Survey',
       url: `https://forms.example.org/f/member-survey/i/${rawToken}`,
     });
@@ -127,7 +127,7 @@ describe('RecipientEmailSender', () => {
     const email = composeRecipientEmail({
       kind: 'invite',
       recipientId: 'recip-1',
-      email: 'ada@pool.org',
+      email: 'ada@example.org',
       formName: 'Member Survey',
       url: 'https://forms.example.org/f/member-survey/i/tok-1',
     });

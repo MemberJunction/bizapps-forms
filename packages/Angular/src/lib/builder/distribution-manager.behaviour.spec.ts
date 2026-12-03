@@ -439,7 +439,7 @@ describe('DistributionManagerComponent — personal-invitation (Email) distribut
     const rec1 = {
       ID: 'rec-1',
       FormDistributionID: 'dist-email-1',
-      Email: 'exec@pool.org',
+      Email: 'respondent@example.org',
       Name: 'Pool Exec',
       Status: 'Invited',
       InviteToken: 'tok-initial',
@@ -504,7 +504,7 @@ describe('DistributionManagerComponent — personal-invitation (Email) distribut
 
     expect(d.stateOf(emailDist).kind).toBe('live');
 
-    d.recipientEmailDraft = 'new@pool.org';
+    d.recipientEmailDraft = 'new@example.org';
     d.recipientNameDraft = 'New Member';
     await d.addRecipient();
     expect(d.recipientEmailDraft).toBe('');
