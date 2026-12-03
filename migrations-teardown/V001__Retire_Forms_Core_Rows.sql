@@ -10,10 +10,11 @@
 -- remove, and the next install re-INSERTs the same fixed UUIDs and fails on a primary-key
 -- collision. That is the whole reason the file exists.
 --
--- WHAT IS LISTED BELOW IS ONLY THE ROOTS. Fifty-three rows — the ones this app's migrations create
--- that nothing else creates: fifty from the metadata seed (nineteen before the #303 server
--- engines added twenty-nine, then #311 two), plus the three row-level-security filters V202608131600 adds for
--- #39. (This line said "Eighteen" while the list held nineteen, from
+-- WHAT IS LISTED BELOW IS ONLY THE ROOTS. Sixty-four rows — the ones this app's migrations create
+-- that nothing else creates: fifty-eight from the metadata seed (nineteen before the #303 server
+-- engines added twenty-nine, #311 added two, and #389 added eight), three row-level-security
+-- filters V202608131600 adds for #39, and three ResourceType rows V202612021200 Part 5 adds for
+-- #389. (This line said "Eighteen" while the list held nineteen, from
 -- the file's first revision until 2026-08-13. Recounted rather than incremented, which is how the
 -- off-by-one was found; if you add a row here, count the list again instead of trusting this number.) Their children are NOT listed, because listing them is what breaks: a static
 -- delete list only orders rows the SEED made, while a real installation also holds runtime
@@ -145,6 +146,13 @@ INSERT INTO #FormsDoomed (SchemaName, TableName, RowID, Depth) VALUES
     ('${mjSchema}', 'RemoteOperation',   '8D4E68A9-73CA-4C10-95F1-A8BD76806E58', 0),  -- Forms.SaveResponse
     ('${mjSchema}', 'RemoteOperation',   '2A8946C7-0045-4B58-9B34-5E030D9D0DF0', 0),  -- Forms.DeleteTemplate
     ('${mjSchema}', 'RemoteOperation',   'B8B91983-F8A1-492B-BD42-882AD4746561', 0),  -- Forms.ReplayAutomationEvent (#311)
+    -- Identified respondents & edit-after-submit (#389).
+    ('${mjSchema}', 'RemoteOperation',   'C18293AE-FB6F-4EEA-8755-012D96E5AA6D', 0),  -- Forms.ReopenResponse
+    ('${mjSchema}', 'RemoteOperation',   'E8A12C45-6B3F-4D89-9A1E-52C40B7E9101', 0),  -- Forms.AddRecipients
+    ('${mjSchema}', 'RemoteOperation',   'E8A12C45-6B3F-4D89-9A1E-52C40B7E9102', 0),  -- Forms.SendInvitations
+    ('${mjSchema}', 'RemoteOperation',   'E8A12C45-6B3F-4D89-9A1E-52C40B7E9103', 0),  -- Forms.SendReminders
+    ('${mjSchema}', 'RemoteOperation',   'E8A12C45-6B3F-4D89-9A1E-52C40B7E9104', 0),  -- Forms.ReissueRecipientLink
+    ('${mjSchema}', 'RemoteOperation',   'E8A12C45-6B3F-4D89-9A1E-52C40B7E9105', 0),  -- Forms.RevokeRecipient
     ('${mjSchema}', 'RemoteOperationCategory', '180A2931-7AAE-4545-9F2C-FD933176DC3D', 0),  -- Forms
     -- Reporting queries (QueryPermission.QueryID is NOT NULL, so their permissions follow).
     ('${mjSchema}', 'Query',             'B51015E9-0EE4-4F44-B4CB-F9948D6394EC', 0),  -- Forms: Response Completion Stats
@@ -158,11 +166,20 @@ INSERT INTO #FormsDoomed (SchemaName, TableName, RowID, Depth) VALUES
     -- The on-submit automation outbox sweep: its job type and the job (the job's runs follow).
     ('${mjSchema}', 'ScheduledJob',      '918925E8-CB7C-43AF-A743-A5AB3998E106', 0),  -- Forms — Automation Outbox Sweep
     ('${mjSchema}', 'ScheduledJobType',  '13CCEF27-0BE4-4194-945C-53FAD408F69A', 0),  -- Forms Automation Outbox Drain
+    -- The recipient reminder sweep (#389): its job type and the job (the job's runs follow).
+    ('${mjSchema}', 'ScheduledJob',      'A5C91E34-8B2D-4C67-9F01-3E7A6D4B8219', 0),  -- Forms — Recipient Reminder Sweep (hourly)
+    ('${mjSchema}', 'ScheduledJobType',  '7B4E8A12-3D6C-4F90-B2A1-8E5F0C1D3A77', 0),  -- Forms Recipient Reminder Sweep
     -- The dead-letter notice type (#311). Nothing it hangs off is ours — it has no reference to any
     -- row above — so nothing would reach it unless it is a root. Its UserNotification rows point at it
     -- through a NULLABLE NotificationTypeID: they are the users' inbox, so they are released, not deleted.
     -- A user's UserNotificationPreference for it is a NOT NULL child and goes with it.
-    ('${mjSchema}', 'UserNotificationType', '231405B3-CA10-4E78-9213-F15493CFD855', 0);  -- Form Automation Failed
+    ('${mjSchema}', 'UserNotificationType', '231405B3-CA10-4E78-9213-F15493CFD855', 0),  -- Form Automation Failed
+    -- Magic-link resource types seeded unconditionally by V202612021200 Part 5 (#389).
+    -- Part 5 skips INSERT by Name and then resolves by EntityID and THROWs if missing, so any
+    -- surviving ResourceType breaks re-install after entity removal.
+    ('${mjSchema}', 'ResourceType',      '61D89B64-6F0A-49F8-B4E7-35A20D19AF3D', 0),  -- Form Distributions
+    ('${mjSchema}', 'ResourceType',      '0538E30E-82C2-4E65-8200-9B4EA1D5737A', 0),  -- Form Distribution Recipients
+    ('${mjSchema}', 'ResourceType',      '9B96B7E6-1DB7-44F5-9236-7AAA12D9DD82', 0);  -- Form Responses
 
 -- MJ's own AtomicBatchScript sets this, and for the same reason: with XACT_ABORT OFF an error
 -- inside EXEC sp_executesql does NOT abort the batch, so the loop would keep issuing destructive

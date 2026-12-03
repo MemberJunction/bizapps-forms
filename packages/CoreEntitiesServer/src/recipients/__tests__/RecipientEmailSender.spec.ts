@@ -2,7 +2,15 @@
  * `RecipientEmailSender` — invitation and reminder delivery through MJ's `CommunicationEngine`
  * when `FORMS_EMAIL_PROVIDER` is configured, and local log-only skip when unset (identified-respondents plan Task A5).
  */
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const { logStatus } = vi.hoisted(() => ({ logStatus: vi.fn() }));
+
+vi.mock('@memberjunction/core', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@memberjunction/core')>()),
+  LogStatus: logStatus,
+}));
+
 import {
   DEFAULT_RECIPIENT_EMAIL_MESSAGE_TYPE,
   RecipientEmailSender,
@@ -11,6 +19,10 @@ import {
   type RecipientEmailConfig,
   type RecipientEmailEngine,
 } from '../RecipientEmailSender.js';
+
+afterEach(() => {
+  logStatus.mockClear();
+});
 
 function fullConfig(overrides: Partial<RecipientEmailConfig> = {}): RecipientEmailConfig {
   return {
@@ -81,6 +93,30 @@ describe('RecipientEmailSender', () => {
     expect(result.delivered).toBe(false);
     expect(result.skipped).toBe(true);
     expect(engine.SendSingleMessage).not.toHaveBeenCalled();
+  });
+
+  it('with no provider configured the log line names the recipient and never contains the token', async () => {
+    const engine: RecipientEmailEngine = {
+      Config: vi.fn(async () => undefined),
+      SendSingleMessage: vi.fn(async () => ({ Success: true, Error: '' })),
+    };
+    const sender = new RecipientEmailSender({ config: fullConfig({ providerName: undefined }), engine });
+    const rawToken = 'secret-personal-token-42';
+    const email = composeRecipientEmail({
+      kind: 'invite',
+      recipientId: 'recip-42',
+      email: 'ada@pool.org',
+      formName: 'Member Survey',
+      url: `https://forms.example.org/f/member-survey/i/${rawToken}`,
+    });
+
+    await sender.send(email);
+
+    expect(logStatus).toHaveBeenCalledTimes(1);
+    const logged = String(logStatus.mock.calls[0]?.[0] ?? '');
+    expect(logged).toContain('recipient recip-42');
+    expect(logged).not.toContain(rawToken);
+    expect(logged).toContain('https://forms.example.org/f/member-survey/i/…');
   });
 
   it('reports failure (without skipped) when a provider is configured but From address is missing or engine fails', async () => {

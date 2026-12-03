@@ -8,8 +8,8 @@
  *  - `FORMS_EMAIL_FROM`          From address (required when `FORMS_EMAIL_PROVIDER` is set).
  *  - `FORMS_EMAIL_FROM_NAME`     Optional friendly From display name.
  *
- * When `FORMS_EMAIL_PROVIDER` is unset (the local development case), `send()` logs the recipient's
- * personal link via `LogStatus` and returns `{ delivered: false, skipped: true }`: callers still
+ * When `FORMS_EMAIL_PROVIDER` is unset (the local development case), `send()` logs the recipient id
+ * and a redacted link via `LogStatus` and returns `{ delivered: false, skipped: true }`: callers still
  * mint and record the invite, mark `Invited`, and return the copyable personal links without
  * recording a `LastSendError`. When a provider IS configured (or an injected sender is active) and
  * delivery fails, `{ delivered: false }` is returned with the error in `detail` so the caller
@@ -115,7 +115,7 @@ export class RecipientEmailSender implements IRecipientEmailSender {
     const config = this.fixedConfig ?? readRecipientEmailConfig();
     if (!config.providerName) {
       LogStatus(
-        `[Forms: Recipient Email] (${email.kind}) to "${email.to}" — no communication provider configured; personal link: ${email.url}`,
+        `[Forms: Recipient Email] (${email.kind}) for recipient ${email.recipientId} — no communication provider configured; personal link: ${redactPersonalLinkUrl(email.url)}`,
       );
       return {
         delivered: false,
@@ -215,6 +215,15 @@ export function getRecipientEmailSender(): IRecipientEmailSender {
 /** Reset the recipient email sender back to the default `RecipientEmailSender` for tests. */
 export function resetRecipientEmailSenderForTests(): void {
   activeRecipientEmailSender = new RecipientEmailSender();
+}
+
+/** Redact the bearer token segment of a personal respondent URL before writing to logs. */
+function redactPersonalLinkUrl(url: string): string {
+  if (/\/i\//.test(url)) {
+    return url.replace(/(\/i\/)[^/?#]+/, '$1…');
+  }
+  const byLastSegment = url.replace(/\/[^/?#]+(?=([?#].*)?$)/, '/…');
+  return byLastSegment !== url ? byLastSegment : '…';
 }
 
 /** Compose an invitation or reminder email for a recipient. */

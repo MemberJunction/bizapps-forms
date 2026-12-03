@@ -4000,13 +4000,16 @@ GO
 -- =============================================================================================
 
 DECLARE @DistEntityID UNIQUEIDENTIFIER = (
-    SELECT [ID] FROM [${mjSchema}].[Entity] WHERE [Name] = N'MJ_BizApps_Forms: Form Distributions'
+    SELECT TOP 1 [ID] FROM [${mjSchema}].[Entity]
+    WHERE [BaseTable] = 'FormDistribution' AND [SchemaName] = '${flyway:defaultSchema}'
 );
 DECLARE @RecipEntityID UNIQUEIDENTIFIER = (
-    SELECT [ID] FROM [${mjSchema}].[Entity] WHERE [Name] = N'MJ_BizApps_Forms: Form Distribution Recipients'
+    SELECT TOP 1 [ID] FROM [${mjSchema}].[Entity]
+    WHERE [BaseTable] = 'FormDistributionRecipient' AND [SchemaName] = '${flyway:defaultSchema}'
 );
 DECLARE @RespEntityID UNIQUEIDENTIFIER = (
-    SELECT [ID] FROM [${mjSchema}].[Entity] WHERE [Name] = N'MJ_BizApps_Forms: Form Responses'
+    SELECT TOP 1 [ID] FROM [${mjSchema}].[Entity]
+    WHERE [BaseTable] = 'FormResponse' AND [SchemaName] = '${flyway:defaultSchema}'
 );
 
 IF @DistEntityID IS NULL OR @RecipEntityID IS NULL OR @RespEntityID IS NULL
@@ -4242,7 +4245,7 @@ GO
 GRANT EXECUTE ON [${flyway:defaultSchema}].[spClaimRecipientsForSend] TO [cdp_Developer], [cdp_Integration];
 GO
 
--- recipients/recipient-invites.ts lockRecipientRow: lock one recipient row to the end of the caller's
+-- recipients/recipient-claims.ts lockRecipientRow: lock one recipient row to the end of the caller's
 -- transaction. Each invitation or reminder row, a revoke and a reissue take it first, so a status or
 -- claim read under it cannot change before the write it decides.
 CREATE OR ALTER PROCEDURE [${flyway:defaultSchema}].[spFormDistributionRecipientLockRow]
