@@ -69,4 +69,13 @@ describe('respondentSessionRefusal under a recipient scope', () => {
     expect(refusal).toBeNull();
     expect(fake.viewCalls.some((c) => c.params.EntityName === FORMS_ENTITY.DistributionRecipient)).toBe(false);
   });
+
+  it('a session scoped to a revoked recipient is refused', async () => {
+    const fake = providerWith([{ ID: RECIPIENT, FormDistributionID: 'dist-1', FormResponseID: null, Status: 'Revoked' }]);
+
+    const refusal = await respondentSessionRefusal('public-1', sessionFor(RECIPIENT), fake.provider, makeContextUser());
+
+    expect(refusal).not.toBeNull();
+    expect(refusal).toMatch(/revoked/i);
+  });
 });

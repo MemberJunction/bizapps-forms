@@ -19,7 +19,7 @@
  */
 import { LogError, LogStatus, Metadata } from '@memberjunction/core';
 import type { UserInfo } from '@memberjunction/core';
-import { answerColumnFor, isFormQuestionType } from '@mj-biz-apps/forms-entities';
+import { answerColumnFor, isFormQuestionType, quoteSqlString } from '@mj-biz-apps/forms-entities';
 import { randomUUID } from 'node:crypto';
 import { inspect } from 'node:util';
 
@@ -38,6 +38,7 @@ import {
   isTerminalResponseStatus,
   resolveLinkVersion,
   resolvePublishedDefinition,
+  REVOKED_RECIPIENT_REFUSAL,
   type FormResponseStatus,
   withoutQueryEcho,
   type DefinitionRunViewProvider,
@@ -217,6 +218,11 @@ export async function runUpload(ctx: UploadContext, req: UploadRequest): Promise
     return distCheck;
   }
 
+  const recipientCheck = await refuseIfRevokedRecipient(ctx, req, distCheck.resolved);
+  if (!recipientCheck.ok) {
+    return recipientCheck;
+  }
+
   // 3a. Embed origin (#203). A distribution may name the browser origins permitted to use its
   //     link; this refuses everyone else, exactly as `FormSubmissionEngine`'s embed-origin gate does.
   //
@@ -291,6 +297,47 @@ export async function runUpload(ctx: UploadContext, req: UploadRequest): Promise
   //    upload answered — and multipart field values are not trimmed (see multipart.ts), so the
   //    raw string can also carry surrounding whitespace into a uniqueidentifier column.
   return storeFile(ctx, file, req, distCheck.resolved, questionCheck.questionId);
+}
+
+/**
+ * Refuse (403) an upload from a session scoped to a revoked recipient, and fail closed (503) if the
+ * recipient status read fails. Runs only when the scope is not the distribution itself; a scope
+ * naming a resumed response (absent from the recipients table) passes.
+ */
+async function refuseIfRevokedRecipient(
+  ctx: UploadContext,
+  req: UploadRequest,
+  resolved: ResolvedUploadTarget | undefined,
+): Promise<UploadResult> {
+  const scope = (ctx.contextUser.MagicLinkScope?.ResourceID ?? '').trim();
+  const distributionId = resolved?.distributionId;
+  if (!scope || !distributionId || sameId(scope, distributionId)) {
+    return { ok: true };
+  }
+  if (!ctx.elevatedUser) {
+    // Revocation is a security check: without the elevated reader it cannot run, so refuse.
+    LogError(`[Forms] upload refused for recipient ${scope}: no elevated user to read its status.`);
+    return fail(503, UPLOAD_FAILED_MESSAGE);
+  }
+  const read = await ctx.runViewProvider.RunView<{ ID: string; Status: string }>(
+    {
+      EntityName: FORMS_ENTITY.DistributionRecipient,
+      ExtraFilter: `ID=${quoteSqlString(scope)} AND FormDistributionID=${quoteSqlString(distributionId)}`,
+      Fields: ['ID', 'Status'],
+      ResultType: 'simple',
+      MaxRows: 1,
+    },
+    ctx.elevatedUser,
+  );
+  if (!read.Success) {
+    LogError(`[Forms] upload refused for recipient ${scope}: its status could not be read: ${read.ErrorMessage}`);
+    return fail(503, UPLOAD_FAILED_MESSAGE);
+  }
+  if (read.Results[0]?.Status === 'Revoked') {
+    LogStatus(`[Forms] upload refused for ${req.distributionSlug ?? req.distributionId ?? '(no slug)'}: ${REVOKED_RECIPIENT_REFUSAL} (${scope}).`);
+    return fail(403, FORM_UNAVAILABLE_MESSAGE);
+  }
+  return { ok: true };
 }
 
 /**

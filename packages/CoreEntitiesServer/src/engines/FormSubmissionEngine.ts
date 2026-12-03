@@ -790,7 +790,11 @@ export class FormSubmissionEngine extends BaseSingleton<FormSubmissionEngine> {
       return await RunInEntityTransaction(gate.provider, async () => {
         // FIRST, before anything is inserted: a personal-link save takes the recipient row lock and
         // adopts the response a concurrent first save (another device) already linked.
-        const claimed = plan.recipient ? await claimRecipientResponse(gate.provider, { recipientId: plan.recipient.ID, responseId: null }, gate.system) : null;
+        const claim = plan.recipient ? await claimRecipientResponse(gate.provider, { recipientId: plan.recipient.ID, responseId: null }, gate.system) : null;
+        if (claim?.revoked) {
+          throw new SaveRefusal(FORM_UNAVAILABLE_MESSAGE);
+        }
+        const claimed = claim?.formResponseId ?? null;
         const target = { existingResponseId: claimed ?? plan.existingResponseId, scopedResponseId: claimed ?? plan.scopedResponseId };
         const ownResponseId = target.existingResponseId ?? (isValidUuid(request.clientResponseId) ? request.clientResponseId : undefined);
         if (plan.terminalCompletion && !plan.editing && (await formQuotaReached(gate.provider, resolved.definition.formId, resolved.definition.settings, gate.system, ownResponseId))) {
@@ -1015,9 +1019,12 @@ function persistenceInputsFor(plan: CommitPlan, target: WriteTarget): Persistenc
  * the recipient with two responses.
  */
 async function linkRecipientResponse(gate: SaveGateContext, recipientId: string, responseId: string): Promise<void> {
-  const linked = await claimRecipientResponse(gate.provider, { recipientId, responseId }, gate.system);
-  if ((linked ?? '').trim().toLowerCase() !== responseId.trim().toLowerCase()) {
-    throw new Error(`recipient ${recipientId} could not be linked to response ${responseId} (it links ${linked ?? 'nothing'}).`);
+  const claim = await claimRecipientResponse(gate.provider, { recipientId, responseId }, gate.system);
+  if (claim.revoked) {
+    throw new SaveRefusal(FORM_UNAVAILABLE_MESSAGE);
+  }
+  if ((claim.formResponseId ?? '').trim().toLowerCase() !== responseId.trim().toLowerCase()) {
+    throw new Error(`recipient ${recipientId} could not be linked to response ${responseId} (it links ${claim.formResponseId ?? 'nothing'}).`);
   }
 }
 

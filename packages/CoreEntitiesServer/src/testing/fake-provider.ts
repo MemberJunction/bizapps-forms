@@ -726,10 +726,10 @@ export function makeFakeProvider(config: FakeProviderConfig): FakeProvider {
         if (!row) {
           return [] as T[];
         }
-        if (responseId && !row.FormResponseID) {
+        if (responseId && !row.FormResponseID && row.Status !== 'Revoked') {
           row.FormResponseID = responseId;
         }
-        return [{ FormResponseID: (row.FormResponseID as string | null) ?? null }] as T[];
+        return [{ FormResponseID: (row.FormResponseID as string | null) ?? null, Status: (row.Status as string | null) ?? null }] as T[];
       }
       if (!script && CLAIM_RECIPIENTS_FOR_SEND_PROC.test(sql)) {
         return emulateClaimRecipientsForSend(sql, tables, config.distribution, responseStore) as T[];

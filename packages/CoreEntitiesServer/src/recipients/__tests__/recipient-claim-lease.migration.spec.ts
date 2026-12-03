@@ -121,4 +121,31 @@ describe('recipient claim lease and recipientIds filter migration (F-027, F-032)
     expect(code).toContain(`CREATE PROCEDURE ${SCHEMA}.[spCreateFormDistributionRecipient]`);
     expect(code).toContain(`CREATE PROCEDURE ${SCHEMA}.[spUpdateFormDistributionRecipient]`);
   });
+
+  it('excludes revoked recipients inside every RLS filter recipient subquery (7F0E0002, 7F0E0004, 7F0E0005)', () => {
+    const fullCode = codeOf(readFullMigration());
+    for (const filterId of [
+      '7F0E0002-A1B2-4C3D-8E4F-000000000002',
+      '7F0E0004-A1B2-4C3D-8E4F-000000000004',
+      '7F0E0005-A1B2-4C3D-8E4F-000000000005',
+    ]) {
+      const start = fullCode.indexOf(filterId);
+      expect(start, `Missing RLS filter ${filterId}`).toBeGreaterThan(-1);
+      const batch = fullCode.slice(fullCode.lastIndexOf('UPDATE ', start), fullCode.indexOf('GO', start));
+      const filterMatch = batch.match(/FilterText\s*=\s*N'([^']*(?:''[^']*)*)'/);
+      expect(filterMatch, `Missing FilterText for ${filterId}`).not.toBeNull();
+      const filterText = filterMatch?.[1].replace(/''/g, "'") ?? '';
+      expect(filterText).toContain('vwFormDistributionRecipients');
+      expect(filterText).toContain("Status <> 'Revoked'");
+    }
+  });
+
+  it('selects and returns Status under UPDLOCK, HOLDLOCK in spClaimRecipientResponse', () => {
+    const fullCode = codeOf(readFullMigration());
+    const batches = fullCode.split(/^\s*GO\s*$/m);
+    const body = batches.find((b) => b.includes(`CREATE PROCEDURE ${SCHEMA}.[spClaimRecipientResponse]`)) ?? '';
+    expect(body).toContain('WITH (UPDLOCK, HOLDLOCK)');
+    expect(body).toContain('[Status]');
+    expect(body).toContain('AS [Status]');
+  });
 });

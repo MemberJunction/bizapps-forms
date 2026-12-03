@@ -31,6 +31,7 @@ import { LogStatus, type IMetadataProvider, type IRunViewProvider, type UserInfo
 import { UserCache } from '@memberjunction/generic-database-provider';
 import { quoteSqlString } from '@mj-biz-apps/forms-entities';
 import { FORMS_ENTITY } from '../shared/entity-names.js';
+import { REVOKED_RECIPIENT_REFUSAL } from '../submission/recipient-scope.js';
 
 /** The slice of a provider the rule reads through. */
 export type RespondentReadProvider = Pick<IRunViewProvider, 'RunView'>;
@@ -100,15 +101,18 @@ async function recipientRefusal(
   if (!system) {
     return undefined;
   }
-  const recipient = await readOne<{ ID: string }>(
+  const recipient = await readOne<{ ID: string; Status?: string }>(
     provider,
     system,
     FORMS_ENTITY.DistributionRecipient,
     `ID=${quoteSqlString(scope)} AND FormDistributionID=${quoteSqlString(distributionId)}`,
-    ['ID'],
+    ['ID', 'Status'],
   );
   if (typeof recipient === 'string') {
     return recipient;
+  }
+  if (recipient?.Status === 'Revoked') {
+    return REVOKED_RECIPIENT_REFUSAL;
   }
   return recipient ? null : undefined;
 }

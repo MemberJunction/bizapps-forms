@@ -445,6 +445,11 @@ export async function reissueDistributionRecipientLink(
 /**
  * Revoke a recipient's personal link: revokes their `MagicLinkInviteID`, clears `InviteToken`, and
  * marks the recipient `Revoked` in the same unit of work.
+ *
+ * Unlike {@link reissueDistributionRecipientLink} — which replaces the invite without ending any
+ * session already open from the old link, because a respondent session carries only its resource id
+ * (`FormDistributionRecipient.ID`) and not its invite id — revoking marks the row `Revoked` and
+ * stops every open session on every respondent path.
  */
 export async function revokeDistributionRecipient(
   request: RevokeRecipientRequest,

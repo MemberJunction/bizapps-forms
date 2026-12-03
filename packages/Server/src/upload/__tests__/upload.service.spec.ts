@@ -98,6 +98,9 @@ function runViewProvider(
     responseReadFails?: boolean;
     /** Every Form Response read, with the principal it ran as. */
     responseReads?: { filter: string | undefined; user: UserInfo | undefined }[];
+    /** Existing FormDistributionRecipient rows by id. */
+    recipients?: Record<string, { status: string; distributionId: string }>;
+    recipientReadFails?: boolean;
   } = {},
 ) {
   const open = options.openDistribution ?? true;
@@ -136,6 +139,17 @@ function runViewProvider(
             if (requestedFields.has('EditOpenRevision')) projected.EditOpenRevision = EditOpenRevision;
             return projected;
           });
+        return { Success: true, Results: found as T[], RowCount: found.length, TotalRowCount: found.length, ExecutionTime: 0, ErrorMessage: '' } as RunViewResult<T>;
+      }
+      if (params.EntityName === FORMS_ENTITY.DistributionRecipient) {
+        if (options.recipientReadFails) {
+          return { Success: false, Results: [], RowCount: 0, TotalRowCount: 0, ExecutionTime: 0, ErrorMessage: 'connection reset' } as RunViewResult<T>;
+        }
+        const filter = typeof params.ExtraFilter === 'string' ? params.ExtraFilter : '';
+        const found = Object.entries(options.recipients ?? {})
+          .map(([ID, row]) => ({ ID, Status: row.status, dist: row.distributionId }))
+          .filter((row) => filter.toLowerCase().includes(row.ID.toLowerCase()) && filter.includes(`FormDistributionID='${row.dist}'`))
+          .map(({ ID, Status }) => ({ ID, Status }));
         return { Success: true, Results: found as T[], RowCount: found.length, TotalRowCount: found.length, ExecutionTime: 0, ErrorMessage: '' } as RunViewResult<T>;
       }
       let rows: unknown[] = [];
@@ -194,9 +208,15 @@ function context(opts: {
   responses?: Record<string, string | { status: string; distributionId: string; formVersionId?: string; editOpenRevision?: number | null }>;
   responseReadFails?: boolean;
   responseReads?: { filter: string | undefined; user: UserInfo | undefined }[];
+  recipients?: Record<string, { status: string; distributionId: string }>;
+  recipientReadFails?: boolean;
+  scopeResourceId?: string;
 }): UploadContext {
+  const contextUser = opts.scopeResourceId
+    ? ({ ...USER, MagicLinkScope: { ResourceID: opts.scopeResourceId } } as unknown as UserInfo)
+    : USER;
   return {
-    contextUser: USER,
+    contextUser,
     elevatedUser: opts.noSystemUser ? undefined : SYSTEM,
     requestOrigin: opts.requestOrigin,
     metadataProvider: metadataProvider(opts.perms ?? respondentPerms()),
@@ -208,6 +228,8 @@ function context(opts: {
       responses: opts.responses,
       responseReadFails: opts.responseReadFails,
       responseReads: opts.responseReads,
+      recipients: opts.recipients,
+      recipientReadFails: opts.recipientReadFails,
     }),
     storage: opts.storage ?? storageEngine().engine,
     // Stubbed rather than hitting the database. The endpoint fails closed when provenance cannot
@@ -935,5 +957,58 @@ describe('runUpload — stage timing', () => {
   it('runs exactly as before without one', async () => {
     const result = await runUpload(context({}), request());
     expect(result.ok).toBe(true);
+  });
+});
+
+describe('runUpload — revoked recipient scope (B3)', () => {
+  const RECIPIENT_ID = 'b7c1a2d3-0000-4000-8000-0000000000a1';
+
+  it('refuses (403) an upload with a revoked recipient scope and stores nothing', async () => {
+    const { engine, upload } = storageEngine();
+    const result = await runUpload(
+      context({
+        storage: engine,
+        scopeResourceId: RECIPIENT_ID,
+        recipients: { [RECIPIENT_ID]: { status: 'Revoked', distributionId: 'dist-1' } },
+      }),
+      request(),
+    );
+
+    expect(result.ok).toBe(false);
+    expect(result.failure).toEqual({ status: 403, error: FORM_UNAVAILABLE_MESSAGE });
+    expect(upload).not.toHaveBeenCalled();
+    expect(recordedProvenance).toHaveLength(0);
+  });
+
+  it('fails closed (503) when the recipient read fails and stores nothing', async () => {
+    const { engine, upload } = storageEngine();
+    const result = await runUpload(
+      context({
+        storage: engine,
+        scopeResourceId: RECIPIENT_ID,
+        recipientReadFails: true,
+      }),
+      request(),
+    );
+
+    expect(result.ok).toBe(false);
+    expect(result.failure).toEqual({ status: 503, error: UPLOAD_FAILED_MESSAGE });
+    expect(upload).not.toHaveBeenCalled();
+    expect(recordedProvenance).toHaveLength(0);
+  });
+
+  it('accepts an upload for a non-revoked recipient scope', async () => {
+    const { engine, upload } = storageEngine();
+    const result = await runUpload(
+      context({
+        storage: engine,
+        scopeResourceId: RECIPIENT_ID,
+        recipients: { [RECIPIENT_ID]: { status: 'Opened', distributionId: 'dist-1' } },
+      }),
+      request(),
+    );
+
+    expect(result.ok).toBe(true);
+    expect(upload).toHaveBeenCalledOnce();
   });
 });

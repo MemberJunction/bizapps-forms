@@ -35,11 +35,20 @@ export const CLAIM_RECIPIENT_RESPONSE_PROCEDURE = 'spClaimRecipientResponse';
 /** The procedure that marks a recipient Opened, forward-only (V202612021200). */
 export const MARK_RECIPIENT_OPENED_PROCEDURE = 'spFormDistributionRecipientMarkOpened';
 
+/** Refusal logged by respondent authorization and upload checks when a recipient has been revoked. */
+export const REVOKED_RECIPIENT_REFUSAL = 'the recipient has been revoked';
+
+/** Outcome of claiming or linking a recipient's response inside a transaction. */
+export interface ClaimRecipientResult {
+  formResponseId: string | null;
+  revoked: boolean;
+}
+
 /**
- * The recipient `scopeResourceId` names, when it is a recipient of `distributionId`.
+ * The recipient `scopeResourceId` names, when it is a non-revoked recipient of `distributionId`.
  *
- * A recipient of ANOTHER distribution is "not a recipient" here, exactly like an id from another
- * table: the session belongs to a different link and must not pick up anything of this one.
+ * A recipient of ANOTHER distribution (or a revoked recipient of this one) is "not a recipient"
+ * here, exactly like an id from another table: the session must not pick up anything of this link.
  */
 export async function findRecipientOfDistribution(
   provider: DefinitionRunViewProvider,
@@ -50,11 +59,11 @@ export async function findRecipientOfDistribution(
   if (recipientId === '' || !args.distributionId) {
     return { ok: true };
   }
-  const result = await provider.RunView<RecipientScopeRow>(
+  const result = await provider.RunView<RecipientScopeRow & { Status?: string }>(
     {
       EntityName: FORMS_ENTITY.DistributionRecipient,
-      ExtraFilter: `ID=${quoteSqlString(recipientId)} AND FormDistributionID=${quoteSqlString(args.distributionId)}`,
-      Fields: ['ID', 'PersonID', 'FormResponseID'],
+      ExtraFilter: `ID=${quoteSqlString(recipientId)} AND FormDistributionID=${quoteSqlString(args.distributionId)} AND Status <> 'Revoked'`,
+      Fields: ['ID', 'PersonID', 'FormResponseID', 'Status'],
       ResultType: 'simple',
       MaxRows: 1,
     },
@@ -64,13 +73,18 @@ export async function findRecipientOfDistribution(
     LogError(`[Forms] recipient read for scope ${recipientId} failed: ${result.ErrorMessage || 'no error message returned'}`);
     return { ok: false };
   }
-  return { ok: true, recipient: result.Results[0] };
+  const row = result.Results[0];
+  if (!row || row.Status === 'Revoked') {
+    return { ok: true };
+  }
+  return { ok: true, recipient: { ID: row.ID, PersonID: row.PersonID, FormResponseID: row.FormResponseID } };
 }
 
 /**
- * Lock the recipient row for the rest of the caller's transaction and report its linked response —
- * then, given `responseId`, link it when nothing is linked yet. Returns the response linked AFTER the
- * call (`null` when none), so a caller that asked to link learns whether it won.
+ * Lock the recipient row for the rest of the caller's transaction and report its linked response and
+ * whether it has been revoked — then, given `responseId` (and not revoked), link it when nothing is
+ * linked yet. Returns the response linked AFTER the call (`null` when none) and `revoked`, so a
+ * caller that asked to link learns whether it won and a save authorized before a revoke aborts.
  *
  * Must run INSIDE the save's transaction: the lock is what makes a second device's first save wait
  * for the first one's commit, read its link, and adopt that response instead of inserting another.
@@ -81,7 +95,7 @@ export async function claimRecipientResponse(
   provider: DatabaseProviderBase,
   args: { recipientId: string; responseId: string | null },
   contextUser: UserInfo,
-): Promise<string | null> {
+): Promise<ClaimRecipientResult> {
   if (provider.PlatformKey === 'postgresql') {
     throw new Error('Personal (recipient) links are not supported on PostgreSQL: spClaimRecipientResponse has no PostgreSQL twin.');
   }
@@ -89,8 +103,12 @@ export async function claimRecipientResponse(
     RecipientID: args.recipientId,
     ResponseID: args.responseId,
   });
-  const rows = await provider.ExecuteSQL<{ FormResponseID: string | null }>(call, undefined, undefined, contextUser);
-  return rows[0]?.FormResponseID ?? null;
+  const rows = await provider.ExecuteSQL<{ FormResponseID: string | null; Status?: string | null }>(call, undefined, undefined, contextUser);
+  const row = rows[0];
+  return {
+    formResponseId: row?.FormResponseID ?? null,
+    revoked: row?.Status === 'Revoked',
+  };
 }
 
 /**

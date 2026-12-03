@@ -100,9 +100,9 @@ function world(args: { responses?: ExistingResponseRow[]; scope?: string; sessio
     },
     sql: [
       {
-        // The recipient claim, as `spClaimRecipientResponse` answers it: the linked id, linking only when none is.
+        // The recipient claim, as `spClaimRecipientResponse` answers it: the linked id and status, linking only when none is.
         match: 'spClaimRecipientResponse',
-        rows: () => [{ FormResponseID: args.recipients?.[0]?.FormResponseID ?? null }],
+        rows: () => [{ FormResponseID: args.recipients?.[0]?.FormResponseID ?? null, Status: args.recipients?.[0]?.Status ?? 'Invited' }],
       },
     ],
   });

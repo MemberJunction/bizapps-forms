@@ -11,14 +11,19 @@
  * `@ResponseID = NULL` locks and reports the linked id; a non-null `@ResponseID` links it only when
  * nothing is linked yet, and reports whatever is linked afterwards.
  */
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UserInfo } from '@memberjunction/core';
+import { UserCache } from '@memberjunction/generic-database-provider';
 
 import { resetPublicSubmitConfigForTests } from '../../../submission/config.js';
 import { FormsRateLimiter } from '../../../submission/rate-limit.js';
+import { findRecipientOfDistribution } from '../../../submission/recipient-scope.js';
 import { FORMS_ENTITY } from '../../../shared/entity-names.js';
 import { saveThroughEngine, recordingQueue, type EngineSaveContext, type EngineSaveSubmission } from './harness.js';
-import { FormSubmissionEngine } from '../../FormSubmissionEngine.js';
+import { FORM_UNAVAILABLE_MESSAGE, FormSubmissionEngine } from '../../FormSubmissionEngine.js';
+import { GetRespondentFormServerOperation } from '../../../operations/GetRespondentFormServerOperation.js';
+import { ReopenResponseServerOperation } from '../../../operations/ReopenResponseServerOperation.js';
+import { SaveResponseServerOperation } from '../../../operations/SaveResponseServerOperation.js';
 import {
   makeContextUser,
   makeDefinition,
@@ -105,10 +110,10 @@ function world(args: {
           if (args.linkedConcurrently && !row.FormResponseID) {
             row.FormResponseID = args.linkedConcurrently;
           }
-          if (responseId && !row.FormResponseID) {
+          if (responseId && !row.FormResponseID && row.Status !== 'Revoked') {
             row.FormResponseID = responseId;
           }
-          return [{ FormResponseID: row.FormResponseID ?? null }];
+          return [{ FormResponseID: row.FormResponseID ?? null, Status: row.Status ?? null }];
         },
       },
     ],
@@ -136,6 +141,10 @@ function answerWrites(fake: FakeProvider): Record<string, unknown>[] {
 function scopedUser(scope: string): UserInfo {
   return { ...makeContextUser(), MagicLinkScope: { ResourceID: scope } } as unknown as UserInfo;
 }
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 beforeEach(() => {
   FormsRateLimiter.Instance.resetForTests();
@@ -297,5 +306,87 @@ describe('adopting a Complete response overwrites nothing', () => {
     expect(answerWrites(w.fake)).toEqual([]);
     expect(responseWrites(w.fake)).toEqual([]);
     expect(queued.published).toEqual([]);
+  });
+});
+
+describe('revoked recipient stops working across every respondent path', () => {
+  it('save after revoke is refused (redeem-scoped save with Status Revoked writes nothing)', async () => {
+    vi.spyOn(UserCache.Instance, 'GetSystemUser').mockReturnValue(makeContextUser());
+    const w = world({ recipients: [recipientRow({ Status: 'Revoked' })] });
+
+    const result = await new SaveResponseServerOperation().ExecuteServer(
+      {
+        Slug: 'public-1',
+        FormVersionID: 'ver-1',
+        Mode: 'final',
+        ClientResponseID: THIS_DEVICE_ID,
+        Answers: [{ QuestionID: 'q-name', TextValue: 'Ada' }],
+      },
+      { provider: w.fake.provider, user: scopedUser(RECIPIENT), emitProgress: () => undefined },
+    );
+
+    expect(result.ResultCode).toBe('FORBIDDEN');
+    expect(responseWrites(w.fake)).toEqual([]);
+    expect(answerWrites(w.fake)).toEqual([]);
+  });
+
+  it('GetRespondentForm after revoke is refused and findRecipientOfDistribution hides revoked recipients', async () => {
+    vi.spyOn(UserCache.Instance, 'GetSystemUser').mockReturnValue(makeContextUser());
+    const w = world({ recipients: [recipientRow({ Status: 'Revoked', FormResponseID: OWN_RESPONSE })], responses: [responseRow()] });
+
+    const opResult = await new GetRespondentFormServerOperation().ExecuteServer(
+      { Slug: 'public-1' },
+      { provider: w.fake.provider, user: scopedUser(RECIPIENT), emitProgress: () => undefined },
+    );
+    expect(opResult.ResultCode).toBe('FORBIDDEN');
+    expect(opResult.Output).toBeUndefined();
+
+    const lookup = await findRecipientOfDistribution(w.fake.provider, { recipientId: RECIPIENT, distributionId: DIST }, makeContextUser());
+    expect(lookup).toEqual({ ok: true });
+    expect(w.fake.statements.some((s) => s.sql.includes('spFormDistributionRecipientMarkOpened'))).toBe(false);
+  });
+
+  it('ReopenResponse after revoke is refused', async () => {
+    vi.spyOn(UserCache.Instance, 'GetSystemUser').mockReturnValue(makeContextUser());
+    const w = world({
+      recipients: [recipientRow({ Status: 'Revoked', FormResponseID: OWN_RESPONSE })],
+      responses: [responseRow({ Status: 'Complete', SubmissionRevision: 1 })],
+    });
+
+    const opResult = await new ReopenResponseServerOperation().ExecuteServer(
+      { Slug: 'public-1', ResponseID: OWN_RESPONSE },
+      { provider: w.fake.provider, user: scopedUser(RECIPIENT), emitProgress: () => undefined },
+    );
+    expect(opResult.ResultCode).toBe('FORBIDDEN');
+    expect(w.fake.responses.get(OWN_RESPONSE)?.EditOpenRevision).toBeUndefined();
+
+    const directReopen = await FormSubmissionEngine.Instance.ReopenResponse(
+      { distributionSlug: 'public-1', responseId: OWN_RESPONSE, caller: { sessionId: SECOND_DEVICE } },
+      w.fake.provider,
+      scopedUser(RECIPIENT),
+      { systemUser: makeContextUser() },
+    );
+    expect(directReopen.success).toBe(false);
+    expect(w.fake.responses.get(OWN_RESPONSE)?.EditOpenRevision).toBeUndefined();
+  });
+
+  it('a save authorized before a revoke that commits after it is refused inside the transaction and writes nothing', async () => {
+    const w = world({ recipients: [recipientRow({ Status: 'Invited' })] });
+
+    const result = await saveThroughEngine(
+      {
+        ...w.ctx,
+        beforeCommit: async () => {
+          w.recipient().Status = 'Revoked';
+        },
+      },
+      submission({ clientResponseId: THIS_DEVICE_ID }),
+    );
+
+    expect(result.success).toBe(false);
+    expect(result.errors[0]?.message).toBe(FORM_UNAVAILABLE_MESSAGE);
+    expect(responseWrites(w.fake)).toEqual([]);
+    expect(answerWrites(w.fake)).toEqual([]);
+    expect(w.recipient().FormResponseID).toBeNull();
   });
 });
