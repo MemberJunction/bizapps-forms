@@ -160,6 +160,7 @@ function world(args: {
   recipients?: FakeRow[];
   responses?: ExistingResponseRow[];
   formStatus?: string;
+  noTransactions?: boolean;
 } = {}) {
   const tables: Record<string, FakeRow[]> = {
     ...draftTables(),
@@ -169,6 +170,7 @@ function world(args: {
   };
   return formsWorld(SUBCLASSES, tables, {
     existingResponses: args.responses ?? [],
+    ...(args.noTransactions ? { noTransactions: true } : {}),
   });
 }
 
@@ -1489,5 +1491,53 @@ describe('reminder sends report failures honestly and give back the slot', () =>
     expect(result).toEqual({ sent: 0, linkOnly: 0, failed: [] });
     expect(sent).toEqual([]);
     expect(storedRecipient(db, RECIP_1)).toMatchObject({ Status: 'Revoked', ReminderCount: 0, LastReminderAt: null });
+  });
+});
+
+describe('code review r1: send paths fail closed and never mis-report a delivered invitation', () => {
+  it('SendInvitations and SendReminders refuse on a provider without entity transactions (the row lock would not hold)', async () => {
+    const sent = recordingSender();
+    const db = world({
+      noTransactions: true,
+      recipients: [recipientRow({ ID: RECIP_1, Email: 'ada@example.org' })],
+    });
+
+    await expect(FormDistributionEngine.Instance.SendInvitations({ distributionId: DIST_ID }, db.provider, AUTHOR)).rejects.toThrow(/transaction/i);
+    await expect(FormDistributionEngine.Instance.SendReminders({ distributionId: DIST_ID }, db.provider, AUTHOR)).rejects.toThrow(/transaction/i);
+    expect(sent).toEqual([]);
+    expect(tracker.minted).toEqual([]);
+  });
+
+  it('a settle that fails after the invitation was delivered is counted as sent, not failed', async () => {
+    const sent = recordingSender();
+    const db = world({ recipients: [recipientRow({ ID: RECIP_1, Email: 'ada@example.org' })] });
+    let loads = 0;
+    db.hooks.afterLoad = async (entityName, id) => {
+      if (entityName === FORMS_ENTITY.DistributionRecipient && id === RECIP_1) {
+        loads += 1;
+        if (loads === 2) {
+          throw new Error('connection reset while settling');
+        }
+      }
+    };
+
+    const result = await FormDistributionEngine.Instance.SendInvitations({ distributionId: DIST_ID }, db.provider, AUTHOR);
+
+    expect(sent.map((e) => e.to)).toEqual(['ada@example.org']);
+    expect(result.sent).toBe(1);
+    expect(result.failed).toEqual([]);
+    expect(result.links.map((l) => l.recipientId)).toEqual([RECIP_1]);
+  });
+
+  it('revoking a recipient clears its invite claim, so a late settle writes nothing onto the Revoked row', async () => {
+    const db = world({
+      recipients: [
+        recipientRow({ ID: RECIP_1, Email: 'ada@example.org', Status: 'Invited', InviteToken: 'tok-1', MagicLinkInviteID: null, InviteClaimedAt: new Date() }),
+      ],
+    });
+
+    await FormDistributionEngine.Instance.RevokeRecipient({ recipientId: RECIP_1 }, db.provider, AUTHOR);
+
+    expect(storedRecipient(db, RECIP_1)).toMatchObject({ Status: 'Revoked', InviteToken: null, InviteClaimedAt: null });
   });
 });

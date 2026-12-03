@@ -304,6 +304,8 @@ export async function revokeRecipientInvite(
   }
   recipient.MagicLinkInviteID = null;
   recipient.InviteToken = null;
+  // Clear any in-flight send's claim: its settle then no longer finds its stamp and writes nothing.
+  recipient.InviteClaimedAt = null;
   recipient.Status = 'Revoked';
 }
 
@@ -354,6 +356,9 @@ export async function sendDistributionInvitations(
   const distributionId = requireGuidArg(request?.distributionId, 'distributionId', 'Sending invitations');
   requireActingUser(user, `Sending invitations for distribution ${distributionId}`);
   const recipientIds = normalizeOptionalGuidFilter(request?.recipientIds, 'recipientIds');
+  // Each claimed row's ownership check holds only under the row lock, which lasts only as long as
+  // the row's transaction: without entity transactions the check would be a bare read-then-act.
+  requireEntityTransactions(provider, `Sending invitations for distribution ${distributionId}`);
   return runEngineCall(provider, `[FormDistributionEngine] invitations were not sent for distribution ${distributionId}`, async () => {
     const { distribution, slug, form } = await readDistributionWithForm(distributionId, provider, user);
     const claims = await claimRecipientsForSend(provider, { distributionId, kind: 'invite', recipientIds }, user);
@@ -377,6 +382,7 @@ export async function sendDistributionReminders(
 ): Promise<SendRemindersResult> {
   const distributionId = requireGuidArg(request?.distributionId, 'distributionId', 'Sending reminders');
   requireActingUser(user, `Sending reminders for distribution ${distributionId}`);
+  requireEntityTransactions(provider, `Sending reminders for distribution ${distributionId}`);
   return runEngineCall(provider, `[FormDistributionEngine] reminders were not sent for distribution ${distributionId}`, async () => {
     const { distribution, slug, form } = await readDistributionWithForm(distributionId, provider, user);
     const intervalDays = distribution.ReminderIntervalDays ?? 0;
@@ -511,7 +517,7 @@ async function inviteOneClaimedRecipient(
   const delivery = await safeSendEmail(
     composeRecipientEmail({ kind: 'invite', recipientId: recipient.ID, email: recipient.Email, name: recipient.Name, formName: ctx.formName, url: link.url }),
   );
-  await settleInviteDelivery(claim.id, leaseStamp, delivery, ctx);
+  await settleInviteDeliveryLogged(claim.id, leaseStamp, delivery, ctx);
   if (delivery.delivered) return { kind: 'sent', link };
   if (delivery.skipped) return { kind: 'linkOnly', link };
   return { kind: 'failed', link, failure: { recipientId: recipient.ID, email: recipient.Email, error: delivery.detail } };
@@ -542,6 +548,25 @@ async function mintClaimedInvite(
     await saveRecipientOrThrow(row, `Could not record personal invite for recipient ${row.ID}.`);
     return { recipient: row, invite, leaseStamp };
   });
+}
+
+/**
+ * Settle a send whose email outcome is already decided. A settle that fails is logged with the
+ * recipient id and does not change how the row is reported: an invitation that was delivered was
+ * delivered. The row keeps its lease stamp, so it is sent once more after the lease expires —
+ * at-least-once, never silently dropped.
+ */
+async function settleInviteDeliveryLogged(
+  recipientId: string,
+  leaseStamp: Date,
+  delivery: RecipientEmailResult,
+  ctx: ClaimedSendContext,
+): Promise<void> {
+  try {
+    await settleInviteDelivery(recipientId, leaseStamp, delivery, ctx);
+  } catch (err) {
+    LogError(`[FormDistributionEngine] the send outcome of recipient ${recipientId} was not recorded; it will be re-sent after the claim lease: ${describeError(err)}`);
+  }
 }
 
 /**
