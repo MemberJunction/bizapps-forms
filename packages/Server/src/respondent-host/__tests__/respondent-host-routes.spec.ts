@@ -251,7 +251,7 @@ describe('GET /favicon.ico', () => {
   });
 });
 
-describe('a personal link /f/:slug/i/:token (exec-comp plan Task A2)', () => {
+describe('a personal link /f/:slug/i/:token (identified-respondents plan Task A2)', () => {
   it('redeems the token from the path and serves the page marked as a personal link', async () => {
     await withServer(async (get) => {
       const res = await get('/f/customer-survey/i/personal-tok%2B1', { headers: { Cookie: 'mjf_resume=pointer' } });

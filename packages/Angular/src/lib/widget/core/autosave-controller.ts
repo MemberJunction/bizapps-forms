@@ -126,7 +126,7 @@ export class AutosaveController {
   }
 
   /**
-   * Turn autosave off while editing a reopened submitted response (exec-comp plan Task A4): edits
+   * Turn autosave off while editing a reopened submitted response (identified-respondents plan Task A4): edits
    * are held in the widget and sent as one final save tied to the revision being edited, so
    * abandoning the edit changes nothing on the server.
    */

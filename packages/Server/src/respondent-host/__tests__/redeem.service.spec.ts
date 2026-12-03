@@ -1026,7 +1026,7 @@ describe('the door never hands core something that is not an address', () => {
 
 
 /**
- * `GET /f/:slug/i/:token` — a recipient's PERSONAL link (exec-comp plan Task A2). The token is the
+ * `GET /f/:slug/i/:token` — a recipient's PERSONAL link (identified-respondents plan Task A2). The token is the
  * recipient's own invite, not the distribution's shared one, and an `Email` distribution has no
  * shared token at all — so the door judges the link exactly as `/f/:slug` does, minus the
  * shared-token requirement, and redeems the token from the URL.

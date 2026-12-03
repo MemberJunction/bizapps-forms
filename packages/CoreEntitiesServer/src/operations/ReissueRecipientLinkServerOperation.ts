@@ -1,6 +1,6 @@
 /**
  * `Forms.ReissueRecipientLink` — the server body of the CodeGen-emitted
- * `FormsReissueRecipientLinkOperation` (exec-comp plan Task A5). Revokes a recipient's previous
+ * `FormsReissueRecipientLinkOperation` (identified-respondents plan Task A5). Revokes a recipient's previous
  * magic-link invite and replaces `InviteToken` in the same unit of work.
  */
 import { BaseRemotableOperation, type IMetadataProvider, type UserInfo } from '@memberjunction/core';

@@ -7,7 +7,7 @@
  * SAVE PIPELINE (fail-closed at each gate; every refusal is a RESULT, never a throw):
  *   in-flight cap → shape → respondent scope (CanCreate, no accretion) → resolve the link (form
  *   Published, link Active and in its window) → the scoped response → the version (the one the
- *   response is pinned to, else the Published one — exec-comp plan Task A3; the version the widget
+ *   response is pinned to, else the Published one — identified-respondents plan Task A3; the version the widget
  *   rendered, a parseable snapshot) → embed origin → answer structure pre-scan (size, width, nesting;
  *   no recursion) → preliminary outcome (settled visibility, score, knockout, ending —
  *   `resolveResponseOutcome`) → rate limit (charged even for a payload the pre-scan refuses, which is
@@ -133,10 +133,10 @@ export const FORM_UNAVAILABLE_MESSAGE = 'This form is not available.';
 /** The quota refusal — the pre-check and the atomic UPDATE say the same sentence. */
 export const QUOTA_REACHED_MESSAGE = 'This form is no longer accepting responses (quota reached).';
 
-/** An edit that lost to another device's newer revision (exec-comp plan A4). */
+/** An edit that lost to another device's newer revision (identified-respondents plan A4). */
 export const EDIT_CONFLICT_MESSAGE = 'Your response was changed on another device. It has been reloaded.';
 
-/** What a refused `ReopenResponse` tells the caller — one sentence for every reason (exec-comp plan A4). */
+/** What a refused `ReopenResponse` tells the caller — one sentence for every reason (identified-respondents plan A4). */
 export const REOPEN_REFUSED_MESSAGE = 'This response can no longer be edited.';
 
 /** An edit whose answers would screen the respondent out: a submitted response stays a completion. */
@@ -286,7 +286,7 @@ export class FormSubmissionEngine extends BaseSingleton<FormSubmissionEngine> {
       LogError(`[Forms] GetRespondentForm refused for ${slug}: ${embedOrigin.reason ?? 'origin not allowed'}`);
       throw new RespondentFormUnavailableError(false);
     }
-    // The response this session resumes is read FIRST: it pins the version rendered (exec-comp plan
+    // The response this session resumes is read FIRST: it pins the version rendered (identified-respondents plan
     // Task A3) — a draft started before a republish is shown the snapshot it was answered under.
     const resume = await this.scopedResume(provider, user, distribution.ID, system);
     const loaded = await resolveLinkVersion(provider, distribution, system, { slug, pinnedVersionId: resume?.formVersionId });
@@ -312,7 +312,7 @@ export class FormSubmissionEngine extends BaseSingleton<FormSubmissionEngine> {
    * public link pays for no read. The snapshot is read as the RESPONDENT: the row filter
    * (`Respondent Own Response`) is the gate on whose answers come back.
    *
-   * A claim that names no response may name a RECIPIENT of this link (a personal link, exec-comp plan
+   * A claim that names no response may name a RECIPIENT of this link (a personal link, identified-respondents plan
    * Task A2): this load is the recipient's first real interaction, so it marks them `Opened` — the
    * link's GET does not, because mail scanners fetch every link in an inbox — and their response, once
    * a first save has linked one, is loaded through the same row filter, which follows the recipient
@@ -339,14 +339,14 @@ export class FormSubmissionEngine extends BaseSingleton<FormSubmissionEngine> {
     await markRecipientOpened(provider, found.recipient.ID, system);
     const snapshot = found.recipient.FormResponseID ? await loadResumeSnapshot(provider, found.recipient.FormResponseID, user) : undefined;
     // A recipient owns their linked response by the recipient row, and the link resolved open, so a
-    // submitted one may be reopened (exec-comp plan A4).
+    // submitted one may be reopened (identified-respondents plan A4).
     return snapshot ? { ...snapshot, editable: snapshot.status === 'Complete' } : undefined;
   }
 
   // --- ReopenResponse -----------------------------------------------------------------------------
 
   /**
-   * Reopen a submitted (`Complete`) response for editing while its distribution is open (exec-comp
+   * Reopen a submitted (`Complete`) response for editing while its distribution is open (identified-respondents
    * plan Task A4).
    *
    * NEVER THROWS. Ownership requires explicit proof — a recipient scope naming the response, or a
@@ -587,7 +587,7 @@ export class FormSubmissionEngine extends BaseSingleton<FormSubmissionEngine> {
 
     // Dedupe — a final save, when this caller already holds a sealed row for this version:
     // short-circuit to it rather than write a second. An owner's EDIT of their submitted response
-    // (exec-comp plan A4) goes on to the write instead, where the row lock decides it.
+    // (identified-respondents plan A4) goes on to the write instead, where the row lock decides it.
     let editTarget: string | undefined;
     if (complete) {
       const repeat = await findSealedRepeat(gate, resolved.version.ID, request.clientResponseId, scopedResponseId, recipient !== undefined);
@@ -701,7 +701,7 @@ export class FormSubmissionEngine extends BaseSingleton<FormSubmissionEngine> {
     // sealed the row did this.
     //
     // Only the write that SEALED it: an accepted edit was sealed long ago. And never a recipient's: their
-    // personal link is how they reopen their response while the distribution is open (exec-comp plan A4).
+    // personal link is how they reopen their response while the distribution is open (identified-respondents plan A4).
     if (isTerminalResponseStatus(committed.status) && !committed.deduped && !committed.resubmitted && !recipient) {
       void this.revokeSealedResponseInvites(committed.responseId, provider, system, seams);
     }
@@ -739,7 +739,7 @@ export class FormSubmissionEngine extends BaseSingleton<FormSubmissionEngine> {
 
   /**
    * The link, WHOSE session this is, and the version the save runs against — in that order, because
-   * the version depends on the session (exec-comp plan Task A3): a response stays on the version it
+   * the version depends on the session (identified-respondents plan Task A3): a response stays on the version it
    * started under, so the scope claim (#138: the verified claim, never a header) is settled ONCE,
    * here, before any version is chosen. One sentence for every reason the link or version is refused
    * (closed, archived, a stale version, unreadable), as the read answers; which one goes to the log,
@@ -958,7 +958,7 @@ function malformedVerdict(complete: boolean): SaveVerdict {
 /** A committed save, and whether it queued an outbox event (what the post-commit drain runs). */
 type CommittedSave = Extract<PersistenceResult, { outcome: 'saved' }> & { queuedEvent: boolean };
 
-/** An edit that met a newer revision with different answers (exec-comp plan A4). */
+/** An edit that met a newer revision with different answers (identified-respondents plan A4). */
 type ConflictedSave = Extract<PersistenceResult, { outcome: 'conflict' }>;
 
 /**
@@ -1022,7 +1022,7 @@ async function linkRecipientResponse(gate: SaveGateContext, recipientId: string,
 }
 
 /**
- * The edit-after-submit flags of a result on a `Complete` row (exec-comp plan A4): its revision, and
+ * The edit-after-submit flags of a result on a `Complete` row (identified-respondents plan A4): its revision, and
  * whether the caller may reopen it — they can prove they own it the way `ReopenResponse` demands (a
  * personal-link recipient, or a non-empty session, which is the owner this save wrote or matched)
  * and the link is open, which it is for any save that got this far. A recipient whose response was
@@ -1067,7 +1067,7 @@ function messageFor(plan: CommitPlan, persisted: Extract<PersistenceResult, { ou
     SubmissionRevision: persisted.submissionRevision,
   };
   if (plan.trigger === 'OnComplete') {
-    // Only a write that made a new revision — the first completion, or an accepted edit (exec-comp
+    // Only a write that made a new revision — the first completion, or an accepted edit (identified-respondents
     // plan A4): a re-completion was queued when it first completed.
     return persisted.completedNow || persisted.resubmitted ? { ...base, Trigger: 'OnComplete', PartialSaveKey: null } : null;
   }
@@ -1115,7 +1115,7 @@ function refusalSuffix(result: RespondentSaveResult): string {
 }
 
 /**
- * Whether `caller` may reopen `response` on `distributionId` (exec-comp plan Task A4): the response
+ * Whether `caller` may reopen `response` on `distributionId` (identified-respondents plan Task A4): the response
  * is `Complete` on this distribution, and the caller holds explicit proof of ownership — a personal
  * link whose recipient row links the response, or a non-empty `AnonymousSessionID` equal to the
  * caller's session. A blank owner never qualifies on this bare-id path.

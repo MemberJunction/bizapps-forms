@@ -1,5 +1,5 @@
 /**
- * Edit after submit while the distribution is open — exec-comp plan Task A4.
+ * Edit after submit while the distribution is open — identified-respondents plan Task A4.
  *
  * Drives the real respondent surface end to end:
  *   1. A recipient opens their personal link, submits a response (`Revision 1`, `ResponseCount` + 1,

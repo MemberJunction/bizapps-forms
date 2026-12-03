@@ -22,7 +22,7 @@
   },
   {
     "_comments": [
-      "The recipient reminder sweep (exec-comp plan Task A5). RecipientReminderDriver lives in",
+      "The recipient reminder sweep (identified-respondents plan Task A5). RecipientReminderDriver lives in",
       "forms-core-entities-server (automation/RecipientReminderDriver.ts) and registers under",
       "FormsRecipientReminderDriver. Every hour it sweeps open Email distributions with a reminder",
       "schedule and sends reminders to due non-responders via spClaimRecipientsForSend. No sync block."

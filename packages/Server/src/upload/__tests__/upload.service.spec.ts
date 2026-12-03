@@ -131,7 +131,7 @@ function runViewProvider(
         // The form's own Status — the respondent path refuses a form that is not Published (#303).
         rows = [{ ID: 'form-1', Status: options.formStatus ?? 'Published' }];
       } else if (params.EntityName === FORM_VERSION_ENTITY && open) {
-        // A read by ID is the pinned version of a response (exec-comp plan Task A3): 'ver-old' is a
+        // A read by ID is the pinned version of a response (identified-respondents plan Task A3): 'ver-old' is a
         // retired version whose file question the current version removed.
         const filter = typeof params.ExtraFilter === 'string' ? params.ExtraFilter : '';
         rows = filter.includes("ID='ver-old'") ? [retiredVersionWithOldFileQuestion()] : [makeVersion(makeUploadDefinition())];
@@ -831,7 +831,7 @@ describe('runUpload — a response that is already submitted', () => {
   });
 });
 
-describe('runUpload — a response pinned to an older version (exec-comp plan Task A3)', () => {
+describe('runUpload — a response pinned to an older version (identified-respondents plan Task A3)', () => {
   const RESPONSE_ID = '6d63fa23-00af-44de-a74d-7483feabb1aa';
 
   it('accepts a file for a question on the version the response is pinned to', async () => {

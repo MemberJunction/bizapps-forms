@@ -493,7 +493,7 @@ describe.skipIf(!ENABLED)('FormSubmissionEngine on SQL Server (DW9, DW10)', () =
   }, 60_000);
 
   // LAST in this block on purpose: it republishes the fixture form, which retires `w.versionId`.
-  it('exec-comp A3: a draft started before a republish saves and submits on the version it started under', async () => {
+  it('version pinning A3: a draft started before a republish saves and submits on the version it started under', async () => {
     const w = world!;
     FormsRateLimiter.Instance.resetForTests();
     const link = await issueLink(w, null);

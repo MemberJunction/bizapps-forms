@@ -2,7 +2,7 @@
  * Whether a submission's answers are the ones a response already stores — the test that tells a
  * RETRY of an accepted edit (same answers, the old revision: an idempotent no-op) from a CONFLICT
  * (the old revision with different answers: another device changed the response meanwhile).
- * Exec-comp plan Task A4.
+ * Identified-respondents plan Task A4.
  *
  * Both sides are collapsed with the contract's `collapseAnswer`, the one reader every consumer of a
  * stored answer uses, so a date stored as `DATETIMEOFFSET` and sent as text compare as the same

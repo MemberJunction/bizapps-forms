@@ -366,7 +366,7 @@ export async function findOwnedResponseById(
 }
 
 /**
- * The version a response row is ON — what a save or a resume pins to (exec-comp plan Task A3).
+ * The version a response row is ON — what a save or a resume pins to (identified-respondents plan Task A3).
  * Any status: a submitted response a personal link names is still on the version it was answered
  * under. `ok:false` only when the read failed (logged); `formVersionId` absent when no such row.
  */

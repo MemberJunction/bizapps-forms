@@ -182,7 +182,7 @@ export async function runResponseAutomations(
   }
   const responseRevision = loaded.response.SubmissionRevision || 1;
   if (request.trigger === 'OnComplete' && loaded.eventRevision !== undefined && loaded.eventRevision < responseRevision) {
-    // Stale (exec-comp plan Task A4): a newer resubmit already updated the response and queued its
+    // Stale (identified-respondents plan Task A4): a newer resubmit already updated the response and queued its
     // own OnComplete event. Running an older revision's event against the newer answers (or failing
     // it to dead-letter) would be wrong; settle stale like a superseded partial save.
     LogStatus(

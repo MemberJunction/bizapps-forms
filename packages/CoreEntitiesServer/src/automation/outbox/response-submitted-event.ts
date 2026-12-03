@@ -5,7 +5,7 @@
  *
  * Two kinds of event, told apart by `Trigger`:
  *  - `OnComplete` — one per submission REVISION: the first completion, and each accepted edit after
- *    submit (exec-comp plan A4). The table's filtered unique index on (response, revision) enforces it.
+ *    submit (identified-respondents plan A4). The table's filtered unique index on (response, revision) enforces it.
  *  - `OnPartial` — one per partial save of a version that has OnPartial automations. Its
  *    `PartialSaveKey` is a hash of the answers that save stored, so an autosave that changed nothing
  *    since the response's previous partial event queues no second run.

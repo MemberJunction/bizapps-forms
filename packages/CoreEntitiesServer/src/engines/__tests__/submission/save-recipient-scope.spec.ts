@@ -1,5 +1,5 @@
 /**
- * A session minted from a recipient's PERSONAL link (exec-comp plan Task A2).
+ * A session minted from a recipient's PERSONAL link (identified-respondents plan Task A2).
  *
  * The scope claim names a `FormDistributionRecipient` row, not a response: the recipient owns at most
  * one response (`FormResponseID`, linked by their first save), and any device opening their link

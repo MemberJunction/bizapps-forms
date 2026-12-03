@@ -10,7 +10,7 @@
  *    minted by the server into the JWT, so the browser cannot choose it); and
  *  - that claim names THE DISTRIBUTION the input slug resolves to — an ordinary public-link session —
  *    or a RESPONSE whose `FormDistributionID` is that distribution — a resume session (#138) — or a
- *    RECIPIENT of that distribution — a personal-link session (exec-comp plan Task A2).
+ *    RECIPIENT of that distribution — a personal-link session (identified-respondents plan Task A2).
  *
  * The reads run as the CALLER, on the request's provider: the respondent role's row filters
  * (`Respondent Own Distribution`, `Respondent Own Response`) already return nothing for a foreign

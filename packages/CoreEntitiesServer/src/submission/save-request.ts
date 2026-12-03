@@ -60,7 +60,7 @@ export interface RespondentSaveRequest {
   readonly clientMeta?: ClientMeta;
   readonly answers: FormAnswerInput[];
   /**
-   * Edit after submit (exec-comp plan A4): the `SubmissionRevision` the owner reopened. A FINAL save
+   * Edit after submit (identified-respondents plan A4): the `SubmissionRevision` the owner reopened. A FINAL save
    * carrying it replaces a submitted response's answers when that revision is still the one open for
    * editing; ignored on a partial save and absent on every ordinary save.
    */
@@ -98,7 +98,7 @@ export interface RespondentSaveResult {
   redirectUrl?: string;
   /**
    * Set (true) when a personal-link save met the recipient's response already submitted: nothing
-   * was written, and the respondent is shown the response's own stored ending (exec-comp plan A2).
+   * was written, and the respondent is shown the response's own stored ending (identified-respondents plan A2).
    */
   alreadySubmitted?: boolean;
   /**
@@ -118,7 +118,7 @@ export interface RespondentSaveResult {
   errors: FieldError[];
 }
 
-/** Input to `FormSubmissionEngine.ReopenResponse` (`Forms.ReopenResponse`, exec-comp plan Task A4). */
+/** Input to `FormSubmissionEngine.ReopenResponse` (`Forms.ReopenResponse`, identified-respondents plan Task A4). */
 export interface RespondentReopenRequest {
   readonly distributionSlug: string;
   readonly responseId: string;

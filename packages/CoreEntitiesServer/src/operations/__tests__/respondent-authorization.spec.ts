@@ -1,5 +1,5 @@
 /**
- * `respondentSessionRefusal` for a session minted from a recipient's personal link (exec-comp plan
+ * `respondentSessionRefusal` for a session minted from a recipient's personal link (identified-respondents plan
  * Task A2): the scope claim names a `FormDistributionRecipient` row, which is neither the link nor a
  * response of it until the recipient's first save. The rule admits it exactly when that recipient
  * belongs to the slug's distribution.

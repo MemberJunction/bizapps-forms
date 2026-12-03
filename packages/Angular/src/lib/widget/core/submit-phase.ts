@@ -71,7 +71,7 @@ export function outcomeForResult(result: Pick<FormsSaveResponseOutput, 'Success'
 }
 
 /**
- * Whether the confirmation screen (`done`) offers "Edit your response" (exec-comp plan Task A4):
+ * Whether the confirmation screen (`done`) offers "Edit your response" (identified-respondents plan Task A4):
  * the response is `Complete` (never `Disqualified`), the server says the caller may reopen it
  * (`Editable === true`: they own it and the distribution is open), and there is a stored response
  * id to reopen (Preview has none).

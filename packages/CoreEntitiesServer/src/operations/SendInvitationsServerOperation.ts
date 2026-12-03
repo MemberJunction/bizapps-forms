@@ -1,6 +1,6 @@
 /**
  * `Forms.SendInvitations` — the server body of the CodeGen-emitted `FormsSendInvitationsOperation`
- * (exec-comp plan Task A5). Claims due recipients, mints and records each personal invite before
+ * (identified-respondents plan Task A5). Claims due recipients, mints and records each personal invite before
  * sending, and delivers invitation emails after commit.
  */
 import { BaseRemotableOperation, type IMetadataProvider, type UserInfo } from '@memberjunction/core';

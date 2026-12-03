@@ -63,7 +63,7 @@ export interface IFormsApiService {
   saveResponse(input: FormsSaveResponseInput): Promise<FormsSaveResponseOutput>;
 
   /**
-   * Reopen a submitted (`Complete`) response for editing while its distribution is open (exec-comp
+   * Reopen a submitted (`Complete`) response for editing while its distribution is open (identified-respondents
    * plan Task A4). Resolves with the operation output (`Success: false` when refused); rejects with
    * {@link ResponseNotSavedError} when the call itself is refused, or {@link SessionExpiredError} when
    * the session has lapsed.

@@ -1,5 +1,5 @@
 /**
- * Which form version a save is judged against and stored under (exec-comp plan Task A3).
+ * Which form version a save is judged against and stored under (identified-respondents plan Task A3).
  *
  * A response stays on the version it STARTED under. The Published version is what a NEW response
  * gets; once a row exists, its `FormVersionID` is the version every later save of it — and every

@@ -1,6 +1,6 @@
 /**
  * `RecipientEmailSender` — invitation and reminder delivery through MJ's `CommunicationEngine`
- * when `FORMS_EMAIL_PROVIDER` is configured, and local log-only skip when unset (exec-comp plan Task A5).
+ * when `FORMS_EMAIL_PROVIDER` is configured, and local log-only skip when unset (identified-respondents plan Task A5).
  */
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -16,8 +16,8 @@ function fullConfig(overrides: Partial<RecipientEmailConfig> = {}): RecipientEma
   return {
     providerName: 'SendGrid',
     messageTypeName: DEFAULT_RECIPIENT_EMAIL_MESSAGE_TYPE,
-    fromAddress: 'surveys@agrip.org',
-    fromName: 'AGRiP Surveys',
+    fromAddress: 'surveys@example.org',
+    fromName: 'Acme Surveys',
     ...overrides,
   };
 }
@@ -44,8 +44,8 @@ describe('RecipientEmailSender', () => {
       recipientId: 'recip-1',
       email: 'ada@pool.org',
       name: 'Ada Lovelace',
-      formName: 'Exec Comp Survey',
-      url: 'https://forms.example.org/f/exec-comp/i/tok-1',
+      formName: 'Member Survey',
+      url: 'https://forms.example.org/f/member-survey/i/tok-1',
     });
 
     const result = await sender.send(email);
@@ -56,8 +56,8 @@ describe('RecipientEmailSender', () => {
         providerName: 'SendGrid',
         messageTypeName: 'Email',
         to: 'ada@pool.org',
-        subject: 'Invitation: Exec Comp Survey',
-        from: 'surveys@agrip.org',
+        subject: 'Invitation: Member Survey',
+        from: 'surveys@example.org',
       },
     ]);
   });
@@ -72,8 +72,8 @@ describe('RecipientEmailSender', () => {
       kind: 'reminder',
       recipientId: 'recip-1',
       email: 'ada@pool.org',
-      formName: 'Exec Comp Survey',
-      url: 'https://forms.example.org/f/exec-comp/i/tok-1',
+      formName: 'Member Survey',
+      url: 'https://forms.example.org/f/member-survey/i/tok-1',
     });
 
     const result = await sender.send(email);
@@ -92,8 +92,8 @@ describe('RecipientEmailSender', () => {
       kind: 'invite',
       recipientId: 'recip-1',
       email: 'ada@pool.org',
-      formName: 'Exec Comp Survey',
-      url: 'https://forms.example.org/f/exec-comp/i/tok-1',
+      formName: 'Member Survey',
+      url: 'https://forms.example.org/f/member-survey/i/tok-1',
     });
 
     const noFrom = new RecipientEmailSender({ config: fullConfig({ fromAddress: undefined }), engine });
@@ -113,14 +113,14 @@ describe('RecipientEmailSender', () => {
     expect(
       readRecipientEmailConfig({
         FORMS_EMAIL_PROVIDER: '  MSGraph ',
-        FORMS_EMAIL_FROM: ' no-reply@agrip.org ',
-        FORMS_EMAIL_FROM_NAME: ' AGRiP ',
+        FORMS_EMAIL_FROM: ' no-reply@example.org ',
+        FORMS_EMAIL_FROM_NAME: ' Acme ',
       }),
     ).toEqual({
       providerName: 'MSGraph',
       messageTypeName: 'Email',
-      fromAddress: 'no-reply@agrip.org',
-      fromName: 'AGRiP',
+      fromAddress: 'no-reply@example.org',
+      fromName: 'Acme',
     });
   });
 });

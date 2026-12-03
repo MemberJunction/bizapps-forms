@@ -156,7 +156,7 @@ export interface SealedRepeat {
 }
 
 /**
- * The sealed repeat a final save is EDITING rather than repeating (exec-comp plan Task A4): the
+ * The sealed repeat a final save is EDITING rather than repeating (identified-respondents plan Task A4): the
  * caller's own `Complete` row, when the save names the revision it reopened. Such a save is let
  * through to the write — where the response row lock decides whether it is an accepted edit, a
  * conflict with another device's newer revision, or the idempotent no-op every other repeat is.
@@ -181,7 +181,7 @@ export function editTargetOf(request: Pick<RespondentSaveRequest, 'editingRevisi
  * A caller naming an id that belongs to NOBODY is answered as a fresh save, so "taken by someone
  * else" stays distinguishable from "free" — structural, because the client mints the primary key.
  *
- * A RECIPIENT session (a personal link, exec-comp plan Task A2) has exactly one response it can have
+ * A RECIPIENT session (a personal link, identified-respondents plan Task A2) has exactly one response it can have
  * sealed — the one its recipient row links, which arrives as `scopedResponseId` — so that is the only
  * row asked about: the client id is a per-device proposal the server overrides, and the session key
  * could recognise a row the same browser sealed through some OTHER link to this form.
@@ -235,7 +235,7 @@ const STATUS_UNVERIFIED_MESSAGE = 'Could not verify submission status; please re
  *     `SourceMetadata` proof.
  *  2. Otherwise the plain session-key lookup.
  *
- * A RECIPIENT session (exec-comp plan Task A2) stops after step 0: its only draft is the one its
+ * A RECIPIENT session (identified-respondents plan Task A2) stops after step 0: its only draft is the one its
  * recipient row links. Steps 1 and 2 could hand it a draft the same browser started through another
  * link to this form, which the save would then link to the recipient. With no linked draft the save
  * creates one — and the transaction's recipient claim, not this read, decides whether a concurrent

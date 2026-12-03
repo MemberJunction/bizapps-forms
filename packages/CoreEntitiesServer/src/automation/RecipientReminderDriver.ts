@@ -1,6 +1,6 @@
 /**
  * The scheduled job type that sends due recipient reminders across open Email distributions
- * (exec-comp plan Task A5): `metadata/scheduled-job-types/` names `FormsRecipientReminderDriver`
+ * (identified-respondents plan Task A5): `metadata/scheduled-job-types/` names `FormsRecipientReminderDriver`
  * as its `DriverClass`, and `metadata/scheduled-jobs/` runs it hourly (`0 0 * * * *`).
  *
  * Patterned after `FormsAutomationDrainDriver`: runs against an isolated provider, checks each

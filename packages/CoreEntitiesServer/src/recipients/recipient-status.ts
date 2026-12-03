@@ -1,5 +1,5 @@
 /**
- * Pure forward-only status transitions for `FormDistributionRecipient` (exec-comp plan Task A5).
+ * Pure forward-only status transitions for `FormDistributionRecipient` (identified-respondents plan Task A5).
  *
  * A recipient moves forward along the invitation progression ladder:
  *   `Pending` -> `Invited` -> `Opened` -> `Started` -> `Submitted`

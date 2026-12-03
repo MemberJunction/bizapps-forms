@@ -212,7 +212,7 @@ function judgeDistributionRow(
   // URL answers 409 the moment the date arrives. It also spares that link the version read below,
   // which could not help it either way.
   //
-  // A PERSONAL link (`personalToken`, exec-comp plan Task A2) brings its own credential from the URL,
+  // A PERSONAL link (`personalToken`, identified-respondents plan Task A2) brings its own credential from the URL,
   // so the link's shared token is irrelevant to it — an `Email` distribution never holds one.
   const rawToken = personalToken ?? dist.PublicLinkToken;
   if (!rawToken) {
@@ -726,7 +726,7 @@ export async function redeemSlugToToken(deps: RedeemDeps, slug: string): Promise
 }
 
 /**
- * `GET /f/:slug/i/:token` — redeem a recipient's PERSONAL link (exec-comp plan Task A2).
+ * `GET /f/:slug/i/:token` — redeem a recipient's PERSONAL link (identified-respondents plan Task A2).
  *
  * The same door as {@link redeemSlugToToken} — the slug must resolve, the link must be open and not
  * full, the form published — judged by the same predicates, with one difference: the credential is

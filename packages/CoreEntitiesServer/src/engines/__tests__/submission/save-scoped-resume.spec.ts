@@ -121,7 +121,7 @@ describe('a response-scoped session', () => {
   });
 
   it('resolves a draft whose form version has since been republished, on the version it started under', async () => {
-    // Decision 7 (revised by exec-comp plan Task A3): a republish must not strand an open draft, and
+    // Decision 7 (revised by identified-respondents plan Task A3): a republish must not strand an open draft, and
     // must not relabel it either. The resumed widget renders the PINNED version, so its saves name
     // that version — and the row keeps it.
     const { ctx, saved } = resumedContext({ rows: [draftRow({ FormVersionID: 'ver-RETIRED' })], versions: true });

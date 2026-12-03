@@ -1,5 +1,5 @@
 /**
- * A personal link opened on two devices at once (exec-comp plan Task A2).
+ * A personal link opened on two devices at once (identified-respondents plan Task A2).
  *
  * Each device mints its own client response id before either has saved. The server serialises the
  * recipient's FIRST save on the recipient row: the loser's save is folded onto the winner's response

@@ -58,7 +58,7 @@ export interface ExistingResponseRow {
   SourceMetadata?: string;
   /** The link the response came through — what binds a resume session to a link (#303 Task 8). */
   FormDistributionID?: string;
-  /** Which submission the stored answers are (edit after submit, exec-comp plan A4). Absent reads as 1. */
+  /** Which submission the stored answers are (edit after submit, identified-respondents plan A4). Absent reads as 1. */
   SubmissionRevision?: number;
   /** The revision an owner reopened for editing; absent/null = no edit open. */
   EditOpenRevision?: number | null;

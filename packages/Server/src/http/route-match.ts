@@ -60,7 +60,7 @@ export function matchSingleSegmentRoute(requestPath: string, prefix: string): st
 }
 
 /**
- * `<prefix>/:slug/i/:token` — a recipient's PERSONAL link (exec-comp plan Task A2) — matched with the
+ * `<prefix>/:slug/i/:token` — a recipient's PERSONAL link (identified-respondents plan Task A2) — matched with the
  * same grammar as {@link matchSingleSegmentRoute}: one optional trailing slash, a case-insensitive
  * literal (`/f` and `/i`), and each segment percent-decoded on its own. A segment that is empty or
  * does not decode leaves the URL unclaimed, so it falls through to the next handler exactly as an

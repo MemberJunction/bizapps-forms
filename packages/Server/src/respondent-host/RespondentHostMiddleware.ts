@@ -112,7 +112,7 @@ export const RESPONDENT_HOST_PREFIX = '/f';
 export const RESPONDENT_RESUME_ROUTE = '/f/:slug/resume';
 
 /**
- * A recipient's PERSONAL link (exec-comp plan Task A2): the recipient's own invite token in the path.
+ * A recipient's PERSONAL link (identified-respondents plan Task A2): the recipient's own invite token in the path.
  * Served by the same pre-auth handler as {@link RESPONDENT_HOST_ROUTE} — same meter, same page — with
  * the token redeemed instead of the link's shared one. Reads and redeems only; see
  * `redeemPersonalLinkToToken` for why the GET never touches the recipient's status.

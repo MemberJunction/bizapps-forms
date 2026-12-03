@@ -1,5 +1,5 @@
 /**
- * Personal (recipient) links end to end — exec-comp plan Task A2.
+ * Personal (recipient) links end to end — identified-respondents plan Task A2.
  *
  * Drives the real surface a recipient uses: `GET /f/:slug/i/:token` redeems THEIR invite (scoped to
  * a `FormDistributionRecipient` row), the widget's `Forms.GetRespondentForm` marks them Opened, the

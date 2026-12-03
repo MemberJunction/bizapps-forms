@@ -138,7 +138,7 @@ export function saveResponse(base, token, input, options) {
 }
 
 /**
- * `Forms.ReopenResponse` as the anonymous session `token` (exec-comp plan Task A4). Returns the raw
+ * `Forms.ReopenResponse` as the anonymous session `token` (identified-respondents plan Task A4). Returns the raw
  * `executeOperation` result so a smoke can check both accepted and refused reopens.
  */
 export function reopenResponse(base, token, input, options) {

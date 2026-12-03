@@ -1,6 +1,6 @@
 /**
  * `Forms.SendReminders` — the server body of the CodeGen-emitted `FormsSendRemindersOperation`
- * (exec-comp plan Task A5). Atomically claims due non-responders on an open Email distribution and
+ * (identified-respondents plan Task A5). Atomically claims due non-responders on an open Email distribution and
  * sends reminder emails reusing each recipient's personal link.
  */
 import { BaseRemotableOperation, type IMetadataProvider, type UserInfo } from '@memberjunction/core';

@@ -31,7 +31,7 @@
 --         (`UQ_FormDistributionRecipient_Email`): adding the same address twice is a no-op, not a
 --         second invitation. `PersonID` (bizapps-common Person) is optional: a host that knows
 --         the person links them; one that only has an address still works. `ExternalKey` is the
---         caller's own id for the recipient (an AGRiP member id, a CRM contact id), opaque here.
+--         caller's own id for the recipient (a member id, a CRM contact id), opaque here.
 --       - `Status` moves forward only: Pending → Invited → Opened → Started → Submitted, with
 --         Bounced / Declined / Revoked as terminal side exits. The forward-only rule lives in code
 --         (recipients/recipient-status.ts); the CHECK only bounds the vocabulary.
@@ -2871,7 +2871,7 @@ GO
 -- MJ Forms v1.1.x — a submitted response can be edited while its distribution is open
 -- =============================================================================================
 -- WHY. An identified respondent (a personal link, or the browser that submitted) may change a
--- submitted response until the distribution closes (exec-comp plan Task A4). The response stays
+-- submitted response until the distribution closes (identified-respondents plan Task A4). The response stays
 -- `Complete` — counted once, with its sealed answers untouched — while the owner edits; the edit is
 -- held in the widget and sent as ONE final save tied to the revision it was based on. Each accepted
 -- resubmit is a new revision of the response, and the automations (comp ingestion among them) run
@@ -4332,7 +4332,7 @@ GO
 -- CodeGen output (appended)
 -- =============================================================================================
 -- `node ../MJ/packages/MJCLI/bin/run.js codegen --skipfiles --skip-commands` against local
--- AGRiP_Forms after this file was applied on 2026-11-24. Scoped to FormDistributionRecipient
+-- a workspace database after this file was applied on 2026-11-24. Scoped to FormDistributionRecipient
 -- (the one table this migration alters): EntityField row for InviteClaimedAt, base view, and
 -- CRUD stored procedures/trigger.
 --

@@ -46,7 +46,7 @@
   },
   {
     "_comments": [
-      "THE RECIPIENT REMINDER SWEEP (exec-comp plan Task A5). Runs hourly (`0 0 * * * *`, six-field",
+      "THE RECIPIENT REMINDER SWEEP (identified-respondents plan Task A5). Runs hourly (`0 0 * * * *`, six-field",
       "cron with seconds first) across open Email distributions that configure ReminderIntervalDays",
       "and MaxReminders. spClaimRecipientsForSend atomically claims due rows and stamps LastReminderAt",
       "and ReminderCount, so overlapping or manual runs never double-email. No sync block."

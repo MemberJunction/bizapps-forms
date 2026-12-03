@@ -9,7 +9,7 @@
  * `messageFor` emits one only for the write that newly completed the row, under the response's row
  * lock, so the table's unique index firing means that invariant broke, and refusing the save is the
  * honest outcome. The index is per (response, `SubmissionRevision`): an accepted edit after submit is
- * a new revision and owes its own event (exec-comp plan A4).
+ * a new revision and owes its own event (identified-respondents plan A4).
  */
 import type { DatabaseProviderBase, UserInfo } from '@memberjunction/core';
 import { quoteSqlString, type mjBizAppsFormsFormAutomationEventEntity } from '@mj-biz-apps/forms-entities';

@@ -21,7 +21,7 @@ export interface RespondentSave {
   turnstileToken?: string;
   clientMeta?: ClientMeta;
   answers: FormAnswerInput[];
-  /** Edit after submit (exec-comp plan Task A4): the revision `Forms.ReopenResponse` opened. */
+  /** Edit after submit (identified-respondents plan Task A4): the revision `Forms.ReopenResponse` opened. */
   editingRevision?: number;
 }
 

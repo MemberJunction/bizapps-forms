@@ -1,6 +1,6 @@
 /**
  * `Forms.AddRecipients` — the server body of the CodeGen-emitted `FormsAddRecipientsOperation`
- * (exec-comp plan Task A5). Adds recipients to a distribution row by row; duplicate email addresses
+ * (identified-respondents plan Task A5). Adds recipients to a distribution row by row; duplicate email addresses
  * on the distribution count as skipped.
  */
 import { BaseRemotableOperation, type IMetadataProvider, type UserInfo } from '@memberjunction/core';

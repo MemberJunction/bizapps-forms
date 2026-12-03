@@ -1,5 +1,5 @@
 /**
- * Version pinning end to end — exec-comp plan Task A3: a response stays on the version it started under.
+ * Version pinning end to end — identified-respondents plan Task A3: a response stays on the version it started under.
  *
  * Starts two responses on the current version — a public-link tab's draft and a recipient's draft
  * through their personal link — then REPUBLISHES the form (`Forms.PublishForm`, as an author would)

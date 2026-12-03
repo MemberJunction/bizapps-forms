@@ -1,5 +1,5 @@
 /**
- * The third kind of id the ONE scope claim carries: a `FormDistributionRecipient` (exec-comp plan
+ * The third kind of id the ONE scope claim carries: a `FormDistributionRecipient` (identified-respondents plan
  * Task A2). A recipient's personal link (`GET /f/:slug/i/:token`) redeems an invite whose
  * `ResourceID` is the recipient row, so the claim names a PERSON on a distribution rather than a
  * link or a response. That person owns at most one response (`FormResponseID`), linked by their first

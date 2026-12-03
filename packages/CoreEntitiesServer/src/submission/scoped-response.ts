@@ -10,7 +10,7 @@
  * path pays nothing: the distribution id is already in hand from the definition load, so a
  * public-link session is settled by a string comparison and never reaches the database. Only a
  * claim that is NOT this distribution costs one narrow read — two when it is not a resumable response
- * either, because it may be a RECIPIENT of this distribution (a personal link, exec-comp plan Task A2),
+ * either, because it may be a RECIPIENT of this distribution (a personal link, identified-respondents plan Task A2),
  * which names that recipient's response (or none, before their first save). A claim that is none of
  * the three (an id from a deleted row, a recipient of another link) misses, and the request behaves
  * as an ordinary public-link session.

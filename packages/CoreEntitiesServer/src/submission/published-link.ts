@@ -205,7 +205,7 @@ export function sameGuid(a: string, b: string): boolean {
 }
 
 /**
- * Load one version of a form BY ID, as `systemReader` — the version a response is pinned to (exec-comp
+ * Load one version of a form BY ID, as `systemReader` — the version a response is pinned to (identified-respondents
  * plan Task A3). Keyed on the link's `FormID` as well, so an id from another form names nothing, and
  * limited to versions that were ever served (`Published` or the `Retired` versions a republish left
  * behind) — a Draft is never shown to a respondent, pinned or not.
@@ -283,7 +283,7 @@ export async function resolveOpenLink(
 /**
  * The second half: the version an open link serves, and its parsed definition.
  *
- * `pinnedVersionId` — the version the caller's response already carries (exec-comp plan Task A3) —
+ * `pinnedVersionId` — the version the caller's response already carries (identified-respondents plan Task A3) —
  * is served instead of the Published one: a response stays on the version it started under, so a
  * republish mid-way neither strands the respondent nor relabels their answers. Without a pin it is the
  * form's Published version. `expectedVersionId` (the version the widget rendered, on a save) must

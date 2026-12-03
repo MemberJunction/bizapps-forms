@@ -100,12 +100,12 @@ export interface PersistenceInputs {
    */
   respondentPersonId?: string;
   /**
-   * Edit after submit (exec-comp plan A4): the revision the owner reopened. Read only on a FINAL save
+   * Edit after submit (identified-respondents plan A4): the revision the owner reopened. Read only on a FINAL save
    * that meets a `Complete` row — see {@link decideSealedWrite}.
    */
   editingRevision?: number;
   /**
-   * The `FormDistributionRecipient` row this personal-link save belongs to (exec-comp plan A5).
+   * The `FormDistributionRecipient` row this personal-link save belongs to (identified-respondents plan A5).
    * When present, the recipient's `Started` or `Submitted` status is advanced inside the save
    * transaction right next to the response write, not after commit.
    */
@@ -482,7 +482,7 @@ function applyResponseIdentity(
     return refusal;
   }
   response.FormID = inputs.formId;
-  // PINNED, write-once (exec-comp plan Task A3): a response stays on the version it started under,
+  // PINNED, write-once (identified-respondents plan Task A3): a response stays on the version it started under,
   // so only a row being created takes the version — an existing row keeps the one it was answered
   // under. The engine already saves against that version; this is what keeps a write that adopts a
   // row (a recipient claim, a duplicate-key recovery) from relabelling it.
@@ -673,7 +673,7 @@ export async function lockResponseRow(provider: DatabaseProviderBase, responseId
 
 /**
  * What a write that met a SEALED row may do — read under the response row lock, so two devices'
- * edits are decided one at a time (exec-comp plan Task A4):
+ * edits are decided one at a time (identified-respondents plan Task A4):
  *   - a FINAL save naming the revision that is open for editing (`EditOpenRevision` set and equal to
  *     `SubmissionRevision`) is an accepted edit: its answers replace the stored ones and the revision
  *     moves on (in {@link persistSubmission});
@@ -738,7 +738,7 @@ async function updateResponse(
   // `reconcileDuplicate` has always made this check; this is the path that never learned it.
   //
   // One exception, decided HERE because only here is the row read under its lock: an owner's edit of
-  // a submitted response (exec-comp plan A4) — see `decideSealedWrite`.
+  // a submitted response (identified-respondents plan A4) — see `decideSealedWrite`.
   if (isTerminalStatus(response.Status)) {
     return decideSealedWrite(provider, response, inputs, contextUser);
   }
@@ -1048,7 +1048,7 @@ export async function persistSubmission(
     return completeResubmit(provider, inputs, saved.entity, contextUser);
   }
 
-  // Recipient status hook (exec-comp plan Task A5): Started and Submitted are written INSIDE the
+  // Recipient status hook (identified-respondents plan Task A5): Started and Submitted are written INSIDE the
   // save transaction, next to the response write, not after commit.
   if (!(await advanceRecipientStatusInTransaction(provider, inputs, contextUser))) {
     return { outcome: 'failed', message: SAVE_FAILED_MESSAGE };

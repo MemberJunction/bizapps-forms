@@ -70,7 +70,7 @@ export interface RespondentHostPageOptions {
    */
   hasDraft?: boolean;
   /**
-   * The page was opened through a recipient's PERSONAL link (`/f/:slug/i/:token`, exec-comp plan
+   * The page was opened through a recipient's PERSONAL link (`/f/:slug/i/:token`, identified-respondents plan
    * Task A2). That link already reopens the recipient's own response on any device, so the page wires
    * none of the same-device resume pointer (`/remember`, `/forget`): minting a second, device-bound
    * credential for a response the person's own link already reaches would only add live tokens.

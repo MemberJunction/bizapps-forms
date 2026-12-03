@@ -1,6 +1,6 @@
 /**
  * `Forms.ReopenResponse` — the server body of the CodeGen-emitted `FormsReopenResponseOperation`
- * (exec-comp plan Task A4): the owner of a submitted (`Complete`) response asks to edit it while
+ * (identified-respondents plan Task A4): the owner of a submitted (`Complete`) response asks to edit it while
  * its distribution is open.
  *
  * `Authorize` binds the caller's magic-link session to the slug's link (`authorizeRespondent`),

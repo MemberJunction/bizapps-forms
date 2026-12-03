@@ -55,7 +55,7 @@ export interface EngineSaveSubmission {
   clientMeta?: ClientMeta;
   answers: FormAnswerInput[];
   clientResponseId?: string;
-  /** Edit after submit: the revision `ReopenResponse` returned (exec-comp plan A4). */
+  /** Edit after submit: the revision `ReopenResponse` returned (identified-respondents plan A4). */
   editingRevision?: number;
 }
 

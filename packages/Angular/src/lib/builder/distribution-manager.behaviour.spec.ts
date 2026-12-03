@@ -383,12 +383,12 @@ describe('DistributionManagerComponent — personal-invitation (Email) distribut
       MagicLinkInviteID: null,
     });
     const recipients = [
-      { ID: 'rec-1', FormDistributionID: 'dist-email-1', Email: 'a@agrip.org', Name: 'Alice', Status: 'Pending', InviteToken: null, ReminderCount: 0, LastSendError: null },
-      { ID: 'rec-2', FormDistributionID: 'dist-email-1', Email: 'b@agrip.org', Name: 'Bob', Status: 'Invited', InviteToken: 'tok-b', ReminderCount: 0, LastSendError: null },
-      { ID: 'rec-3', FormDistributionID: 'dist-email-1', Email: 'c@agrip.org', Name: 'Carol', Status: 'Opened', InviteToken: 'tok-c', ReminderCount: 1, LastSendError: null },
-      { ID: 'rec-4', FormDistributionID: 'dist-email-1', Email: 'd@agrip.org', Name: 'Dan', Status: 'Started', InviteToken: 'tok-d', ReminderCount: 1, LastSendError: null },
-      { ID: 'rec-5', FormDistributionID: 'dist-email-1', Email: 'e@agrip.org', Name: 'Erin', Status: 'Submitted', InviteToken: 'tok-e', ReminderCount: 0, LastSendError: null },
-      { ID: 'rec-6', FormDistributionID: 'dist-email-1', Email: 'f@agrip.org', Name: 'Frank', Status: 'Revoked', InviteToken: null, ReminderCount: 0, LastSendError: null },
+      { ID: 'rec-1', FormDistributionID: 'dist-email-1', Email: 'a@example.org', Name: 'Alice', Status: 'Pending', InviteToken: null, ReminderCount: 0, LastSendError: null },
+      { ID: 'rec-2', FormDistributionID: 'dist-email-1', Email: 'b@example.org', Name: 'Bob', Status: 'Invited', InviteToken: 'tok-b', ReminderCount: 0, LastSendError: null },
+      { ID: 'rec-3', FormDistributionID: 'dist-email-1', Email: 'c@example.org', Name: 'Carol', Status: 'Opened', InviteToken: 'tok-c', ReminderCount: 1, LastSendError: null },
+      { ID: 'rec-4', FormDistributionID: 'dist-email-1', Email: 'd@example.org', Name: 'Dan', Status: 'Started', InviteToken: 'tok-d', ReminderCount: 1, LastSendError: null },
+      { ID: 'rec-5', FormDistributionID: 'dist-email-1', Email: 'e@example.org', Name: 'Erin', Status: 'Submitted', InviteToken: 'tok-e', ReminderCount: 0, LastSendError: null },
+      { ID: 'rec-6', FormDistributionID: 'dist-email-1', Email: 'f@example.org', Name: 'Frank', Status: 'Revoked', InviteToken: null, ReminderCount: 0, LastSendError: null },
     ];
     const double = serviceDouble([emailDist]);
     (double.service as unknown as Record<string, unknown>).listRecipients = async () => ({

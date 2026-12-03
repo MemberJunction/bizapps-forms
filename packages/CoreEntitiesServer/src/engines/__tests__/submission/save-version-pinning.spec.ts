@@ -1,5 +1,5 @@
 /**
- * Version pinning (exec-comp plan Task A3): a response stays on the form version it started under.
+ * Version pinning (identified-respondents plan Task A3): a response stays on the form version it started under.
  *
  * A survey republished while a respondent is mid-way must not strand them, and must not relabel
  * their answers either: their saves are judged against — and stored under — the version their

@@ -47,7 +47,7 @@ export interface ResumeSnapshot {
   /** Every stored answer of this response, unfiltered — the widget drops what its version lost. */
   answers: StoredAnswerRow[];
   /**
-   * Edit after submit (exec-comp plan A4): true when the response is `Complete`, the caller can prove
+   * Edit after submit (identified-respondents plan A4): true when the response is `Complete`, the caller can prove
    * they own it (a personal-link recipient), and the distribution is open — the widget then offers
    * "Edit your response" on the sealed screen. Always false for a draft.
    */

@@ -253,8 +253,8 @@ describe('DistributionService — personal-invitation (A5) recipient operations'
   it('adds recipients via Forms.AddRecipients', async () => {
     operations = installFakeOperations(() => succeeded({ Added: 2, Skipped: 1 }));
     const out = await new DistributionService().addRecipients('dist-1', [
-      { Email: 'a@agrip.org', Name: 'Alice' },
-      { Email: 'b@agrip.org' },
+      { Email: 'a@example.org', Name: 'Alice' },
+      { Email: 'b@example.org' },
     ]);
     expect(out).toEqual({ ok: true, added: 2, skipped: 1 });
     expect(operations.calls).toEqual([
@@ -263,8 +263,8 @@ describe('DistributionService — personal-invitation (A5) recipient operations'
         input: {
           FormDistributionID: 'dist-1',
           Recipients: [
-            { Email: 'a@agrip.org', Name: 'Alice' },
-            { Email: 'b@agrip.org' },
+            { Email: 'a@example.org', Name: 'Alice' },
+            { Email: 'b@example.org' },
           ],
         },
       },

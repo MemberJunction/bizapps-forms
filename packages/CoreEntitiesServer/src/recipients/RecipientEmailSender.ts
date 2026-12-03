@@ -1,6 +1,6 @@
 /**
  * Invitation and reminder email delivery for `FormDistributionRecipient` rows, patterned on
- * `CommunicationEngineConfirmationEmailSender` (exec-comp plan Task A5).
+ * `CommunicationEngineConfirmationEmailSender` (identified-respondents plan Task A5).
  *
  * Env vars:
  *  - `FORMS_EMAIL_PROVIDER`      CommunicationProvider metadata Name (e.g. "SendGrid"). Unset => local log-only skip.

@@ -174,7 +174,7 @@ export function LoadBizAppsFormsServer(): void {
     LoadReorderAutomationsOperation();
     LoadRemoveAutomationOperation();
     LoadReplayAutomationEventOperation();
-    // The respondent operations (#303 Task 8, exec-comp plan Task A4): what an anonymous respondent loads, every save, and reopen.
+    // The respondent operations (#303 Task 8, identified-respondents plan Task A4): what an anonymous respondent loads, every save, and reopen.
     LoadGetRespondentFormOperation();
     LoadReopenResponseOperation();
     LoadSaveResponseOperation();
@@ -182,7 +182,7 @@ export function LoadBizAppsFormsServer(): void {
     LoadGetResponseSummaryOperation();
     LoadListResponsesOperation();
     LoadGetResponseDetailOperation();
-    // The automation outbox sweep (#303) and the hourly recipient reminder sweep (exec-comp plan Task A5):
+    // The automation outbox sweep (#303) and the hourly recipient reminder sweep (identified-respondents plan Task A5):
     // the scheduled-job drivers the shipped Forms jobs name by DriverClass. Kept from tree-shaking here;
     // MJ's scheduler resolves them once the host is up.
     LoadFormsAutomationDrainDriver();

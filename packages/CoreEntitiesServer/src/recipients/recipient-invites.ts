@@ -1,6 +1,6 @@
 /**
  * Personal-link lifecycle and invitation/reminder operations for `FormDistributionRecipient` rows
- * (exec-comp plan Task A5):
+ * (identified-respondents plan Task A5):
  *  - minting a personal invite through `MagicLinkMinterRegistry.Instance.Minter` per Task A1's policy
  *    (`recipientInviteParams`);
  *  - reissuing a personal link (revoking the previous `MagicLinkInviteID` and replacing `InviteToken`

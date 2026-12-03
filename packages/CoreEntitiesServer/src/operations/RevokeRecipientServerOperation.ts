@@ -1,6 +1,6 @@
 /**
  * `Forms.RevokeRecipient` — the server body of the CodeGen-emitted `FormsRevokeRecipientOperation`
- * (exec-comp plan Task A5). Revokes a recipient's personal magic-link invite, clears their token and
+ * (identified-respondents plan Task A5). Revokes a recipient's personal magic-link invite, clears their token and
  * marks the recipient `Revoked` in the same unit of work.
  */
 import { BaseRemotableOperation, type IMetadataProvider, type UserInfo } from '@memberjunction/core';

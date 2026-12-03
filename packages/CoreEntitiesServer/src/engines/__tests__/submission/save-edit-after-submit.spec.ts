@@ -1,5 +1,5 @@
 /**
- * Edit after submit while the distribution is open (exec-comp plan Task A4).
+ * Edit after submit while the distribution is open (identified-respondents plan Task A4).
  *
  * The owner explicitly REOPENS a submitted response (`ReopenResponse`): it stays `Complete` and
  * counted with its sealed answers untouched while they edit. The edit is ONE final save naming the

@@ -1,6 +1,6 @@
 /**
  * Recipient invitations, reminders, personal-link lifecycle and forward-only status tracking
- * (exec-comp plan Task A5).
+ * (identified-respondents plan Task A5).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UserInfo } from '@memberjunction/core';
@@ -121,8 +121,8 @@ function emailDist(overrides: Partial<FakeRow> = {}): FakeRow {
   return distributionRow({
     ID: DIST_ID,
     FormID: FORM_ID,
-    Name: 'Exec Comp 2026 — Email',
-    Slug: 'exec-comp-2026',
+    Name: 'Member Survey 2026 — Email',
+    Slug: 'member-survey-2026',
     ChannelType: 'Email',
     Status: 'Active',
     IsActive: true,
@@ -162,7 +162,7 @@ function world(args: {
 } = {}) {
   const tables: Record<string, FakeRow[]> = {
     ...draftTables(),
-    [FORMS]: [formRow({ ID: FORM_ID, Name: 'Exec Comp Survey', Status: args.formStatus ?? 'Published' })],
+    [FORMS]: [formRow({ ID: FORM_ID, Name: 'Member Survey', Status: args.formStatus ?? 'Published' })],
     [DISTRIBUTIONS]: [args.distribution ?? emailDist()],
     [FORMS_ENTITY.DistributionRecipient]: args.recipients ?? [],
   };
@@ -221,8 +221,8 @@ describe('without an email provider invitations return copyable links', () => {
     expect(result.linkOnly).toBe(2);
     expect(result.failed).toEqual([]);
     expect(result.links).toEqual([
-      { recipientId: RECIP_1, url: `${PUBLIC_URL}/f/exec-comp-2026/i/tok-recip-1` },
-      { recipientId: RECIP_2, url: `${PUBLIC_URL}/f/exec-comp-2026/i/tok-recip-2` },
+      { recipientId: RECIP_1, url: `${PUBLIC_URL}/f/member-survey-2026/i/tok-recip-1` },
+      { recipientId: RECIP_2, url: `${PUBLIC_URL}/f/member-survey-2026/i/tok-recip-2` },
     ]);
     const stored = rowsOf(db, FORMS_ENTITY.DistributionRecipient);
     expect(stored[0]).toMatchObject({
@@ -320,7 +320,7 @@ describe('status only moves forward', () => {
 
   it('writes Started and Submitted inside the save transaction next to the response write, not after commit', async () => {
     const fake = makeFakeProvider({
-      distribution: makeDistribution({ ID: DIST_ID, Slug: 'exec-comp-2026', ChannelType: 'Email' }),
+      distribution: makeDistribution({ ID: DIST_ID, Slug: 'member-survey-2026', ChannelType: 'Email' }),
       version: makeVersion(makeDefinition()),
       createPermissions: respondentPermissions(),
       tables: {
@@ -338,7 +338,7 @@ describe('status only moves forward', () => {
       queue: recordingQueue(),
     };
     const sub = (partial: boolean): EngineSaveSubmission => ({
-      distributionSlug: 'exec-comp-2026',
+      distributionSlug: 'member-survey-2026',
       formVersionId: 'ver-1',
       partial,
       clientResponseId: RESP_1,
@@ -526,7 +526,7 @@ describe('an invite claimed but not minted is re-claimed', () => {
     expect(result.linkOnly).toBe(1);
     expect(result.failed).toEqual([]);
     expect(result.links).toEqual([
-      { recipientId: RECIP_1, url: `${PUBLIC_URL}/f/exec-comp-2026/i/tok-recip-1` },
+      { recipientId: RECIP_1, url: `${PUBLIC_URL}/f/member-survey-2026/i/tok-recip-1` },
     ]);
     const stored = rowsOf(db, FORMS_ENTITY.DistributionRecipient)[0];
     expect(stored.InviteToken).toBe('tok-recip-1');
@@ -562,7 +562,7 @@ describe('a failed email is recorded in LastSendError and resent', () => {
     ]);
     // The personal invite was minted and recorded BEFORE the email attempt.
     expect(first.links).toEqual([
-      { recipientId: RECIP_1, url: `${PUBLIC_URL}/f/exec-comp-2026/i/tok-recip-1` },
+      { recipientId: RECIP_1, url: `${PUBLIC_URL}/f/member-survey-2026/i/tok-recip-1` },
     ]);
     expect(rowsOf(db, FORMS_ENTITY.DistributionRecipient)[0]).toMatchObject({
       ID: RECIP_1,
@@ -578,7 +578,7 @@ describe('a failed email is recorded in LastSendError and resent', () => {
     expect(second.sent).toBe(1);
     expect(second.failed).toEqual([]);
     expect(second.links).toEqual([
-      { recipientId: RECIP_1, url: `${PUBLIC_URL}/f/exec-comp-2026/i/tok-recip-1` },
+      { recipientId: RECIP_1, url: `${PUBLIC_URL}/f/member-survey-2026/i/tok-recip-1` },
     ]);
     expect(tracker.minted).toHaveLength(1);
     expect(deliveredTo).toEqual(['flaky@pool.org']);
@@ -649,7 +649,7 @@ describe('reissue revokes the previous link', () => {
     expect(tracker.minted).toHaveLength(1);
     expect(result).toEqual({
       recipientId: RECIP_1,
-      url: `${PUBLIC_URL}/f/exec-comp-2026/i/tok-recip-1`,
+      url: `${PUBLIC_URL}/f/member-survey-2026/i/tok-recip-1`,
     });
     expect(rowsOf(db, FORMS_ENTITY.DistributionRecipient)[0]).toMatchObject({
       ID: RECIP_1,
@@ -887,7 +887,7 @@ describe('SendInvitations with recipientIds claims only those recipients', () =>
     expect(result.linkOnly).toBe(1);
     expect(result.failed).toEqual([]);
     expect(result.links).toEqual([
-      { recipientId: RECIP_2, url: `${PUBLIC_URL}/f/exec-comp-2026/i/tok-recip-1` },
+      { recipientId: RECIP_2, url: `${PUBLIC_URL}/f/member-survey-2026/i/tok-recip-1` },
     ]);
     expect(tracker.minted).toHaveLength(1);
     expect(tracker.minted[0].params.resourceId).toBe(RECIP_2);

@@ -103,7 +103,7 @@ import type { WidgetPhase } from './core/submit-phase';
 import { judgeRedirect, redirectRefusalMessage } from './core/safe-redirect';
 import { SubmitTimer } from './core/submit-timer';
 
-/** Shown when an edit after submit loses to a newer revision on another device (exec-comp plan Task A4). */
+/** Shown when an edit after submit loses to a newer revision on another device (identified-respondents plan Task A4). */
 const EDIT_CONFLICT_MESSAGE = 'Your response was changed on another device. It has been reloaded.';
 /** Shown when `Forms.ReopenResponse` is refused without a specific sentence. */
 const REOPEN_REFUSED_MESSAGE = 'This response can no longer be edited.';
@@ -176,7 +176,7 @@ export class MjFormComponent implements OnInit, OnDestroy {
   protected readonly result = signal<FormsSaveResponseOutput | null>(null);
 
   /**
-   * Edit after submit (exec-comp plan Task A4): the `SubmissionRevision` `Forms.ReopenResponse`
+   * Edit after submit (identified-respondents plan Task A4): the `SubmissionRevision` `Forms.ReopenResponse`
    * opened for editing, or `null` during an ordinary fill. While set, edits are held in the widget
    * (no autosave) and sent as one final save carrying `EditingRevision`.
    */
@@ -619,7 +619,7 @@ export class MjFormComponent implements OnInit, OnDestroy {
       // The confirmation path reads the RESULT, so a resumed sealed row hands it the same shape a
       // submit would have — which is how a `Disqualified` draft gets the screened-out copy rather
       // than a thank-you it never earned, and how a submitted response on a personal link offers
-      // "Edit your response" while the distribution is open (exec-comp plan Task A4).
+      // "Edit your response" while the distribution is open (identified-respondents plan Task A4).
       this.result.set({
         Success: true,
         ResponseID: resume.responseId,
@@ -1372,7 +1372,7 @@ export class MjFormComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * "Edit your response" on the confirmation screen (exec-comp plan Task A4): ask the server to
+   * "Edit your response" on the confirmation screen (identified-respondents plan Task A4): ask the server to
    * reopen the submitted response (`Forms.ReopenResponse`), hold the returned `SubmissionRevision`,
    * turn autosave off so edits stay in the widget, and return to `'ready'` with the respondent's
    * answers ready to change.

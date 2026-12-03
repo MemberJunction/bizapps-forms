@@ -981,7 +981,7 @@ export const MUTANTS = [
     suite: 'packages/CoreEntitiesServer',
     killedBy: ['src/operations/__tests__/RespondentServerOperations.spec.ts'],
   },
-  // --- Personal (recipient) links, exec-comp plan Task A2 ------------------------------------------
+  // --- Personal (recipient) links, identified-respondents plan Task A2 ------------------------------------------
   {
     name: 'respondent/foreign-recipient-admitted',
     behaviour: "a personal-link session whose recipient belongs to another link cannot use this link's form",
@@ -1000,7 +1000,7 @@ export const MUTANTS = [
     suite: 'packages/CoreEntitiesServer',
     killedBy: ['src/engines/__tests__/submission/save-recipient-scope.spec.ts'],
   },
-  // --- exec-comp plan Task A3: a response stays on the version it started under -----------------
+  // --- identified-respondents plan Task A3: a response stays on the version it started under -----------------
   {
     name: 'version-pin/existing-row-restamped',
     behaviour: 'a write to an existing response keeps the version it was answered under; only a new row takes a version',
@@ -1019,7 +1019,7 @@ export const MUTANTS = [
     suite: 'packages/CoreEntitiesServer',
     killedBy: ['src/engines/__tests__/submission/save-version-pinning.spec.ts'],
   },
-  // --- exec-comp plan Task A4: edit after submit while the distribution is open -----------------
+  // --- identified-respondents plan Task A4: edit after submit while the distribution is open -----------------
   {
     name: 'edit-after-submit/blank-owner-reopened',
     behaviour: 'a response with no AnonymousSessionID cannot be reopened by a bare response id — an absent owner never matches an absent session',
@@ -1056,7 +1056,7 @@ export const MUTANTS = [
     suite: 'packages/CoreEntitiesServer',
     killedBy: ['src/engines/__tests__/FormAutomationEngine.run.spec.ts'],
   },
-  // --- exec-comp plan Task A5: recipient invitations, reminders and forward-only status ---------
+  // --- identified-respondents plan Task A5: recipient invitations, reminders and forward-only status ---------
   {
     name: 'recipient-status/backward-transition-allowed',
     behaviour: 'recipient status moves forward only along Pending -> Invited -> Opened -> Started -> Submitted and never backwards',

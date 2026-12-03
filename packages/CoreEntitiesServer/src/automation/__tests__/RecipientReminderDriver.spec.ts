@@ -1,6 +1,6 @@
 /**
  * `RecipientReminderDriver` — the scheduled job type (`FormsRecipientReminderDriver`) that sweeps
- * open Email distributions hourly and sends due reminders (exec-comp plan Task A5).
+ * open Email distributions hourly and sends due reminders (identified-respondents plan Task A5).
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DatabaseProviderBase, IMetadataProvider, UserInfo } from '@memberjunction/core';

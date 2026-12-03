@@ -266,7 +266,7 @@ export async function runUpload(ctx: UploadContext, req: UploadRequest): Promise
   }
 
   // 3b. The response it names must not be finished — and, when it exists, it is pinned to the version
-  //     it started under (exec-comp plan Task A3), so ITS questions are the ones a file may answer.
+  //     it started under (identified-respondents plan Task A3), so ITS questions are the ones a file may answer.
   //     The one gate that reads a row, so every cheaper refusal has had its chance by now; before
   //     storage, because refusing after the bytes landed is how the orphaned files this gate exists
   //     for were made.
@@ -355,7 +355,7 @@ async function refuseIfResponseSealed(
 }
 
 /**
- * The questions a file may answer for a response on `pinnedVersionId` (exec-comp plan Task A3): the
+ * The questions a file may answer for a response on `pinnedVersionId` (identified-respondents plan Task A3): the
  * response stays on the version it started under, so a file question the current version removed is
  * still answerable on it, and one only the current version added is not. No row, or a row on the
  * current version, keeps the target step 3 resolved. A pinned version that cannot be read refuses
