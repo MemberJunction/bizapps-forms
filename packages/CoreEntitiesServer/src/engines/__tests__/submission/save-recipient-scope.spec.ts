@@ -18,9 +18,10 @@ import { UserCache } from '@memberjunction/generic-database-provider';
 import { resetPublicSubmitConfigForTests } from '../../../submission/config.js';
 import { FormsRateLimiter } from '../../../submission/rate-limit.js';
 import { findRecipientOfDistribution } from '../../../submission/recipient-scope.js';
+import { FOREIGN_RESPONSE_MESSAGE } from '../../../submission/persistence.js';
 import { FORMS_ENTITY } from '../../../shared/entity-names.js';
 import { saveThroughEngine, recordingQueue, type EngineSaveContext, type EngineSaveSubmission } from './harness.js';
-import { FORM_UNAVAILABLE_MESSAGE, FormSubmissionEngine } from '../../FormSubmissionEngine.js';
+import { FORM_UNAVAILABLE_MESSAGE, FormSubmissionEngine, RespondentFormUnavailableError } from '../../FormSubmissionEngine.js';
 import { GetRespondentFormServerOperation } from '../../../operations/GetRespondentFormServerOperation.js';
 import { ReopenResponseServerOperation } from '../../../operations/ReopenResponseServerOperation.js';
 import { SaveResponseServerOperation } from '../../../operations/SaveResponseServerOperation.js';
@@ -252,6 +253,47 @@ describe('recipient scope cannot read another recipient\'s response', () => {
 
     expect(view.resume).toBeUndefined();
     expect(w.fake.statements.some((s) => s.sql.includes('spFormDistributionRecipientMarkOpened'))).toBe(false);
+  });
+
+  it('a recipient\'s first save that collides with a foreign ownerless row is refused and links nothing', async () => {
+    const partialWorld = world({
+      responses: [responseRow({ ID: OTHER_RESPONSE, Status: 'Partial', AnonymousSessionID: '', FormDistributionID: 'dist-OTHER' })],
+    });
+
+    const partialResult = await saveThroughEngine(partialWorld.ctx, submission({ clientResponseId: OTHER_RESPONSE }));
+
+    expect(partialResult.success).toBe(false);
+    expect(partialResult.errors[0]?.message).toBe(FOREIGN_RESPONSE_MESSAGE);
+    expect(partialWorld.recipient().FormResponseID).toBeNull();
+    expect(partialWorld.fake.saved).toEqual([]);
+    expect(partialWorld.fake.responses.get(OTHER_RESPONSE)?.FormDistributionID).toBe('dist-OTHER');
+
+    const dedupedWorld = world({
+      responses: [responseRow({ ID: OTHER_RESPONSE, Status: 'Complete', AnonymousSessionID: '', FormDistributionID: 'dist-OTHER' })],
+    });
+
+    const dedupedResult = await saveThroughEngine(dedupedWorld.ctx, submission({ partial: false, clientResponseId: OTHER_RESPONSE }));
+
+    expect(dedupedResult.success).toBe(false);
+    expect(dedupedResult.errors[0]?.message).toBe(FOREIGN_RESPONSE_MESSAGE);
+    expect(dedupedWorld.recipient().FormResponseID).toBeNull();
+    expect(dedupedWorld.fake.saved).toEqual([]);
+  });
+
+  it('a transient recipient read failure in GetRespondentForm is reported unavailable, not served blank', async () => {
+    const fake = makeFakeProvider({
+      distribution: makeDistribution(),
+      version: makeVersion(makeDefinition()),
+      createPermissions: respondentPermissions(),
+      failRunViewFor: FORMS_ENTITY.DistributionRecipient,
+      tables: { [FORMS_ENTITY.DistributionRecipient]: [recipientRow()] },
+    });
+
+    await expect(
+      FormSubmissionEngine.Instance.GetRespondentForm('public-1', { sessionId: SECOND_DEVICE }, fake.provider, scopedUser(RECIPIENT), {
+        systemUser: makeContextUser(),
+      }),
+    ).rejects.toSatisfy((err: unknown) => err instanceof RespondentFormUnavailableError && err.fault === true);
   });
 });
 

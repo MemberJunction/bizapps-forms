@@ -18,7 +18,10 @@
  * snapshot is never served to a caller who holds nothing on it.
  */
 import type { UserInfo } from '@memberjunction/core';
-import type { mjBizAppsFormsFormDistributionEntityType } from '@mj-biz-apps/forms-entities';
+import type {
+  mjBizAppsFormsFormDistributionEntityType,
+  mjBizAppsFormsFormVersionEntityType,
+} from '@mj-biz-apps/forms-entities';
 
 import { responseIsOurs } from './persistence.js';
 import { resolveLinkVersion, sameGuid, type DefinitionLoadResult, type DefinitionRunViewProvider } from './published-link.js';
@@ -35,6 +38,8 @@ export interface SaveVersionArgs {
   readonly recipientScoped: boolean;
   readonly clientResponseId?: string;
   readonly sessionId: string;
+  /** The Published version {@link resolveOpenLink} already read, reused when there is no pin. */
+  readonly publishedVersion?: mjBizAppsFormsFormVersionEntityType | null;
 }
 
 /**
@@ -56,7 +61,10 @@ export async function resolveSaveVersion(
       return resolveLinkVersion(provider, distribution, system, { slug: args.slug, pinnedVersionId: pinned.formVersionId, expectedVersionId: args.expectedVersionId });
     }
   }
-  const current = await resolveLinkVersion(provider, distribution, system, { slug: args.slug });
+  const current = await resolveLinkVersion(provider, distribution, system, {
+    slug: args.slug,
+    publishedVersion: args.publishedVersion,
+  });
   if (!current.ok || !current.value || sameGuid(args.expectedVersionId, current.value.version.ID)) {
     return current;
   }

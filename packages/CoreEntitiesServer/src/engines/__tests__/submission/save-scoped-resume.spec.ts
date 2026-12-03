@@ -182,6 +182,34 @@ describe('a response-scoped session', () => {
     expect(result.success).toBe(true);
     expect(result.responseId).toBe(ROW_ID);
   });
+
+  it('a response-scoped resume that submits is not offered Edit when its session is not the row\'s owner', async () => {
+    const promoted = resumedContext({ rows: [draftRow()] });
+    const promotedResult = await saveThroughEngine(promoted.ctx, partialSubmission({ partial: false }));
+
+    expect(promotedResult.success).toBe(true);
+    expect(promotedResult.status).toBe('Complete');
+    expect(promotedResult.editable).toBe(false);
+
+    const ownerlessRepeat = resumedContext({
+      rows: [draftRow({ Status: 'Complete', AnonymousSessionID: '', SourceMetadata: JSON.stringify({ clientResponseId: ROW_ID }) })],
+      scopeResourceId: '',
+    });
+    const repeatResult = await saveThroughEngine(
+      ownerlessRepeat.ctx,
+      partialSubmission({ partial: false, clientResponseId: ROW_ID }),
+    );
+
+    expect(repeatResult.success).toBe(true);
+    expect(repeatResult.status).toBe('Complete');
+    expect(repeatResult.editable).toBe(false);
+
+    const owningSession = resumedContext({ rows: [draftRow()], sessionId: FIRST_SITTING });
+    const ownerResult = await saveThroughEngine(owningSession.ctx, partialSubmission({ partial: false }));
+
+    expect(ownerResult.success).toBe(true);
+    expect(ownerResult.editable).toBe(true);
+  });
 });
 
 describe('an ordinary public-link session', () => {

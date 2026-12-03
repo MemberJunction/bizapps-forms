@@ -289,7 +289,11 @@ export class FormSubmissionEngine extends BaseSingleton<FormSubmissionEngine> {
     // The response this session resumes is read FIRST: it pins the version rendered (identified-respondents plan
     // Task A3) — a draft started before a republish is shown the snapshot it was answered under.
     const resume = await this.scopedResume(provider, user, distribution.ID, system);
-    const loaded = await resolveLinkVersion(provider, distribution, system, { slug, pinnedVersionId: resume?.formVersionId });
+    const loaded = await resolveLinkVersion(provider, distribution, system, {
+      slug,
+      pinnedVersionId: resume?.formVersionId,
+      publishedVersion: link.publishedVersion,
+    });
     if (!loaded.ok || !loaded.value) {
       LogStatus(`[Forms] GetRespondentForm(${slug}) refused: ${loaded.failure}.`);
       throw new RespondentFormUnavailableError(false);
@@ -333,6 +337,9 @@ export class FormSubmissionEngine extends BaseSingleton<FormSubmissionEngine> {
       return resumed;
     }
     const found = await findRecipientOfDistribution(provider, { recipientId: scope, distributionId }, system);
+    if (!found.ok) {
+      throw new RespondentFormUnavailableError(true);
+    }
     if (!found.recipient) {
       return undefined;
     }
@@ -397,6 +404,14 @@ export class FormSubmissionEngine extends BaseSingleton<FormSubmissionEngine> {
     if (!embedOrigin.allowed) {
       return { success: false, message: REOPEN_REFUSED_MESSAGE };
     }
+    const sessionId = request.caller?.sessionId ?? '';
+    warnOnceIfAbuseKeyingDegraded(request.caller?.ipHash);
+    const limit = await FormsRateLimiter.Instance.charge(
+      rateLimitGatesFor({ sessionId, clientIpHash: request.caller?.ipHash }, distribution.ID, true, false),
+    );
+    if (!limit.allowed) {
+      return { success: false, message: rateLimitedMessage(limit.retryAfterMs) };
+    }
     const scope = (user.MagicLinkScope?.ResourceID ?? '').trim();
     let recipient: RecipientScopeRow | undefined;
     if (scope !== '' && !scopeNamesDistribution(scope, distribution.ID)) {
@@ -406,11 +421,16 @@ export class FormSubmissionEngine extends BaseSingleton<FormSubmissionEngine> {
       }
       recipient = found.recipient;
     }
+    // Check ownership before acquiring the row lock so non-owners cannot queue behind or hold locks.
+    const preflight = await provider.GetEntityObject<mjBizAppsFormsFormResponseEntity>(FORMS_ENTITY.FormResponse, system);
+    if (!(await preflight.Load(responseId)) || !mayReopenResponse(preflight, distribution.ID, sessionId, recipient)) {
+      return { success: false, message: REOPEN_REFUSED_MESSAGE };
+    }
     requireEntityTransactions(provider, `Reopening response ${responseId} on ${slug}`);
     return RunInEntityTransaction(provider, async () => {
       await lockResponseRow(provider, responseId, system);
       const response = await provider.GetEntityObject<mjBizAppsFormsFormResponseEntity>(FORMS_ENTITY.FormResponse, system);
-      if (!(await response.Load(responseId)) || !mayReopenResponse(response, distribution.ID, request.caller?.sessionId ?? '', recipient)) {
+      if (!(await response.Load(responseId)) || !mayReopenResponse(response, distribution.ID, sessionId, recipient)) {
         return { success: false, message: REOPEN_REFUSED_MESSAGE };
       }
       const revision = response.SubmissionRevision || 1;
@@ -610,7 +630,7 @@ export class FormSubmissionEngine extends BaseSingleton<FormSubmissionEngine> {
           outcome: 'ended',
           errors: [],
           ...stored,
-          ...sealedFlags(gate, recipient, repeat.row.Status, true, repeat.row.SubmissionRevision),
+          ...sealedFlags(gate, recipient, repeat.row.Status, repeat.row.AnonymousSessionID ?? null, true, repeat.row.SubmissionRevision),
         });
       }
     }
@@ -733,7 +753,7 @@ export class FormSubmissionEngine extends BaseSingleton<FormSubmissionEngine> {
       outcome: ended ? 'ended' : 'continue',
       errors: [],
       ...ending,
-      ...sealedFlags(gate, recipient, committed.status, committed.deduped === true, committed.submissionRevision),
+      ...sealedFlags(gate, recipient, committed.status, committed.ownerSessionId, committed.deduped === true, committed.submissionRevision),
     });
   }
 
@@ -770,6 +790,7 @@ export class FormSubmissionEngine extends BaseSingleton<FormSubmissionEngine> {
       recipientScoped: scoped.recipient !== undefined,
       clientResponseId: request.clientResponseId,
       sessionId: request.caller.sessionId,
+      publishedVersion: link.publishedVersion,
     });
     if (!loaded.ok || !loaded.value) {
       LogStatus(`[Forms] save refused for ${request.distributionSlug}: ${loaded.failure}.`);
@@ -809,6 +830,9 @@ export class FormSubmissionEngine extends BaseSingleton<FormSubmissionEngine> {
           return { conflict: persisted };
         }
         if (plan.recipient && !claimed) {
+          if (!persisted.createdByThisSave) {
+            throw new SaveRefusal(FOREIGN_RESPONSE_MESSAGE);
+          }
           await linkRecipientResponse(gate, plan.recipient.ID, persisted.responseId);
         }
         // The quota DECISION: one conditional UPDATE, serialised by the database on the row.
@@ -1031,21 +1055,24 @@ async function linkRecipientResponse(gate: SaveGateContext, recipientId: string,
 /**
  * The edit-after-submit flags of a result on a `Complete` row (identified-respondents plan A4): its revision, and
  * whether the caller may reopen it — they can prove they own it the way `ReopenResponse` demands (a
- * personal-link recipient, or a non-empty session, which is the owner this save wrote or matched)
- * and the link is open, which it is for any save that got this far. A recipient whose response was
- * already submitted, met by a save that wrote nothing, is also told so.
+ * personal-link recipient, or a non-empty session matching the row's stored owner) and the link is
+ * open, which it is for any save that got this far. A recipient whose response was already submitted,
+ * met by a save that wrote nothing, is also told so.
  */
 function sealedFlags(
   gate: SaveGateContext,
   recipient: RecipientScopeRow | undefined,
   status: RespondentSaveResult['status'],
+  ownerSessionId: string | null,
   wroteNothing: boolean,
   submissionRevision: number | undefined,
 ): Pick<RespondentSaveResult, 'alreadySubmitted' | 'editable' | 'submissionRevision'> {
   if (status !== 'Complete') {
     return {};
   }
-  const flags = { editable: recipient !== undefined || foldId(gate.sessionId) !== '', submissionRevision: submissionRevision || 1 };
+  const owner = foldId(ownerSessionId);
+  const editable = recipient !== undefined || (owner !== '' && owner === foldId(gate.sessionId));
+  const flags = { editable, submissionRevision: submissionRevision || 1 };
   return recipient && wroteNothing ? { ...flags, alreadySubmitted: true } : flags;
 }
 

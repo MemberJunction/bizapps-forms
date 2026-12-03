@@ -234,6 +234,19 @@ describe('resume renders the pinned version', () => {
     expect(view.formVersionId).toBe(NEW_VERSION);
     expect(view.definition.pages[0].questions[0].prompt).toBe('Your full name (v2)');
   });
+
+  it('a save pinned to the published version reads the version once', async () => {
+    const getWorld = world({});
+    await FormSubmissionEngine.Instance.GetRespondentForm('public-1', { sessionId: SECOND_SITTING }, getWorld.fake.provider, makeContextUser(), {
+      systemUser: makeContextUser(),
+    });
+    expect(getWorld.fake.viewCalls.filter((c) => c.params.EntityName === FORMS_ENTITY.FormVersion)).toHaveLength(1);
+
+    const saveWorld = world({});
+    const saved = await saveThroughEngine(saveWorld.ctx, save({ formVersionId: NEW_VERSION, clientResponseId: RESPONSE_ID }));
+    expect(saved.success).toBe(true);
+    expect(saveWorld.fake.viewCalls.filter((c) => c.params.EntityName === FORMS_ENTITY.FormVersion)).toHaveLength(1);
+  });
 });
 
 describe('a new response gets the current version', () => {

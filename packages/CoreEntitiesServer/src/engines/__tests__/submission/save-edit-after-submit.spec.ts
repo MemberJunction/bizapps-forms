@@ -8,7 +8,7 @@
  * that is behind the stored revision with different answers is a CONFLICT; anything else on a
  * Complete row stays today's idempotent no-op.
  */
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UserInfo } from '@memberjunction/core';
 
 import { resetPublicSubmitConfigForTests } from '../../../submission/config.js';
@@ -100,9 +100,13 @@ function scoped(scope: string): UserInfo {
   return { ...makeContextUser(), MagicLinkScope: { ResourceID: scope } } as unknown as UserInfo;
 }
 
-function reopen(w: World, overrides?: { responseId?: string; sessionId?: string; scope?: string; now?: Date }) {
+function reopen(w: World, overrides?: { responseId?: string; sessionId?: string; scope?: string; now?: Date; ipHash?: string }) {
   return FormSubmissionEngine.Instance.ReopenResponse(
-    { distributionSlug: 'public-1', responseId: overrides?.responseId ?? RESPONSE, caller: { sessionId: overrides?.sessionId ?? w.ctx.sessionId } },
+    {
+      distributionSlug: 'public-1',
+      responseId: overrides?.responseId ?? RESPONSE,
+      caller: { sessionId: overrides?.sessionId ?? w.ctx.sessionId, ipHash: overrides?.ipHash },
+    },
     w.fake.provider,
     scoped(overrides?.scope ?? w.ctx.scopeResourceId ?? DIST),
     { systemUser: makeContextUser(), now: overrides?.now },
@@ -133,7 +137,15 @@ async function drain(): Promise<void> {
   }
 }
 
+afterEach(() => {
+  vi.restoreAllMocks();
+  delete process.env.FORMS_RATELIMIT_MAX;
+  delete process.env.FORMS_COMPLETION_MAX;
+});
+
 beforeEach(() => {
+  delete process.env.FORMS_RATELIMIT_MAX;
+  delete process.env.FORMS_COMPLETION_MAX;
   FormsRateLimiter.Instance.resetForTests();
   resetPublicSubmitConfigForTests();
   FormSubmissionEngine.Instance.ResetInFlightForTests();
@@ -511,6 +523,49 @@ describe('non-owner cannot reopen', () => {
 
     expect(opened.success).toBe(false);
   });
+
+  it('ReopenResponse refuses a non-owner without taking the response lock', async () => {
+    const w = world({ sessionId: 'sess-stranger' });
+
+    const opened = await reopen(w);
+
+    expect(opened.success).toBe(false);
+    expect(w.fake.transactions).toEqual([]);
+    expect(w.fake.statements.some((s) => s.sql.includes('spFormResponseLockRow'))).toBe(false);
+  });
+});
+
+describe('ReopenResponse rate limiting', () => {
+  it('ReopenResponse is rate limited like SaveResponse, including for a caller who does not own the id', async () => {
+    process.env.FORMS_RATELIMIT_MAX = '2';
+    resetPublicSubmitConfigForTests();
+    const w = world({ sessionId: 'sess-stranger' });
+    const getEntitySpy = vi.spyOn(w.fake.provider, 'GetEntityObject');
+
+    const first = await reopen(w);
+    const second = await reopen(w);
+    expect(first.success).toBe(false);
+    expect(second.success).toBe(false);
+
+    getEntitySpy.mockClear();
+    const viewsBeforeThird = w.fake.viewCalls.length;
+    const third = await reopen(w);
+    expect(third.success).toBe(false);
+    expect(third.message).toMatch(/Too many submissions/);
+    // Charged before any recipient or response read.
+    expect(getEntitySpy).not.toHaveBeenCalled();
+    expect(
+      w.fake.viewCalls.slice(viewsBeforeThird).some((c) => c.params.EntityName === FORMS_ENTITY.DistributionRecipient),
+    ).toBe(false);
+
+    // Shares the completion gate with SaveResponse on the same session + distribution.
+    const saveResult = await saveThroughEngine(
+      { ...w.ctx, sessionId: 'sess-stranger' },
+      edit('Grace', { editingRevision: undefined, clientResponseId: '4a4a4a4a-0000-4000-8000-0000000000e7' }),
+    );
+    expect(saveResult.success).toBe(false);
+    expect(saveResult.errors[0]?.message).toMatch(/Too many submissions/);
+  });
 });
 
 describe('abandoned edit keeps the sealed answers', () => {
@@ -528,6 +583,37 @@ describe('abandoned edit keeps the sealed answers', () => {
 });
 
 describe('a recipient\'s submitted response', () => {
+  it('a personal-link recipient\'s first final save is offered Edit', async () => {
+    const fake = makeFakeProvider({
+      distribution: makeDistribution({ ResponseCount: 0 }),
+      version: makeVersion(makeDefinition()),
+      createPermissions: respondentPermissions(),
+      tables: {
+        [FORMS_ENTITY.DistributionRecipient]: [
+          { ID: RECIPIENT, FormDistributionID: DIST, PersonID: null, Status: 'Invited', FormResponseID: null },
+        ],
+      },
+    });
+    const ctx: EngineSaveContext = {
+      provider: fake.provider,
+      contextUser: makeContextUser(),
+      elevatedUser: makeContextUser(),
+      sessionId: '',
+      scopeResourceId: RECIPIENT,
+      queue: recordingQueue(),
+    };
+
+    const result = await saveThroughEngine(
+      ctx,
+      edit('Ada', { editingRevision: undefined, clientResponseId: '4a4a4a4a-0000-4000-8000-0000000000e6' }),
+    );
+
+    expect(result.success).toBe(true);
+    expect(result.status).toBe('Complete');
+    expect(result.editable).toBe(true);
+    expect(result.submissionRevision).toBe(1);
+  });
+
   it('a save that meets it says it is already submitted and editable while the link is open', async () => {
     const w = world({
       sessionId: 'sess-second-device',

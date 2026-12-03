@@ -152,7 +152,13 @@ export function rateLimitGatesFor(
 
 /** A sealed row this caller already holds for the version, as the dedupe gate found it. */
 export interface SealedRepeat {
-  readonly row: { ID: string; Status: RespondentResponseStatus; SourceMetadata?: string | null; SubmissionRevision?: number };
+  readonly row: {
+    ID: string;
+    Status: RespondentResponseStatus;
+    SourceMetadata?: string | null;
+    SubmissionRevision?: number;
+    AnonymousSessionID?: string | null;
+  };
 }
 
 /**

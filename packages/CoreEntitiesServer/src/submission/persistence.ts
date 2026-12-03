@@ -155,6 +155,10 @@ export type PersistenceResult =
       resubmitted?: boolean;
       /** The row's `SubmissionRevision` after this write. */
       submissionRevision: number;
+      /** True only when THIS save created a brand-new response row (not a duplicate-key recovery or update). */
+      createdByThisSave: boolean;
+      /** The row's `AnonymousSessionID` as stored after the save (`null` when absent). */
+      ownerSessionId: string | null;
     };
 
 /** Internal result of saving the parent response row. Flat, so field access needs no narrowing. */
@@ -187,6 +191,8 @@ interface SaveResponseResult {
   resubmit?: boolean;
   /** The row is Complete and this edit lost to a newer revision with different answers. */
   conflict?: boolean;
+  /** True only when `createResponse` inserted a new row rather than loading or colliding on an existing one. */
+  createdByThisSave?: boolean;
 }
 
 /** Internal result of saving a single answer row. */
@@ -577,7 +583,7 @@ async function createResponse(
   // it, so it starts as a draft and is sealed once they are stored. See `applyResponseOutcome`.
   response.Status = 'Partial';
   if (await response.Save()) {
-    return { ok: true, entity: response, pendingSeal: true, countable: countsCompletion(inputs) };
+    return { ok: true, entity: response, pendingSeal: true, countable: countsCompletion(inputs), createdByThisSave: true };
   }
   // Save failed. If a CONCURRENT request already created the row at our adopted client id, the
   // dedupe/adopt SELECTs missed it (they ran before that insert committed) and we collided on
@@ -1020,7 +1026,17 @@ export async function persistSubmission(
   // A concurrent request already Completed this row (duplicate-key recovery): it is terminal, so
   // its answers and count are already recorded — return the existing id/status untouched.
   if (saved.skipAnswers) {
-    return { outcome: 'saved', responseId, status: saved.entity.Status, deduped: true, completedNow: false, sourceMetadata: saved.entity.SourceMetadata, submissionRevision: revision };
+    return {
+      outcome: 'saved',
+      responseId,
+      status: saved.entity.Status,
+      deduped: true,
+      completedNow: false,
+      sourceMetadata: saved.entity.SourceMetadata,
+      submissionRevision: revision,
+      createdByThisSave: false,
+      ownerSessionId: saved.entity.AnonymousSessionID ?? null,
+    };
   }
   if (saved.conflict) {
     return { outcome: 'conflict', responseId, submissionRevision: revision };
@@ -1060,7 +1076,15 @@ export async function persistSubmission(
   // change, and the attachments follow the answers.
   await attachResponseFiles(provider, inputs, responseId, contextUser);
 
-  return { outcome: 'saved', responseId, status: statusFor(inputs), completedNow: saved.countable === true, submissionRevision: revision };
+  return {
+    outcome: 'saved',
+    responseId,
+    status: statusFor(inputs),
+    completedNow: saved.countable === true,
+    submissionRevision: revision,
+    createdByThisSave: saved.createdByThisSave === true,
+    ownerSessionId: saved.entity.AnonymousSessionID ?? null,
+  };
 }
 
 /**
@@ -1081,6 +1105,8 @@ async function advanceRecipientStatusInTransaction(
     contextUser,
   );
   if (!(await recipient.Load(recipientId))) {
+    const raw = recipient.LatestResult?.CompleteMessage ?? NO_PROVIDER_DETAIL;
+    LogError(`[Forms] loading recipient ${recipientId} to advance status failed: ${withoutQueryEcho(raw)}`);
     return true;
   }
   const target = inputs.complete && !inputs.disqualified ? 'Submitted' : 'Started';
@@ -1112,5 +1138,5 @@ async function completeResubmit(
     return { outcome: 'failed', message: logSaveFailure('resubmitting', FORMS_ENTITY.FormResponse, response) };
   }
   await attachResponseFiles(provider, inputs, response.ID, contextUser);
-  return { outcome: 'saved', responseId: response.ID, status: 'Complete', completedNow: false, resubmitted: true, submissionRevision: response.SubmissionRevision };
+  return { outcome: 'saved', responseId: response.ID, status: 'Complete', completedNow: false, resubmitted: true, submissionRevision: response.SubmissionRevision, createdByThisSave: false, ownerSessionId: response.AnonymousSessionID ?? null };
 }

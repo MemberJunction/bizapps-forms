@@ -16,6 +16,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { persistSubmission, SAVE_FAILED_MESSAGE, withoutQueryEcho, type PersistenceInputs } from '../persistence.js';
+import { FORMS_ENTITY } from '../../shared/entity-names.js';
 import {
   makeContextUser,
   makeDefinition,
@@ -79,6 +80,19 @@ describe('a failed save never hands the respondent the driver diagnostic', () =>
     const line = logged.find((l) => l.includes(DRIVER_DETAIL));
     expect(line, 'the detail the respondent no longer sees must reach the log').toBeDefined();
     expect(line).toContain(ANSWER_ENTITY);
+  });
+
+  it('a failed recipient Load during the status advance is logged', async () => {
+    const fake = makeFakeProvider({
+      createPermissions: respondentPermissions(),
+      tables: { [FORMS_ENTITY.DistributionRecipient]: [] },
+    });
+
+    const result = await persistSubmission(fake.provider, { ...inputs(), recipientId: 'rec-missing-1' }, makeContextUser());
+
+    expect(result.outcome).toBe('saved');
+    const line = logged.find((l) => l.includes('rec-missing-1'));
+    expect(line, 'a failed recipient Load must reach the log with the recipient id').toBeDefined();
   });
 });
 
