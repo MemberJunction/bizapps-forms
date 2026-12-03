@@ -14,7 +14,9 @@ import type { UserInfo } from '@memberjunction/core';
 import { resetPublicSubmitConfigForTests } from '../../../submission/config.js';
 import { FormsRateLimiter } from '../../../submission/rate-limit.js';
 import { FORMS_ENTITY } from '../../../shared/entity-names.js';
-import { saveThroughEngine, recordingQueue, type EngineSaveContext, type EngineSaveSubmission, type RecordingQueue } from './harness.js';
+import { onConnection, saveThroughEngine, recordingQueue, type EngineSaveContext, type EngineSaveSubmission, type RecordingQueue } from './harness.js';
+import type { RespondentSaveResult } from '../../../submission/save-request.js';
+import type { ResponseSubmittedQueue } from '../../../automation/outbox/enqueue.js';
 import { FormSubmissionEngine } from '../../FormSubmissionEngine.js';
 import {
   makeContextUser,
@@ -113,6 +115,22 @@ function answerWrites(fake: FakeProvider): Record<string, unknown>[] {
 
 function slotTaken(fake: FakeProvider): boolean {
   return fake.statements.some((s) => s.sql.includes('spFormDistributionConsumeResponseSlot'));
+}
+
+/** A promise with its resolver, for ordering two saves by hand. */
+function deferred(): { promise: Promise<void>; resolve: () => void } {
+  let resolve: () => void = () => undefined;
+  const promise = new Promise<void>((r) => {
+    resolve = r;
+  });
+  return { promise, resolve };
+}
+
+/** Let every pending continuation run (a blocked lock stays blocked; a free one completes). */
+async function drain(): Promise<void> {
+  for (let i = 0; i < 5; i += 1) {
+    await new Promise<void>((resolve) => setImmediate(resolve));
+  }
 }
 
 beforeEach(() => {
@@ -225,6 +243,119 @@ describe('two concurrent resubmits produce one revision and the loser gets a con
     expect(answerWrites(w.fake)).toHaveLength(writesAfterFirst);
     expect(w.row().SubmissionRevision).toBe(2);
     expect(w.queue.published).toHaveLength(1);
+  });
+
+  it('two saves racing on two connections: the second waits on the response row lock, so one revision and one completion event', async () => {
+    const w = world({ response: sealed({ EditOpenRevision: 1 }) });
+    const firstConnection = w.fake.forkConnection();
+    const secondConnection = w.fake.forkConnection();
+    const secondSettled = deferred();
+    const firstPaused = deferred();
+    let lockHeldWhilePaused = false;
+    // The first save stops right after it has READ the row under its lock, before it writes. The
+    // second save then runs; it is let go only once it blocks on the lock (or, with no lock to
+    // block on, once it has finished) — so without the lock both saves accept the same revision.
+    firstConnection.hooks.afterLoad = async (entityName, id) => {
+      if (entityName !== FORMS_ENTITY.FormResponse || id !== RESPONSE) {
+        return;
+      }
+      firstConnection.hooks.afterLoad = undefined;
+      lockHeldWhilePaused = firstConnection.locks.held().includes(`FormResponse:${RESPONSE}`);
+      const blocked = firstConnection.locks.whenWaiting();
+      firstPaused.resolve();
+      await Promise.race([blocked, secondSettled.promise]);
+    };
+
+    const firstSave = saveThroughEngine(onConnection(w.ctx, firstConnection), edit('Grace'));
+    await firstPaused.promise;
+    const secondSave = saveThroughEngine(onConnection(w.ctx, secondConnection), edit('Hopper')).finally(() => secondSettled.resolve());
+    const [first, second] = await Promise.all([firstSave, secondSave]);
+
+    expect(w.queue.published).toHaveLength(1);
+    expect(w.row().SubmissionRevision).toBe(2);
+    expect(first.success).toBe(true);
+    expect(first.submissionRevision).toBe(2);
+    expect(second.conflict).toBe(true);
+    expect(answerWrites(w.fake).filter((a) => a.TextValue === 'Hopper')).toEqual([]);
+    expect(lockHeldWhilePaused).toBe(true);
+  });
+});
+
+describe('a personal-link first save on its own connection', () => {
+  const NEW_RESPONSE = '4a4a4a4a-0000-4000-8000-0000000000f1';
+  const OTHER_NEW_RESPONSE = '4a4a4a4a-0000-4000-8000-0000000000f2';
+  const OTHER_RECIPIENT = 'b7c1a2d3-0000-4000-8000-0000000000f3';
+  const recipient = (id: string): FakeRow => ({ ID: id, FormDistributionID: DIST, PersonID: null, Status: 'Invited', FormResponseID: null });
+  const firstSave = (id: string): EngineSaveSubmission => edit('Ada', { clientResponseId: id, editingRevision: undefined });
+  const recipientRow = (w: World, id: string): FakeRow | undefined => w.fake.tables[FORMS_ENTITY.DistributionRecipient].find((r) => r.ID === id);
+
+  it('completes and holds the recipient lock across both claim calls', async () => {
+    const w = world({ recipients: [recipient(RECIPIENT)] });
+    const connection = w.fake.forkConnection();
+    const contender = w.fake.forkConnection();
+    let heldAtPublish: string[] = [];
+    let contenderDoneAtPublish = true;
+    let contending: Promise<unknown> | undefined;
+    const queue: ResponseSubmittedQueue = {
+      Publish: async () => {
+        heldAtPublish = connection.locks.held();
+        let done = false;
+        contending = contender.provider.ExecuteSQL(`EXEC [__mj_BizAppsForms].[spFormDistributionRecipientLockRow] @ID = '${RECIPIENT}'`).then(() => {
+          done = true;
+        });
+        await drain();
+        contenderDoneAtPublish = done;
+      },
+    };
+
+    const result = await saveThroughEngine(onConnection(w.ctx, connection, { scopeResourceId: RECIPIENT, sessionId: 'sess-a', queue }), firstSave(NEW_RESPONSE));
+    await contending;
+
+    expect(result.success).toBe(true);
+    expect(recipientRow(w, RECIPIENT)?.FormResponseID).toBe(NEW_RESPONSE);
+    const claims = w.fake.statements.filter((s) => s.sql.includes('spClaimRecipientResponse'));
+    expect(claims).toHaveLength(2);
+    expect(claims.every((s) => s.inTransaction)).toBe(true);
+    expect(heldAtPublish).toContain(`FormDistributionRecipient:${RECIPIENT}`);
+    expect(contenderDoneAtPublish).toBe(false);
+    expect(connection.locks.held()).toEqual([]);
+  });
+
+  it('a save that throws after writing rolls the response and recipient link back, and leaves the other connection\'s committed writes intact', async () => {
+    const w = world({ recipients: [recipient(RECIPIENT), recipient(OTHER_RECIPIENT)] });
+    const failing = w.fake.forkConnection();
+    const other = w.fake.forkConnection();
+    const otherQueue = recordingQueue();
+    let otherResult: RespondentSaveResult | undefined;
+    // The failing save writes its response, link and slot, then — still inside its transaction —
+    // lets another recipient's draft save commit on another connection, and only then fails. A
+    // rollback that restored a snapshot would take the other save's commit with it. (The other save
+    // is a draft: a second completion would need the distribution row the failing save holds.)
+    const failingQueue: ResponseSubmittedQueue = {
+      Publish: async () => {
+        otherResult = await saveThroughEngine(
+          onConnection(w.ctx, other, { scopeResourceId: OTHER_RECIPIENT, sessionId: 'sess-b', queue: otherQueue }),
+          { ...firstSave(OTHER_NEW_RESPONSE), partial: true },
+        );
+        throw new Error('the outbox insert failed');
+      },
+    };
+
+    const result = await saveThroughEngine(onConnection(w.ctx, failing, { scopeResourceId: RECIPIENT, sessionId: 'sess-a', queue: failingQueue }), firstSave(NEW_RESPONSE));
+
+    expect(result.success).toBe(false);
+    expect(failing.transactions).toEqual(['begin', 'rollback']);
+    expect(w.fake.responses.has(NEW_RESPONSE)).toBe(false);
+    expect(recipientRow(w, RECIPIENT)?.FormResponseID).toBeNull();
+    expect(w.fake.saved.some((s) => s.entityName === FORMS_ENTITY.FormResponse && s.values.ID === NEW_RESPONSE)).toBe(false);
+
+    expect(otherResult?.success).toBe(true);
+    expect(other.transactions).toEqual(['begin', 'commit']);
+    expect(w.fake.responses.get(OTHER_NEW_RESPONSE)?.Status).toBe('Partial');
+    expect(recipientRow(w, OTHER_RECIPIENT)?.FormResponseID).toBe(OTHER_NEW_RESPONSE);
+    expect(w.fake.saved.some((s) => s.entityName === FORMS_ENTITY.FormResponse && s.values.ID === OTHER_NEW_RESPONSE)).toBe(true);
+    // The failing save's slot is given back; the count is where it started.
+    expect(w.fake.distribution?.ResponseCount).toBe(1);
   });
 });
 
