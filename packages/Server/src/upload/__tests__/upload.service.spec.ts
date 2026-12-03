@@ -93,8 +93,8 @@ function runViewProvider(
     allowedOrigins?: string | null;
     formStatus?: string;
     formReadFails?: boolean;
-    /** Existing Form Response rows by id: their Status (in 'dist-1'), or a Status, a distribution and (optionally) the version it is on. */
-    responses?: Record<string, string | { status: string; distributionId: string; formVersionId?: string }>;
+    /** Existing Form Response rows by id: their Status (in 'dist-1'), or a Status, a distribution and (optionally) the version it is on and open edit revision. */
+    responses?: Record<string, string | { status: string; distributionId: string; formVersionId?: string; editOpenRevision?: number | null }>;
     responseReadFails?: boolean;
     /** Every Form Response read, with the principal it ran as. */
     responseReads?: { filter: string | undefined; user: UserInfo | undefined }[];
@@ -113,15 +113,29 @@ function runViewProvider(
           return { Success: false, Results: [], RowCount: 0, TotalRowCount: 0, ExecutionTime: 0, ErrorMessage: 'deadlock victim' } as RunViewResult<T>;
         }
         // Matched the way SQL would: by id AND by the distribution the filter names (a string entry
-        // lives in the fake distribution, 'dist-1').
+        // lives in the fake distribution, 'dist-1'), returning only the columns `Fields` requested.
+        const requestedFields = new Set(params.Fields ?? ['ID', 'Status', 'FormVersionID', 'EditOpenRevision']);
         const found = Object.entries(options.responses ?? {})
           .map(([ID, row]) =>
             typeof row === 'string'
-              ? { ID, Status: row, dist: 'dist-1', FormVersionID: 'ver-1' }
-              : { ID, Status: row.status, dist: row.distributionId, FormVersionID: row.formVersionId ?? 'ver-1' },
+              ? { ID, Status: row, dist: 'dist-1', FormVersionID: 'ver-1', EditOpenRevision: null as number | null }
+              : {
+                  ID,
+                  Status: row.status,
+                  dist: row.distributionId,
+                  FormVersionID: row.formVersionId ?? 'ver-1',
+                  EditOpenRevision: row.editOpenRevision ?? null,
+                },
           )
           .filter((row) => filter?.toLowerCase().includes(row.ID.toLowerCase()) && filter.includes(`FormDistributionID='${row.dist}'`))
-          .map(({ ID, Status, FormVersionID }) => ({ ID, Status, FormVersionID }));
+          .map(({ ID, Status, FormVersionID, EditOpenRevision }) => {
+            const projected: Record<string, unknown> = {};
+            if (requestedFields.has('ID')) projected.ID = ID;
+            if (requestedFields.has('Status')) projected.Status = Status;
+            if (requestedFields.has('FormVersionID')) projected.FormVersionID = FormVersionID;
+            if (requestedFields.has('EditOpenRevision')) projected.EditOpenRevision = EditOpenRevision;
+            return projected;
+          });
         return { Success: true, Results: found as T[], RowCount: found.length, TotalRowCount: found.length, ExecutionTime: 0, ErrorMessage: '' } as RunViewResult<T>;
       }
       let rows: unknown[] = [];
@@ -177,7 +191,7 @@ function context(opts: {
   formStatus?: string;
   formReadFails?: boolean;
   noSystemUser?: boolean;
-  responses?: Record<string, string | { status: string; distributionId: string; formVersionId?: string }>;
+  responses?: Record<string, string | { status: string; distributionId: string; formVersionId?: string; editOpenRevision?: number | null }>;
   responseReadFails?: boolean;
   responseReads?: { filter: string | undefined; user: UserInfo | undefined }[];
 }): UploadContext {
@@ -761,6 +775,45 @@ describe('runUpload — a response that is already submitted', () => {
     expect(result.failure).toEqual({ status: 409, error: RESPONSE_ALREADY_SUBMITTED_MESSAGE });
     expect(upload).not.toHaveBeenCalled();
     expect(recordedProvenance).toHaveLength(0);
+  });
+
+  it('refuses (409) a Complete response with no open edit (EditOpenRevision null)', async () => {
+    const { engine, upload } = storageEngine();
+    const result = await runUpload(
+      context({
+        storage: engine,
+        responses: { [RESPONSE_ID]: { status: 'Complete', distributionId: 'dist-1', editOpenRevision: null } },
+      }),
+      request({ responseId: RESPONSE_ID }),
+    );
+
+    expect(result.ok).toBe(false);
+    expect(result.failure).toEqual({ status: 409, error: RESPONSE_ALREADY_SUBMITTED_MESSAGE });
+    expect(upload).not.toHaveBeenCalled();
+    expect(recordedProvenance).toHaveLength(0);
+  });
+
+  it('accepts an upload to a Complete response with an open edit (EditOpenRevision set)', async () => {
+    const { engine, upload } = storageEngine();
+    const result = await runUpload(
+      context({
+        storage: engine,
+        responses: {
+          [RESPONSE_ID]: {
+            status: 'Complete',
+            distributionId: 'dist-1',
+            formVersionId: 'ver-old',
+            editOpenRevision: 2,
+          },
+        },
+      }),
+      request({ responseId: RESPONSE_ID, questionId: 'q-old-file' }),
+    );
+
+    expect(result.ok).toBe(true);
+    expect(upload).toHaveBeenCalledOnce();
+    expect(recordedProvenance).toHaveLength(1);
+    expect(recordedProvenance[0]?.questionId).toBe('q-old-file');
   });
 
   it('stores the file for a response that is still a draft', async () => {

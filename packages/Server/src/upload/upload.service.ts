@@ -332,11 +332,16 @@ async function refuseIfResponseSealed(
   }
   // `runUpload` refused a non-GUID `responseId` before this point, and `distributionId` is the
   // resolved row's own key, so both are safe in the filter.
-  const read = await ctx.runViewProvider.RunView<{ ID: string; Status: FormResponseStatus; FormVersionID: string }>(
+  const read = await ctx.runViewProvider.RunView<{
+    ID: string;
+    Status: FormResponseStatus;
+    FormVersionID: string;
+    EditOpenRevision: number | null;
+  }>(
     {
       EntityName: FORMS_ENTITY.FormResponse,
       ExtraFilter: `ID='${responseId}' AND FormDistributionID='${distributionId}'`,
-      Fields: ['ID', 'Status', 'FormVersionID'],
+      Fields: ['ID', 'Status', 'FormVersionID', 'EditOpenRevision'],
       ResultType: 'simple',
       MaxRows: 1,
     },
@@ -346,12 +351,13 @@ async function refuseIfResponseSealed(
     LogError(`[Forms] upload refused for response ${responseId}: its status could not be read: ${read.ErrorMessage}`);
     return fail(503, UPLOAD_FAILED_MESSAGE);
   }
-  const status = read.Results[0]?.Status;
-  if (status && isTerminalResponseStatus(status)) {
+  const row = read.Results[0];
+  const status = row?.Status;
+  if (status && isTerminalResponseStatus(status) && row.EditOpenRevision == null) {
     LogStatus(`[Forms] upload refused for response ${responseId}: it is already ${status}.`);
     return fail(409, RESPONSE_ALREADY_SUBMITTED_MESSAGE);
   }
-  return pinnedUploadTarget(ctx, req, resolved, read.Results[0]?.FormVersionID);
+  return pinnedUploadTarget(ctx, req, resolved, row?.FormVersionID);
 }
 
 /**

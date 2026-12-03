@@ -25,7 +25,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { sql, requireDbEnv } from './lib/sqlcmd.mjs';
 import { buildAnswers, resolveFormId, resolveQuestions, resolveSlug } from './lib/fixture.mjs';
-import { firstSaveError, getRespondentForm, reopenResponse, saveResponse } from './lib/operations.mjs';
+import { definitionQuestions, firstSaveError, getRespondentForm, reopenResponse, saveResponse } from './lib/operations.mjs';
 import { smokeBaseUrl } from './lib/target.mjs';
 
 requireDbEnv('edit-window-path.mjs');
@@ -49,6 +49,7 @@ const hashOf = (raw) => createHash('sha256').update(raw).digest('base64url');
 
 let distributionId = '';
 let originalStatus = 'Active';
+const uploadedFileIds = [];
 
 function responseRow(id) {
   const line = sql(
@@ -102,10 +103,26 @@ function cleanup() {
   sql(`DELETE FROM __mj.MagicLinkRedemption WHERE InviteID IN (SELECT ID FROM __mj.MagicLinkInvite WHERE ResourceID IN (${ids}));
        DELETE FROM __mj.MagicLinkInvite WHERE ResourceID IN (${ids});
        DELETE FROM __mj_BizAppsForms.FormDistributionRecipient WHERE ID IN ('${RECIPIENT_A}','${RECIPIENT_B}');
+       DELETE FROM __mj_BizAppsForms.FormUpload WHERE ResponseDraftID='${RESPONSE_ID}';
+       ${uploadedFileIds.length > 0 ? `DELETE FROM __mj.[File] WHERE ID IN (${uploadedFileIds.map((id) => `'${id}'`).join(',')});` : ''}
        DELETE FROM __mj_BizAppsForms.FormAutomationRun WHERE FormResponseID='${RESPONSE_ID}';
        DELETE FROM __mj_BizAppsForms.FormAutomationEvent WHERE FormResponseID='${RESPONSE_ID}';
        DELETE FROM __mj_BizAppsForms.FormResponseAnswer WHERE ResponseID='${RESPONSE_ID}';
        DELETE FROM __mj_BizAppsForms.FormResponse WHERE ID='${RESPONSE_ID}';`);
+}
+
+async function uploadFile(token, responseId, questionId) {
+  const form = new FormData();
+  form.append('file', new Blob([new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d])], { type: 'application/pdf' }), 'edit-window.pdf');
+  form.append('distributionSlug', SLUG);
+  form.append('questionId', questionId);
+  form.append('responseId', responseId);
+  const res = await fetch(`${BASE}/forms/upload`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: form,
+  });
+  return { status: res.status, body: await res.json().catch(() => ({})) };
 }
 
 async function openPersonalLink(token) {
@@ -154,9 +171,31 @@ async function run() {
   const strangerReopen = await reopenResponse(BASE, stranger, { Slug: SLUG, ResponseID: RESPONSE_ID });
   check(strangerReopen.output?.Success === false && responseRow(RESPONSE_ID)?.editOpen === null, 'non-owner cannot reopen');
 
+  const fileQuestion = definitionQuestions(view.definition).find(
+    (q) => q.type === 'FileUpload' || q.type === 'Doodle',
+  );
+  if (fileQuestion) {
+    const sealedUpload = await uploadFile(owner, RESPONSE_ID, fileQuestion.id);
+    check(sealedUpload.status === 409, `upload while sealed without reopen is refused 409 (got ${sealedUpload.status})`, JSON.stringify(sealedUpload.body));
+  }
+
   const opened = await reopenResponse(BASE, owner, { Slug: SLUG, ResponseID: RESPONSE_ID });
   check(opened.output?.Success === true && opened.output?.SubmissionRevision === 1, 'owner reopens the submitted response at revision 1');
   check(responseRow(RESPONSE_ID)?.status === 'Complete' && responseRow(RESPONSE_ID)?.editOpen === 1, 'abandoned edit keeps the response Complete with EditOpenRevision=1');
+
+  if (fileQuestion) {
+    const reopenedUpload = await uploadFile(owner, RESPONSE_ID, fileQuestion.id);
+    if (reopenedUpload.status === 200 && reopenedUpload.body?.fileId) {
+      uploadedFileIds.push(reopenedUpload.body.fileId);
+      pass('upload succeeds while an edit is open');
+    } else if (reopenedUpload.status === 500) {
+      console.log(`  skip  upload after reopen reached storage (HTTP 500: ${reopenedUpload.body?.error ?? 'storage unavailable'})`);
+    } else {
+      fail(`upload while an edit is open was refused (HTTP ${reopenedUpload.status})`, JSON.stringify(reopenedUpload.body));
+    }
+  } else {
+    console.log('  skip  upload while edit is open (published form has no FileUpload or Doodle question)');
+  }
 
   const partialWhileOpen = await saveResponse(BASE, owner, {
     Slug: SLUG,
