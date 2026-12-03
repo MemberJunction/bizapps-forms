@@ -554,17 +554,26 @@ export class DistributionManagerComponent implements OnInit, OnDestroy {
         this.actionError = outcome.error;
         return;
       }
-      if (outcome.sent === 0 && outcome.linkOnly > 0) {
-        this.recipientNotice =
-          outcome.linkOnly === 1
-            ? '1 reminder logged (email is not configured — copy links from the recipient list).'
-            : `${outcome.linkOnly} reminders logged (email is not configured — copy links from the recipient list).`;
-      } else if (outcome.sent > 0 && outcome.linkOnly > 0) {
-        this.recipientNotice =
-          `${outcome.sent} reminder${outcome.sent === 1 ? '' : 's'} sent; ${outcome.linkOnly} logged without email.`;
-      } else {
-        this.recipientNotice =
-          outcome.sent === 1 ? '1 reminder sent.' : `${outcome.sent} reminders sent.`;
+      if (outcome.failed > 0) {
+        this.actionError =
+          outcome.failed === 1
+            ? '1 reminder could not be delivered; it keeps its reminder and is tried again on the next run.'
+            : `${outcome.failed} reminders could not be delivered; each keeps its reminder and is tried again on the next run.`;
+      }
+      // When nothing went out, the error above says so; "0 reminders sent." would only repeat it.
+      if (outcome.sent > 0 || outcome.linkOnly > 0 || outcome.failed === 0) {
+        if (outcome.sent === 0 && outcome.linkOnly > 0) {
+          this.recipientNotice =
+            outcome.linkOnly === 1
+              ? '1 reminder logged (email is not configured — copy links from the recipient list).'
+              : `${outcome.linkOnly} reminders logged (email is not configured — copy links from the recipient list).`;
+        } else if (outcome.sent > 0 && outcome.linkOnly > 0) {
+          this.recipientNotice =
+            `${outcome.sent} reminder${outcome.sent === 1 ? '' : 's'} sent; ${outcome.linkOnly} logged without email.`;
+        } else {
+          this.recipientNotice =
+            outcome.sent === 1 ? '1 reminder sent.' : `${outcome.sent} reminders sent.`;
+        }
       }
       await this.loadRecipients(link.ID);
     } finally {

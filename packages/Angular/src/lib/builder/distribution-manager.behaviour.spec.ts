@@ -440,7 +440,7 @@ describe('DistributionManagerComponent — personal-invitation (Email) distribut
       ID: 'rec-1',
       FormDistributionID: 'dist-email-1',
       Email: 'respondent@example.org',
-      Name: 'Pool Exec',
+      Name: 'Ada Respondent',
       Status: 'Invited',
       InviteToken: 'tok-initial',
       ReminderCount: 0,
@@ -485,6 +485,7 @@ describe('DistributionManagerComponent — personal-invitation (Email) distribut
 
     const d = construct(double) as Driver & {
       recipientNotice: string | null;
+      actionError: string | null;
       recipientEmailDraft: string;
       recipientNameDraft: string;
       confirmingRecipientAction: { recipientId: string; kind: 'revoke' | 'reissue' } | null;
@@ -515,6 +516,14 @@ describe('DistributionManagerComponent — personal-invitation (Email) distribut
     expect(d.recipientNotice).toContain('email is not configured');
     await d.sendReminders();
     expect(d.recipientNotice).toBe('1 reminder sent.');
+    svc.sendReminders = async () => ({ ok: true, sent: 1, linkOnly: 0, failed: 2 });
+    await d.sendReminders();
+    expect(d.recipientNotice).toBe('1 reminder sent.');
+    expect(d.actionError).toBe('2 reminders could not be delivered; each keeps its reminder and is tried again on the next run.');
+    svc.sendReminders = async (...args: unknown[]) => {
+      ops.push({ op: 'sendReminders', args });
+      return { ok: true, sent: 1, linkOnly: 0, failed: 0 };
+    };
     await d.saveReminderSettings('7', '3');
 
     await d.copyRecipientLink(rec1);

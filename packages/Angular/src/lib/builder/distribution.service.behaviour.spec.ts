@@ -292,8 +292,14 @@ describe('DistributionService — personal-invitation (A5) recipient operations'
       failed: [],
       links: [{ RecipientID: 'rec-1', URL: 'https://forms.example/f/summer/i/tok-1' }],
     });
-    expect(rem).toEqual({ ok: true, sent: 1, linkOnly: 0 });
+    expect(rem).toEqual({ ok: true, sent: 1, linkOnly: 0, failed: 0 });
     expect(operations.calls.map((c) => c.key)).toEqual(['Forms.SendInvitations', 'Forms.SendReminders']);
+  });
+
+  it('passes Forms.SendReminders Failed through, so undelivered reminders are not shown as none sent', async () => {
+    operations = installFakeOperations(() => succeeded({ Sent: 0, LinkOnly: 0, Failed: 2 }));
+    const rem = await new DistributionService().sendReminders('dist-1');
+    expect(rem).toEqual({ ok: true, sent: 0, linkOnly: 0, failed: 2 });
   });
 
   it('reissues and revokes a recipient link via Forms.ReissueRecipientLink and Forms.RevokeRecipient', async () => {
