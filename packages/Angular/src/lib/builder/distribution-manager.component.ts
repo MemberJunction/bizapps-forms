@@ -168,9 +168,11 @@ export class DistributionManagerComponent implements OnInit, OnDestroy {
   protected nameDraft = '';
   protected confirmingDelete = false;
   protected confirmingReissue = false;
+  protected confirmingRecipientAction: { recipientId: string; kind: 'revoke' | 'reissue' } | null = null;
 
   protected recipients: DistributionRecipientRecord[] = [];
   protected recipientsLoading = false;
+  private recipientsGeneration = 0;
   protected recipientEmailDraft = '';
   protected recipientNameDraft = '';
   protected recipientNotice: string | null = null;
@@ -310,6 +312,7 @@ export class DistributionManagerComponent implements OnInit, OnDestroy {
     this.selectedId = id;
     this.confirmingDelete = false;
     this.confirmingReissue = false;
+    this.confirmingRecipientAction = null;
   }
 
   protected get selected(): mjBizAppsFormsFormDistributionEntity | null {
@@ -386,6 +389,8 @@ export class DistributionManagerComponent implements OnInit, OnDestroy {
     if (this.view === 'recipients') {
       this.view = 'link';
     }
+    ++this.recipientsGeneration;
+    this.recipientsLoading = false;
     this.recipients = [];
   }
 
@@ -394,9 +399,13 @@ export class DistributionManagerComponent implements OnInit, OnDestroy {
       this.recipients = [];
       return;
     }
+    const generation = ++this.recipientsGeneration;
     this.recipientsLoading = true;
     this.cdr.markForCheck();
     const res = await this.service.listRecipients(distributionId);
+    if (distributionId !== this.selectedId || generation !== this.recipientsGeneration) {
+      return;
+    }
     this.recipientsLoading = false;
     if (!res.ok) {
       this.actionError = `Could not load recipients. ${res.error}`;
@@ -605,17 +614,33 @@ export class DistributionManagerComponent implements OnInit, OnDestroy {
     await this.copy(this.recipientCopyTarget(recipient.ID), url);
   }
 
-  /** Reissue one recipient's personal link, revoking the old invite. */
-  protected async reissueRecipient(recipient: DistributionRecipientRecord): Promise<void> {
-    const link = this.selected;
-    if (!link || this.busy) {
+  /** Arm confirmation before reissuing a recipient's personal link. */
+  protected reissueRecipient(recipient: DistributionRecipientRecord): void {
+    if (this.busy) {
       return;
     }
-    this.busy = true;
-    this.actionError = null;
-    this.recipientNotice = null;
+    this.confirmingRecipientAction = { recipientId: recipient.ID, kind: 'reissue' };
     this.cdr.markForCheck();
-    try {
+  }
+
+  /** Arm confirmation before revoking a recipient's personal link. */
+  protected revokeRecipient(recipient: DistributionRecipientRecord): void {
+    if (this.busy) {
+      return;
+    }
+    this.confirmingRecipientAction = { recipientId: recipient.ID, kind: 'revoke' };
+    this.cdr.markForCheck();
+  }
+
+  /** Dismiss any armed recipient confirmation without mutating. */
+  protected cancelRecipientAction(): void {
+    this.confirmingRecipientAction = null;
+    this.cdr.markForCheck();
+  }
+
+  /** Reissue one recipient's personal link after confirmation, revoking the old invite. */
+  protected async confirmReissueRecipient(recipient: DistributionRecipientRecord): Promise<void> {
+    await this.runRecipientAction(recipient, 'reissue', async (link) => {
       const outcome = await this.service.reissueRecipientLink(recipient.ID);
       if (!outcome.ok) {
         this.actionError = outcome.error;
@@ -624,23 +649,12 @@ export class DistributionManagerComponent implements OnInit, OnDestroy {
       this.recipientLinks.set(recipient.ID, outcome.url);
       this.recipientNotice = `Reissued personal link for ${recipient.Email}.`;
       await this.loadRecipients(link.ID);
-    } finally {
-      this.busy = false;
-      this.cdr.markForCheck();
-    }
+    });
   }
 
-  /** Revoke one recipient's personal link and mark them Revoked. */
-  protected async revokeRecipient(recipient: DistributionRecipientRecord): Promise<void> {
-    const link = this.selected;
-    if (!link || this.busy) {
-      return;
-    }
-    this.busy = true;
-    this.actionError = null;
-    this.recipientNotice = null;
-    this.cdr.markForCheck();
-    try {
+  /** Revoke one recipient's personal link and mark them Revoked after confirmation. */
+  protected async confirmRevokeRecipient(recipient: DistributionRecipientRecord): Promise<void> {
+    await this.runRecipientAction(recipient, 'revoke', async (link) => {
       const outcome = await this.service.revokeRecipient(recipient.ID);
       if (!outcome.ok) {
         this.actionError = outcome.error ?? 'Could not revoke this recipient.';
@@ -649,6 +663,30 @@ export class DistributionManagerComponent implements OnInit, OnDestroy {
       this.recipientLinks.delete(recipient.ID);
       this.recipientNotice = `Revoked personal link for ${recipient.Email}.`;
       await this.loadRecipients(link.ID);
+    });
+  }
+
+  private async runRecipientAction(
+    recipient: DistributionRecipientRecord,
+    kind: 'revoke' | 'reissue',
+    action: (link: mjBizAppsFormsFormDistributionEntity) => Promise<void>,
+  ): Promise<void> {
+    const link = this.selected;
+    if (
+      !link ||
+      this.busy ||
+      this.confirmingRecipientAction?.recipientId !== recipient.ID ||
+      this.confirmingRecipientAction.kind !== kind
+    ) {
+      return;
+    }
+    this.confirmingRecipientAction = null;
+    this.busy = true;
+    this.actionError = null;
+    this.recipientNotice = null;
+    this.cdr.markForCheck();
+    try {
+      await action(link);
     } finally {
       this.busy = false;
       this.cdr.markForCheck();

@@ -336,6 +336,11 @@ describe('DistributionManagerComponent: copying another app\'s link', () => {
 });
 
 describe('DistributionManagerComponent — personal-invitation (Email) distributions', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
   it('can create a personal-invitation distribution', async () => {
     const emailDist = link({
       ID: 'dist-email-1',
@@ -482,13 +487,17 @@ describe('DistributionManagerComponent — personal-invitation (Email) distribut
       recipientNotice: string | null;
       recipientEmailDraft: string;
       recipientNameDraft: string;
+      confirmingRecipientAction: { recipientId: string; kind: 'revoke' | 'reissue' } | null;
       addRecipient(): Promise<void>;
       sendInvitations(): Promise<void>;
       sendReminders(): Promise<void>;
       saveReminderSettings(interval: string, max: string): Promise<void>;
       copyRecipientLink(recipient: unknown): Promise<void>;
-      reissueRecipient(recipient: unknown): Promise<void>;
-      revokeRecipient(recipient: unknown): Promise<void>;
+      reissueRecipient(recipient: unknown): void;
+      confirmReissueRecipient(recipient: unknown): Promise<void>;
+      revokeRecipient(recipient: unknown): void;
+      confirmRevokeRecipient(recipient: unknown): Promise<void>;
+      cancelRecipientAction(): void;
       stateOf(dist: mjBizAppsFormsFormDistributionEntity): { kind: string };
     };
     await d.reload();
@@ -511,11 +520,17 @@ describe('DistributionManagerComponent — personal-invitation (Email) distribut
     await d.copyRecipientLink(rec1);
     expect(writeText).toHaveBeenCalledWith('https://forms.example/f/member-invitations/i/tok-initial');
 
-    await d.reissueRecipient(rec1);
+    d.reissueRecipient(rec1);
+    expect(d.confirmingRecipientAction).toEqual({ recipientId: 'rec-1', kind: 'reissue' });
+    await d.confirmReissueRecipient(rec1);
+    expect(d.confirmingRecipientAction).toBeNull();
     await d.copyRecipientLink(rec1);
     expect(writeText).toHaveBeenLastCalledWith('https://forms.example/f/member-invitations/i/tok-rotated');
 
-    await d.revokeRecipient(rec1);
+    d.revokeRecipient(rec1);
+    expect(d.confirmingRecipientAction).toEqual({ recipientId: 'rec-1', kind: 'revoke' });
+    await d.confirmRevokeRecipient(rec1);
+    expect(d.confirmingRecipientAction).toBeNull();
 
     expect(ops.map((o) => o.op)).toEqual([
       'addRecipients',
@@ -528,5 +543,262 @@ describe('DistributionManagerComponent — personal-invitation (Email) distribut
 
     vi.unstubAllGlobals();
     vi.useRealTimers();
+  });
+
+  it('a slow recipients response for a previously selected distribution does not replace the current list', async () => {
+    const distA = link({
+      ID: 'dist-email-a',
+      Name: 'Invite A',
+      Slug: 'invite-a',
+      ChannelType: 'Email',
+      PublicLinkToken: null,
+      MagicLinkInviteID: null,
+    });
+    const distB = link({
+      ID: 'dist-email-b',
+      Name: 'Invite B',
+      Slug: 'invite-b',
+      ChannelType: 'Email',
+      PublicLinkToken: null,
+      MagicLinkInviteID: null,
+    });
+    const recA = {
+      ID: 'rec-a',
+      FormDistributionID: 'dist-email-a',
+      Email: 'a@example.org',
+      Name: 'Alice',
+      Status: 'Invited',
+      InviteToken: 'tok-a',
+      ReminderCount: 0,
+      LastSendError: null,
+    };
+    const recB = {
+      ID: 'rec-b',
+      FormDistributionID: 'dist-email-b',
+      Email: 'b@example.org',
+      Name: 'Bob',
+      Status: 'Invited',
+      InviteToken: 'tok-b',
+      ReminderCount: 0,
+      LastSendError: null,
+    };
+    const resolvers = new Map<string, (res: { ok: true; items: unknown[] }) => void>();
+    const double = serviceDouble([distA, distB]);
+    (double.service as unknown as Record<string, unknown>).listRecipients = (distributionId: string) =>
+      new Promise((resolve) => {
+        resolvers.set(distributionId, resolve);
+      });
+
+    const d = construct(double) as Driver & {
+      recipients: Array<{ ID: string }>;
+      select(link: mjBizAppsFormsFormDistributionEntity): void;
+    };
+    d.select(distA);
+    d.select(distB);
+
+    resolvers.get('dist-email-b')!({ ok: true, items: [recB] });
+    await flush();
+    expect(d.recipients.map((r) => r.ID)).toEqual(['rec-b']);
+
+    resolvers.get('dist-email-a')!({ ok: true, items: [recA] });
+    await flush();
+    expect(d.recipients.map((r) => r.ID)).toEqual(['rec-b']);
+  });
+
+  it("a slow response for A does not clear B's loading indicator", async () => {
+    const distA = link({
+      ID: 'dist-email-a',
+      Name: 'Invite A',
+      Slug: 'invite-a',
+      ChannelType: 'Email',
+      PublicLinkToken: null,
+      MagicLinkInviteID: null,
+    });
+    const distB = link({
+      ID: 'dist-email-b',
+      Name: 'Invite B',
+      Slug: 'invite-b',
+      ChannelType: 'Email',
+      PublicLinkToken: null,
+      MagicLinkInviteID: null,
+    });
+    const recB = {
+      ID: 'rec-b',
+      FormDistributionID: 'dist-email-b',
+      Email: 'b@example.org',
+      Name: 'Bob',
+      Status: 'Invited',
+      InviteToken: 'tok-b',
+      ReminderCount: 0,
+      LastSendError: null,
+    };
+    const resolvers = new Map<string, (res: { ok: true; items: unknown[] }) => void>();
+    const double = serviceDouble([distA, distB]);
+    (double.service as unknown as Record<string, unknown>).listRecipients = (distributionId: string) =>
+      new Promise((resolve) => {
+        resolvers.set(distributionId, resolve);
+      });
+
+    const d = construct(double) as Driver & {
+      recipients: Array<{ ID: string }>;
+      recipientsLoading: boolean;
+      select(link: mjBizAppsFormsFormDistributionEntity): void;
+    };
+    d.select(distA);
+    expect(d.recipientsLoading).toBe(true);
+    d.select(distB);
+    expect(d.recipientsLoading).toBe(true);
+
+    resolvers.get('dist-email-a')!({ ok: true, items: [] });
+    await flush();
+    expect(d.recipientsLoading).toBe(true);
+
+    resolvers.get('dist-email-b')!({ ok: true, items: [recB] });
+    await flush();
+    expect(d.recipientsLoading).toBe(false);
+    expect(d.recipients.map((r) => r.ID)).toEqual(['rec-b']);
+  });
+
+  it('Revoke asks for confirmation and does nothing on cancel', async () => {
+    const emailDist = link({
+      ID: 'dist-email-1',
+      Name: 'Member invitations',
+      Slug: 'member-invitations',
+      ChannelType: 'Email',
+      PublicLinkToken: null,
+      MagicLinkInviteID: null,
+    });
+    const rec1 = {
+      ID: 'rec-1',
+      FormDistributionID: 'dist-email-1',
+      Email: 'a@example.org',
+      Name: 'Alice',
+      Status: 'Invited',
+      InviteToken: 'tok-a',
+      ReminderCount: 0,
+      LastSendError: null,
+    };
+    let revokeCalls = 0;
+    const double = serviceDouble([emailDist]);
+    const svc = double.service as unknown as Record<string, unknown>;
+    svc.listRecipients = async () => ({ ok: true, items: [rec1] });
+    svc.revokeRecipient = async () => {
+      revokeCalls += 1;
+      return { ok: true };
+    };
+
+    const d = construct(double) as Driver & {
+      confirmingRecipientAction: { recipientId: string; kind: 'revoke' | 'reissue' } | null;
+      revokeRecipient(recipient: unknown): void;
+      confirmRevokeRecipient(recipient: unknown): Promise<void>;
+      cancelRecipientAction(): void;
+    };
+    await d.reload();
+
+    d.revokeRecipient(rec1);
+    expect(revokeCalls).toBe(0);
+    expect(d.confirmingRecipientAction).toEqual({ recipientId: 'rec-1', kind: 'revoke' });
+
+    d.cancelRecipientAction();
+    expect(d.confirmingRecipientAction).toBeNull();
+    await d.confirmRevokeRecipient(rec1);
+    expect(revokeCalls).toBe(0);
+  });
+
+  it('Reissue link asks for confirmation and does nothing on cancel', async () => {
+    const emailDist = link({
+      ID: 'dist-email-1',
+      Name: 'Member invitations',
+      Slug: 'member-invitations',
+      ChannelType: 'Email',
+      PublicLinkToken: null,
+      MagicLinkInviteID: null,
+    });
+    const rec1 = {
+      ID: 'rec-1',
+      FormDistributionID: 'dist-email-1',
+      Email: 'a@example.org',
+      Name: 'Alice',
+      Status: 'Invited',
+      InviteToken: 'tok-a',
+      ReminderCount: 0,
+      LastSendError: null,
+    };
+    let reissueCalls = 0;
+    const double = serviceDouble([emailDist]);
+    const svc = double.service as unknown as Record<string, unknown>;
+    svc.listRecipients = async () => ({ ok: true, items: [rec1] });
+    svc.reissueRecipientLink = async () => {
+      reissueCalls += 1;
+      return { ok: true, recipientId: 'rec-1', url: 'https://forms.example/f/member-invitations/i/tok-2' };
+    };
+
+    const d = construct(double) as Driver & {
+      confirmingRecipientAction: { recipientId: string; kind: 'revoke' | 'reissue' } | null;
+      reissueRecipient(recipient: unknown): void;
+      confirmReissueRecipient(recipient: unknown): Promise<void>;
+      cancelRecipientAction(): void;
+    };
+    await d.reload();
+
+    d.reissueRecipient(rec1);
+    expect(reissueCalls).toBe(0);
+    expect(d.confirmingRecipientAction).toEqual({ recipientId: 'rec-1', kind: 'reissue' });
+
+    d.cancelRecipientAction();
+    expect(d.confirmingRecipientAction).toBeNull();
+    await d.confirmReissueRecipient(rec1);
+    expect(reissueCalls).toBe(0);
+  });
+
+  it('an armed revoke confirmation does not survive selecting another link', async () => {
+    const distA = link({
+      ID: 'dist-email-1',
+      Name: 'Member invitations',
+      Slug: 'member-invitations',
+      ChannelType: 'Email',
+      PublicLinkToken: null,
+      MagicLinkInviteID: null,
+    });
+    const distB = link({
+      ID: 'dist-public-2',
+      Name: 'Public link',
+      Slug: 'public-link',
+      ChannelType: 'PublicLink',
+    });
+    const rec1 = {
+      ID: 'rec-1',
+      FormDistributionID: 'dist-email-1',
+      Email: 'a@example.org',
+      Name: 'Alice',
+      Status: 'Invited',
+      InviteToken: 'tok-a',
+      ReminderCount: 0,
+      LastSendError: null,
+    };
+    let revokeCalls = 0;
+    const double = serviceDouble([distA, distB]);
+    const svc = double.service as unknown as Record<string, unknown>;
+    svc.listRecipients = async () => ({ ok: true, items: [rec1] });
+    svc.revokeRecipient = async () => {
+      revokeCalls += 1;
+      return { ok: true };
+    };
+
+    const d = construct(double) as Driver & {
+      confirmingRecipientAction: { recipientId: string; kind: 'revoke' | 'reissue' } | null;
+      revokeRecipient(recipient: unknown): void;
+      confirmRevokeRecipient(recipient: unknown): Promise<void>;
+      select(link: mjBizAppsFormsFormDistributionEntity): void;
+    };
+    await d.reload();
+
+    d.revokeRecipient(rec1);
+    expect(d.confirmingRecipientAction).toEqual({ recipientId: 'rec-1', kind: 'revoke' });
+
+    d.select(distB);
+    expect(d.confirmingRecipientAction).toBeNull();
+    await d.confirmRevokeRecipient(rec1);
+    expect(revokeCalls).toBe(0);
   });
 });

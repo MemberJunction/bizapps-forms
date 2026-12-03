@@ -340,22 +340,66 @@
                             </button>
                           }
                           @if (recipient.Status !== 'Revoked') {
-                            <button
-                              type="button"
-                              class="mjf-btn mjf-btn--quiet mjf-btn--sm"
-                              [disabled]="busy"
-                              (click)="reissueRecipient(recipient)"
-                            >
-                              <i class="fa-solid fa-key" aria-hidden="true"></i> Reissue link
-                            </button>
-                            <button
-                              type="button"
-                              class="mjf-btn mjf-btn--quiet mjf-btn--sm"
-                              [disabled]="busy"
-                              (click)="revokeRecipient(recipient)"
-                            >
-                              <i class="fa-solid fa-ban" aria-hidden="true"></i> Revoke
-                            </button>
+                            @if (
+                              confirmingRecipientAction?.recipientId === recipient.ID &&
+                              confirmingRecipientAction?.kind === 'reissue'
+                            ) {
+                              <!-- Confirm LEFT, cancel RIGHT, per the house rule. -->
+                              <button
+                                type="button"
+                                class="mjf-btn mjf-btn--danger mjf-btn--sm"
+                                [disabled]="busy"
+                                (click)="confirmReissueRecipient(recipient)"
+                              >
+                                <i class="fa-solid fa-key" aria-hidden="true"></i> Replace it
+                              </button>
+                              <button
+                                type="button"
+                                class="mjf-btn mjf-btn--quiet mjf-btn--sm"
+                                [disabled]="busy"
+                                (click)="cancelRecipientAction()"
+                              >
+                                Keep it
+                              </button>
+                            } @else if (
+                              confirmingRecipientAction?.recipientId === recipient.ID &&
+                              confirmingRecipientAction?.kind === 'revoke'
+                            ) {
+                              <!-- Confirm LEFT, cancel RIGHT, per the house rule. -->
+                              <button
+                                type="button"
+                                class="mjf-btn mjf-btn--danger mjf-btn--sm"
+                                [disabled]="busy"
+                                (click)="confirmRevokeRecipient(recipient)"
+                              >
+                                <i class="fa-solid fa-ban" aria-hidden="true"></i> Revoke it
+                              </button>
+                              <button
+                                type="button"
+                                class="mjf-btn mjf-btn--quiet mjf-btn--sm"
+                                [disabled]="busy"
+                                (click)="cancelRecipientAction()"
+                              >
+                                Keep it
+                              </button>
+                            } @else {
+                              <button
+                                type="button"
+                                class="mjf-btn mjf-btn--quiet mjf-btn--sm"
+                                [disabled]="busy"
+                                (click)="reissueRecipient(recipient)"
+                              >
+                                <i class="fa-solid fa-key" aria-hidden="true"></i> Reissue link
+                              </button>
+                              <button
+                                type="button"
+                                class="mjf-btn mjf-btn--quiet mjf-btn--sm"
+                                [disabled]="busy"
+                                (click)="revokeRecipient(recipient)"
+                              >
+                                <i class="fa-solid fa-ban" aria-hidden="true"></i> Revoke
+                              </button>
+                            }
                           }
                         </div>
                       </li>
