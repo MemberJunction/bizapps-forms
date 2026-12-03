@@ -73,6 +73,7 @@ const {
 const {
   ensureRecipientInvite,
   mintFreshRecipientInvite,
+  sameClaimStamp,
 } = await import('../recipient-invites.js');
 import type { mjBizAppsFormsFormDistributionRecipientEntity } from '@mj-biz-apps/forms-entities';
 import type { RecipientEmail, RecipientEmailResult } from '../RecipientEmailSender.js';
@@ -253,7 +254,7 @@ describe('without an email provider invitations return copyable links', () => {
 
     const result = await FormDistributionEngine.Instance.SendReminders({ distributionId: DIST_ID }, db.provider, AUTHOR);
 
-    expect(result).toEqual({ sent: 0, linkOnly: 1 });
+    expect(result).toEqual({ sent: 0, linkOnly: 1, failed: [] });
   });
 });
 
@@ -1163,5 +1164,330 @@ describe('first reminder waits a full ReminderIntervalDays after the invitation'
     ]);
     expect(tracker.minted).toHaveLength(0);
     expect(rowsOf(db, FORMS_ENTITY.DistributionRecipient)[0].InviteClaimedAt).toBeNull();
+  });
+});
+
+/** The live stored row for `id`. */
+function storedRecipient(db: ReturnType<typeof world>, id: string): FakeRow {
+  const row = rowsOf(db, FORMS_ENTITY.DistributionRecipient).find((r) => r.ID === id);
+  if (!row) throw new Error(`No recipient row ${id}`);
+  return row;
+}
+
+function recordingSender(
+  onSend: (email: RecipientEmail) => RecipientEmailResult | Promise<RecipientEmailResult> = () => ({ delivered: true, detail: 'sent' }),
+): RecipientEmail[] {
+  const sent: RecipientEmail[] = [];
+  setRecipientEmailSender({
+    send: async (email): Promise<RecipientEmailResult> => {
+      sent.push(email);
+      return onSend(email);
+    },
+  });
+  return sent;
+}
+
+describe('sameClaimStamp compares claim stamps across read paths with a 1 s tolerance', () => {
+  it('matches a Date against an ISO string carrying 7 fractional digits', () => {
+    const stamp = new Date('2026-12-03T10:15:30.123Z');
+    expect(sameClaimStamp('2026-12-03T10:15:30.1234567Z', stamp)).toBe(true);
+    expect(sameClaimStamp('2026-12-03T10:15:30.1234567+00:00', stamp)).toBe(true);
+    expect(sameClaimStamp(new Date(stamp.getTime()), stamp)).toBe(true);
+  });
+
+  it('treats 999 ms apart as the same claim and 600 s apart as a different one', () => {
+    const stamp = new Date('2026-12-03T10:15:30.000Z');
+    expect(sameClaimStamp(new Date(stamp.getTime() + 999), stamp)).toBe(true);
+    expect(sameClaimStamp(new Date(stamp.getTime() - 999), stamp)).toBe(true);
+    expect(sameClaimStamp(new Date(stamp.getTime() + 600_000), stamp)).toBe(false);
+  });
+
+  it('never matches a missing or unparseable stamp', () => {
+    const stamp = new Date('2026-12-03T10:15:30.000Z');
+    expect(sameClaimStamp(null, stamp)).toBe(false);
+    expect(sameClaimStamp(undefined, stamp)).toBe(false);
+    expect(sameClaimStamp('not a date', stamp)).toBe(false);
+  });
+});
+
+describe('invitation sends are isolated per recipient and owned by their claim', () => {
+  it('one recipient whose mint throws is reported in failed and the rest are still sent', async () => {
+    const baseMint = tracker.minter.MintAnonymousInvite;
+    MagicLinkMinterRegistry.Instance.Register({
+      ...tracker.minter,
+      MintAnonymousInvite: async (params, user, host) =>
+        params.resourceId === RECIP_1 ? { success: false, message: 'minter unavailable' } : baseMint(params, user, host),
+    });
+    const sent = recordingSender();
+    const db = world({
+      recipients: [
+        recipientRow({ ID: RECIP_1, Email: 'ada@pool.org' }),
+        recipientRow({ ID: RECIP_2, Email: 'grace@pool.org' }),
+      ],
+    });
+
+    const result = await FormDistributionEngine.Instance.SendInvitations({ distributionId: DIST_ID }, db.provider, AUTHOR);
+
+    expect(result.sent).toBe(1);
+    expect(result.failed).toEqual([{ recipientId: RECIP_1, email: 'ada@pool.org', error: 'minter unavailable' }]);
+    expect(result.links.map((l) => l.recipientId)).toEqual([RECIP_2]);
+    expect(sent.map((e) => e.to)).toEqual(['grace@pool.org']);
+    expect(storedRecipient(db, RECIP_1).InviteToken).toBeNull();
+    expect(storedRecipient(db, RECIP_2).InviteToken).toBe('tok-recip-1');
+  });
+
+  it('a recipient whose row cannot be loaded is reported in failed with an empty email', async () => {
+    recordingSender();
+    const db = world({
+      recipients: [
+        recipientRow({ ID: RECIP_1, Email: 'ada@pool.org' }),
+        recipientRow({ ID: RECIP_2, Email: 'grace@pool.org' }),
+      ],
+    });
+    let thrown = false;
+    db.hooks.afterLoad = async (entityName, id) => {
+      if (entityName === FORMS_ENTITY.DistributionRecipient && id === RECIP_1 && !thrown) {
+        thrown = true;
+        throw new Error('connection reset while reading the recipient');
+      }
+    };
+
+    const result = await FormDistributionEngine.Instance.SendInvitations({ distributionId: DIST_ID }, db.provider, AUTHOR);
+
+    expect(result.failed).toEqual([
+      { recipientId: RECIP_1, email: '', error: 'connection reset while reading the recipient' },
+    ]);
+    expect(result.sent).toBe(1);
+    expect(result.links.map((l) => l.recipientId)).toEqual([RECIP_2]);
+  });
+
+  it('a recipient revoked after the claim is skipped, not re-minted or emailed', async () => {
+    const db = world({
+      recipients: [
+        recipientRow({ ID: RECIP_1, Email: 'ada@pool.org' }),
+        recipientRow({ ID: RECIP_2, Email: 'grace@pool.org' }),
+      ],
+    });
+    // RECIP_2 is revoked while the batch is busy with RECIP_1 — after the claim, before its own row.
+    const sent = recordingSender((email) => {
+      if (email.to === 'ada@pool.org') {
+        Object.assign(storedRecipient(db, RECIP_2), { Status: 'Revoked', InviteToken: null, MagicLinkInviteID: null });
+      }
+      return { delivered: true, detail: 'sent' };
+    });
+
+    const result = await FormDistributionEngine.Instance.SendInvitations({ distributionId: DIST_ID }, db.provider, AUTHOR);
+
+    expect(result.sent).toBe(1);
+    expect(result.failed).toEqual([]);
+    expect(result.links.map((l) => l.recipientId)).toEqual([RECIP_1]);
+    expect(sent.map((e) => e.to)).toEqual(['ada@pool.org']);
+    expect(tracker.minted.map((m) => m.params.resourceId)).toEqual([RECIP_1]);
+    expect(storedRecipient(db, RECIP_2)).toMatchObject({ Status: 'Revoked', InviteToken: null, MagicLinkInviteID: null });
+  });
+
+  it('a revoke that runs while a mint holds the row waits, and the row ends Revoked with no token', async () => {
+    recordingSender();
+    const db = world({ recipients: [recipientRow({ ID: RECIP_1, Email: 'ada@pool.org' })] });
+    const revoker = db.forkConnection();
+    let revoke: Promise<unknown> | undefined;
+    db.hooks.afterLoad = async (entityName) => {
+      if (entityName !== FORMS_ENTITY.DistributionRecipient || revoke) return;
+      // The send has loaded the row inside its transaction; staff revoke it now from another connection.
+      const waiting = db.locks.whenWaiting();
+      revoke = FormDistributionEngine.Instance.RevokeRecipient({ recipientId: RECIP_1 }, revoker.provider, AUTHOR);
+      await Promise.race([waiting, revoke.then(() => undefined)]);
+    };
+
+    await FormDistributionEngine.Instance.SendInvitations({ distributionId: DIST_ID }, db.provider, AUTHOR);
+    await revoke;
+
+    expect(tracker.minted).toHaveLength(1);
+    expect(tracker.revoked).toEqual([{ inviteId: tracker.minted[0].inviteId, resourceId: RECIP_1 }]);
+    expect(storedRecipient(db, RECIP_1)).toMatchObject({ Status: 'Revoked', InviteToken: null, MagicLinkInviteID: null });
+  });
+
+  it('revoke and reissue take the recipient row lock inside their transaction before anything else', async () => {
+    const db = world({
+      recipients: [
+        recipientRow({ ID: RECIP_1, Email: 'ada@pool.org', Status: 'Invited', MagicLinkInviteID: '40000000-0000-4000-8000-000000000099', InviteToken: 'tok-old' }),
+        recipientRow({ ID: RECIP_2, Email: 'grace@pool.org', Status: 'Invited', MagicLinkInviteID: '40000000-0000-4000-8000-000000000098', InviteToken: 'tok-old-2' }),
+      ],
+    });
+
+    await FormDistributionEngine.Instance.ReissueRecipientLink({ recipientId: RECIP_1 }, db.provider, AUTHOR);
+    await FormDistributionEngine.Instance.RevokeRecipient({ recipientId: RECIP_2 }, db.provider, AUTHOR);
+
+    const locks = db.statements.filter((s) => /spFormDistributionRecipientLockRow/.test(s.sql));
+    expect(locks.map((s) => s.sql)).toEqual([
+      `EXEC [__mj_BizAppsForms].[spFormDistributionRecipientLockRow] @ID = '${RECIP_1}'`,
+      `EXEC [__mj_BizAppsForms].[spFormDistributionRecipientLockRow] @ID = '${RECIP_2}'`,
+    ]);
+    expect(locks.every((s) => s.inTransaction)).toBe(true);
+  });
+
+  it('a row whose claim was taken over by a later claim is skipped', async () => {
+    const db = world({
+      recipients: [
+        recipientRow({ ID: RECIP_1, Email: 'ada@pool.org' }),
+        recipientRow({ ID: RECIP_2, Email: 'grace@pool.org' }),
+      ],
+    });
+    const takeover = new Date(Date.now() + 601_000);
+    // While RECIP_1 is being sent, another SendInvitations re-claims RECIP_2 (its lease ran out).
+    const sent = recordingSender((email) => {
+      if (email.to === 'ada@pool.org') storedRecipient(db, RECIP_2).InviteClaimedAt = takeover;
+      return { delivered: true, detail: 'sent' };
+    });
+
+    const result = await FormDistributionEngine.Instance.SendInvitations({ distributionId: DIST_ID }, db.provider, AUTHOR);
+
+    expect(result.sent).toBe(1);
+    expect(result.links.map((l) => l.recipientId)).toEqual([RECIP_1]);
+    expect(sent.map((e) => e.to)).toEqual(['ada@pool.org']);
+    expect(tracker.minted.map((m) => m.params.resourceId)).toEqual([RECIP_1]);
+    expect(storedRecipient(db, RECIP_2)).toMatchObject({ InviteToken: null, InviteClaimedAt: takeover });
+  });
+
+  it('a settle after a takeover leaves the new claim\'s stamp in place', async () => {
+    const db = world({ recipients: [recipientRow({ ID: RECIP_1, Email: 'ada@pool.org' })] });
+    const takeover = new Date(Date.now() + 601_000);
+    recordingSender(() => {
+      storedRecipient(db, RECIP_1).InviteClaimedAt = takeover;
+      return { delivered: false, detail: 'SMTP 421 try later' };
+    });
+
+    const result = await FormDistributionEngine.Instance.SendInvitations({ distributionId: DIST_ID }, db.provider, AUTHOR);
+
+    expect(result.failed).toEqual([{ recipientId: RECIP_1, email: 'ada@pool.org', error: 'SMTP 421 try later' }]);
+    expect(storedRecipient(db, RECIP_1)).toMatchObject({ InviteClaimedAt: takeover, LastSendError: null });
+  });
+
+  it('the lease is renewed per row before sending', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const start = new Date('2026-12-03T10:00:00.000Z');
+      vi.setSystemTime(start);
+      const db = world({ recipients: [recipientRow({ ID: RECIP_1, Email: 'ada@pool.org' })] });
+      // Eight minutes pass between the batch's claim and this row's turn.
+      db.hooks.afterLoad = async () => {
+        vi.setSystemTime(new Date(start.getTime() + 8 * 60_000));
+      };
+      const leaseAtSend: unknown[] = [];
+      recordingSender(() => {
+        leaseAtSend.push(storedRecipient(db, RECIP_1).InviteClaimedAt);
+        return { delivered: true, detail: 'sent' };
+      });
+
+      await FormDistributionEngine.Instance.SendInvitations({ distributionId: DIST_ID }, db.provider, AUTHOR);
+
+      expect(leaseAtSend).toHaveLength(1);
+      expect((leaseAtSend[0] as Date).getTime()).toBe(start.getTime() + 8 * 60_000);
+      expect(storedRecipient(db, RECIP_1).InviteClaimedAt).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('reminder sends report failures honestly and give back the slot', () => {
+  const fourDaysAgo = (): Date => new Date(Date.now() - 4 * 86_400_000);
+
+  function reminderWorld(extra: Partial<FakeRow> = {}) {
+    const invitedAt = fourDaysAgo();
+    return world({
+      distribution: emailDist({ ReminderIntervalDays: 3, MaxReminders: 3 }),
+      recipients: [
+        recipientRow({
+          ID: RECIP_1,
+          Email: 'ada@pool.org',
+          Status: 'Invited',
+          MagicLinkInviteID: '40000000-0000-4000-8000-000000000077',
+          InviteToken: 'tok-1',
+          InvitedAt: invitedAt,
+          LastReminderAt: null,
+          ReminderCount: 0,
+          ...extra,
+        }),
+      ],
+    });
+  }
+
+  it('a reminder whose delivery fails is reported failed and gives back its slot', async () => {
+    const previous = new Date(Date.now() - 5 * 86_400_000);
+    const db = reminderWorld({ LastReminderAt: previous, ReminderCount: 1 });
+    recordingSender(() => ({ delivered: false, detail: 'SMTP 451 provider down' }));
+
+    const result = await FormDistributionEngine.Instance.SendReminders({ distributionId: DIST_ID }, db.provider, AUTHOR);
+
+    expect(result).toEqual({
+      sent: 0,
+      linkOnly: 0,
+      failed: [{ recipientId: RECIP_1, email: 'ada@pool.org', error: 'SMTP 451 provider down' }],
+    });
+    const row = storedRecipient(db, RECIP_1);
+    expect(row.ReminderCount).toBe(1);
+    expect((row.LastReminderAt as Date).getTime()).toBe(previous.getTime());
+  });
+
+  it('a failed reminder does not set LastSendError', async () => {
+    const db = reminderWorld();
+    recordingSender(() => ({ delivered: false, detail: 'SMTP 451 provider down' }));
+
+    await FormDistributionEngine.Instance.SendReminders({ distributionId: DIST_ID }, db.provider, AUTHOR);
+
+    expect(storedRecipient(db, RECIP_1)).toMatchObject({ LastSendError: null, ReminderCount: 0, LastReminderAt: null });
+  });
+
+  it('a reminder whose row throws gives back its slot', async () => {
+    const db = reminderWorld();
+    const sent = recordingSender();
+    let thrown = false;
+    db.hooks.afterLoad = async (entityName) => {
+      if (entityName === FORMS_ENTITY.DistributionRecipient && !thrown) {
+        thrown = true;
+        throw new Error('deadlock victim');
+      }
+    };
+
+    const result = await FormDistributionEngine.Instance.SendReminders({ distributionId: DIST_ID }, db.provider, AUTHOR);
+
+    expect(result.failed).toEqual([{ recipientId: RECIP_1, email: '', error: 'deadlock victim' }]);
+    expect(sent).toEqual([]);
+    expect(storedRecipient(db, RECIP_1)).toMatchObject({ ReminderCount: 0, LastReminderAt: null, LastSendError: null });
+  });
+
+  it('a refund does not overwrite a newer reminder stamp', async () => {
+    const db = reminderWorld();
+    const newer = new Date(Date.now() + 3 * 86_400_000);
+    recordingSender(() => {
+      Object.assign(storedRecipient(db, RECIP_1), { LastReminderAt: newer, ReminderCount: 2 });
+      return { delivered: false, detail: 'SMTP 451 provider down' };
+    });
+
+    const result = await FormDistributionEngine.Instance.SendReminders({ distributionId: DIST_ID }, db.provider, AUTHOR);
+
+    expect(result.failed).toHaveLength(1);
+    expect(storedRecipient(db, RECIP_1)).toMatchObject({ LastReminderAt: newer, ReminderCount: 2 });
+  });
+
+  it('a recipient revoked after the reminder claim is skipped and gets its slot back', async () => {
+    const db = reminderWorld();
+    const sent = recordingSender();
+    // Revoked between the claim and the row's own transaction: the claim returns, then staff revoke.
+    const execute = db.provider.ExecuteSQL.bind(db.provider);
+    db.provider.ExecuteSQL = async <T>(sql: string, ...rest: Parameters<typeof execute> extends [string, ...infer R] ? R : never): Promise<T[]> => {
+      const rows = await execute<T>(sql, ...rest);
+      if (/spClaimRecipientsForSend/.test(sql)) {
+        Object.assign(storedRecipient(db, RECIP_1), { Status: 'Revoked', InviteToken: null, MagicLinkInviteID: null });
+      }
+      return rows;
+    };
+
+    const result = await FormDistributionEngine.Instance.SendReminders({ distributionId: DIST_ID }, db.provider, AUTHOR);
+
+    expect(result).toEqual({ sent: 0, linkOnly: 0, failed: [] });
+    expect(sent).toEqual([]);
+    expect(storedRecipient(db, RECIP_1)).toMatchObject({ Status: 'Revoked', ReminderCount: 0, LastReminderAt: null });
   });
 });

@@ -4120,6 +4120,14 @@ GO
 --         after the lease too, and its send reuses the recorded InviteToken.
 --       - `@RecipientIDs NVARCHAR(MAX) = NULL`: optional JSON array of recipient GUIDs parsed via
 --         `OPENJSON` so the claim only touches the requested subset when supplied.
+--     It returns each claimed row's `ID`, its claim stamp `ClaimedAt` (the `@Now` it wrote into
+--     `InviteClaimedAt` or `LastReminderAt`) and the row's pre-claim `LastReminderAt` / `ReminderCount`
+--     (`PreviousLastReminderAt`, `PreviousReminderCount`), so each row's send can prove it still owns
+--     the claim and a reminder that was not delivered can give its slot back.
+--   * Adds `spFormDistributionRecipientLockRow(@ID)`: `UPDLOCK, ROWLOCK, HOLDLOCK` on one recipient
+--     row, held to the end of the caller's transaction (as `spFormResponseLockRow` does for a
+--     response). Each claimed row's send, a revoke and a reissue take it before reading the row, so a
+--     revoke cannot interleave with a mint and a claim takeover is seen before anything is sent.
 --
 -- Static SQL with no dynamic SQL, preserving ownership chaining for EXECUTE-only logins (#338).
 -- PostgreSQL: no twin (`migrations-pg/` stops at v0.8.x).
@@ -4166,7 +4174,7 @@ BEGIN
 
     DECLARE @Now DATETIMEOFFSET = SYSDATETIMEOFFSET();
     DECLARE @LeaseCutoff DATETIMEOFFSET = DATEADD(SECOND, -@LeaseSeconds, @Now);
-    DECLARE @claimed TABLE ([ID] UNIQUEIDENTIFIER);
+    DECLARE @claimed TABLE ([ID] UNIQUEIDENTIFIER, [ClaimedAt] DATETIMEOFFSET NOT NULL, [PreviousLastReminderAt] DATETIMEOFFSET NULL, [PreviousReminderCount] INT NOT NULL);
 
     WITH due AS (
         SELECT TOP (@Max) r.*
@@ -4221,14 +4229,32 @@ BEGIN
         [LastReminderAt] = CASE WHEN @Kind = 'reminder' THEN @Now ELSE [LastReminderAt] END,
         [ReminderCount] = CASE WHEN @Kind = 'reminder' THEN [ReminderCount] + 1 ELSE [ReminderCount] END,
         [__mj_UpdatedAt] = @Now
-    OUTPUT inserted.[ID]
+    -- ClaimedAt is the stamp this claim wrote (InviteClaimedAt or LastReminderAt): the caller proves it
+    -- still owns the row by finding it there under the row lock. The pre-claim reminder state lets a
+    -- reminder that was not delivered give its slot back (compare-and-set on that same stamp).
+    OUTPUT inserted.[ID], @Now, deleted.[LastReminderAt], deleted.[ReminderCount]
     INTO @claimed;
 
-    SELECT [ID] FROM @claimed;
+    SELECT [ID], [ClaimedAt], [PreviousLastReminderAt], [PreviousReminderCount] FROM @claimed;
 END;
 GO
 
 GRANT EXECUTE ON [${flyway:defaultSchema}].[spClaimRecipientsForSend] TO [cdp_Developer], [cdp_Integration];
+GO
+
+-- recipients/recipient-invites.ts lockRecipientRow: lock one recipient row to the end of the caller's
+-- transaction. Each invitation or reminder row, a revoke and a reissue take it first, so a status or
+-- claim read under it cannot change before the write it decides.
+CREATE OR ALTER PROCEDURE [${flyway:defaultSchema}].[spFormDistributionRecipientLockRow]
+    @ID UNIQUEIDENTIFIER
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT [ID] FROM [${flyway:defaultSchema}].[FormDistributionRecipient] WITH (UPDLOCK, ROWLOCK, HOLDLOCK) WHERE [ID] = @ID;
+END;
+GO
+
+GRANT EXECUTE ON [${flyway:defaultSchema}].[spFormDistributionRecipientLockRow] TO [cdp_Developer], [cdp_Integration];
 GO
 
 

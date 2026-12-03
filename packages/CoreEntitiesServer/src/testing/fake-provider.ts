@@ -402,12 +402,30 @@ function toFakeDate(value: unknown): Date | null {
   return null;
 }
 
+/** One row `spClaimRecipientsForSend` returns: its id, this claim's stamp, and its pre-claim reminder state. */
+interface FakeClaimedRow {
+  ID: string;
+  ClaimedAt: Date;
+  PreviousLastReminderAt: Date | null;
+  PreviousReminderCount: number;
+}
+
+/** The procedure's OUTPUT row for `row`, read BEFORE the claim writes it (`deleted.*`), stamped `now`. */
+function claimedRowOf(row: FakeRow, now: Date): FakeClaimedRow {
+  return {
+    ID: String(row.ID),
+    ClaimedAt: now,
+    PreviousLastReminderAt: toFakeDate(row.LastReminderAt),
+    PreviousReminderCount: typeof row.ReminderCount === 'number' ? row.ReminderCount : 0,
+  };
+}
+
 function emulateClaimRecipientsForSend(
   sql: string,
   tables: Record<string, FakeRow[]>,
   fallbackDistribution: mjBizAppsFormsFormDistributionEntityType | undefined,
   responseStore: ResponseStore,
-): { ID: string }[] {
+): FakeClaimedRow[] {
   const distributionId = (claimArgOf(sql, 'DistributionID') ?? '').trim().toLowerCase();
   const kind = (claimArgOf(sql, 'Kind') ?? '').trim().toLowerCase();
   const cutoffRaw = claimArgOf(sql, 'Cutoff');
@@ -423,7 +441,7 @@ function emulateClaimRecipientsForSend(
   const now = new Date();
   const leaseCutoffMs = now.getTime() - leaseSeconds * 1000;
   if (kind === 'invite') {
-    const claimed: { ID: string }[] = [];
+    const claimed: FakeClaimedRow[] = [];
     for (const row of recipients) {
       if (claimed.length >= max) break;
       if (String(row.FormDistributionID ?? '').trim().toLowerCase() !== distributionId) continue;
@@ -436,8 +454,9 @@ function emulateClaimRecipientsForSend(
       if (status === 'Pending' || (status === 'Invited' && (!hasToken || hasError || claimedAt !== null) && leaseExpired)) {
         row.Status = 'Invited';
         row.InvitedAt = row.InvitedAt ?? now;
+        const before = claimedRowOf(row, now);
         row.InviteClaimedAt = now;
-        claimed.push({ ID: row.ID });
+        claimed.push(before);
       }
     }
     return claimed;
@@ -471,7 +490,7 @@ function emulateClaimRecipientsForSend(
       ? new Date(cutoffRaw)
       : new Date(now.getTime() - (intervalDays as number) * 86_400_000);
     const tableResponses = tables[FORM_RESPONSE_ENTITY] ?? [];
-    const claimed: { ID: string }[] = [];
+    const claimed: FakeClaimedRow[] = [];
     for (const row of recipients) {
       if (claimed.length >= max) break;
       if (String(row.FormDistributionID ?? '').trim().toLowerCase() !== distributionId) continue;
@@ -498,9 +517,10 @@ function emulateClaimRecipientsForSend(
         toFakeDate(row.OpenedAt) ??
         toFakeDate(row.StartedAt);
       if (reminderAnchor === null || reminderAnchor.getTime() > cutoff.getTime()) continue;
+      const before = claimedRowOf(row, now);
       row.LastReminderAt = now;
       row.ReminderCount = reminderCount + 1;
-      claimed.push({ ID: row.ID });
+      claimed.push(before);
     }
     return claimed;
   }

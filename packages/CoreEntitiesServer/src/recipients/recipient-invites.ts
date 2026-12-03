@@ -11,7 +11,7 @@
  *  - ` addDistributionRecipients`, `sendDistributionInvitations`, `sendDistributionReminders`,
  *    `reissueDistributionRecipientLink`, `revokeDistributionRecipient`.
  */
-import { RunInEntityTransaction, type DatabaseProviderBase, type UserInfo } from '@memberjunction/core';
+import { LogError, RunInEntityTransaction, type DatabaseProviderBase, type UserInfo } from '@memberjunction/core';
 import {
   quoteSqlString,
   type mjBizAppsFormsFormDistributionEntityType,
@@ -36,7 +36,6 @@ import {
   type RecipientLinkDistribution,
 } from '../magic-link/recipient-link-policy.js';
 import { FORMS_ENTITY } from '../shared/entity-names.js';
-import { formsProcedureCall } from '../shared/forms-procedure.js';
 import { isGuid } from '../shared/guid.js';
 import {
   composeRecipientEmail,
@@ -44,19 +43,30 @@ import {
   type RecipientEmail,
   type RecipientEmailResult,
 } from './RecipientEmailSender.js';
+import {
+  claimRecipientsForSend,
+  describeError,
+  loadRecipientEntity,
+  lockRecipientRow,
+  refundReminderSlot,
+  sameClaimStamp,
+  saveRecipientOrThrow,
+  type ClaimedRecipient,
+} from './recipient-claims.js';
 import { advanceRecipientStatus } from './recipient-status.js';
 
-/** The stored procedure that atomically claims due recipients for invitation or reminder sends (V202612021200). */
-export const CLAIM_RECIPIENTS_FOR_SEND_PROCEDURE = 'spClaimRecipientsForSend';
-
-/** Default batch cap passed to `spClaimRecipientsForSend`. */
-export const DEFAULT_RECIPIENT_CLAIM_MAX = 500;
-
-/** Default invite claim lease duration in seconds (10 minutes) passed to `spClaimRecipientsForSend`. */
-export const DEFAULT_INVITE_CLAIM_LEASE_SECONDS = 600;
-
-/** Which send pass is claiming recipients. */
-export type RecipientSendClaimKind = 'invite' | 'reminder';
+export {
+  CLAIM_RECIPIENTS_FOR_SEND_PROCEDURE,
+  DEFAULT_INVITE_CLAIM_LEASE_SECONDS,
+  DEFAULT_RECIPIENT_CLAIM_MAX,
+  RECIPIENT_LOCK_ROW_PROCEDURE,
+  claimRecipientsForSend,
+  lockRecipientRow,
+  refundReminderSlot,
+  sameClaimStamp,
+  type ClaimedRecipient,
+  type RecipientSendClaimKind,
+} from './recipient-claims.js';
 
 /** A minted personal-link credential pair. */
 export interface MintedRecipientInvite {
@@ -125,6 +135,8 @@ export interface SendRemindersResult {
   sent: number;
   /** Reminders logged locally without email delivery (no email provider configured). */
   linkOnly: number;
+  /** Reminders not delivered (provider failure or an error on the row); each gave its slot back. */
+  failed: RecipientSendFailure[];
 }
 
 /** Input to `ReissueRecipientLink`. */
@@ -155,6 +167,30 @@ type DistributionFacts = Pick<
 >;
 type FormNameFacts = Pick<mjBizAppsFormsFormEntityType, 'ID' | 'Name'>;
 
+/** What every claimed row of one send pass shares. */
+interface ClaimedSendContext {
+  distribution: DistributionFacts;
+  slug: string;
+  formName: string;
+  provider: DatabaseProviderBase;
+  user: UserInfo;
+}
+
+/** What a row's send learned before it failed, so its failure can name the recipient and keep its link. */
+interface RowProgress {
+  email: string;
+  link: RecipientPersonalLink | null;
+}
+
+/** How one claimed invitation row ended. */
+type InviteRowOutcome =
+  | { kind: 'skipped' }
+  | { kind: 'sent' | 'linkOnly'; link: RecipientPersonalLink }
+  | { kind: 'failed'; link: RecipientPersonalLink | null; failure: RecipientSendFailure };
+
+/** How one claimed reminder row ended. */
+type ReminderRowOutcome = 'sent' | 'linkOnly' | 'skipped' | { failure: RecipientSendFailure };
+
 /**
  * The personal respondent link for a recipient: `${publicUrl}/f/<slug>/i/<InviteToken>`.
  *
@@ -164,41 +200,6 @@ type FormNameFacts = Pick<mjBizAppsFormsFormEntityType, 'ID' | 'Name'>;
 export function recipientPersonalUrl(slug: string, inviteToken: string, publicUrl?: string): string {
   const base = (publicUrl ?? process.env.MJAPI_PUBLIC_URL ?? '').trim().replace(/\/+$/, '');
   return `${base}/f/${encodeURIComponent(slug)}/i/${encodeURIComponent(inviteToken)}`;
-}
-
-/**
- * Atomically claim due recipients on `distributionId` for an `'invite'` or `'reminder'` send via
- * `spClaimRecipientsForSend`, stamping `InvitedAt`/`InviteClaimedAt` or
- * `LastReminderAt`/`ReminderCount` in the same statement so concurrent sends never double-mint or
- * double-email. Returns the claimed recipient IDs.
- */
-export async function claimRecipientsForSend(
-  provider: DatabaseProviderBase,
-  args: {
-    distributionId: string;
-    kind: RecipientSendClaimKind;
-    cutoff?: Date | null;
-    max?: number;
-    leaseSeconds?: number;
-    recipientIds?: string[];
-  },
-  contextUser: UserInfo,
-): Promise<string[]> {
-  if (provider.PlatformKey === 'postgresql') {
-    throw new Error('Recipient invitation and reminder claims are not supported on PostgreSQL: spClaimRecipientsForSend has no PostgreSQL twin.');
-  }
-  const recipientIdsJson =
-    args.recipientIds && args.recipientIds.length > 0 ? JSON.stringify(args.recipientIds) : null;
-  const call = formsProcedureCall(provider, FORMS_ENTITY.DistributionRecipient, CLAIM_RECIPIENTS_FOR_SEND_PROCEDURE, {
-    DistributionID: args.distributionId,
-    Kind: args.kind,
-    Cutoff: args.cutoff ? args.cutoff.toISOString() : null,
-    Max: args.max ?? DEFAULT_RECIPIENT_CLAIM_MAX,
-    LeaseSeconds: args.leaseSeconds ?? DEFAULT_INVITE_CLAIM_LEASE_SECONDS,
-    RecipientIDs: recipientIdsJson,
-  });
-  const rows = await provider.ExecuteSQL<{ ID?: string }>(call, undefined, undefined, contextUser);
-  return (rows ?? []).map((r) => r.ID).filter((id): id is string => typeof id === 'string' && id.trim().length > 0);
 }
 
 /**
@@ -355,23 +356,13 @@ export async function sendDistributionInvitations(
   const recipientIds = normalizeOptionalGuidFilter(request?.recipientIds, 'recipientIds');
   return runEngineCall(provider, `[FormDistributionEngine] invitations were not sent for distribution ${distributionId}`, async () => {
     const { distribution, slug, form } = await readDistributionWithForm(distributionId, provider, user);
-    const claimedIds = await claimRecipientsForSend(
-      provider,
-      { distributionId, kind: 'invite', recipientIds },
-      user,
-    );
-    let sent = 0;
-    let linkOnly = 0;
-    const failed: RecipientSendFailure[] = [];
-    const links: RecipientPersonalLink[] = [];
-    for (const recipientId of claimedIds) {
-      const outcome = await inviteOneClaimedRecipient(recipientId, distribution, slug, form.Name, provider, user);
-      links.push(outcome.link);
-      if (outcome.failure) failed.push(outcome.failure);
-      else if (outcome.linkOnly) linkOnly += 1;
-      else sent += 1;
+    const claims = await claimRecipientsForSend(provider, { distributionId, kind: 'invite', recipientIds }, user);
+    const ctx: ClaimedSendContext = { distribution, slug, formName: form.Name, provider, user };
+    const result: SendInvitationsResult = { sent: 0, linkOnly: 0, failed: [], links: [] };
+    for (const claim of claims) {
+      tallyInvite(result, await inviteClaimedRecipientSafely(claim, ctx));
     }
-    return { sent, linkOnly, failed, links };
+    return result;
   });
 }
 
@@ -391,15 +382,16 @@ export async function sendDistributionReminders(
     const intervalDays = distribution.ReminderIntervalDays ?? 0;
     const now = request.now ?? new Date();
     const cutoff = intervalDays > 0 ? new Date(now.getTime() - intervalDays * 86_400_000) : null;
-    const claimedIds = await claimRecipientsForSend(provider, { distributionId, kind: 'reminder', cutoff }, user);
-    let sent = 0;
-    let linkOnly = 0;
-    for (const recipientId of claimedIds) {
-      const outcome = await remindOneClaimedRecipient(recipientId, distribution, slug, form.Name, provider, user);
-      if (outcome === 'sent') sent += 1;
-      else if (outcome === 'linkOnly') linkOnly += 1;
+    const claims = await claimRecipientsForSend(provider, { distributionId, kind: 'reminder', cutoff }, user);
+    const ctx: ClaimedSendContext = { distribution, slug, formName: form.Name, provider, user };
+    const result: SendRemindersResult = { sent: 0, linkOnly: 0, failed: [] };
+    for (const claim of claims) {
+      const outcome = await remindClaimedRecipientSafely(claim, ctx);
+      if (outcome === 'sent') result.sent += 1;
+      else if (outcome === 'linkOnly') result.linkOnly += 1;
+      else if (outcome !== 'skipped') result.failed.push(outcome.failure);
     }
-    return { sent, linkOnly };
+    return result;
   });
 }
 
@@ -419,6 +411,8 @@ export async function reissueDistributionRecipientLink(
     provider,
     `[FormDistributionEngine] personal link for recipient ${recipientId} was not reissued`,
     async () => {
+      // The row lock first: a claimed send minting this row waits for us, or we wait for it.
+      await lockRecipientRow(provider, recipientId, user);
       const recipient = await loadRecipientEntity(recipientId, provider, user);
       if (recipient.Status === 'Revoked') {
         throw new FormDistributionError(`Recipient ${recipientId} is revoked, so their personal link cannot be reissued.`);
@@ -463,6 +457,9 @@ export async function revokeDistributionRecipient(
     provider,
     `[FormDistributionEngine] recipient ${recipientId} was not revoked`,
     async () => {
+      // The row lock first: a claimed send minting this row finishes (or has not started) before the
+      // revoke reads it, so a Revoked row can never end up holding a token the send minted.
+      await lockRecipientRow(provider, recipientId, user);
       const recipient = await loadRecipientEntity(recipientId, provider, user);
       await revokeRecipientInvite(recipient, user, provider);
       if (!(await recipient.Save())) {
@@ -476,85 +473,165 @@ export async function revokeDistributionRecipient(
   );
 }
 
-async function inviteOneClaimedRecipient(
-  recipientId: string,
-  distribution: DistributionFacts,
-  slug: string,
-  formName: string,
-  provider: DatabaseProviderBase,
-  user: UserInfo,
-): Promise<{ link: RecipientPersonalLink; linkOnly: boolean; failure?: RecipientSendFailure }> {
-  const { recipient, invite } = await RunInEntityTransaction(provider, async () => {
-    const row = await loadRecipientEntity(recipientId, provider, user);
-    const minted = await ensureRecipientInvite(row, distribution, user, provider);
-    advanceRecipientStatus(row, 'Invited');
-    if (!(await row.Save())) {
-      throw new FormDistributionError(`Could not record personal invite for recipient ${row.ID}.`, {
-        fault: true,
-        logDetail: saveFailure(row),
-      });
-    }
-    return { recipient: row, invite: minted };
-  });
-  const url = recipientPersonalUrl(slug, invite.rawToken);
-  const link: RecipientPersonalLink = { recipientId: recipient.ID, url };
-  const email = composeRecipientEmail({
-    kind: 'invite',
-    recipientId: recipient.ID,
-    email: recipient.Email,
-    name: recipient.Name,
-    formName,
-    url,
-  });
-  const delivery = await safeSendEmail(email);
-  await settleRecipientEmailDelivery(recipient, delivery, true);
-  if (delivery.delivered) {
-    return { link, linkOnly: false };
+/**
+ * One claimed invitation row, isolated: whatever it throws becomes this row's failure (naming the
+ * recipient, with an empty email when the row could not be read) and the loop goes on.
+ */
+async function inviteClaimedRecipientSafely(claim: ClaimedRecipient, ctx: ClaimedSendContext): Promise<InviteRowOutcome> {
+  const progress: RowProgress = { email: '', link: null };
+  try {
+    return await inviteOneClaimedRecipient(claim, ctx, progress);
+  } catch (err) {
+    LogError(`[FormDistributionEngine] invitation for recipient ${claim.id} failed: ${describeError(err)}`);
+    const error = err instanceof Error ? err.message : String(err);
+    return { kind: 'failed', link: progress.link, failure: { recipientId: claim.id, email: progress.email, error } };
   }
-  if (delivery.skipped) {
-    return { link, linkOnly: true };
-  }
-  return {
-    link,
-    linkOnly: false,
-    failure: { recipientId: recipient.ID, email: recipient.Email, error: delivery.detail },
-  };
 }
 
-async function remindOneClaimedRecipient(
-  recipientId: string,
-  distribution: DistributionFacts,
-  slug: string,
-  formName: string,
-  provider: DatabaseProviderBase,
-  user: UserInfo,
-): Promise<'sent' | 'linkOnly' | 'failed'> {
-  const { recipient, invite } = await RunInEntityTransaction(provider, async () => {
-    const row = await loadRecipientEntity(recipientId, provider, user);
-    const hadToken = Boolean(row.MagicLinkInviteID && row.InviteToken);
-    const minted = await ensureRecipientInvite(row, distribution, user, provider);
-    if (!hadToken && !(await row.Save())) {
-      throw new FormDistributionError(`Could not record personal invite for recipient ${row.ID}.`, {
-        fault: true,
-        logDetail: saveFailure(row),
-      });
+function tallyInvite(result: SendInvitationsResult, outcome: InviteRowOutcome): void {
+  if (outcome.kind === 'skipped') return;
+  if (outcome.link) result.links.push(outcome.link);
+  if (outcome.kind === 'failed') result.failed.push(outcome.failure);
+  else if (outcome.kind === 'linkOnly') result.linkOnly += 1;
+  else result.sent += 1;
+}
+
+async function inviteOneClaimedRecipient(
+  claim: ClaimedRecipient,
+  ctx: ClaimedSendContext,
+  progress: RowProgress,
+): Promise<InviteRowOutcome> {
+  const minted = await mintClaimedInvite(claim, ctx, progress);
+  if (!minted) {
+    return { kind: 'skipped' };
+  }
+  const { recipient, invite, leaseStamp } = minted;
+  const link: RecipientPersonalLink = { recipientId: recipient.ID, url: recipientPersonalUrl(ctx.slug, invite.rawToken) };
+  progress.link = link;
+  const delivery = await safeSendEmail(
+    composeRecipientEmail({ kind: 'invite', recipientId: recipient.ID, email: recipient.Email, name: recipient.Name, formName: ctx.formName, url: link.url }),
+  );
+  await settleInviteDelivery(claim.id, leaseStamp, delivery, ctx);
+  if (delivery.delivered) return { kind: 'sent', link };
+  if (delivery.skipped) return { kind: 'linkOnly', link };
+  return { kind: 'failed', link, failure: { recipientId: recipient.ID, email: recipient.Email, error: delivery.detail } };
+}
+
+/**
+ * Under the recipient row lock: skip a row that was revoked or whose claim is no longer this one
+ * (another claim took it over, or a finished send released it); otherwise mint or reuse its invite,
+ * advance it to `Invited` and **renew the lease** (`InviteClaimedAt = now`), so a re-claim can only
+ * happen a full lease after this row's commit — not after the batch's claim. `null` means skipped.
+ */
+async function mintClaimedInvite(
+  claim: ClaimedRecipient,
+  ctx: ClaimedSendContext,
+  progress: RowProgress,
+): Promise<{ recipient: mjBizAppsFormsFormDistributionRecipientEntity; invite: MintedRecipientInvite; leaseStamp: Date } | null> {
+  return RunInEntityTransaction(ctx.provider, async () => {
+    await lockRecipientRow(ctx.provider, claim.id, ctx.user);
+    const row = await loadRecipientEntity(claim.id, ctx.provider, ctx.user);
+    progress.email = row.Email;
+    if (row.Status === 'Revoked' || !sameClaimStamp(row.InviteClaimedAt, claim.claimedAt)) {
+      return null;
     }
-    return { recipient: row, invite: minted };
+    const invite = await ensureRecipientInvite(row, ctx.distribution, ctx.user, ctx.provider);
+    advanceRecipientStatus(row, 'Invited');
+    const leaseStamp = new Date();
+    row.InviteClaimedAt = leaseStamp;
+    await saveRecipientOrThrow(row, `Could not record personal invite for recipient ${row.ID}.`);
+    return { recipient: row, invite, leaseStamp };
   });
-  const url = recipientPersonalUrl(slug, invite.rawToken);
-  const email = composeRecipientEmail({
-    kind: 'reminder',
-    recipientId: recipient.ID,
-    email: recipient.Email,
-    name: recipient.Name,
-    formName,
-    url,
+}
+
+/**
+ * After the send, in a transaction of its own under the row lock: record `LastSendError` and release
+ * the claim — only while the row still carries this send's lease. Otherwise write nothing, so another
+ * caller's claim is never wiped.
+ */
+async function settleInviteDelivery(
+  recipientId: string,
+  leaseStamp: Date,
+  delivery: RecipientEmailResult,
+  ctx: ClaimedSendContext,
+): Promise<void> {
+  await RunInEntityTransaction(ctx.provider, async () => {
+    await lockRecipientRow(ctx.provider, recipientId, ctx.user);
+    const row = await loadRecipientEntity(recipientId, ctx.provider, ctx.user);
+    if (!sameClaimStamp(row.InviteClaimedAt, leaseStamp)) {
+      return;
+    }
+    row.LastSendError = delivery.delivered || delivery.skipped ? null : delivery.detail;
+    row.InviteClaimedAt = null;
+    await saveRecipientOrThrow(row, `Could not record send outcome for recipient ${row.ID}.`);
   });
-  const delivery = await safeSendEmail(email);
-  await settleRecipientEmailDelivery(recipient, delivery);
+}
+
+/**
+ * One claimed reminder row, isolated: whatever it throws gives the slot back and becomes this row's
+ * failure, and the loop goes on.
+ */
+async function remindClaimedRecipientSafely(claim: ClaimedRecipient, ctx: ClaimedSendContext): Promise<ReminderRowOutcome> {
+  const progress: RowProgress = { email: '', link: null };
+  try {
+    return await remindOneClaimedRecipient(claim, ctx, progress);
+  } catch (err) {
+    LogError(`[FormDistributionEngine] reminder for recipient ${claim.id} failed: ${describeError(err)}`);
+    await refundReminderSlot(claim, ctx.provider, ctx.user);
+    const error = err instanceof Error ? err.message : String(err);
+    return { failure: { recipientId: claim.id, email: progress.email, error } };
+  }
+}
+
+/**
+ * Send one claimed reminder. A reminder never writes `LastSendError` (so a failed reminder cannot
+ * make `SendInvitations` re-send the invitation); any outcome but delivery or link-only gives the
+ * slot back.
+ */
+async function remindOneClaimedRecipient(
+  claim: ClaimedRecipient,
+  ctx: ClaimedSendContext,
+  progress: RowProgress,
+): Promise<ReminderRowOutcome> {
+  const prepared = await prepareClaimedReminder(claim, ctx, progress);
+  if (prepared === 'not-owned') return 'skipped';
+  if (prepared === 'revoked') {
+    await refundReminderSlot(claim, ctx.provider, ctx.user);
+    return 'skipped';
+  }
+  const { recipient, invite } = prepared;
+  const url = recipientPersonalUrl(ctx.slug, invite.rawToken);
+  const delivery = await safeSendEmail(
+    composeRecipientEmail({ kind: 'reminder', recipientId: recipient.ID, email: recipient.Email, name: recipient.Name, formName: ctx.formName, url }),
+  );
   if (delivery.delivered) return 'sent';
   if (delivery.skipped) return 'linkOnly';
-  return 'failed';
+  await refundReminderSlot(claim, ctx.provider, ctx.user);
+  return { failure: { recipientId: recipient.ID, email: recipient.Email, error: delivery.detail } };
+}
+
+/**
+ * Under the recipient row lock: a revoked row, or one whose `LastReminderAt` is no longer this
+ * claim's stamp, is not reminded; otherwise reuse (or, if it has none, mint and record) its invite.
+ */
+async function prepareClaimedReminder(
+  claim: ClaimedRecipient,
+  ctx: ClaimedSendContext,
+  progress: RowProgress,
+): Promise<{ recipient: mjBizAppsFormsFormDistributionRecipientEntity; invite: MintedRecipientInvite } | 'revoked' | 'not-owned'> {
+  return RunInEntityTransaction(ctx.provider, async () => {
+    await lockRecipientRow(ctx.provider, claim.id, ctx.user);
+    const row = await loadRecipientEntity(claim.id, ctx.provider, ctx.user);
+    progress.email = row.Email;
+    if (row.Status === 'Revoked') return 'revoked';
+    if (!sameClaimStamp(row.LastReminderAt, claim.claimedAt)) return 'not-owned';
+    const hadToken = Boolean(row.MagicLinkInviteID && row.InviteToken);
+    const invite = await ensureRecipientInvite(row, ctx.distribution, ctx.user, ctx.provider);
+    if (!hadToken) {
+      await saveRecipientOrThrow(row, `Could not record personal invite for recipient ${row.ID}.`);
+    }
+    return { recipient: row, invite };
+  });
 }
 
 async function safeSendEmail(email: RecipientEmail): Promise<RecipientEmailResult> {
@@ -565,29 +642,6 @@ async function safeSendEmail(email: RecipientEmail): Promise<RecipientEmailResul
       delivered: false,
       detail: err instanceof Error ? err.message : String(err),
     };
-  }
-}
-
-async function settleRecipientEmailDelivery(
-  recipient: mjBizAppsFormsFormDistributionRecipientEntity,
-  delivery: RecipientEmailResult,
-  releaseInviteClaim = false,
-): Promise<void> {
-  const nextError = delivery.delivered || delivery.skipped ? null : delivery.detail;
-  const errorChanged = (recipient.LastSendError ?? null) !== nextError;
-  const claimChanged = releaseInviteClaim && recipient.InviteClaimedAt != null;
-  if (!errorChanged && !claimChanged) {
-    return;
-  }
-  recipient.LastSendError = nextError;
-  if (releaseInviteClaim) {
-    recipient.InviteClaimedAt = null;
-  }
-  if (!(await recipient.Save())) {
-    throw new FormDistributionError(`Could not record send outcome for recipient ${recipient.ID}.`, {
-      fault: true,
-      logDetail: saveFailure(recipient),
-    });
   }
 }
 
@@ -721,21 +775,6 @@ async function readDistributionWithForm(
     });
   }
   return { distribution, slug, form: formRead.Results[0] };
-}
-
-async function loadRecipientEntity(
-  recipientId: string,
-  provider: DatabaseProviderBase,
-  user: UserInfo,
-): Promise<mjBizAppsFormsFormDistributionRecipientEntity> {
-  const entity = await provider.GetEntityObject<mjBizAppsFormsFormDistributionRecipientEntity>(
-    FORMS_ENTITY.DistributionRecipient,
-    user,
-  );
-  if (!(await entity.Load(recipientId))) {
-    throw new FormDistributionError(`Recipient ${recipientId} does not exist.`);
-  }
-  return entity;
 }
 
 function requireGuidArg(value: string | undefined, field: string, what: string): string {

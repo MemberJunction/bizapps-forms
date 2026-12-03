@@ -140,6 +140,31 @@ describe('recipient claim lease and recipientIds filter migration (F-027, F-032)
     }
   });
 
+  it('returns each claimed row with its claim stamp and pre-claim reminder state', () => {
+    const body = procBody(code);
+    expect(body).toMatch(
+      /DECLARE @claimed TABLE \(\[ID\] UNIQUEIDENTIFIER, \[ClaimedAt\] DATETIMEOFFSET NOT NULL, \[PreviousLastReminderAt\] DATETIMEOFFSET NULL, \[PreviousReminderCount\] INT NOT NULL\);/,
+    );
+    expect(body).toContain('OUTPUT inserted.[ID], @Now, deleted.[LastReminderAt], deleted.[ReminderCount]');
+    expect(body).toContain('SELECT [ID], [ClaimedAt], [PreviousLastReminderAt], [PreviousReminderCount] FROM @claimed;');
+  });
+
+  it('adds spFormDistributionRecipientLockRow: static UPDLOCK, ROWLOCK, HOLDLOCK read of one recipient row, granted like the others', () => {
+    const batches = code.split(/^\s*GO\s*$/m);
+    const lock = batches.filter((b) => b.includes(`PROCEDURE ${SCHEMA}.[spFormDistributionRecipientLockRow]`));
+    expect(lock).toHaveLength(1);
+    expect(lock[0]).toContain('@ID UNIQUEIDENTIFIER');
+    expect(lock[0]).toContain('SET NOCOUNT ON;');
+    expect(lock[0]).toContain(
+      `SELECT [ID] FROM ${SCHEMA}.[FormDistributionRecipient] WITH (UPDLOCK, ROWLOCK, HOLDLOCK) WHERE [ID] = @ID;`,
+    );
+    expect(lock[0]).not.toMatch(/sp_executesql|\bEXEC(UTE)?\s*\(/i);
+    expect(code).toContain(
+      `GRANT EXECUTE ON ${SCHEMA}.[spFormDistributionRecipientLockRow] TO [cdp_Developer], [cdp_Integration];`,
+    );
+    expect(sql).toMatch(/--\s+\* Adds `spFormDistributionRecipientLockRow/);
+  });
+
   it('selects and returns Status under UPDLOCK, HOLDLOCK in spClaimRecipientResponse', () => {
     const fullCode = codeOf(readFullMigration());
     const batches = fullCode.split(/^\s*GO\s*$/m);

@@ -1399,6 +1399,8 @@ export interface FormsSendRemindersOutput {
     Sent: number;
     /** How many reminders were logged locally without email delivery (no email provider configured). */
     LinkOnly: number;
+    /** How many reminders were not delivered (email provider failure or an error on the recipient row); each gave its reminder slot back. */
+    Failed: number;
 }
 
 // ============================================================
@@ -1854,6 +1856,6 @@ export class FormsSendRemindersOperation extends BaseRemotableOperation<FormsSen
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:write";
     public readonly RequiresSystemUser = false;
-    public readonly ContractFingerprint = "ro_fp_aefdcf4294506e0c";
+    public readonly ContractFingerprint = "ro_fp_edd2749ce332fb21";
 }
 

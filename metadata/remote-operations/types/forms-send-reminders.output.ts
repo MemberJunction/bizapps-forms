@@ -8,4 +8,6 @@ export interface FormsSendRemindersOutput {
     Sent: number;
     /** How many reminders were logged locally without email delivery (no email provider configured). */
     LinkOnly: number;
+    /** How many reminders were not delivered (email provider failure or an error on the recipient row); each gave its reminder slot back. */
+    Failed: number;
 }

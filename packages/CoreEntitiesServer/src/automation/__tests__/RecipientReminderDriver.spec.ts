@@ -5,8 +5,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DatabaseProviderBase, IMetadataProvider, UserInfo } from '@memberjunction/core';
 import type { MJScheduledJobEntity, MJScheduledJobRunEntity } from '@memberjunction/core-entities';
+import { Metadata } from '@memberjunction/core';
 import { MJGlobal } from '@memberjunction/global';
 import { BaseScheduledJob, type ScheduledJobExecutionContext } from '@memberjunction/scheduling-engine';
+import { FormDistributionEngine } from '../../engines/FormDistributionEngine.js';
 import { FORMS_ENTITY } from '../../shared/entity-names.js';
 import { makeFakeProvider } from '../../testing/index.js';
 import {
@@ -17,6 +19,14 @@ import {
 } from '../RecipientReminderDriver.js';
 
 const SYSTEM = { ID: 'system-1' } as unknown as UserInfo;
+const EMAIL_DIST = {
+  ID: '11111111-1111-4111-8111-111111111111',
+  ChannelType: 'Email',
+  Status: 'Active',
+  IsActive: true,
+  MaxReminders: 2,
+  ReminderIntervalDays: 3,
+};
 
 function context(heartbeat = vi.fn(async () => undefined)): ScheduledJobExecutionContext {
   return {
@@ -95,8 +105,46 @@ describe('RecipientReminderDriver', () => {
       distributionsChecked: 2,
       sent: 3,
       linkOnly: 1,
+      failed: 0,
       failedDistributions: 0,
     });
+  });
+
+  it('counts failed reminders across distributions', async () => {
+    const fake = makeFakeProvider({ tables: { [FORMS_ENTITY.FormDistribution]: [EMAIL_DIST] } });
+
+    const report = await sweepRecipientReminders(SYSTEM, {
+      provider: fake.provider,
+      sendForDistribution: async () => ({
+        sent: 1,
+        linkOnly: 0,
+        failed: [
+          { recipientId: 'r-1', email: 'a@example.org', error: 'SMTP 451' },
+          { recipientId: 'r-2', email: 'b@example.org', error: 'SMTP 451' },
+        ],
+      }),
+    });
+
+    expect(report).toEqual({ distributionsChecked: 1, sent: 1, linkOnly: 0, failed: 2, failedDistributions: 0 });
+  });
+
+  it('a sweep with failed reminders reports failed, Success false and a non-empty ErrorMessage', async () => {
+    const fake = makeFakeProvider({ tables: { [FORMS_ENTITY.FormDistribution]: [EMAIL_DIST] } });
+    const isolated = Object.assign(fake.provider, { ReleaseIndependentInstance: async (): Promise<void> => undefined });
+    vi.spyOn(Metadata, 'Provider', 'get').mockReturnValue({
+      CreateIndependentInstance: async () => isolated,
+    } as unknown as IMetadataProvider);
+    vi.spyOn(FormDistributionEngine.Instance, 'SendReminders').mockResolvedValue({
+      sent: 2,
+      linkOnly: 0,
+      failed: [{ recipientId: 'r-1', email: 'a@example.org', error: 'SMTP 451 provider down' }],
+    });
+
+    const result = await new RecipientReminderDriver().Execute(context());
+
+    expect(result.Success).toBe(false);
+    expect(result.ErrorMessage).toBe('1 reminder(s) failed during the reminder sweep');
+    expect(result.Details).toMatchObject({ sent: 2, failed: 1 });
   });
 
   it('accepts an empty Configuration and refuses anything else', () => {

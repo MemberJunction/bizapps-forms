@@ -23,6 +23,7 @@ import { RegisterClass } from '@memberjunction/global';
 import { BaseScheduledJob, type ScheduledJobExecutionContext } from '@memberjunction/scheduling-engine';
 import type { NotificationContent, ScheduledJobResult } from '@memberjunction/scheduling-base-types';
 import { FormDistributionEngine } from '../engines/FormDistributionEngine.js';
+import type { RecipientSendFailure } from '../recipients/recipient-invites.js';
 import { FORMS_ENTITY } from '../shared/entity-names.js';
 import { withIsolatedProvider } from '../shared/isolated-provider.js';
 
@@ -34,6 +35,8 @@ export interface ReminderSweepReport {
   distributionsChecked: number;
   sent: number;
   linkOnly: number;
+  /** Reminders not delivered (provider failure or an error on the row); each gave its slot back. */
+  failed: number;
   failedDistributions: number;
 }
 
@@ -46,7 +49,7 @@ export interface ReminderSweepSeams {
     distributionId: string,
     provider: DatabaseProviderBase,
     user: UserInfo,
-  ) => Promise<{ sent: number; linkOnly?: number }>;
+  ) => Promise<{ sent: number; linkOnly?: number; failed?: readonly RecipientSendFailure[] }>;
 }
 
 /**
@@ -91,13 +94,14 @@ async function runSweep(
     ((distributionId: string, db: DatabaseProviderBase, user: UserInfo) =>
       FormDistributionEngine.Instance.SendReminders({ distributionId }, db, user));
 
-  const report: ReminderSweepReport = { distributionsChecked: 0, sent: 0, linkOnly: 0, failedDistributions: 0 };
+  const report: ReminderSweepReport = { distributionsChecked: 0, sent: 0, linkOnly: 0, failed: 0, failedDistributions: 0 };
   for (const row of read.Results ?? []) {
     report.distributionsChecked += 1;
     try {
       const outcome = await send(row.ID, provider, contextUser);
       report.sent += outcome.sent;
       report.linkOnly += outcome.linkOnly ?? 0;
+      report.failed += outcome.failed?.length ?? 0;
     } catch (err) {
       report.failedDistributions += 1;
       LogError(
@@ -116,6 +120,15 @@ export class RecipientReminderDriver extends BaseScheduledJob {
       const report = await sweepRecipientReminders(context.ContextUser, {
         heartbeat: async () => context.heartbeat?.(),
       });
+      if (report.failed > 0) {
+        // The report is aggregated across distributions and names none; each failure was logged with
+        // its recipient id where it happened.
+        return {
+          Success: false,
+          ErrorMessage: `${report.failed} reminder(s) failed during the reminder sweep`,
+          Details: { ...report },
+        };
+      }
       return { Success: true, Details: { ...report } };
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);

@@ -431,7 +431,7 @@ describe('Forms.AddRecipients / SendInvitations / SendReminders / ReissueRecipie
 
     const reminded = await run(new SendRemindersServerOperation(), db, { FormDistributionID: DIST_ID });
     expect(reminded.ResultCode).toBe('SUCCESS');
-    expect(reminded.Output).toEqual({ Sent: 0, LinkOnly: 0 });
+    expect(reminded.Output).toEqual({ Sent: 0, LinkOnly: 0, Failed: 0 });
   });
 
   it('refuses invalid recipient operation payloads with EXECUTION_ERROR', async () => {
