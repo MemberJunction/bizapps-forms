@@ -274,6 +274,17 @@ function parseRecipientIdFilter(raw: string | null): Set<string> | null {
   );
 }
 
+function toFakeDate(value: unknown): Date | null {
+  if (value instanceof Date) {
+    return value;
+  }
+  if (typeof value === 'string' && value.trim().length > 0) {
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  }
+  return null;
+}
+
 function emulateClaimRecipientsForSend(
   sql: string,
   tables: Record<string, FakeRow[]>,
@@ -303,14 +314,9 @@ function emulateClaimRecipientsForSend(
       const status = String(row.Status ?? '');
       const hasToken = typeof row.InviteToken === 'string' && row.InviteToken.trim().length > 0;
       const hasError = typeof row.LastSendError === 'string' && row.LastSendError.trim().length > 0;
-      const claimedAt =
-        row.InviteClaimedAt instanceof Date
-          ? row.InviteClaimedAt
-          : typeof row.InviteClaimedAt === 'string'
-            ? new Date(row.InviteClaimedAt)
-            : null;
+      const claimedAt = toFakeDate(row.InviteClaimedAt);
       const leaseExpired = claimedAt === null || claimedAt.getTime() <= leaseCutoffMs;
-      if (status === 'Pending' || (status === 'Invited' && (!hasToken || hasError) && leaseExpired)) {
+      if (status === 'Pending' || (status === 'Invited' && (!hasToken || hasError || claimedAt !== null) && leaseExpired)) {
         row.Status = 'Invited';
         row.InvitedAt = row.InvitedAt ?? now;
         row.InviteClaimedAt = now;
@@ -329,8 +335,8 @@ function emulateClaimRecipientsForSend(
     if (!dist || dist.Status !== 'Active' || dist.IsActive !== true) {
       return [];
     }
-    const openAt = dist.OpenAt instanceof Date ? dist.OpenAt : typeof dist.OpenAt === 'string' ? new Date(dist.OpenAt) : null;
-    const closeAt = dist.CloseAt instanceof Date ? dist.CloseAt : typeof dist.CloseAt === 'string' ? new Date(dist.CloseAt) : null;
+    const openAt = toFakeDate(dist.OpenAt);
+    const closeAt = toFakeDate(dist.CloseAt);
     if ((openAt && openAt.getTime() > now.getTime()) || (closeAt && closeAt.getTime() <= now.getTime())) {
       return [];
     }
@@ -364,13 +370,17 @@ function emulateClaimRecipientsForSend(
       }
       const reminderCount = typeof row.ReminderCount === 'number' ? row.ReminderCount : 0;
       if (reminderCount >= maxReminders) continue;
-      const lastReminder =
-        row.LastReminderAt instanceof Date
-          ? row.LastReminderAt
-          : typeof row.LastReminderAt === 'string'
-            ? new Date(row.LastReminderAt)
-            : null;
-      if (lastReminder && lastReminder.getTime() > cutoff.getTime()) continue;
+      const hasToken = typeof row.InviteToken === 'string' && row.InviteToken.trim().length > 0;
+      if (!hasToken) continue;
+      if (row.LastSendError !== null && row.LastSendError !== undefined) continue;
+      const inviteClaimedAt = toFakeDate(row.InviteClaimedAt);
+      if (inviteClaimedAt !== null && inviteClaimedAt.getTime() > leaseCutoffMs) continue;
+      const reminderAnchor =
+        toFakeDate(row.LastReminderAt) ??
+        toFakeDate(row.InvitedAt) ??
+        toFakeDate(row.OpenedAt) ??
+        toFakeDate(row.StartedAt);
+      if (reminderAnchor === null || reminderAnchor.getTime() > cutoff.getTime()) continue;
       row.LastReminderAt = now;
       row.ReminderCount = reminderCount + 1;
       claimed.push({ ID: row.ID });

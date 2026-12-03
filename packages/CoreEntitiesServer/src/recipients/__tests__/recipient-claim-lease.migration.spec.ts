@@ -15,11 +15,15 @@ const SCHEMA = '[${flyway:defaultSchema}]';
 /** The claim-lease change is one part of the identified-respondents migration; these checks read only that part. */
 const PART_HEADER = '-- PART 6 of 6: Recipient Claim Lease And Filter';
 
-function readMigration(): string {
+function readFullMigration(): string {
   if (!existsSync(migrationPath)) {
     throw new Error(`Migration missing: expected it at ${migrationPath}.`);
   }
-  const full = readFileSync(migrationPath, 'utf8');
+  return readFileSync(migrationPath, 'utf8');
+}
+
+function readMigration(): string {
+  const full = readFullMigration();
   const start = full.indexOf(PART_HEADER);
   if (start < 0) {
     throw new Error(`Migration ${MIGRATION} has no "${PART_HEADER}" section.`);
@@ -88,6 +92,25 @@ describe('recipient claim lease and recipientIds filter migration (F-027, F-032)
     expect(preCodeGen).not.toContain('cdp_UI');
     expect(preCodeGen).not.toMatch(/sp_executesql/i);
     expect(preCodeGen).not.toMatch(/\bEXEC(UTE)?\s*\(/i);
+  });
+
+  it('defines spClaimRecipientsForSend exactly once (CREATE OR ALTER in Part 6)', () => {
+    const fullCode = codeOf(readFullMigration());
+    const matches = fullCode.match(/CREATE(?:\s+OR\s+ALTER)?\s+PROCEDURE\s+\[\$\{flyway:defaultSchema\}\]\.\[spClaimRecipientsForSend\]/gi) ?? [];
+    expect(matches).toHaveLength(1);
+    expect(matches[0]?.toUpperCase()).toContain('CREATE OR ALTER PROCEDURE');
+    expect(fullCode).not.toMatch(/DROP\s+PROCEDURE\s+(?:IF\s+EXISTS\s+)?\[\$\{flyway:defaultSchema\}\]\.\[spClaimRecipientsForSend\]/i);
+  });
+
+  it('waits ReminderIntervalDays after InvitedAt/OpenedAt/StartedAt for reminders and skips in-flight or failed invite sends', () => {
+    const body = procBody(code);
+    const reminderBranch = body.slice(body.indexOf("@Kind = 'reminder'"), body.indexOf('ORDER BY r.[ID]'));
+    expect(reminderBranch).toContain('COALESCE(r.[LastReminderAt], r.[InvitedAt], r.[OpenedAt], r.[StartedAt]) <=');
+    expect(reminderBranch).toContain('r.[InviteToken] IS NOT NULL');
+    expect(reminderBranch).toContain('r.[LastSendError] IS NULL');
+    expect(reminderBranch).toContain('(r.[InviteClaimedAt] IS NULL OR r.[InviteClaimedAt] <= @LeaseCutoff)');
+    expect(reminderBranch).not.toContain('r.[LastReminderAt] IS NULL\n                      OR');
+    expect(reminderBranch).not.toMatch(/r\.\[LastReminderAt\]\s+IS\s+NULL/i);
   });
 
   it('appends CodeGen EntityField (resolved by natural key) and CRUD objects for InviteClaimedAt', () => {

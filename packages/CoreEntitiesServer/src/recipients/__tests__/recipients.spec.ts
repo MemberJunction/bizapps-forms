@@ -372,11 +372,12 @@ describe('reminders skip submitted and closed', () => {
       },
     });
 
+    const fourDaysAgo = new Date(Date.now() - 4 * 86_400_000);
     const db = world({
       recipients: [
-        recipientRow({ ID: RECIP_1, Email: 'submitted@pool.org', Status: 'Submitted', InviteToken: 'tok-1' }),
+        recipientRow({ ID: RECIP_1, Email: 'submitted@pool.org', Status: 'Submitted', InviteToken: 'tok-1', InvitedAt: fourDaysAgo }),
         recipientRow({ ID: RECIP_2, Email: 'pending@pool.org', Status: 'Pending' }),
-        recipientRow({ ID: RECIP_3, Email: 'revoked@pool.org', Status: 'Revoked' }),
+        recipientRow({ ID: RECIP_3, Email: 'revoked@pool.org', Status: 'Revoked', InvitedAt: fourDaysAgo }),
       ],
     });
 
@@ -384,11 +385,11 @@ describe('reminders skip submitted and closed', () => {
     expect(first.sent).toBe(0);
     expect(sentEmails).toEqual([]);
 
-    // Closed distribution with an Invited recipient also sends nothing.
+    // Closed distribution with an otherwise-due Invited recipient also sends nothing.
     const closedDb = world({
       distribution: emailDist({ Status: 'Closed' }),
       recipients: [
-        recipientRow({ ID: RECIP_1, Email: 'invited@pool.org', Status: 'Invited', InviteToken: 'tok-1' }),
+        recipientRow({ ID: RECIP_1, Email: 'invited@pool.org', Status: 'Invited', InviteToken: 'tok-1', InvitedAt: fourDaysAgo }),
       ],
     });
     const second = await FormDistributionEngine.Instance.SendReminders({ distributionId: DIST_ID }, closedDb.provider, AUTHOR);
@@ -445,10 +446,19 @@ describe('concurrent reminder runs send once', () => {
       },
     });
 
+    const fourDaysAgo = new Date(Date.now() - 4 * 86_400_000);
     const db = world({
       distribution: emailDist({ ReminderIntervalDays: 3, MaxReminders: 2 }),
       recipients: [
-        recipientRow({ ID: RECIP_1, Email: 'ada@pool.org', Status: 'Invited', InviteToken: 'tok-1', LastReminderAt: null, ReminderCount: 0 }),
+        recipientRow({
+          ID: RECIP_1,
+          Email: 'ada@pool.org',
+          Status: 'Invited',
+          InviteToken: 'tok-1',
+          InvitedAt: fourDaysAgo,
+          LastReminderAt: null,
+          ReminderCount: 0,
+        }),
       ],
     });
 
@@ -473,6 +483,7 @@ describe('reminders skip a recipient whose response is Complete even if status l
       },
     });
 
+    const fourDaysAgo = new Date(Date.now() - 4 * 86_400_000);
     const db = world({
       distribution: emailDist({ ReminderIntervalDays: 3, MaxReminders: 2 }),
       recipients: [
@@ -482,6 +493,7 @@ describe('reminders skip a recipient whose response is Complete even if status l
           Status: 'Started',
           InviteToken: 'tok-1',
           FormResponseID: RESP_1,
+          InvitedAt: fourDaysAgo,
           LastReminderAt: null,
           ReminderCount: 0,
         }),
@@ -917,5 +929,239 @@ describe('SendInvitations with recipientIds claims only those recipients', () =>
       InviteClaimedAt: null,
       InviteToken: null,
     });
+  });
+});
+
+describe('first reminder waits a full ReminderIntervalDays after the invitation', () => {
+  it('a recipient invited just now is not due for a reminder', async () => {
+    const sentEmails: RecipientEmail[] = [];
+    setRecipientEmailSender({
+      send: async (email): Promise<RecipientEmailResult> => {
+        sentEmails.push(email);
+        return { delivered: true, detail: 'sent' };
+      },
+    });
+
+    const oneHourAgo = new Date(Date.now() - 3_600_000);
+    const db = world({
+      distribution: emailDist({ ReminderIntervalDays: 3, MaxReminders: 2 }),
+      recipients: [
+        recipientRow({
+          ID: RECIP_1,
+          Email: 'fresh@pool.org',
+          Status: 'Invited',
+          InviteToken: 'tok-fresh',
+          InvitedAt: oneHourAgo,
+          LastReminderAt: null,
+          ReminderCount: 0,
+        }),
+      ],
+    });
+
+    const result = await FormDistributionEngine.Instance.SendReminders({ distributionId: DIST_ID }, db.provider, AUTHOR);
+
+    expect(result.sent).toBe(0);
+    expect(result.linkOnly).toBe(0);
+    expect(sentEmails).toEqual([]);
+    const row = rowsOf(db, FORMS_ENTITY.DistributionRecipient)[0];
+    expect(row.ReminderCount).toBe(0);
+    expect(row.LastReminderAt).toBeNull();
+  });
+
+  it('a recipient invited more than an interval ago gets the first reminder', async () => {
+    const sentEmails: RecipientEmail[] = [];
+    setRecipientEmailSender({
+      send: async (email): Promise<RecipientEmailResult> => {
+        sentEmails.push(email);
+        return { delivered: true, detail: 'sent' };
+      },
+    });
+
+    const fourDaysAgo = new Date(Date.now() - 4 * 86_400_000);
+    const db = world({
+      distribution: emailDist({ ReminderIntervalDays: 3, MaxReminders: 2 }),
+      recipients: [
+        recipientRow({
+          ID: RECIP_1,
+          Email: 'due@pool.org',
+          Status: 'Invited',
+          InviteToken: 'tok-due',
+          InvitedAt: fourDaysAgo,
+          LastReminderAt: null,
+          ReminderCount: 0,
+        }),
+      ],
+    });
+
+    const result = await FormDistributionEngine.Instance.SendReminders({ distributionId: DIST_ID }, db.provider, AUTHOR);
+
+    expect(result.sent).toBe(1);
+    expect(sentEmails.map((e) => e.to)).toEqual(['due@pool.org']);
+    const row = rowsOf(db, FORMS_ENTITY.DistributionRecipient)[0];
+    expect(row.ReminderCount).toBe(1);
+    expect(row.LastReminderAt).toBeInstanceOf(Date);
+  });
+
+  it('a reminder never claims an Invited row whose invite send is still in flight', async () => {
+    const sentEmails: RecipientEmail[] = [];
+    setRecipientEmailSender({
+      send: async (email): Promise<RecipientEmailResult> => {
+        sentEmails.push(email);
+        return { delivered: true, detail: 'sent' };
+      },
+    });
+
+    const now = Date.now();
+    const fourDaysAgo = new Date(now - 4 * 86_400_000);
+    const oneMinuteAgo = new Date(now - 60_000);
+    const db = world({
+      distribution: emailDist({ ReminderIntervalDays: 3, MaxReminders: 2 }),
+      recipients: [
+        // Token-less in-flight invite claim (mint not yet committed).
+        recipientRow({
+          ID: RECIP_1,
+          Email: 'inflight-notoken@pool.org',
+          Status: 'Invited',
+          InviteToken: null,
+          InvitedAt: fourDaysAgo,
+          InviteClaimedAt: oneMinuteAgo,
+          LastReminderAt: null,
+          ReminderCount: 0,
+        }),
+        // Token present, but InviteClaimedAt lease is still active (send in flight).
+        recipientRow({
+          ID: RECIP_2,
+          Email: 'inflight-leased@pool.org',
+          Status: 'Invited',
+          InviteToken: 'tok-leased',
+          InvitedAt: fourDaysAgo,
+          InviteClaimedAt: oneMinuteAgo,
+          LastReminderAt: null,
+          ReminderCount: 0,
+        }),
+      ],
+    });
+
+    const result = await FormDistributionEngine.Instance.SendReminders({ distributionId: DIST_ID }, db.provider, AUTHOR);
+
+    expect(result.sent).toBe(0);
+    expect(result.linkOnly).toBe(0);
+    expect(sentEmails).toEqual([]);
+    const stored = rowsOf(db, FORMS_ENTITY.DistributionRecipient);
+    expect(stored[0].ReminderCount).toBe(0);
+    expect(stored[1].ReminderCount).toBe(0);
+  });
+
+  it('a recipient whose invitation is waiting to be resent (LastSendError set) is not reminded', async () => {
+    const sentEmails: RecipientEmail[] = [];
+    setRecipientEmailSender({
+      send: async (email): Promise<RecipientEmailResult> => {
+        sentEmails.push(email);
+        return { delivered: true, detail: 'sent' };
+      },
+    });
+
+    const fourDaysAgo = new Date(Date.now() - 4 * 86_400_000);
+    const db = world({
+      distribution: emailDist({ ReminderIntervalDays: 3, MaxReminders: 2 }),
+      recipients: [
+        recipientRow({
+          ID: RECIP_1,
+          Email: 'failed-invite@pool.org',
+          Status: 'Invited',
+          InviteToken: 'tok-failed',
+          InvitedAt: fourDaysAgo,
+          LastSendError: 'SMTP 550 mailbox unavailable',
+          InviteClaimedAt: null,
+          LastReminderAt: null,
+          ReminderCount: 0,
+        }),
+      ],
+    });
+
+    const result = await FormDistributionEngine.Instance.SendReminders({ distributionId: DIST_ID }, db.provider, AUTHOR);
+
+    expect(result.sent).toBe(0);
+    expect(result.linkOnly).toBe(0);
+    expect(sentEmails).toEqual([]);
+    expect(rowsOf(db, FORMS_ENTITY.DistributionRecipient)[0].ReminderCount).toBe(0);
+  });
+
+  it('a recipient who reached Opened without InvitedAt is reminded an interval after OpenedAt', async () => {
+    const sentEmails: RecipientEmail[] = [];
+    setRecipientEmailSender({
+      send: async (email): Promise<RecipientEmailResult> => {
+        sentEmails.push(email);
+        return { delivered: true, detail: 'sent' };
+      },
+    });
+
+    const now = Date.now();
+    const fourDaysAgo = new Date(now - 4 * 86_400_000);
+    const oneHourAgo = new Date(now - 3_600_000);
+    const db = world({
+      distribution: emailDist({ ReminderIntervalDays: 3, MaxReminders: 2 }),
+      recipients: [
+        recipientRow({
+          ID: RECIP_1,
+          Email: 'opened-due@pool.org',
+          Status: 'Opened',
+          InviteToken: 'tok-opened-due',
+          InvitedAt: null,
+          OpenedAt: fourDaysAgo,
+          LastReminderAt: null,
+          ReminderCount: 0,
+        }),
+        recipientRow({
+          ID: RECIP_2,
+          Email: 'opened-fresh@pool.org',
+          Status: 'Opened',
+          InviteToken: 'tok-opened-fresh',
+          InvitedAt: null,
+          OpenedAt: oneHourAgo,
+          LastReminderAt: null,
+          ReminderCount: 0,
+        }),
+      ],
+    });
+
+    const result = await FormDistributionEngine.Instance.SendReminders({ distributionId: DIST_ID }, db.provider, AUTHOR);
+
+    expect(result.sent).toBe(1);
+    expect(sentEmails.map((e) => e.to)).toEqual(['opened-due@pool.org']);
+    const stored = rowsOf(db, FORMS_ENTITY.DistributionRecipient);
+    expect(stored.find((r) => r.ID === RECIP_1)?.ReminderCount).toBe(1);
+    expect(stored.find((r) => r.ID === RECIP_2)?.ReminderCount).toBe(0);
+  });
+
+  it('an Invited row with a token whose claim was never released is re-claimed after the lease', async () => {
+    const now = Date.now();
+    const elevenMinutesAgo = new Date(now - 11 * 60_000);
+    const existingInviteId = '40000000-0000-4000-8000-000000000091';
+    const db = world({
+      recipients: [
+        recipientRow({
+          ID: RECIP_1,
+          Email: 'unsettled@pool.org',
+          Status: 'Invited',
+          InvitedAt: elevenMinutesAgo,
+          InviteClaimedAt: elevenMinutesAgo,
+          MagicLinkInviteID: existingInviteId,
+          InviteToken: 'tok-unsettled',
+          LastSendError: null,
+        }),
+      ],
+    });
+
+    const result = await FormDistributionEngine.Instance.SendInvitations({ distributionId: DIST_ID }, db.provider, AUTHOR);
+
+    expect(result.sent).toBe(0);
+    expect(result.linkOnly).toBe(1);
+    expect(result.failed).toEqual([]);
+    expect(result.links).toEqual([
+      { recipientId: RECIP_1, url: `${PUBLIC_URL}/f/member-survey-2026/i/tok-unsettled` },
+    ]);
+    expect(tracker.minted).toHaveLength(0);
+    expect(rowsOf(db, FORMS_ENTITY.DistributionRecipient)[0].InviteClaimedAt).toBeNull();
   });
 });
