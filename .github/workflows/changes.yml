@@ -45,8 +45,9 @@ jobs:
         run: ./.github/scripts/validate-migration-filenames.sh
 
       # `next` only. On a release line, a backported migration keeps its original timestamp from
-      # `next`, so it can legitimately be older than the line's newest migration. `lines: migrations` keeps a
-      # watermark on a line instead: a backport may not add a migration older than the line's newest.
+      # `next`, so it can legitimately be older than `next`'s newest migration. `lines: migrations`
+      # keeps a per-folder watermark on the line instead: a backport may not delete an existing
+      # migration or add one older than the line's newest in that folder.
       - name: Validate migration timestamps are newer than existing
         if: |
           steps.migration_check.outputs.has_migrations == 'true' &&
