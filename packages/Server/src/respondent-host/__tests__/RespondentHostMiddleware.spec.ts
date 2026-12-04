@@ -325,6 +325,36 @@ describe('GET /f/:slug — the page declares who may frame it (#203)', () => {
     });
   });
 
+  it('tells the page which embedding origins to notify on submit (#372)', async () => {
+    redeemOutcome = {
+      ok: true,
+      token: 'session-jwt',
+      distribution: {
+        ...DISTRIBUTION,
+        AllowedOrigins: '["https://careers.acme.com"]',
+      } as mjBizAppsFormsFormDistributionEntityType,
+    };
+    await withServer(async (get) => {
+      const res = await get('/f/customer-survey');
+      expect(await res.text()).toContain('data-parent-origins="[&quot;https://careers.acme.com&quot;]"');
+    });
+  });
+
+  it.each([
+    ['authored no origins', null],
+    ['authored an unusable list', '["*.acme.com"]'],
+  ])('tells the page to notify nobody when the link %s (#372)', async (_label, AllowedOrigins) => {
+    redeemOutcome = {
+      ok: true,
+      token: 'session-jwt',
+      distribution: { ...DISTRIBUTION, AllowedOrigins } as mjBizAppsFormsFormDistributionEntityType,
+    };
+    await withServer(async (get) => {
+      const res = await get('/f/customer-survey');
+      expect(await res.text()).not.toContain('data-parent-origins=');
+    });
+  });
+
   it('never sends X-Frame-Options, which cannot express a list', async () => {
     // `ALLOW-FROM` is unsupported in every current browser and `SAMEORIGIN` would refuse the very
     // embeds this feature exists to permit — so the absence is a decision, and pinned as one.

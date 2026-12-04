@@ -77,7 +77,13 @@ import { FormUploadStore, type UploadFailure } from './core/upload-store';
 import { progressReportingSink } from './core/progress-reporting-sink';
 import { nothingToSubmit } from './core/nothing-to-submit';
 import { passedSubmitPoints } from './core/partial-submit-point';
-import { initialPhaseFor, outcomeForResult, resumedPhaseFor, shouldIgnoreSubmit } from './core/submit-phase';
+import {
+  canEditSubmittedResponse,
+  initialPhaseFor,
+  outcomeForResult,
+  resumedPhaseFor,
+  shouldIgnoreSubmit,
+} from './core/submit-phase';
 import { prefillFromResume } from './core/resume-prefill';
 import { resolveShownScreen, shownScreenFor, type ShownScreen } from './core/shown-screen';
 import {
@@ -96,6 +102,11 @@ import { MjLoaderComponent } from './components/mj-loader.component';
 import type { WidgetPhase } from './core/submit-phase';
 import { judgeRedirect, redirectRefusalMessage } from './core/safe-redirect';
 import { SubmitTimer } from './core/submit-timer';
+
+/** Shown when an edit after submit loses to a newer revision on another device (identified-respondents plan Task A4). */
+const EDIT_CONFLICT_MESSAGE = 'Your response was changed on another device. It has been reloaded.';
+/** Shown when `Forms.ReopenResponse` is refused without a specific sentence. */
+const REOPEN_REFUSED_MESSAGE = 'This response can no longer be edited.';
 
 @Component({
   selector: 'mj-form',
@@ -163,6 +174,16 @@ export class MjFormComponent implements OnInit, OnDestroy {
   protected readonly runtime = signal<FormRuntime | null>(null);
   /** The result the confirmation reads: the submit's, a knockout's seal, or a resumed sealed row's. */
   protected readonly result = signal<FormsSaveResponseOutput | null>(null);
+
+  /**
+   * Edit after submit (identified-respondents plan Task A4): the `SubmissionRevision` `Forms.ReopenResponse`
+   * opened for editing, or `null` during an ordinary fill. While set, edits are held in the widget
+   * (no autosave) and sent as one final save carrying `EditingRevision`.
+   */
+  private readonly editingRevision = signal<number | null>(null);
+  protected readonly isEditing = computed(() => this.editingRevision() !== null);
+  protected readonly reopening = signal<boolean>(false);
+  protected readonly canEdit = computed(() => canEditSubmittedResponse(this.phase(), this.result()));
 
   /** Subtle, non-blocking autosave indicator. */
   protected readonly autosaveStatus = signal<AutosaveStatus>('idle');
@@ -457,6 +478,8 @@ export class MjFormComponent implements OnInit, OnDestroy {
     this.responseId = undefined;
     this.resumed.set(false);
     this.resumeDropped.set([]);
+    this.editingRevision.set(null);
+    this.reopening.set(false);
     this.partialAnnounced = false;
     this.ledger.Reset(undefined);
     this.saveNotice.set(false);
@@ -595,8 +618,17 @@ export class MjFormComponent implements OnInit, OnDestroy {
     if (phase === 'done') {
       // The confirmation path reads the RESULT, so a resumed sealed row hands it the same shape a
       // submit would have — which is how a `Disqualified` draft gets the screened-out copy rather
-      // than a thank-you it never earned.
-      this.result.set({ Success: true, ResponseID: resume.responseId, Status: resume.status, Outcome: 'ended', Errors: [] });
+      // than a thank-you it never earned, and how a submitted response on a personal link offers
+      // "Edit your response" while the distribution is open (identified-respondents plan Task A4).
+      this.result.set({
+        Success: true,
+        ResponseID: resume.responseId,
+        Status: resume.status,
+        Outcome: 'ended',
+        Editable: resume.editable,
+        SubmissionRevision: resume.submissionRevision,
+        Errors: [],
+      });
     } else {
       // Its answers are already on the server. Saying `saved` rather than `idle` stops the
       // indicator claiming unsaved work the moment the respondent touches anything.
@@ -707,6 +739,9 @@ export class MjFormComponent implements OnInit, OnDestroy {
     // on screen together for as long as the respondent kept typing — the narrower version of the
     // contradiction this exists to remove.
     this.clearResolvedRefusal();
+    if (this.isEditing()) {
+      return;
+    }
     this.autosave?.ping();
     void this.bankPassedSubmitPoints();
   }
@@ -771,6 +806,9 @@ export class MjFormComponent implements OnInit, OnDestroy {
       return;
     }
     this.clearResolvedRefusal();
+    if (this.isEditing()) {
+      return;
+    }
     const form = this.form();
     if (form?.kind === 'full') {
       this.judgePreviewCommit(form);
@@ -1296,10 +1334,19 @@ export class MjFormComponent implements OnInit, OnDestroy {
     this.result.set(res);
     if (res.Success && res.ResponseID) {
       this.responseId = res.ResponseID;
+      this.adoptServerResponseId(res.ResponseID);
     }
     const outcome = outcomeForResult(res);
+    if (outcome.reload) {
+      const notice = res.Errors[0]?.Message?.trim() || EDIT_CONFLICT_MESSAGE;
+      void this.reloadAfterConflict(notice);
+      return;
+    }
+    if (res.Success) {
+      this.editingRevision.set(null);
+    }
     this.phase.set(outcome.phase);
-    if (outcome.phase === 'ready') {
+    if (outcome.phase === 'ready' && !this.isEditing()) {
       this.autosave?.reopen();
     }
     if (outcome.phase === 'done') {
@@ -1319,9 +1366,61 @@ export class MjFormComponent implements OnInit, OnDestroy {
     this.endingScreen.set(res.Ending ? endingScreenFrom(res.Ending, this.config.graphqlUrl) : undefined);
     // Success always reaches 'done' (both render modes). Redirect ONLY when a URL is set, and
     // only after 'done' — so a blocked/slow navigation still shows the confirmation.
-    if (outcome.redirect && res.RedirectURL) {
+    if ( outcome.redirect && res.RedirectURL) {
       this.redirect(res.RedirectURL);
     }
+  }
+
+  /**
+   * "Edit your response" on the confirmation screen (identified-respondents plan Task A4): ask the server to
+   * reopen the submitted response (`Forms.ReopenResponse`), hold the returned `SubmissionRevision`,
+   * turn autosave off so edits stay in the widget, and return to `'ready'` with the respondent's
+   * answers ready to change.
+   */
+  protected async editResponse(): Promise<void> {
+    const responseId = this.result()?.ResponseID;
+    if (!this.canEdit() || !responseId || this.reopening()) {
+      return;
+    }
+    this.reopening.set(true);
+    this.errorText.set('');
+    try {
+      const reopened = await this.api.reopenResponse({ Slug: this.distributionSlug(), ResponseID: responseId });
+      if (!reopened.Success || typeof reopened.SubmissionRevision !== 'number') {
+        this.result.update((r) => (r ? { ...r, Editable: false } : r));
+        this.errorText.set(reopened.Message?.trim() || REOPEN_REFUSED_MESSAGE);
+        this.focusBanner();
+        return;
+      }
+      this.clientResponseId = responseId;
+      this.responseId = responseId;
+      this.editingRevision.set(reopened.SubmissionRevision);
+      this.autosave?.disable();
+      this.turnstileToken.set(null);
+      this.turnstile()?.reset();
+      this.phase.set('ready');
+    } catch (err) {
+      if (this.endSessionIfExpired(err)) {
+        return;
+      }
+      console.warn(`[mj-form] the response could not be reopened: ${failureDetail(err)}`);
+      this.errorText.set(err instanceof Error ? err.message : REOPEN_REFUSED_MESSAGE);
+      this.focusBanner();
+    } finally {
+      this.reopening.set(false);
+    }
+  }
+
+  /**
+   * Reload the form after an edit lost to a newer revision on another device, keeping the conflict
+   * message in the banner so the respondent sees both why their edit did not apply and the latest
+   * stored answers.
+   */
+  private async reloadAfterConflict(notice: string): Promise<void> {
+    this.editingRevision.set(null);
+    await this.load();
+    this.errorText.set(notice);
+    this.focusBanner();
   }
 
   /**
@@ -1470,6 +1569,7 @@ export class MjFormComponent implements OnInit, OnDestroy {
     }
     if (res.ResponseID) {
       this.responseId = res.ResponseID;
+      this.adoptServerResponseId(res.ResponseID);
       this.announceFirstPartial(res.ResponseID);
     }
     this.ledger.Acknowledge(sentKey, res);
@@ -1524,6 +1624,21 @@ export class MjFormComponent implements OnInit, OnDestroy {
   }
 
   /**
+   * Follow the server when it saved to a DIFFERENT response than the one this widget named.
+   *
+   * A personal link opened on two devices before either saved: each minted its own client id, and
+   * the server serialised the recipient's first save on the recipient row, folding the loser's save
+   * onto the winner's response. Every later save from this widget must target that response — its
+   * own minted id names no row this recipient owns. Compared case-folded, because SQL Server hands
+   * the SAME GUID back upper-cased and that is an echo, not an adoption.
+   */
+  private adoptServerResponseId(serverResponseId: string): void {
+    if (serverResponseId.trim().toLowerCase() !== this.clientResponseId.trim().toLowerCase()) {
+      this.clientResponseId = serverResponseId;
+    }
+  }
+
+  /**
    * The response id sent to the server as the upsert target. The client-generated id is
    * PRIMARY (stable across the whole fill); the server echo is only a fallback if for some
    * reason the client id were ever unavailable.
@@ -1552,6 +1667,7 @@ export class MjFormComponent implements OnInit, OnDestroy {
       // stops the rest of the draft saving — unless a rule may read it (`draftAnswers`); a final
       // submit carries everything.
       answers: partial ? this.draftAnswers(rt) : rt.buildAnswerInputs(),
+      editingRevision: !partial ? (this.editingRevision() ?? undefined) : undefined,
     });
   }
 

@@ -17,6 +17,14 @@
  *    code path against it and a rolled-back unit of work leaves no recorded writes behind.
  *  - `ExecuteSQL`, recording every statement and answering from a script, so code that reads under
  *    a row lock or counts affected rows (`Dialect.AffectedRowCountSQL`) can be driven and asserted.
+ *  - Connections and row locks (PR review M7): `forkConnection()` opens another connection to the
+ *    SAME database (tables, responses, distribution, lock registry) with its own transaction stack,
+ *    as a pool hands each concurrent request its own. The row-lock procedures
+ *    (`spFormResponseLockRow`, `spFormDistributionRecipientLockRow`, and `spClaimRecipientResponse`'s
+ *    UPDLOCK on the recipient row) take a per-row lock owned by the calling connection's open
+ *    transaction — reentrant for that transaction, waited on by every other connection, released when
+ *    the outermost transaction settles. A rollback undoes exactly its own writes (a per-write journal,
+ *    never a snapshot), so another connection's commit in the meantime survives it.
  */
 import { randomUUID } from 'node:crypto';
 import type {
@@ -58,6 +66,10 @@ export interface ExistingResponseRow {
   SourceMetadata?: string;
   /** The link the response came through — what binds a resume session to a link (#303 Task 8). */
   FormDistributionID?: string;
+  /** Which submission the stored answers are (edit after submit, identified-respondents plan A4). Absent reads as 1. */
+  SubmissionRevision?: number;
+  /** The revision an owner reopened for editing; absent/null = no edit open. */
+  EditOpenRevision?: number | null;
 }
 
 /** Configuration for {@link makeFakeProvider}. */
@@ -221,9 +233,10 @@ export interface FakeProvider {
   deleted: SavedRecord[];
   distribution?: mjBizAppsFormsFormDistributionEntityType;
   /**
-   * Transaction boundaries in order: `begin`, `begin:nested`, `commit`, `commit:nested`,
-   * `rollback`, `rollback:nested`. A rollback also removes from `saved` / `deleted` (and undoes
-   * table writes) everything recorded since its own begin, as a database would.
+   * THIS connection's transaction boundaries in order: `begin`, `begin:nested`, `commit`,
+   * `commit:nested`, `rollback`, `rollback:nested`. A rollback also removes from `saved` / `deleted`
+   * (and undoes table, response and recipient-link writes) everything THIS connection recorded since
+   * its own begin, as a database would — and nothing another connection wrote.
    */
   transactions: string[];
   /** Every `ExecuteSQL` call, in order. */
@@ -234,6 +247,27 @@ export interface FakeProvider {
   viewCalls: RecordedCall<RunViewParams>[];
   /** Every `RunQuery`, in order, with its user. */
   queryCalls: RecordedCall<RunQueryParams>[];
+  /** The persistent FormResponse rows as the fake database holds them now (writes included). */
+  responses: ReadonlyMap<string, ExistingResponseRow>;
+  /** The database's row locks, shared by every connection (see {@link FakeLockRegistry}). */
+  locks: FakeLockRegistry;
+  /** Per-connection seams a concurrency test pauses a caller at. */
+  hooks: FakeConnectionHooks;
+  /**
+   * Another connection to the same database: same tables, responses, distribution, recorded writes
+   * and statements, and lock registry; its own transaction stack (depth, journal, `transactions`)
+   * and its own {@link hooks}. One per concurrent caller, as on a real pool.
+   */
+  forkConnection(): FakeProvider;
+}
+
+/** Seams on one connection, read at call time so a test may set or clear them mid-run. */
+export interface FakeConnectionHooks {
+  /**
+   * Awaited after an entity `Load` on this connection has read its row and before it returns — the
+   * point between a read under a lock and the write it decides, where a race would interleave.
+   */
+  afterLoad?: (entityName: string, id: string) => Promise<void>;
 }
 
 const FORM_RESPONSE_ENTITY = 'MJ_BizApps_Forms: Form Responses';
@@ -244,6 +278,254 @@ const FORM_ENTITY = 'MJ_BizApps_Forms: Forms';
 const FORM_UPLOAD_ENTITY = 'MJ_BizApps_Forms: Form Uploads';
 /** MJ core's file-link entity; the file-link reconciler in forms-server reads and writes it. */
 const FILE_ENTITY_RECORD_LINK_ENTITY = 'MJ: File Entity Record Links';
+const CLAIM_RECIPIENT_PROC = /spClaimRecipientResponse/i;
+const CLAIM_RECIPIENTS_FOR_SEND_PROC = /spClaimRecipientsForSend/i;
+const RESPONSE_LOCK_PROC = /spFormResponseLockRow/i;
+const RECIPIENT_LOCK_PROC = /spFormDistributionRecipientLockRow/i;
+
+/**
+ * The row a statement locks, as a registry key (`<table>:<id>`), or `null` for a statement that
+ * takes no row lock. `spClaimRecipientResponse` UPDLOCKs the recipient row — the same lock as
+ * `spFormDistributionRecipientLockRow`, so both name the same key.
+ */
+function rowLockKeyOf(sql: string): string | null {
+  if (RESPONSE_LOCK_PROC.test(sql)) {
+    return rowLockKey('FormResponse', claimArgOf(sql, 'ID'));
+  }
+  if (RECIPIENT_LOCK_PROC.test(sql)) {
+    return rowLockKey('FormDistributionRecipient', claimArgOf(sql, 'ID'));
+  }
+  if (CLAIM_RECIPIENT_PROC.test(sql)) {
+    return rowLockKey('FormDistributionRecipient', claimArgOf(sql, 'RecipientID'));
+  }
+  return null;
+}
+
+function rowLockKey(table: string, id: string | null): string | null {
+  const normalized = (id ?? '').trim().toLowerCase();
+  return normalized ? `${table}:${normalized}` : null;
+}
+
+/**
+ * The database's row locks: one exclusive holder per row, the holder being one connection's open
+ * physical transaction (an opaque owner token). Reentrant for its holder, as SQL Server's are — a
+ * recipient first save takes its recipient row twice in one transaction. A statement outside any
+ * transaction (owner `null`) waits for a holder like any other, then holds nothing: an autocommit
+ * statement's lock ends with the statement.
+ */
+export class FakeLockRegistry {
+  private readonly holders = new Map<string, object>();
+  private readonly waiters = new Map<string, (() => void)[]>();
+  private waitListeners: (() => void)[] = [];
+
+  /** The keys (`FormResponse:<id>`, `FormDistributionRecipient:<id>`) held right now. */
+  public held(): string[] {
+    return [...this.holders.keys()];
+  }
+
+  /** Resolves the next time any caller has to wait for a row another transaction holds. */
+  public whenWaiting(): Promise<void> {
+    return new Promise<void>((resolve) => {
+      this.waitListeners.push(resolve);
+    });
+  }
+
+  public async acquire(key: string, owner: object | null): Promise<void> {
+    for (;;) {
+      const holder = this.holders.get(key);
+      if (holder === undefined || holder === owner) {
+        break;
+      }
+      await this.waitFor(key);
+    }
+    if (owner !== null) {
+      this.holders.set(key, owner);
+    }
+  }
+
+  /** Release every row `owner` holds and wake whoever waits on them (each re-checks). */
+  public releaseAll(owner: object): void {
+    for (const [key, holder] of [...this.holders]) {
+      if (holder !== owner) {
+        continue;
+      }
+      this.holders.delete(key);
+      const queue = this.waiters.get(key) ?? [];
+      this.waiters.delete(key);
+      for (const wake of queue) {
+        wake();
+      }
+    }
+  }
+
+  private waitFor(key: string): Promise<void> {
+    return new Promise<void>((resolve) => {
+      const queue = this.waiters.get(key) ?? [];
+      queue.push(resolve);
+      this.waiters.set(key, queue);
+      for (const listener of this.waitListeners.splice(0)) {
+        listener();
+      }
+    });
+  }
+}
+
+function claimArgOf(sql: string, name: string): string | null {
+  const match = new RegExp(`@${name}\\s*=\\s*(NULL|'((?:[^']|'')*)'|([0-9]+))`, 'i').exec(sql);
+  if (!match || match[1].toUpperCase() === 'NULL') {
+    return null;
+  }
+  return match[2] !== undefined ? match[2].replace(/''/g, "'") : (match[3] ?? null);
+}
+
+function parseRecipientIdFilter(raw: string | null): Set<string> | null {
+  if (raw === null) {
+    return null;
+  }
+  const parsed = JSON.parse(raw) as unknown;
+  if (!Array.isArray(parsed)) {
+    throw new Error('spClaimRecipientsForSend: @RecipientIDs must be a valid JSON array of GUIDs.');
+  }
+  return new Set(
+    parsed.filter((entry): entry is string => typeof entry === 'string').map((entry) => entry.trim().toLowerCase()),
+  );
+}
+
+function toFakeDate(value: unknown): Date | null {
+  if (value instanceof Date) {
+    return value;
+  }
+  if (typeof value === 'string' && value.trim().length > 0) {
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  }
+  return null;
+}
+
+/** One row `spClaimRecipientsForSend` returns: its id, this claim's stamp, and its pre-claim reminder state. */
+interface FakeClaimedRow {
+  ID: string;
+  ClaimedAt: Date;
+  PreviousLastReminderAt: Date | null;
+  PreviousReminderCount: number;
+}
+
+/** The procedure's OUTPUT row for `row`, read BEFORE the claim writes it (`deleted.*`), stamped `now`. */
+function claimedRowOf(row: FakeRow, now: Date): FakeClaimedRow {
+  return {
+    ID: String(row.ID),
+    ClaimedAt: now,
+    PreviousLastReminderAt: toFakeDate(row.LastReminderAt),
+    PreviousReminderCount: typeof row.ReminderCount === 'number' ? row.ReminderCount : 0,
+  };
+}
+
+function emulateClaimRecipientsForSend(
+  sql: string,
+  tables: Record<string, FakeRow[]>,
+  fallbackDistribution: mjBizAppsFormsFormDistributionEntityType | undefined,
+  responseStore: ResponseStore,
+): FakeClaimedRow[] {
+  const distributionId = (claimArgOf(sql, 'DistributionID') ?? '').trim().toLowerCase();
+  const kind = (claimArgOf(sql, 'Kind') ?? '').trim().toLowerCase();
+  const cutoffRaw = claimArgOf(sql, 'Cutoff');
+  const maxRaw = claimArgOf(sql, 'Max');
+  const leaseRaw = claimArgOf(sql, 'LeaseSeconds');
+  const recipientFilter = parseRecipientIdFilter(claimArgOf(sql, 'RecipientIDs'));
+  const max = maxRaw ? Number(maxRaw) : 500;
+  const leaseSeconds = leaseRaw !== null ? Number(leaseRaw) : 600;
+  if (!distributionId || !Number.isFinite(max) || max <= 0) {
+    return [];
+  }
+  const recipients = tables['MJ_BizApps_Forms: Form Distribution Recipients'] ?? [];
+  const now = new Date();
+  const leaseCutoffMs = now.getTime() - leaseSeconds * 1000;
+  if (kind === 'invite') {
+    const claimed: FakeClaimedRow[] = [];
+    for (const row of recipients) {
+      if (claimed.length >= max) break;
+      if (String(row.FormDistributionID ?? '').trim().toLowerCase() !== distributionId) continue;
+      if (recipientFilter && !recipientFilter.has(String(row.ID ?? '').trim().toLowerCase())) continue;
+      const status = String(row.Status ?? '');
+      const hasToken = typeof row.InviteToken === 'string' && row.InviteToken.trim().length > 0;
+      const hasError = typeof row.LastSendError === 'string' && row.LastSendError.trim().length > 0;
+      const claimedAt = toFakeDate(row.InviteClaimedAt);
+      const leaseExpired = claimedAt === null || claimedAt.getTime() <= leaseCutoffMs;
+      if (status === 'Pending' || (status === 'Invited' && (!hasToken || hasError || claimedAt !== null) && leaseExpired)) {
+        row.Status = 'Invited';
+        row.InvitedAt = row.InvitedAt ?? now;
+        const before = claimedRowOf(row, now);
+        row.InviteClaimedAt = now;
+        claimed.push(before);
+      }
+    }
+    return claimed;
+  }
+  if (kind === 'reminder') {
+    const distRows = tables[FORM_DISTRIBUTION_ENTITY] ?? [];
+    const dist =
+      distRows.find((d) => String(d.ID ?? '').trim().toLowerCase() === distributionId) ??
+      (fallbackDistribution && String(fallbackDistribution.ID ?? '').trim().toLowerCase() === distributionId
+        ? (fallbackDistribution as unknown as FakeRow)
+        : undefined);
+    if (!dist || dist.Status !== 'Active' || dist.IsActive !== true) {
+      return [];
+    }
+    const openAt = toFakeDate(dist.OpenAt);
+    const closeAt = toFakeDate(dist.CloseAt);
+    if ((openAt && openAt.getTime() > now.getTime()) || (closeAt && closeAt.getTime() <= now.getTime())) {
+      return [];
+    }
+    const maxResponses = typeof dist.MaxResponses === 'number' ? dist.MaxResponses : null;
+    const responseCount = typeof dist.ResponseCount === 'number' ? dist.ResponseCount : 0;
+    if (maxResponses !== null && responseCount >= maxResponses) {
+      return [];
+    }
+    const maxReminders = typeof dist.MaxReminders === 'number' ? dist.MaxReminders : 0;
+    const intervalDays = typeof dist.ReminderIntervalDays === 'number' ? dist.ReminderIntervalDays : null;
+    if (maxReminders <= 0 || (!cutoffRaw && (intervalDays === null || intervalDays <= 0))) {
+      return [];
+    }
+    const cutoff = cutoffRaw
+      ? new Date(cutoffRaw)
+      : new Date(now.getTime() - (intervalDays as number) * 86_400_000);
+    const tableResponses = tables[FORM_RESPONSE_ENTITY] ?? [];
+    const claimed: FakeClaimedRow[] = [];
+    for (const row of recipients) {
+      if (claimed.length >= max) break;
+      if (String(row.FormDistributionID ?? '').trim().toLowerCase() !== distributionId) continue;
+      if (recipientFilter && !recipientFilter.has(String(row.ID ?? '').trim().toLowerCase())) continue;
+      const status = String(row.Status ?? '');
+      if (status !== 'Invited' && status !== 'Opened' && status !== 'Started') continue;
+      const respId = typeof row.FormResponseID === 'string' ? row.FormResponseID : null;
+      if (respId) {
+        const storedResp =
+          responseStore.get(respId) ??
+          tableResponses.find((r) => String(r.ID ?? '').trim().toLowerCase() === respId.trim().toLowerCase());
+        if (storedResp && storedResp.Status === 'Complete') continue;
+      }
+      const reminderCount = typeof row.ReminderCount === 'number' ? row.ReminderCount : 0;
+      if (reminderCount >= maxReminders) continue;
+      const hasToken = typeof row.InviteToken === 'string' && row.InviteToken.trim().length > 0;
+      if (!hasToken) continue;
+      if (row.LastSendError !== null && row.LastSendError !== undefined) continue;
+      const inviteClaimedAt = toFakeDate(row.InviteClaimedAt);
+      if (inviteClaimedAt !== null && inviteClaimedAt.getTime() > leaseCutoffMs) continue;
+      const reminderAnchor =
+        toFakeDate(row.LastReminderAt) ??
+        toFakeDate(row.InvitedAt) ??
+        toFakeDate(row.OpenedAt) ??
+        toFakeDate(row.StartedAt);
+      if (reminderAnchor === null || reminderAnchor.getTime() > cutoff.getTime()) continue;
+      const before = claimedRowOf(row, now);
+      row.LastReminderAt = now;
+      row.ReminderCount = reminderCount + 1;
+      claimed.push(before);
+    }
+    return claimed;
+  }
+  return [];
+}
 
 /**
  * A shared "row store" keyed by FormResponse ID — the persistent side of the fake DB. Seeded with
@@ -259,6 +541,8 @@ function makeFakeEntity(
   deleted: SavedRecord[],
   failSave: boolean,
   responseStore: ResponseStore,
+  tx: FakeTransactionLog,
+  hooks: FakeConnectionHooks,
 ) {
   const values: Record<string, unknown> = {};
   const isResponse = entityName === FORM_RESPONSE_ENTITY;
@@ -287,7 +571,13 @@ function makeFakeEntity(
             if (stored.SourceMetadata !== undefined) {
               values.SourceMetadata = stored.SourceMetadata;
             }
+            if (stored.FormDistributionID !== undefined) {
+              values.FormDistributionID = stored.FormDistributionID;
+            }
+            values.SubmissionRevision = stored.SubmissionRevision ?? 1;
+            values.EditOpenRevision = stored.EditOpenRevision ?? null;
           }
+          await hooks.afterLoad?.(entityName, id);
         }
         isNew = false;
         return true;
@@ -306,25 +596,37 @@ function makeFakeEntity(
           };
           return false;
         }
-        saved.push({ entityName, values: { ...values } });
+        tx.record(saved, { entityName, values: { ...values } });
         // A real BaseEntity stops being new the moment it is inserted — the next Save is an
         // UPDATE. Without this the fake treated a second save of the same row as a fresh insert
         // and returned the PK-collision failure, which only mattered once anything saved a row
         // twice (sealing a response after its answers are stored).
         isNew = false;
         if (isResponse) {
-          responseStore.set(record.ID, {
+          const id = record.ID;
+          const prior = responseStore.get(id);
+          tx.journal(() => {
+            if (prior) {
+              responseStore.set(id, prior);
+            } else {
+              responseStore.delete(id);
+            }
+          });
+          responseStore.set(id, {
+            ...prior,
             ID: record.ID,
             Status: values.Status as 'Complete' | 'Partial',
             FormVersionID: values.FormVersionID as string,
             AnonymousSessionID: (values.AnonymousSessionID as string) ?? '',
             SourceMetadata: values.SourceMetadata as string | undefined,
+            SubmissionRevision: typeof values.SubmissionRevision === 'number' ? values.SubmissionRevision : prior?.SubmissionRevision,
+            EditOpenRevision: values.EditOpenRevision === undefined ? prior?.EditOpenRevision : (values.EditOpenRevision as number | null),
           });
         }
         return true;
       },
       Delete: async () => {
-        deleted.push({ entityName, values: { ID: record.ID } });
+        tx.record(deleted, { entityName, values: { ID: record.ID } });
         // MJ's post-delete reset (see the table-backed record's Delete): cleared fields, fresh key.
         for (const key of Object.keys(values)) {
           delete values[key];
@@ -401,87 +703,79 @@ function makeFakeEntityInfo(entityName: string, canCreate: boolean, canUpdate: b
   return info as unknown as EntityInfo;
 }
 
+/** What every connection to one fake database shares. */
+interface FakeDatabase {
+  config: FakeProviderConfig;
+  saved: SavedRecord[];
+  deleted: SavedRecord[];
+  statements: RecordedStatement[];
+  viewCalls: RecordedCall<RunViewParams>[];
+  queryCalls: RecordedCall<RunQueryParams>[];
+  tables: Record<string, FakeRow[]>;
+  /**
+   * The persistent row store. RunView-visible rows AND race-only rows both live here (so a CREATE
+   * collides and the recovery Load resolves); only `existingResponses` is returned by RunView, so
+   * `concurrentlyCreated` rows are the invisible-to-SELECT race window.
+   */
+  responseStore: ResponseStore;
+  locks: FakeLockRegistry;
+}
+
 /** Construct a fake provider implementing the pipeline's required surface. */
 export function makeFakeProvider(config: FakeProviderConfig): FakeProvider {
-  const saved: SavedRecord[] = [];
-  const deleted: SavedRecord[] = [];
-  const transactions: string[] = [];
-  const statements: RecordedStatement[] = [];
-  const viewCalls: RecordedCall<RunViewParams>[] = [];
-  const queryCalls: RecordedCall<RunQueryParams>[] = [];
   const tables: Record<string, FakeRow[]> = {};
   for (const [name, rows] of Object.entries(config.tables ?? {})) {
     tables[name] = rows.map((row) => ({ ...row }));
   }
-  const tx = new FakeTransactionLog(saved, deleted, transactions);
-  const wrap = (entityName: string, record: FakeTableRecord): unknown =>
-    config.wrapEntity ? config.wrapEntity(entityName, record) : record;
-
-  // The persistent row store. RunView-visible rows AND race-only rows both live here (so a
-  // CREATE collides and the recovery Load resolves); only `existingResponses` is returned by
-  // RunView, so `concurrentlyCreated` rows are the invisible-to-SELECT race window.
   const responseStore: ResponseStore = new Map();
   for (const row of [...(config.existingResponses ?? []), ...(config.concurrentlyCreated ?? [])]) {
     responseStore.set(row.ID, row);
   }
+  return connect({
+    config,
+    saved: [],
+    deleted: [],
+    statements: [],
+    viewCalls: [],
+    queryCalls: [],
+    tables,
+    responseStore,
+    locks: new FakeLockRegistry(),
+  });
+}
+
+/** One connection to `db`: its own transaction stack and hooks over the shared database. */
+function connect(db: FakeDatabase): FakeProvider {
+  const { config, saved, deleted, tables, responseStore } = db;
+  const transactions: string[] = [];
+  const hooks: FakeConnectionHooks = {};
+  const tx = new FakeTransactionLog(transactions, db.locks);
+  const wrap = (entityName: string, record: FakeTableRecord): unknown =>
+    config.wrapEntity ? config.wrapEntity(entityName, record) : record;
+  const tableEntity = (name: string, table: FakeRow[], row: FakeRow | null): unknown =>
+    wrap(name, makeTableEntity(name, table, row, {
+      saved,
+      deleted,
+      tx,
+      hooks,
+      failSave: config.failSaveFor === name,
+      failSaveWhen: config.failSaveWhen,
+      failDeleteWhen: config.failDeleteWhen,
+    }));
+  const fakeEntity = (name: string): ReturnType<typeof makeFakeEntity> =>
+    makeFakeEntity(name, saved, deleted, config.failSaveFor === name, responseStore, tx, hooks);
 
   const runView = async <T>(params: RunViewParams, user?: UserInfo): Promise<RunViewResult<T>> => {
-    viewCalls.push({ params, user });
+    db.viewCalls.push({ params, user });
     const name = params.EntityName ?? '';
     if (config.failRunViewFor && name === config.failRunViewFor) {
       return runViewResult<T>(false, []);
     }
     const table = tables[name];
     if (table) {
-      return runTableView<T>(params, table, tables, (row) =>
-        wrap(name, makeTableEntity(name, table, row, {
-          saved,
-          deleted,
-          tx,
-          failSave: config.failSaveFor === name,
-          failSaveWhen: config.failSaveWhen,
-          failDeleteWhen: config.failDeleteWhen,
-        })),
-      );
+      return runTableView<T>(params, table, tables, (row) => tableEntity(name, table, row));
     }
-    if (name === FORM_DISTRIBUTION_ENTITY) {
-      return runViewResult<T>(true, config.distribution ? [config.distribution as unknown as T] : []);
-    }
-    if (name === FORM_ENTITY && config.distribution) {
-      const form = { ID: config.distribution.FormID, Status: config.formStatus ?? 'Published' };
-      return runViewResult<T>(true, [form as unknown as T]);
-    }
-    if (name === FORM_VERSION_ENTITY) {
-      return runViewResult<T>(true, config.version ? [config.version as unknown as T] : []);
-    }
-    if (name === FORM_RESPONSE_ENTITY) {
-      // Quota uses count_only; the dedupe/partial lookups use entity_object with a Status filter.
-      if (params.ResultType === 'count_only') {
-        return runViewResult<T>(true, [], completeCountExcluding(config.formResponseCount ?? 0, params.ExtraFilter, responseStore));
-      }
-      const rawFilter = params.ExtraFilter;
-      const filter = IsPlatformSQL(rawFilter) ? rawFilter.default : rawFilter ?? '';
-      const rows = (config.existingResponses ?? []).filter((r) => matchesResponseFilter(r, filter));
-      return runViewResult<T>(true, rows as unknown as T[]);
-    }
-    if (name === FILE_ENTITY_RECORD_LINK_ENTITY) {
-      return runViewResult<T>(true, (config.fileLinks ?? []) as unknown as T[]);
-    }
-    if (name === FORM_UPLOAD_ENTITY) {
-      return runViewResult<T>(true, (config.responseUploads ?? []) as unknown as T[]);
-    }
-    if (name === FORM_RESPONSE_ANSWER_ENTITY) {
-      // `replaceAnswersClear` asks for `entity_object` and calls `.Delete()` on each row, so
-      // these have to be entity-LIKE, not plain data — a bare `{ ID }` throws inside the code
-      // under test rather than exercising it.
-      const rows = (config.existingAnswers ?? []).map((row) => {
-        const entity = makeFakeEntity(FORM_RESPONSE_ANSWER_ENTITY, saved, deleted, config.failSaveFor === name, responseStore);
-        Object.assign(entity, Object.fromEntries(Object.entries(row).filter(([, value]) => value !== undefined)));
-        return entity;
-      });
-      return runViewResult<T>(true, rows as unknown as T[]);
-    }
-    return runViewResult<T>(true, []);
+    return runFixtureView<T>(params, config, responseStore, fakeEntity);
   };
 
   const provider = {
@@ -492,22 +786,12 @@ export function makeFakeProvider(config: FakeProviderConfig): FakeProvider {
     RunViews: async <T>(params: RunViewParams[], user?: UserInfo): Promise<RunViewResult<T>[]> =>
       Promise.all(params.map((p) => runView<T>(p, user))),
     RunQuery: async (params: RunQueryParams, user?: UserInfo): Promise<RunQueryResult> => {
-      queryCalls.push({ params, user });
+      db.queryCalls.push({ params, user });
       return runFakeQuery(params, config.queries ?? {});
     },
     GetEntityObject: async (entityName: string) => {
       const table = tables[entityName];
-      if (table) {
-        return wrap(entityName, makeTableEntity(entityName, table, null, {
-          saved,
-          deleted,
-          tx,
-          failSave: config.failSaveFor === entityName,
-          failSaveWhen: config.failSaveWhen,
-          failDeleteWhen: config.failDeleteWhen,
-        }));
-      }
-      return makeFakeEntity(entityName, saved, deleted, config.failSaveFor === entityName, responseStore);
+      return table ? tableEntity(entityName, table, null) : fakeEntity(entityName);
     },
     EntityByName: (entityName: string) =>
       makeFakeEntityInfo(
@@ -553,20 +837,7 @@ export function makeFakeProvider(config: FakeProviderConfig): FakeProvider {
       // The SQL Server spelling, which is all a test needs: the statement is scripted, not executed.
       AffectedRowCountSQL: (dml: string, alias: string): string => `${dml};\nSELECT @@ROWCOUNT AS [${alias}]`,
     },
-    ExecuteSQL: async <T>(sql: string, parameters?: unknown[]): Promise<T[]> => {
-      statements.push({ sql, parameters, inTransaction: tx.depth > 0 });
-      const script = (config.sql ?? []).find((candidate) =>
-        typeof candidate.match === 'string' ? sql.includes(candidate.match) : candidate.match.test(sql),
-      );
-      if (script?.error) {
-        throw new Error(script.error);
-      }
-      if (!script && config.distribution && DISTRIBUTION_SLOT_UPDATE.test(sql)) {
-        return [{ AffectedRows: takeDistributionSlot(config.distribution, tx) }] as T[];
-      }
-      const rows = typeof script?.rows === 'function' ? script.rows(sql) : script?.rows ?? [];
-      return rows.map((row) => ({ ...row })) as T[];
-    },
+    ExecuteSQL: async <T>(sql: string, parameters?: unknown[]): Promise<T[]> => executeFakeSql<T>(db, tx, sql, parameters),
   };
 
   return {
@@ -575,11 +846,121 @@ export function makeFakeProvider(config: FakeProviderConfig): FakeProvider {
     deleted,
     distribution: config.distribution,
     transactions,
-    statements,
+    statements: db.statements,
     tables,
-    viewCalls,
-    queryCalls,
+    viewCalls: db.viewCalls,
+    queryCalls: db.queryCalls,
+    responses: responseStore,
+    locks: db.locks,
+    hooks,
+    forkConnection: () => connect(db),
   };
+}
+
+/** Serve a `RunView` for an entity with no generic table, from the special-purpose fixtures. */
+function runFixtureView<T>(
+  params: RunViewParams,
+  config: FakeProviderConfig,
+  responseStore: ResponseStore,
+  fakeEntity: (name: string) => ReturnType<typeof makeFakeEntity>,
+): RunViewResult<T> {
+  const name = params.EntityName ?? '';
+  if (name === FORM_DISTRIBUTION_ENTITY) {
+    return runViewResult<T>(true, config.distribution ? [config.distribution as unknown as T] : []);
+  }
+  if (name === FORM_ENTITY && config.distribution) {
+    const form = { ID: config.distribution.FormID, Status: config.formStatus ?? 'Published' };
+    return runViewResult<T>(true, [form as unknown as T]);
+  }
+  if (name === FORM_VERSION_ENTITY) {
+    return runViewResult<T>(true, config.version ? [config.version as unknown as T] : []);
+  }
+  if (name === FORM_RESPONSE_ENTITY) {
+    // Quota uses count_only; the dedupe/partial lookups use entity_object with a Status filter.
+    if (params.ResultType === 'count_only') {
+      return runViewResult<T>(true, [], completeCountExcluding(config.formResponseCount ?? 0, params.ExtraFilter, responseStore));
+    }
+    const rawFilter = params.ExtraFilter;
+    const filter = IsPlatformSQL(rawFilter) ? rawFilter.default : rawFilter ?? '';
+    const rows = (config.existingResponses ?? []).filter((r) => matchesResponseFilter(r, filter));
+    return runViewResult<T>(true, rows as unknown as T[]);
+  }
+  if (name === FILE_ENTITY_RECORD_LINK_ENTITY) {
+    return runViewResult<T>(true, (config.fileLinks ?? []) as unknown as T[]);
+  }
+  if (name === FORM_UPLOAD_ENTITY) {
+    return runViewResult<T>(true, (config.responseUploads ?? []) as unknown as T[]);
+  }
+  if (name === FORM_RESPONSE_ANSWER_ENTITY) {
+    // `replaceAnswersClear` asks for `entity_object` and calls `.Delete()` on each row, so
+    // these have to be entity-LIKE, not plain data — a bare `{ ID }` throws inside the code
+    // under test rather than exercising it.
+    const rows = (config.existingAnswers ?? []).map((row) => {
+      const entity = fakeEntity(FORM_RESPONSE_ANSWER_ENTITY);
+      Object.assign(entity, Object.fromEntries(Object.entries(row).filter(([, value]) => value !== undefined)));
+      return entity;
+    });
+    return runViewResult<T>(true, rows as unknown as T[]);
+  }
+  return runViewResult<T>(true, []);
+}
+
+/**
+ * One `ExecuteSQL` on one connection: recorded, then a scripted error, then the row lock the
+ * statement takes (waiting for another connection's transaction to settle), then its answer — a
+ * script's rows, or the emulated procedure's.
+ */
+async function executeFakeSql<T>(db: FakeDatabase, tx: FakeTransactionLog, sql: string, parameters: unknown[] | undefined): Promise<T[]> {
+  const { config, tables } = db;
+  db.statements.push({ sql, parameters, inTransaction: tx.depth > 0 });
+  const script = (config.sql ?? []).find((candidate) =>
+    typeof candidate.match === 'string' ? sql.includes(candidate.match) : candidate.match.test(sql),
+  );
+  if (script?.error) {
+    throw new Error(script.error);
+  }
+  const lockKey = rowLockKeyOf(sql);
+  if (lockKey !== null) {
+    await db.locks.acquire(lockKey, tx.lockOwner);
+  }
+  if (!script && config.distribution && DISTRIBUTION_SLOT_UPDATE.test(sql)) {
+    return [{ AffectedRows: takeDistributionSlot(config.distribution, tx) }] as T[];
+  }
+  if (!script && CLAIM_RECIPIENT_PROC.test(sql)) {
+    return emulateClaimRecipientResponse(sql, tables, tx) as T[];
+  }
+  if (!script && CLAIM_RECIPIENTS_FOR_SEND_PROC.test(sql)) {
+    return emulateClaimRecipientsForSend(sql, tables, config.distribution, db.responseStore) as T[];
+  }
+  const rows = typeof script?.rows === 'function' ? script.rows(sql) : script?.rows ?? [];
+  return rows.map((row) => ({ ...row })) as T[];
+}
+
+/**
+ * `spClaimRecipientResponse`'s contract (the row lock is taken by the caller): `@ResponseID = NULL`
+ * reports the linked response and status; a non-null id links it when nothing is linked and the row
+ * is not revoked. The link is journalled, so a rolled-back save unlinks its response.
+ */
+function emulateClaimRecipientResponse(
+  sql: string,
+  tables: Record<string, FakeRow[]>,
+  tx: FakeTransactionLog,
+): { FormResponseID: string | null; Status: string | null }[] {
+  const recipientId = (claimArgOf(sql, 'RecipientID') ?? '').trim().toLowerCase();
+  const responseId = claimArgOf(sql, 'ResponseID');
+  const recipients = tables['MJ_BizApps_Forms: Form Distribution Recipients'] ?? [];
+  const row = recipients.find((r) => String(r.ID ?? '').trim().toLowerCase() === recipientId);
+  if (!row) {
+    return [];
+  }
+  if (responseId && !row.FormResponseID && row.Status !== 'Revoked') {
+    const before = row.FormResponseID;
+    row.FormResponseID = responseId;
+    tx.journal(() => {
+      row.FormResponseID = before;
+    });
+  }
+  return [{ FormResponseID: (row.FormResponseID as string | null) ?? null, Status: (row.Status as string | null) ?? null }];
 }
 
 /** Answer one `RunQuery` from the scripted {@link FakeProviderConfig.queries}, in MJ's result shape. */
@@ -624,43 +1005,66 @@ function takeDistributionSlot(distribution: mjBizAppsFormsFormDistributionEntity
   if (cap !== null && cap !== undefined && distribution.ResponseCount >= cap) {
     return 0;
   }
-  const before = distribution.ResponseCount;
-  distribution.ResponseCount = before + 1;
+  distribution.ResponseCount += 1;
+  // Undo THIS increment, not "restore the count read before it": a restored snapshot would also
+  // take back an increment another connection committed in between.
   tx.journal(() => {
-    distribution.ResponseCount = before;
+    distribution.ResponseCount -= 1;
   });
   return 1;
 }
 
 /**
- * The fake's transaction stack: depth-counted like the real provider (the outermost scope is the
- * physical transaction, nested ones are savepoints), settle-once like `EntityTransactionScope`, and
- * able to undo what a rolled-back scope recorded.
+ * One connection's transaction stack: depth-counted like the real provider (the outermost scope is
+ * the physical transaction, nested ones are savepoints), settle-once like `EntityTransactionScope`,
+ * and able to undo what a rolled-back scope wrote — through a per-write journal, so it undoes only
+ * this connection's writes, never another connection's commit. Row locks are owned by the physical
+ * transaction and released when it settles; a savepoint rollback keeps them, as SQL Server does.
  */
 class FakeTransactionLog {
   public depth = 0;
-  /** Undo steps for table writes, in the order they happened. */
+  /** Undo steps for this connection's writes, in the order they happened. */
   private readonly undo: (() => void)[] = [];
+  /** The open physical transaction's lock-owner token; `null` outside a transaction. */
+  private owner: object | null = null;
 
   constructor(
-    private readonly saved: SavedRecord[],
-    private readonly deleted: SavedRecord[],
     private readonly log: string[],
+    private readonly locks: FakeLockRegistry,
   ) {}
 
-  /** Remember how to put a table write back, if a scope enclosing it rolls back. */
+  /** Who owns a row lock taken now: the open physical transaction, or `null` (autocommit). */
+  public get lockOwner(): object | null {
+    return this.depth > 0 ? this.owner : null;
+  }
+
+  /** Remember how to put a write back, if a scope enclosing it rolls back. */
   public journal(step: () => void): void {
     if (this.depth > 0) {
       this.undo.push(step);
     }
   }
 
+  /** Append `entry` to a shared record list, journalled so a rollback removes exactly that entry. */
+  public record<T>(list: T[], entry: T): void {
+    list.push(entry);
+    this.journal(() => {
+      const index = list.indexOf(entry);
+      if (index >= 0) {
+        list.splice(index, 1);
+      }
+    });
+  }
+
   public begin(): EntityTransactionScope {
     const nested = this.depth > 0;
+    if (!nested) {
+      this.owner = {};
+    }
     this.depth += 1;
     const depthAtBegin = this.depth;
     this.log.push(nested ? 'begin:nested' : 'begin');
-    const mark = { saved: this.saved.length, deleted: this.deleted.length, undo: this.undo.length };
+    const mark = this.undo.length;
     let settled = false;
     const settle = async (commit: boolean): Promise<void> => {
       if (settled) {
@@ -678,16 +1082,23 @@ class FakeTransactionLog {
       this.depth -= 1;
       this.log.push(`${commit ? 'commit' : 'rollback'}${nested ? ':nested' : ''}`);
       if (!commit) {
-        this.saved.length = mark.saved;
-        this.deleted.length = mark.deleted;
-        for (const step of this.undo.splice(mark.undo).reverse()) {
+        for (const step of this.undo.splice(mark).reverse()) {
           step();
         }
-      } else if (!nested) {
+      }
+      if (!nested) {
         this.undo.length = 0;
+        this.releaseLocks();
       }
     };
     return { IsNested: nested, Commit: () => settle(true), Rollback: () => settle(false) };
+  }
+
+  private releaseLocks(): void {
+    if (this.owner !== null) {
+      this.locks.releaseAll(this.owner);
+      this.owner = null;
+    }
   }
 }
 
@@ -696,6 +1107,7 @@ interface TableEntityHost {
   saved: SavedRecord[];
   deleted: SavedRecord[];
   tx: FakeTransactionLog;
+  hooks: FakeConnectionHooks;
   failSave: boolean;
   failSaveWhen?: (entityName: string, values: Record<string, unknown>) => boolean | string;
   failDeleteWhen?: (entityName: string, values: Record<string, unknown>) => boolean | string;
@@ -728,6 +1140,7 @@ function makeTableEntity(entityName: string, table: FakeRow[], row: FakeRow | nu
         current = found;
         if (found) {
           Object.assign(values, found);
+          await host.hooks.afterLoad?.(entityName, id);
         }
         return found !== null;
       },
@@ -760,7 +1173,7 @@ function makeTableEntity(entityName: string, table: FakeRow[], row: FakeRow | nu
             Object.assign(target, before);
           });
         }
-        host.saved.push({ entityName, values: { ...values } });
+        host.tx.record(host.saved, { entityName, values: { ...values } });
         return true;
       },
       Delete: async () => {
@@ -777,7 +1190,7 @@ function makeTableEntity(entityName: string, table: FakeRow[], row: FakeRow | nu
             table.splice(index, 0, target);
           });
         }
-        host.deleted.push({ entityName, values: { ID: values.ID } });
+        host.tx.record(host.deleted, { entityName, values: { ID: values.ID } });
         // As MJ's BaseEntity.Delete does outside a unit of work: the object is reset through
         // NewRecord() and given a fresh primary key, so nothing read off it afterwards names the
         // deleted row. A double that kept the old values hid exactly such a read.
@@ -907,7 +1320,9 @@ function orderRows(rows: FakeRow[], orderBy: string): FakeRow[] {
  */
 function matchesRowFilter(row: FakeRow, filter: string): boolean {
   for (const m of filter.matchAll(/(?:^|[^\w.])\[?(\w+)\]?\s*=\s*N?'((?:[^']|'')*)'/g)) {
-    if (String(row[m[1]] ?? '') !== m[2].replace(/''/g, "'")) {
+    const actual = String(row[m[1]] ?? '');
+    const expected = m[2].replace(/''/g, "'");
+    if (actual !== expected && !(m[1] === 'ID' && actual.toLowerCase() === expected.toLowerCase())) {
       return false;
     }
   }

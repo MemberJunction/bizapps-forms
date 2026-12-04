@@ -16,6 +16,7 @@ import { FormSubmissionEngine } from '../../FormSubmissionEngine.js';
 import type { RespondentSaveResult } from '../../../submission/save-request.js';
 import type { ResponseSubmittedQueue } from '../../../automation/outbox/enqueue.js';
 import type { ResponseSubmittedPayload } from '../../../automation/outbox/response-submitted-event.js';
+import type { FakeProvider } from '../../../testing/index.js';
 
 /** The request context a save runs in — the old `PipelineContext`, minus the deleted hook seam. */
 export interface EngineSaveContext {
@@ -55,6 +56,8 @@ export interface EngineSaveSubmission {
   clientMeta?: ClientMeta;
   answers: FormAnswerInput[];
   clientResponseId?: string;
+  /** Edit after submit: the revision `ReopenResponse` returned (identified-respondents plan A4). */
+  editingRevision?: number;
 }
 
 /** Run one save through the engine. */
@@ -72,6 +75,7 @@ export function saveThroughEngine(ctx: EngineSaveContext, submission: EngineSave
       turnstileToken: submission.turnstileToken,
       clientMeta: submission.clientMeta,
       answers: submission.answers,
+      editingRevision: submission.editingRevision,
       caller: { sessionId: ctx.sessionId, ipHash: ctx.clientIpHash, forwardableIp: ctx.forwardableIp, origin: ctx.requestOrigin },
     },
     ctx.provider,
@@ -85,6 +89,15 @@ export function saveThroughEngine(ctx: EngineSaveContext, submission: EngineSave
       beforeCommit: ctx.beforeCommit,
     },
   );
+}
+
+/**
+ * The same save context on another connection of the same fake database — one connection per
+ * concurrent caller, as on a real pool, so two saves in flight at once each have their own
+ * transaction and contend on row locks instead of tripping the single-connection out-of-order guard.
+ */
+export function onConnection(ctx: EngineSaveContext, connection: FakeProvider, overrides?: Partial<EngineSaveContext>): EngineSaveContext {
+  return { ...ctx, ...overrides, provider: connection.provider };
 }
 
 /** A queue that records what it was asked to publish, and whether the publish ran in a transaction. */

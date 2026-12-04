@@ -43,9 +43,11 @@ in [`docs/release.md`](../docs/release.md)).
 - `next` never publishes: `publish.yml` only triggers on pushes to `main` and explicitly refuses
   manual dispatches from any ref other than `refs/heads/main`.
 - **Newest line (`lts/6.2`), through `main`:** publishes as `latest` and tags `vX.Y.Z` via
-  `publish.yml` on `main`. See [`docs/release.md`](../docs/release.md) for the release-prep and
-  back-merge steps; when releasing exclusively from `lts/6.2`, cut the release PR from `lts/6.2`
-  into `main` and back-merge `main` into `lts/6.2`.
+  `publish.yml` on `main`. *Prepare a release* (`release-prep.yml`) cuts the release PR from the
+  line marked `releasesThrough: "main"` into `main`, and `publish.yml` back-merges `main` into that
+  line — both read the line from `release-lines.json` on `next`, and both refuse rather than fall
+  back to `next`. `scripts/release-prep.mjs` also refuses unless the tree it runs on is that line's
+  tip. See [`docs/release.md`](../docs/release.md).
 - **Older line, from its own branch (future, once a newer line is cut):** a line with
   `releasesThrough: "branch"` publishes under the dist-tag `lts-X.Y` from its own branch without
   touching `main`.

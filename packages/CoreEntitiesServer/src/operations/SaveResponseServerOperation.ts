@@ -26,7 +26,7 @@ import {
 import { FormSubmissionEngine } from '../engines/FormSubmissionEngine.js';
 import { requireDatabaseProvider } from '../shared/database-provider.js';
 import type { RespondentEnding, RespondentSaveResult, RespondentSaveMode } from '../submission/save-request.js';
-import { optionalTextInput, requireTextInput } from './operation-input.js';
+import { optionalPositiveIntegerInput, optionalTextInput, requireTextInput } from './operation-input.js';
 import { authorizeRespondent, readProviderOf } from './respondent-authorization.js';
 import { answerColumnRefusal, respondentCallerFromRequest, toAnswerInput, toClientMeta } from './respondent-request.js';
 
@@ -74,6 +74,7 @@ export class SaveResponseServerOperation extends FormsSaveResponseOperation {
         turnstileToken: optionalTextInput(input.TurnstileToken, 'TurnstileToken', key),
         clientMeta: toClientMeta(input.ClientMeta),
         answers: answers.map(toAnswerInput),
+        editingRevision: optionalPositiveIntegerInput(input.EditingRevision, 'EditingRevision', key),
         caller: respondentCallerFromRequest(),
       },
       database,
@@ -120,6 +121,18 @@ function toOutput(result: RespondentSaveResult): FormsSaveResponseOutput {
   }
   if (result.redirectUrl !== undefined) {
     output.RedirectURL = result.redirectUrl;
+  }
+  if (result.alreadySubmitted !== undefined) {
+    output.AlreadySubmitted = result.alreadySubmitted;
+  }
+  if (result.editable !== undefined) {
+    output.Editable = result.editable;
+  }
+  if (result.submissionRevision !== undefined) {
+    output.SubmissionRevision = result.submissionRevision;
+  }
+  if (result.conflict !== undefined) {
+    output.Conflict = result.conflict;
   }
   return output;
 }

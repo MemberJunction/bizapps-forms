@@ -35,10 +35,14 @@ export function LoadRecordFromFile(file = RECORD_PATH) {
   return JSON.parse(readFileSync(file, 'utf8'));
 }
 
-/** Parses the record as it stands at a git ref, or returns null when the ref has none. */
-export function LoadRecordFromRef(ref = 'origin/next') {
+/**
+ * Parses the record as it stands at a git ref, or returns null when the ref has none (or does not
+ * resolve in this checkout — a caller that must tell the two apart should say both in its message).
+ * `cwd` is the repository to read; default the process's.
+ */
+export function LoadRecordFromRef(ref = 'origin/next', cwd = undefined) {
   try {
-    const text = execFileSync('git', ['show', `${ref}:${RECORD_PATH}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    const text = execFileSync('git', ['show', `${ref}:${RECORD_PATH}`], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
     return JSON.parse(text);
   } catch {
     return null;

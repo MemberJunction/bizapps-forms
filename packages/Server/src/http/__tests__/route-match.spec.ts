@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { matchesExactRoute, matchSingleSegmentRoute } from '../route-match';
+import { matchesExactRoute, matchPersonalLinkRoute, matchSingleSegmentRoute } from '../route-match';
 
 describe('matchesExactRoute', () => {
   it.each([
@@ -80,4 +80,22 @@ describe('matchSingleSegmentRoute', () => {
     // policy smuggled in as a refactor; if that byte is unwanted, it is the slug lookup's business.
     expect(matchSingleSegmentRoute('/f/abc%00', '/f')).toBe('abc\u0000');
   });
+});
+
+describe('matchPersonalLinkRoute (`/f/:slug/i/:token`)', () => {
+  it.each([
+    ['/f/survey/i/tok123', { slug: 'survey', token: 'tok123' }],
+    ['/f/survey/i/tok123/', { slug: 'survey', token: 'tok123' }],
+    ['/F/survey/I/tok123', { slug: 'survey', token: 'tok123' }],
+    ['/f/my%20survey/i/a%2Bb', { slug: 'my survey', token: 'a+b' }],
+  ])('claims %s', (path, expected) => {
+    expect(matchPersonalLinkRoute(path, '/f')).toEqual(expected);
+  });
+
+  it.each([['/f/survey'], ['/f/survey/i'], ['/f/survey/i/'], ['/f/survey/x/tok'], ['/f/survey/i/tok/extra'], ['/f//i/tok'], ['/f/survey/i/%E0%A4%A']])(
+    'leaves %s to the next handler',
+    (path) => {
+      expect(matchPersonalLinkRoute(path, '/f')).toBeUndefined();
+    },
+  );
 });

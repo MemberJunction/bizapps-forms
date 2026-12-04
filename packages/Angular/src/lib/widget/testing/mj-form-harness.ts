@@ -12,7 +12,13 @@
  */
 import { ElementRef, Injector, inject, runInInjectionContext } from '@angular/core';
 import { SIGNAL } from '@angular/core/primitives/signals';
-import type { FormsSaveResponseInput, FormsSaveResponseOutput, FormsRespondentEnding } from '@mj-biz-apps/forms-entities';
+import type {
+  FormsReopenResponseInput,
+  FormsReopenResponseOutput,
+  FormsSaveResponseInput,
+  FormsSaveResponseOutput,
+  FormsRespondentEnding,
+} from '@mj-biz-apps/forms-entities';
 import {
   toRespondentDefinition,
   type PublishedFormDefinition,
@@ -34,6 +40,12 @@ export type Responder = (input: FormsSaveResponseInput) => FormsSaveResponseOutp
 export class FakeFormsApi implements IFormsApiService {
   public readonly loads: string[] = [];
   public readonly saves: FormsSaveResponseInput[] = [];
+  public readonly reopens: FormsReopenResponseInput[] = [];
+  public reopen: (input: FormsReopenResponseInput) => FormsReopenResponseOutput | Promise<FormsReopenResponseOutput> = () => ({
+    Success: true,
+    SubmissionRevision: 1,
+    Message: null,
+  });
 
   constructor(
     public load: () => Promise<RespondentFormLoad>,
@@ -48,6 +60,11 @@ export class FakeFormsApi implements IFormsApiService {
   public async saveResponse(input: FormsSaveResponseInput): Promise<FormsSaveResponseOutput> {
     this.saves.push(input);
     return this.respond(input);
+  }
+
+  public async reopenResponse(input: FormsReopenResponseInput): Promise<FormsReopenResponseOutput> {
+    this.reopens.push(input);
+    return this.reopen(input);
   }
 
   public sessionCorrelator(): string {
@@ -116,6 +133,9 @@ export class MjFormHarness extends MjFormComponent {
   public get canSubmitNow(): boolean {
     return this.submitAllowed();
   }
+  public get canEditNow(): boolean {
+    return this.canEdit();
+  }
   public progress(): void {
     this.onProgress();
   }
@@ -124,6 +144,9 @@ export class MjFormHarness extends MjFormComponent {
   }
   public submit(): Promise<void> {
     return this.onSubmit();
+  }
+  public editSubmitted(): Promise<void> {
+    return this.editResponse();
   }
   public solveCaptcha(token: string): void {
     this.onTurnstileSolved(token);

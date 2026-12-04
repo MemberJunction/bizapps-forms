@@ -61,6 +61,8 @@ export function response(
     // resumable by either channel. Override it in the tests that care which link a row came from.
     FormDistributionID: null,
     FormDistribution: null,
+    SubmissionRevision: 1,
+    EditOpenRevision: null,
     ...overrides,
   };
 }

@@ -14,6 +14,8 @@ import { Injectable, inject } from '@angular/core';
 import type {
   FormsGetRespondentFormInput,
   FormsGetRespondentFormOutput,
+  FormsReopenResponseInput,
+  FormsReopenResponseOutput,
   FormsRespondentEnding,
   FormsSaveResponseInput,
   FormsSaveResponseOutput,
@@ -86,10 +88,11 @@ interface ExecuteRemoteOperationData {
   ExecuteRemoteOperation: ExecuteRemoteOperationResult | null;
 }
 
-/** The two operations a respondent can reach, keyed by operation key, with their generated I/O types. */
+/** The operations a respondent can reach, keyed by operation key, with their generated I/O types. */
 export interface RespondentOperations {
   'Forms.GetRespondentForm': { input: FormsGetRespondentFormInput; output: FormsGetRespondentFormOutput };
   'Forms.SaveResponse': { input: FormsSaveResponseInput; output: FormsSaveResponseOutput };
+  'Forms.ReopenResponse': { input: FormsReopenResponseInput; output: FormsReopenResponseOutput };
 }
 
 /**
@@ -143,6 +146,16 @@ export class FormsGraphQLApiService implements IFormsApiService {
       );
     }
     return saveResponseOutputFrom(outcome.output, input);
+  }
+
+  public async reopenResponse(input: FormsReopenResponseInput): Promise<FormsReopenResponseOutput> {
+    const outcome = await this.executeRemoteOperation('Forms.ReopenResponse', input);
+    if (!outcome.ran) {
+      throw new ResponseNotSavedError(
+        `Forms.ReopenResponse for response ${input.ResponseID} was refused (${outcome.resultCode}): ${outcome.errorMessage}`,
+      );
+    }
+    return reopenResponseOutputFrom(outcome.output, input);
   }
 
   /**
@@ -305,6 +318,21 @@ export function saveResponseOutputFrom(output: unknown, input: Pick<FormsSaveRes
     return withoutEnding;
   }
   return result;
+}
+
+/** The checked `Forms.ReopenResponse` output. */
+export function reopenResponseOutputFrom(output: unknown, input: FormsReopenResponseInput): FormsReopenResponseOutput {
+  const ok =
+    isRecord(output) &&
+    typeof output['Success'] === 'boolean' &&
+    (output['SubmissionRevision'] === null || typeof output['SubmissionRevision'] === 'number') &&
+    (output['Message'] === null || typeof output['Message'] === 'string');
+  if (!ok) {
+    throw new ResponseNotSavedError(
+      `Forms.ReopenResponse for response ${input.ResponseID} returned something that is not a reopen result.`,
+    );
+  }
+  return output as unknown as FormsReopenResponseOutput;
 }
 
 /** Whether `value` has every field `endingScreenFrom` reads, with the types it reads them as. */
