@@ -72,6 +72,7 @@ const RESPONSES = 'MJ_BizApps_Forms: Form Responses';
 const ANSWERS = 'MJ_BizApps_Forms: Form Response Answers';
 const VERSIONS = 'MJ_BizApps_Forms: Form Versions';
 const RUNS = 'MJ_BizApps_Forms: Form Automation Runs';
+const EVENTS = 'MJ_BizApps_Forms: Form Automation Events';
 const LIVE_AUTOMATIONS = 'MJ_BizApps_Forms: Form Automations';
 
 const RESPONSE = '11111111-1111-4111-8111-111111111111';
@@ -102,6 +103,9 @@ function world(options: {
   definition?: PublishedFormDefinition;
   snapshot?: string | null;
   status?: string;
+  submissionRevision?: number;
+  /** `FormAutomationEvent` rows: [event id, SubmissionRevision]. */
+  events?: [string, number][];
   /** `FormAutomationRun` rows already there: [automation id, status, FormAutomationEventID, error message?]. */
   runs?: [string, string, string | null, string?][];
   liveAutomations?: FakeRow[];
@@ -111,7 +115,14 @@ function world(options: {
   const db = makeFakeProvider({
     tables: {
       [RESPONSES]: [
-        { ID: RESPONSE, FormID: 'form-1', FormVersionID: 'ver-1', FormDistributionID: 'dist-1', Status: options.status ?? 'Complete' },
+        {
+          ID: RESPONSE,
+          FormID: 'form-1',
+          FormVersionID: 'ver-1',
+          FormDistributionID: 'dist-1',
+          Status: options.status ?? 'Complete',
+          SubmissionRevision: options.submissionRevision ?? 1,
+        },
       ],
       [ANSWERS]: [{ ID: 'ans-1', ResponseID: RESPONSE, QuestionID: 'q-name', TextValue: 'Ada' }],
       [VERSIONS]: [
@@ -122,6 +133,12 @@ function world(options: {
           DefinitionSnapshot: options.snapshot === undefined ? JSON.stringify(definition) : options.snapshot,
         },
       ],
+      [EVENTS]: (options.events ?? []).map(([id, revision]) => ({
+        ID: id,
+        FormResponseID: RESPONSE,
+        Trigger: 'OnComplete',
+        SubmissionRevision: revision,
+      })),
       [RUNS]: (options.runs ?? []).map(([id, status, messageId, error], i) => ({
         ID: `run-${i}`,
         FormAutomationID: id,
@@ -380,6 +397,37 @@ describe('a stale partial-save delivery', () => {
     const report = await run(db, { trigger: 'OnPartial', eventId: MSG.toLowerCase() });
 
     expect(dispatched.map((d) => d.id)).toEqual(['p']);
+    expect(report.stale).toBe(false);
+  });
+});
+
+describe('event for a superseded revision settles stale', () => {
+  it('an OnComplete event whose SubmissionRevision is behind the response\'s current revision runs nothing and settles stale', async () => {
+    const { db } = world({
+      definition: configured([step('ingest')]),
+      submissionRevision: 2,
+      events: [[MSG, 1]],
+    });
+    const rowsBefore = db.tables[RUNS].length;
+
+    const report = await run(db, { trigger: 'OnComplete', eventId: MSG.toLowerCase() });
+
+    expect(dispatched).toEqual([]);
+    expect(db.tables[RUNS]).toHaveLength(rowsBefore);
+    expect(report).toMatchObject({ stale: true, retry: false, stopped: false, results: [] });
+    expect(logged.some((line) => line.includes(RESPONSE))).toBe(true);
+  });
+
+  it('an OnComplete event matching the response\'s current revision runs its steps', async () => {
+    const { db } = world({
+      definition: configured([step('ingest')]),
+      submissionRevision: 2,
+      events: [[MSG, 2]],
+    });
+
+    const report = await run(db, { trigger: 'OnComplete', eventId: MSG.toLowerCase() });
+
+    expect(dispatched.map((d) => d.id)).toEqual(['ingest']);
     expect(report.stale).toBe(false);
   });
 });

@@ -6,6 +6,7 @@ import type {
   mjBizAppsFormsFormAutomationRunEntityType,
   mjBizAppsFormsFormAutomationEntityType,
   mjBizAppsFormsFormCategoryEntityType,
+  mjBizAppsFormsFormDistributionRecipientEntityType,
   mjBizAppsFormsFormDistributionEntityType,
   mjBizAppsFormsFormEntityBindingRecordEntityType,
   mjBizAppsFormsFormEntityBindingEntityType,
@@ -241,6 +242,20 @@ export class mjBizAppsFormsFormAutomationEventEntity extends BaseEntity<mjBizApp
     */
     get __mj_UpdatedAt(): Date {
         return this.Get('__mj_UpdatedAt');
+    }
+
+    /**
+    * * Field Name: SubmissionRevision
+    * * Display Name: Submission Revision
+    * * SQL Data Type: int
+    * * Default Value: 1
+    * * Description: The response revision whose completion this event announces; an OnComplete event behind the response's current revision settles as stale without running
+    */
+    get SubmissionRevision(): number {
+        return this.Get('SubmissionRevision');
+    }
+    set SubmissionRevision(value: number) {
+        this.Set('SubmissionRevision', value);
     }
 }
 
@@ -1072,6 +1087,325 @@ export class mjBizAppsFormsFormCategoryEntity extends BaseEntity<mjBizAppsFormsF
 
 
 /**
+ * MJ_BizApps_Forms: Form Distribution Recipients - strongly typed entity sub-class
+ * * Schema: __mj_BizAppsForms
+ * * Base Table: FormDistributionRecipient
+ * * Base View: vwFormDistributionRecipients
+ * * @description One person an Email distribution is sent to, with their personal link, the response they own and where they are in the invitation lifecycle
+ * * Primary Key: ID
+ * @extends {BaseEntity}
+ * @class
+ * @public
+ */
+@RegisterClass(BaseEntity, 'MJ_BizApps_Forms: Form Distribution Recipients')
+export class mjBizAppsFormsFormDistributionRecipientEntity extends BaseEntity<mjBizAppsFormsFormDistributionRecipientEntityType> {
+    /**
+    * Loads the MJ_BizApps_Forms: Form Distribution Recipients record from the database
+    * @param ID: string - primary key value to load the MJ_BizApps_Forms: Form Distribution Recipients record.
+    * @param EntityRelationshipsToLoad - (optional) the relationships to load
+    * @returns {Promise<boolean>} - true if successful, false otherwise
+    * @public
+    * @async
+    * @memberof mjBizAppsFormsFormDistributionRecipientEntity
+    * @method
+    * @override
+    */
+    public async Load(ID: string, EntityRelationshipsToLoad?: string[]) : Promise<boolean> {
+        const compositeKey: CompositeKey = new CompositeKey();
+        compositeKey.KeyValuePairs.push({ FieldName: 'ID', Value: ID });
+        return await super.InnerLoad(compositeKey, EntityRelationshipsToLoad);
+    }
+
+    /**
+    * * Field Name: ID
+    * * Display Name: ID
+    * * SQL Data Type: uniqueidentifier
+    * * Default Value: newsequentialid()
+    */
+    get ID(): string {
+        return this.Get('ID');
+    }
+    set ID(value: string) {
+        this.Set('ID', value);
+    }
+
+    /**
+    * * Field Name: FormDistributionID
+    * * Display Name: Form Distribution ID
+    * * SQL Data Type: uniqueidentifier
+    * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Distributions (vwFormDistributions.ID)
+    * * Description: The Email distribution this recipient belongs to
+    */
+    get FormDistributionID(): string {
+        return this.Get('FormDistributionID');
+    }
+    set FormDistributionID(value: string) {
+        this.Set('FormDistributionID', value);
+    }
+
+    /**
+    * * Field Name: PersonID
+    * * Display Name: Person ID
+    * * SQL Data Type: uniqueidentifier
+    * * Related Entity/Foreign Key: MJ_BizApps_Common: People (vwPeople.ID)
+    * * Description: The bizapps-common Person this recipient is, when the host knows them; their responses are attributed to this person
+    */
+    get PersonID(): string | null {
+        return this.Get('PersonID');
+    }
+    set PersonID(value: string | null) {
+        this.Set('PersonID', value);
+    }
+
+    /**
+    * * Field Name: Email
+    * * Display Name: Email
+    * * SQL Data Type: nvarchar(320)
+    * * Description: The address the invitation and reminders go to; unique within the distribution, so adding it twice is a no-op
+    */
+    get Email(): string {
+        return this.Get('Email');
+    }
+    set Email(value: string) {
+        this.Set('Email', value);
+    }
+
+    /**
+    * * Field Name: Name
+    * * Display Name: Name
+    * * SQL Data Type: nvarchar(300)
+    * * Description: The name used to greet the recipient in emails
+    */
+    get Name(): string | null {
+        return this.Get('Name');
+    }
+    set Name(value: string | null) {
+        this.Set('Name', value);
+    }
+
+    /**
+    * * Field Name: ExternalKey
+    * * Display Name: External Key
+    * * SQL Data Type: nvarchar(200)
+    * * Description: The caller's own identifier for this recipient (for example a member or CRM contact id); opaque to Forms
+    */
+    get ExternalKey(): string | null {
+        return this.Get('ExternalKey');
+    }
+    set ExternalKey(value: string | null) {
+        this.Set('ExternalKey', value);
+    }
+
+    /**
+    * * Field Name: Status
+    * * Display Name: Status
+    * * SQL Data Type: nvarchar(20)
+    * * Default Value: Pending
+    * * Value List Type: List
+    * * Possible Values 
+    *   * Bounced
+    *   * Declined
+    *   * Invited
+    *   * Opened
+    *   * Pending
+    *   * Revoked
+    *   * Started
+    *   * Submitted
+    * * Description: Where the recipient is: Pending (not yet invited), Invited, Opened, Started, Submitted, or the terminal Bounced, Declined or Revoked. Moves forward only
+    */
+    get Status(): 'Bounced' | 'Declined' | 'Invited' | 'Opened' | 'Pending' | 'Revoked' | 'Started' | 'Submitted' {
+        return this.Get('Status');
+    }
+    set Status(value: 'Bounced' | 'Declined' | 'Invited' | 'Opened' | 'Pending' | 'Revoked' | 'Started' | 'Submitted') {
+        this.Set('Status', value);
+    }
+
+    /**
+    * * Field Name: MagicLinkInviteID
+    * * Display Name: Magic Link Invite ID
+    * * SQL Data Type: uniqueidentifier
+    * * Description: The core magic-link invite behind the personal link, scoped to this recipient (its ResourceID is this row's ID). Written only by the recipient invitation flow
+    */
+    get MagicLinkInviteID(): string | null {
+        return this.Get('MagicLinkInviteID');
+    }
+    set MagicLinkInviteID(value: string | null) {
+        this.Set('MagicLinkInviteID', value);
+    }
+
+    /**
+    * * Field Name: InviteToken
+    * * Display Name: Invite Token
+    * * SQL Data Type: nvarchar(200)
+    * * Description: The raw personal-link token, kept (as FormDistribution.PublicLinkToken is) so reminders and copy-link hand out the same link as the first invitation. Replaced only by an explicit reissue
+    */
+    get InviteToken(): string | null {
+        return this.Get('InviteToken');
+    }
+    set InviteToken(value: string | null) {
+        this.Set('InviteToken', value);
+    }
+
+    /**
+    * * Field Name: FormResponseID
+    * * Display Name: Form Response ID
+    * * SQL Data Type: uniqueidentifier
+    * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Responses (vwFormResponses.ID)
+    * * Description: The one response this recipient owns, linked by their first save; any device opening their link resumes it
+    */
+    get FormResponseID(): string | null {
+        return this.Get('FormResponseID');
+    }
+    set FormResponseID(value: string | null) {
+        this.Set('FormResponseID', value);
+    }
+
+    /**
+    * * Field Name: InvitedAt
+    * * Display Name: Invited At
+    * * SQL Data Type: datetimeoffset
+    * * Description: When the recipient was first invited
+    */
+    get InvitedAt(): Date | null {
+        return this.Get('InvitedAt');
+    }
+    set InvitedAt(value: Date | null) {
+        this.Set('InvitedAt', value);
+    }
+
+    /**
+    * * Field Name: OpenedAt
+    * * Display Name: Opened At
+    * * SQL Data Type: datetimeoffset
+    * * Description: When the recipient first opened the form through their link
+    */
+    get OpenedAt(): Date | null {
+        return this.Get('OpenedAt');
+    }
+    set OpenedAt(value: Date | null) {
+        this.Set('OpenedAt', value);
+    }
+
+    /**
+    * * Field Name: StartedAt
+    * * Display Name: Started At
+    * * SQL Data Type: datetimeoffset
+    * * Description: When the recipient first saved an answer
+    */
+    get StartedAt(): Date | null {
+        return this.Get('StartedAt');
+    }
+    set StartedAt(value: Date | null) {
+        this.Set('StartedAt', value);
+    }
+
+    /**
+    * * Field Name: SubmittedAt
+    * * Display Name: Submitted At
+    * * SQL Data Type: datetimeoffset
+    * * Description: When the recipient first submitted their response
+    */
+    get SubmittedAt(): Date | null {
+        return this.Get('SubmittedAt');
+    }
+    set SubmittedAt(value: Date | null) {
+        this.Set('SubmittedAt', value);
+    }
+
+    /**
+    * * Field Name: LastReminderAt
+    * * Display Name: Last Reminder At
+    * * SQL Data Type: datetimeoffset
+    * * Description: When the last reminder was sent; the next is due ReminderIntervalDays after it
+    */
+    get LastReminderAt(): Date | null {
+        return this.Get('LastReminderAt');
+    }
+    set LastReminderAt(value: Date | null) {
+        this.Set('LastReminderAt', value);
+    }
+
+    /**
+    * * Field Name: ReminderCount
+    * * Display Name: Reminder Count
+    * * SQL Data Type: int
+    * * Default Value: 0
+    * * Description: How many reminders have been sent; reminders stop at the distribution's MaxReminders
+    */
+    get ReminderCount(): number {
+        return this.Get('ReminderCount');
+    }
+    set ReminderCount(value: number) {
+        this.Set('ReminderCount', value);
+    }
+
+    /**
+    * * Field Name: LastSendError
+    * * Display Name: Last Send Error
+    * * SQL Data Type: nvarchar(MAX)
+    * * Description: Why the last invitation or reminder email failed to send; cleared by the next successful send
+    */
+    get LastSendError(): string | null {
+        return this.Get('LastSendError');
+    }
+    set LastSendError(value: string | null) {
+        this.Set('LastSendError', value);
+    }
+
+    /**
+    * * Field Name: __mj_CreatedAt
+    * * Display Name: Created At
+    * * SQL Data Type: datetimeoffset
+    * * Default Value: getutcdate()
+    */
+    get __mj_CreatedAt(): Date {
+        return this.Get('__mj_CreatedAt');
+    }
+
+    /**
+    * * Field Name: __mj_UpdatedAt
+    * * Display Name: Updated At
+    * * SQL Data Type: datetimeoffset
+    * * Default Value: getutcdate()
+    */
+    get __mj_UpdatedAt(): Date {
+        return this.Get('__mj_UpdatedAt');
+    }
+
+    /**
+    * * Field Name: InviteClaimedAt
+    * * Display Name: Invite Claimed At
+    * * SQL Data Type: datetimeoffset
+    * * Description: When the latest invitation send claimed this row; prevents overlapping SendInvitations calls from re-claiming a token-less or failed row until the claim lease expires
+    */
+    get InviteClaimedAt(): Date | null {
+        return this.Get('InviteClaimedAt');
+    }
+    set InviteClaimedAt(value: Date | null) {
+        this.Set('InviteClaimedAt', value);
+    }
+
+    /**
+    * * Field Name: FormDistribution
+    * * Display Name: Form Distribution
+    * * SQL Data Type: nvarchar(255)
+    */
+    get FormDistribution(): string | null {
+        return this.Get('FormDistribution');
+    }
+
+    /**
+    * * Field Name: Person
+    * * Display Name: Person
+    * * SQL Data Type: nvarchar(250)
+    */
+    get Person(): string | null {
+        return this.Get('Person');
+    }
+}
+
+
+/**
  * MJ_BizApps_Forms: Form Distributions - strongly typed entity sub-class
  * * Schema: __mj_BizAppsForms
  * * Base Table: FormDistribution
@@ -1344,6 +1678,33 @@ export class mjBizAppsFormsFormDistributionEntity extends BaseEntity<mjBizAppsFo
     }
     set AllowedOrigins(value: string | null) {
         this.Set('AllowedOrigins', value);
+    }
+
+    /**
+    * * Field Name: ReminderIntervalDays
+    * * Display Name: Reminder Interval Days
+    * * SQL Data Type: int
+    * * Description: Email distributions: days between reminders to recipients who have not submitted. NULL = no reminders
+    */
+    get ReminderIntervalDays(): number | null {
+        return this.Get('ReminderIntervalDays');
+    }
+    set ReminderIntervalDays(value: number | null) {
+        this.Set('ReminderIntervalDays', value);
+    }
+
+    /**
+    * * Field Name: MaxReminders
+    * * Display Name: Max Reminders
+    * * SQL Data Type: int
+    * * Default Value: 0
+    * * Description: Email distributions: the most reminders any one recipient is sent. 0 = no reminders
+    */
+    get MaxReminders(): number {
+        return this.Get('MaxReminders');
+    }
+    set MaxReminders(value: number) {
+        this.Set('MaxReminders', value);
     }
 
     /**
@@ -2723,6 +3084,33 @@ export class mjBizAppsFormsFormResponseEntity extends BaseEntity<mjBizAppsFormsF
     }
     set FormDistributionID(value: string | null) {
         this.Set('FormDistributionID', value);
+    }
+
+    /**
+    * * Field Name: SubmissionRevision
+    * * Display Name: Submission Revision
+    * * SQL Data Type: int
+    * * Default Value: 1
+    * * Description: Which submission of this response the stored answers are: 1 on first completion, incremented by each accepted edit-after-submit while the distribution is open. Never re-counted against a quota
+    */
+    get SubmissionRevision(): number {
+        return this.Get('SubmissionRevision');
+    }
+    set SubmissionRevision(value: number) {
+        this.Set('SubmissionRevision', value);
+    }
+
+    /**
+    * * Field Name: EditOpenRevision
+    * * Display Name: Edit Open Revision
+    * * SQL Data Type: int
+    * * Description: The revision an owner reopened for editing (Forms.ReopenResponse); a final save naming this revision replaces the answers and clears it. NULL when no edit is open
+    */
+    get EditOpenRevision(): number | null {
+        return this.Get('EditOpenRevision');
+    }
+    set EditOpenRevision(value: number | null) {
+        this.Set('EditOpenRevision', value);
     }
 
     /**

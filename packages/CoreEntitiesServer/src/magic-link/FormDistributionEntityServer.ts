@@ -56,6 +56,7 @@ import { procedureCallInSchema } from '../shared/forms-procedure.js';
 import { getMagicLinkProvisioningConfig } from './config.js';
 import { MagicLinkMinterRegistry, type IAnonymousMagicLinkMinter, type InviteWriteHost } from './minter.js';
 import { runProvisioning, DISTRIBUTION_ENTITY_NAME, type MintedLink } from './provision-runner.js';
+import { recipientInviteExpirySyncStatement } from './recipient-link-policy.js';
 
 /**
  * The SERVER-OWNED columns as the store holds them right now: the credential pair, and the
@@ -92,6 +93,13 @@ function locksRows(provider: IEntityDataProvider | undefined): provider is RowLo
 }
 
 /** Whether the row's provider can run a view — every server provider can; the read below needs one. */
+/** The core schema a provider writes core tables in — `__mj` unless the host renamed it. */
+function coreSchemaOf(provider: IEntityDataProvider): string {
+  return 'MJCoreSchemaName' in provider && typeof provider.MJCoreSchemaName === 'string' && provider.MJCoreSchemaName
+    ? provider.MJCoreSchemaName
+    : '__mj';
+}
+
 function runsViews(provider: IEntityDataProvider | undefined): provider is IEntityDataProvider & IRunViewProvider {
   return !!provider && 'RunView' in provider && typeof provider.RunView === 'function';
 }
@@ -299,9 +307,13 @@ export class FormDistributionEntityServer extends mjBizAppsFormsFormDistribution
   private async saveAndProvision(options?: EntitySaveOptions, host?: InviteWriteHost): Promise<boolean> {
     this.refuseClientServerColumnWrites();
     await this.adoptStoredServerColumns();
+    const closeAtMoved = this.IsSaved && !this.credentialWriteInFlight && this.GetFieldByName('CloseAt')?.Dirty === true;
     const saved = await super.Save(options);
     if (!saved || this.credentialWriteInFlight) {
       return saved;
+    }
+    if (closeAtMoved) {
+      await this.syncRecipientInviteExpiry(); // throws inside the turn, so the save rolls back with it
     }
 
     this.credentialWriteInFlight = true;
@@ -626,6 +638,32 @@ export class FormDistributionEntityServer extends mjBizAppsFormsFormDistribution
    * the new invite id beside the old token, serving a raw token the new invite cannot
    * redeem. The pair is one value; it moves as one.
    */
+  /**
+   * Move every live personal-recipient invite of this distribution to the new `CloseAt`, in one
+   * set-based statement on the save's own connection — so it commits or rolls back with the row.
+   * Never re-mints: the links already in recipients' inboxes must keep working
+   * (`recipient-link-policy.ts`). Throws when it cannot run, which refuses the save rather than
+   * leaving emailed links expiring at a date the distribution no longer has.
+   */
+  private async syncRecipientInviteExpiry(): Promise<void> {
+    const provider = this.ProviderToUse;
+    if (!locksRows(provider)) {
+      throw new Error('the provider cannot run SQL, so the recipient links cannot follow the new closing date');
+    }
+    const sql = recipientInviteExpirySyncStatement(
+      {
+        PlatformKey: provider.PlatformKey,
+        QuoteIdentifier: (name) => provider.QuoteIdentifier(name),
+        QuoteSchemaAndView: (schema, object) => provider.QuoteSchemaAndView(schema, object),
+        MJCoreSchemaName: coreSchemaOf(provider),
+      },
+      this.EntityInfo.SchemaName,
+      this.ID,
+      this.CloseAt ?? null,
+    );
+    await provider.ExecuteSQL(sql, undefined, undefined, this.ContextCurrentUser);
+  }
+
   private async persistCredential(credential: MintedLink | null): Promise<boolean> {
     this.MagicLinkInviteID = credential?.inviteId ?? null;
     this.PublicLinkToken = credential?.rawToken ?? null;

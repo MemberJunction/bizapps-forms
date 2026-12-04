@@ -26,6 +26,7 @@ vi.mock('@memberjunction/core', async (importOriginal) => ({
 
 import {
   redeemSlugToToken,
+  redeemPersonalLinkToToken,
   redeemRawToken,
   type RedeemDeps,
   type RedeemRunViewProvider,
@@ -1020,6 +1021,90 @@ describe('the door never hands core something that is not an address', () => {
     );
 
     expect(sent[0].headers['x-forwarded-for']).toBe('203.0.113.7');
+  });
+});
+
+
+/**
+ * `GET /f/:slug/i/:token` — a recipient's PERSONAL link (identified-respondents plan Task A2). The token is the
+ * recipient's own invite, not the distribution's shared one, and an `Email` distribution has no
+ * shared token at all — so the door judges the link exactly as `/f/:slug` does, minus the
+ * shared-token requirement, and redeems the token from the URL.
+ */
+describe('redeemPersonalLinkToToken', () => {
+  beforeEach(() => {
+    logError.mockClear();
+    logStatus.mockClear();
+  });
+
+  const emailLink = (over: Partial<mjBizAppsFormsFormDistributionEntityType> = {}) =>
+    fakeDistribution({ ChannelType: 'Email', PublicLinkToken: null, MagicLinkInviteID: null, ...over });
+
+  it('redeems the personal token on an Email distribution that holds no shared token', async () => {
+    const { fetchImpl, sent } = capturingFetch({ success: true, token: 'recipient-jwt' });
+    const bodies: string[] = [];
+    const recording = (async (input: RequestInfo | URL, options?: RequestInit) => {
+      bodies.push(String(options?.body ?? ''));
+      return fetchImpl(input, options);
+    }) as typeof fetch;
+
+    const outcome = await redeemPersonalLinkToToken(
+      deps({ provider: fakeProvider({ rows: [emailLink()] }).provider, fetchImpl: recording }),
+      'customer-survey',
+      'personal-raw-token',
+    );
+
+    expect(outcome.ok).toBe(true);
+    expect(outcome.token).toBe('recipient-jwt');
+    expect(sent).toHaveLength(1);
+    expect(JSON.parse(bodies[0])).toEqual({ token: 'personal-raw-token' });
+  });
+
+  it('refuses a closed link without spending the token', async () => {
+    const fetchImpl = fakeFetch({ success: true, token: 'never' });
+
+    const outcome = await redeemPersonalLinkToToken(
+      deps({ provider: fakeProvider({ rows: [emailLink({ Status: 'Closed' })] }).provider, fetchImpl }),
+      'customer-survey',
+      'personal-raw-token',
+    );
+
+    expect(outcome.ok).toBe(false);
+    expect(outcome.reason).toBe('distribution-closed');
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it('refuses an empty token as a refused redeem, without calling core', async () => {
+    const fetchImpl = fakeFetch({ success: true, token: 'never' });
+
+    const outcome = await redeemPersonalLinkToToken(deps({ fetchImpl }), 'customer-survey', '   ');
+
+    expect(outcome.ok).toBe(false);
+    expect(outcome.reason).toBe('redeem-refused');
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it('answers a token core refuses (revoked, exhausted) with the refused page', async () => {
+    const outcome = await redeemPersonalLinkToToken(
+      deps({ provider: fakeProvider({ rows: [emailLink()] }).provider, fetchImpl: fakeFetch({ success: false, errorCode: 'revoked' }) }),
+      'customer-survey',
+      'personal-raw-token',
+    );
+
+    expect(outcome.ok).toBe(false);
+    expect(outcome.reason).toBe('redeem-refused');
+  });
+
+  it('GET of a personal link does not mark Opened: it reads the link and redeems, and touches no recipient', async () => {
+    // A mail scanner or link preview fetches every URL in an email. If this GET moved the
+    // recipient's status, "Opened" would mean "an anti-virus product read the inbox". The status is
+    // marked by the widget's own form load (GetRespondentForm), which a scanner does not perform.
+    const fake = fakeProvider({ rows: [emailLink()] });
+
+    await redeemPersonalLinkToToken(deps({ provider: fake.provider }), 'customer-survey', 'personal-raw-token');
+
+    expect(new Set(fake.calls.map((c) => c.EntityName))).toEqual(new Set([FORM_DISTRIBUTION_ENTITY, FORM_VERSION_ENTITY, FORM_ENTITY]));
+    expect(fake.calls.every((c) => c.ResultType === 'simple')).toBe(true);
   });
 });
 

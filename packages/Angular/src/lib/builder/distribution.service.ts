@@ -3,19 +3,28 @@ import { Metadata, RunView, LogError, type BaseRemotableOperation } from '@membe
 import {
   ALLOWED_ORIGIN_GRAMMAR,
   authorAllowedOrigins,
+  FormsAddRecipientsOperation,
   FormsCloseDistributionOperation,
   FormsGetDistributionClaimsOperation,
   FormsIssueDistributionLinkOperation,
   FormsOpenDistributionOperation,
   FormsReissueDistributionLinkOperation,
+  FormsReissueRecipientLinkOperation,
+  FormsRevokeRecipientOperation,
+  FormsSendInvitationsOperation,
+  FormsSendRemindersOperation,
   quoteSqlString,
   serializeAllowedOrigins,
   type FormsDistributionLinkOutput,
   type FormsDistributionVerbInput,
+  type FormsRecipientPersonalLink,
+  type FormsRecipientSendFailure,
+  type FormsRecipientToAdd,
 } from '@mj-biz-apps/forms-entities';
 import type {
   mjBizAppsFormsFormDistributionEntity,
   mjBizAppsFormsFormDistributionEntityType,
+  mjBizAppsFormsFormDistributionRecipientEntityType,
 } from '@mj-biz-apps/forms-entities';
 import { FORMS_ENTITY } from '../shared/entity-names';
 import { runOperation } from '../shared/remote-operation';
@@ -23,8 +32,90 @@ import { toClaimsResult, type ClaimsResult } from './distribution-claims';
 import { shareUrl as buildShareUrl, embedSnippet as buildEmbedSnippet } from './distribution-links';
 import { SHARE_LINK_FIELDS, type ShareLinkFacts } from './share-state';
 
+const RECIPIENT_ENTITY_NAME = 'MJ_BizApps_Forms: Form Distribution Recipients';
+
 /** The channel kinds a share link can be created under. */
 export type DistributionChannel = mjBizAppsFormsFormDistributionEntityType['ChannelType'];
+
+/** The status of a recipient on an Email distribution, derived from the generated entity type. */
+export type RecipientStatus = mjBizAppsFormsFormDistributionRecipientEntityType['Status'];
+
+/** The fields of a recipient row the builder reads. */
+export interface DistributionRecipientRecord
+  extends Pick<
+    mjBizAppsFormsFormDistributionRecipientEntityType,
+    | 'ID'
+    | 'FormDistributionID'
+    | 'PersonID'
+    | 'Email'
+    | 'Name'
+    | 'ExternalKey'
+    | 'Status'
+    | 'InviteToken'
+    | 'FormResponseID'
+    | 'ReminderCount'
+    | 'LastSendError'
+  > {
+  InvitedAt?: Date | string | null;
+  OpenedAt?: Date | string | null;
+  StartedAt?: Date | string | null;
+  SubmittedAt?: Date | string | null;
+  LastReminderAt?: Date | string | null;
+}
+
+const RECIPIENT_FIELD_SET: Record<keyof DistributionRecipientRecord, true> = {
+  ID: true,
+  FormDistributionID: true,
+  PersonID: true,
+  Email: true,
+  Name: true,
+  ExternalKey: true,
+  Status: true,
+  InviteToken: true,
+  FormResponseID: true,
+  InvitedAt: true,
+  OpenedAt: true,
+  StartedAt: true,
+  SubmittedAt: true,
+  LastReminderAt: true,
+  ReminderCount: true,
+  LastSendError: true,
+};
+
+export const RECIPIENT_FIELDS: readonly (keyof DistributionRecipientRecord)[] = Object.keys(
+  RECIPIENT_FIELD_SET,
+) as (keyof DistributionRecipientRecord)[];
+
+/** The outcome of loading a distribution's recipients. */
+export type RecipientListResult =
+  | { ok: true; items: DistributionRecipientRecord[] }
+  | { ok: false; error: string };
+
+/** The outcome of adding recipients (`Forms.AddRecipients`). */
+export type AddRecipientsOutcome =
+  | { ok: true; added: number; skipped: number }
+  | { ok: false; error: string };
+
+/** The outcome of sending invitations (`Forms.SendInvitations`). */
+export type SendInvitationsOutcome =
+  | {
+      ok: true;
+      sent: number;
+      linkOnly: number;
+      failed: FormsRecipientSendFailure[];
+      links: FormsRecipientPersonalLink[];
+    }
+  | { ok: false; error: string };
+
+/** The outcome of sending reminders (`Forms.SendReminders`). */
+export type SendRemindersOutcome =
+  | { ok: true; sent: number; linkOnly: number; failed: number }
+  | { ok: false; error: string };
+
+/** The outcome of reissuing a recipient's personal link (`Forms.ReissueRecipientLink`). */
+export type ReissueRecipientLinkOutcome =
+  | { ok: true; recipientId: string; url: string }
+  | { ok: false; error: string };
 
 /**
  * Inputs for creating a share link. Only the form is required: the server derives the name, the
@@ -298,6 +389,126 @@ export class DistributionService {
     dist.OpenAt = openAt;
     dist.CloseAt = closeAt;
     return this.saveDist(dist, 'set the schedule');
+  }
+
+  /**
+   * Persist the reminder schedule on an Email distribution. `intervalDays = null` or `maxReminders = 0`
+   * turns automatic reminders off.
+   */
+  public async setReminderSettings(
+    dist: mjBizAppsFormsFormDistributionEntity,
+    intervalDays: number | null,
+    maxReminders: number,
+  ): Promise<MutationOutcome> {
+    dist.ReminderIntervalDays = intervalDays;
+    dist.MaxReminders = maxReminders;
+    return this.saveDist(dist, 'set the reminder schedule');
+  }
+
+  /** List all recipients for an Email distribution, oldest first. */
+  public async listRecipients(distributionId: string): Promise<RecipientListResult> {
+    const result = await new RunView().RunView<DistributionRecipientRecord>(
+      {
+        EntityName: RECIPIENT_ENTITY_NAME,
+        ExtraFilter: `FormDistributionID=${quoteSqlString(distributionId)}`,
+        OrderBy: '__mj_CreatedAt ASC, Email ASC',
+        Fields: [...RECIPIENT_FIELDS],
+        ResultType: 'simple',
+      },
+      this.md.CurrentUser,
+    );
+    if (!result.Success) {
+      const error = result.ErrorMessage ?? 'unknown error';
+      LogError(`Failed to load recipients for distribution ${distributionId}: ${error}`);
+      return { ok: false, error };
+    }
+    return { ok: true, items: result.Results ?? [] };
+  }
+
+  /** Add one or more recipients to an Email distribution (`Forms.AddRecipients`). */
+  public async addRecipients(
+    distributionId: string,
+    recipients: FormsRecipientToAdd[],
+  ): Promise<AddRecipientsOutcome> {
+    const outcome = await runOperation(
+      new FormsAddRecipientsOperation(),
+      { FormDistributionID: distributionId, Recipients: recipients },
+      `adding recipients to distribution ${distributionId}`,
+      [RECIPIENT_ENTITY_NAME],
+    );
+    return outcome.ok
+      ? { ok: true, added: outcome.output.Added, skipped: outcome.output.Skipped }
+      : { ok: false, error: `Could not add recipients. ${outcome.error}` };
+  }
+
+  /** Mint personal links and send invitations for due recipients (`Forms.SendInvitations`). */
+  public async sendInvitations(
+    distributionId: string,
+    recipientIds?: string[],
+  ): Promise<SendInvitationsOutcome> {
+    const outcome = await runOperation(
+      new FormsSendInvitationsOperation(),
+      { FormDistributionID: distributionId, RecipientIDs: recipientIds },
+      `sending invitations for distribution ${distributionId}`,
+      [RECIPIENT_ENTITY_NAME],
+    );
+    return outcome.ok
+      ? {
+          ok: true,
+          sent: outcome.output.Sent,
+          linkOnly: outcome.output.LinkOnly ?? 0,
+          failed: outcome.output.Failed,
+          links: outcome.output.Links,
+        }
+      : { ok: false, error: `Could not send invitations. ${outcome.error}` };
+  }
+
+  /** Claim and send reminders to due non-responders (`Forms.SendReminders`). */
+  public async sendReminders(distributionId: string): Promise<SendRemindersOutcome> {
+    const outcome = await runOperation(
+      new FormsSendRemindersOperation(),
+      { FormDistributionID: distributionId },
+      `sending reminders for distribution ${distributionId}`,
+      [RECIPIENT_ENTITY_NAME],
+    );
+    return outcome.ok
+      ? { ok: true, sent: outcome.output.Sent, linkOnly: outcome.output.LinkOnly ?? 0, failed: outcome.output.Failed ?? 0 }
+      : { ok: false, error: `Could not send reminders. ${outcome.error}` };
+  }
+
+  /** Revoke the previous invite and mint a fresh personal link for one recipient (`Forms.ReissueRecipientLink`). */
+  public async reissueRecipientLink(recipientId: string): Promise<ReissueRecipientLinkOutcome> {
+    const outcome = await runOperation(
+      new FormsReissueRecipientLinkOperation(),
+      { RecipientID: recipientId },
+      `reissuing personal link for recipient ${recipientId}`,
+      [RECIPIENT_ENTITY_NAME],
+    );
+    return outcome.ok
+      ? { ok: true, recipientId: outcome.output.RecipientID, url: outcome.output.URL }
+      : { ok: false, error: `Could not reissue this recipient's link. ${outcome.error}` };
+  }
+
+  /** Revoke a recipient's personal link and mark them Revoked (`Forms.RevokeRecipient`). */
+  public async revokeRecipient(recipientId: string): Promise<MutationOutcome> {
+    const outcome = await runOperation(
+      new FormsRevokeRecipientOperation(),
+      { RecipientID: recipientId },
+      `revoking recipient ${recipientId}`,
+      [RECIPIENT_ENTITY_NAME],
+    );
+    return outcome.ok
+      ? { ok: true }
+      : { ok: false, error: `Could not revoke this recipient. ${outcome.error}` };
+  }
+
+  /** The personal link URL for a recipient holding `inviteToken` on `dist`. */
+  public personalUrl(
+    dist: Pick<mjBizAppsFormsFormDistributionEntityType, 'Slug'>,
+    inviteToken: string,
+    baseUrl: string,
+  ): string {
+    return `${buildShareUrl(dist.Slug ?? '', baseUrl)}/i/${encodeURIComponent(inviteToken)}`;
   }
 
   /**

@@ -18,6 +18,7 @@ export class mjBizAppsFormsFormAutomationEventFormComponent extends BaseFormComp
         this.initSections([
             { sectionKey: 'automationContext', sectionName: 'Automation Context', isExpanded: true },
             { sectionKey: 'executionStatus', sectionName: 'Execution Status', isExpanded: true },
+            { sectionKey: 'details', sectionName: 'Details', isExpanded: true },
             { sectionKey: 'systemMetadata', sectionName: 'System Metadata', isExpanded: false },
             { sectionKey: 'mJBizAppsFormsFormAutomationRuns', sectionName: 'Form Automation Runs', isExpanded: false }
         ]);

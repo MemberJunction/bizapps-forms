@@ -9,7 +9,8 @@
  *  - the caller holds a magic-link session with a scope claim (`UserInfo.MagicLinkScope.ResourceID`,
  *    minted by the server into the JWT, so the browser cannot choose it); and
  *  - that claim names THE DISTRIBUTION the input slug resolves to — an ordinary public-link session —
- *    or a RESPONSE whose `FormDistributionID` is that distribution — a resume session (#138).
+ *    or a RESPONSE whose `FormDistributionID` is that distribution — a resume session (#138) — or a
+ *    RECIPIENT of that distribution — a personal-link session (identified-respondents plan Task A2).
  *
  * The reads run as the CALLER, on the request's provider: the respondent role's row filters
  * (`Respondent Own Distribution`, `Respondent Own Response`) already return nothing for a foreign
@@ -17,13 +18,20 @@
  * filters were edited, and the one a test can see. A slug that resolves to nothing the session may
  * read is refused like a foreign one, so the answer is no oracle for which slugs exist.
  *
+ * The recipient check is the one read made as the ELEVATED principal (`system`): the respondent role
+ * holds no grant on the recipient table, by design — a recipient row carries the raw personal-link
+ * token. The first layer for that case is still the caller's own read: the distribution filter only
+ * returns this link to a recipient of it. Without an elevated reader a recipient scope is refused.
+ *
  * A request with NO slug is not this rule's to refuse: there is no link to bind against and nothing
  * is done without one — the operation's input check refuses it (`EXECUTION_ERROR`), which is what a
  * malformed request should get. Every other failure here, including a read that fails, refuses.
  */
 import { LogStatus, type IMetadataProvider, type IRunViewProvider, type UserInfo } from '@memberjunction/core';
+import { UserCache } from '@memberjunction/generic-database-provider';
 import { quoteSqlString } from '@mj-biz-apps/forms-entities';
 import { FORMS_ENTITY } from '../shared/entity-names.js';
+import { REVOKED_RECIPIENT_REFUSAL } from '../submission/recipient-scope.js';
 
 /** The slice of a provider the rule reads through. */
 export type RespondentReadProvider = Pick<IRunViewProvider, 'RunView'>;
@@ -33,6 +41,7 @@ export async function respondentSessionRefusal(
   slug: unknown,
   user: UserInfo | undefined,
   provider: RespondentReadProvider | undefined,
+  system?: UserInfo,
 ): Promise<string | null> {
   if (!user) {
     return 'there is no user on the request';
@@ -72,7 +81,40 @@ export async function respondentSessionRefusal(
   if (response && fold(response.FormDistributionID) === linkId) {
     return null; // a resume session for a response of this link
   }
-  return `the session is scoped to ${scope}, which is neither link '${linkSlug}' nor a response of it`;
+  const recipient = await recipientRefusal(provider, system, scope, distribution.ID);
+  if (recipient !== undefined) {
+    return recipient; // null: a personal-link session for a recipient of this link
+  }
+  return `the session is scoped to ${scope}, which is neither link '${linkSlug}' nor a response or recipient of it`;
+}
+
+/**
+ * `null` when `scope` is a recipient of the distribution, a refusal when the read failed, `undefined`
+ * when it is not a recipient of it (or there is no elevated reader to ask).
+ */
+async function recipientRefusal(
+  provider: RespondentReadProvider,
+  system: UserInfo | undefined,
+  scope: string,
+  distributionId: string,
+): Promise<string | null | undefined> {
+  if (!system) {
+    return undefined;
+  }
+  const recipient = await readOne<{ ID: string; Status?: string }>(
+    provider,
+    system,
+    FORMS_ENTITY.DistributionRecipient,
+    `ID=${quoteSqlString(scope)} AND FormDistributionID=${quoteSqlString(distributionId)}`,
+    ['ID', 'Status'],
+  );
+  if (typeof recipient === 'string') {
+    return recipient;
+  }
+  if (recipient?.Status === 'Revoked') {
+    return REVOKED_RECIPIENT_REFUSAL;
+  }
+  return recipient ? null : undefined;
 }
 
 /**
@@ -84,10 +126,11 @@ export async function authorizeRespondent(
   slug: unknown,
   user: UserInfo,
   provider: RespondentReadProvider | undefined,
+  system: UserInfo | undefined = UserCache.Instance.GetSystemUser(),
 ): Promise<boolean> {
   let refusal: string | null;
   try {
-    refusal = await respondentSessionRefusal(slug, user, provider);
+    refusal = await respondentSessionRefusal(slug, user, provider, system);
   } catch (err) {
     refusal = `the session's link could not be checked (${err instanceof Error ? err.message : String(err)})`;
   }

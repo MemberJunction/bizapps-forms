@@ -17,7 +17,12 @@
  * never sends anything anywhere (see `MjFormComponent`).
  */
 import { Injectable } from '@angular/core';
-import type { FormsSaveResponseInput, FormsSaveResponseOutput } from '@mj-biz-apps/forms-entities';
+import type {
+  FormsReopenResponseInput,
+  FormsReopenResponseOutput,
+  FormsSaveResponseInput,
+  FormsSaveResponseOutput,
+} from '@mj-biz-apps/forms-entities';
 import { toRespondentDefinition } from '@mj-biz-apps/forms-entities/contracts';
 
 import type { IFormsApiService, RespondentFormLoad } from './forms-api.interface';
@@ -54,6 +59,11 @@ export class FormsMockApiService implements IFormsApiService {
       ...(final ? { ConfirmationMessage: 'Thank you! Your response has been recorded.' } : {}),
       Errors: [],
     };
+  }
+
+  public async reopenResponse(_input: FormsReopenResponseInput): Promise<FormsReopenResponseOutput> {
+    await this.simulateLatency();
+    return { Success: true, SubmissionRevision: 1, Message: null };
   }
 
   /** Mimic network round-trip so loading + progress UI are exercised. */

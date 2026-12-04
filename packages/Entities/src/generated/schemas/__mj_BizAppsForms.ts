@@ -91,6 +91,12 @@ export const mjBizAppsFormsFormAutomationEventSchema = z.object({
         * * Display Name: Updated At
         * * SQL Data Type: datetimeoffset
         * * Default Value: getutcdate()`),
+    SubmissionRevision: z.number().describe(`
+        * * Field Name: SubmissionRevision
+        * * Display Name: Submission Revision
+        * * SQL Data Type: int
+        * * Default Value: 1
+        * * Description: The response revision whose completion this event announces; an OnComplete event behind the response's current revision settles as stale without running`),
 });
 
 export type mjBizAppsFormsFormAutomationEventEntityType = z.infer<typeof mjBizAppsFormsFormAutomationEventSchema>;
@@ -413,6 +419,137 @@ export const mjBizAppsFormsFormCategorySchema = z.object({
 export type mjBizAppsFormsFormCategoryEntityType = z.infer<typeof mjBizAppsFormsFormCategorySchema>;
 
 /**
+ * zod schema definition for the entity MJ_BizApps_Forms: Form Distribution Recipients
+ */
+export const mjBizAppsFormsFormDistributionRecipientSchema = z.object({
+    ID: z.string().describe(`
+        * * Field Name: ID
+        * * Display Name: ID
+        * * SQL Data Type: uniqueidentifier
+        * * Default Value: newsequentialid()`),
+    FormDistributionID: z.string().describe(`
+        * * Field Name: FormDistributionID
+        * * Display Name: Form Distribution ID
+        * * SQL Data Type: uniqueidentifier
+        * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Distributions (vwFormDistributions.ID)
+        * * Description: The Email distribution this recipient belongs to`),
+    PersonID: z.string().nullable().describe(`
+        * * Field Name: PersonID
+        * * Display Name: Person ID
+        * * SQL Data Type: uniqueidentifier
+        * * Related Entity/Foreign Key: MJ_BizApps_Common: People (vwPeople.ID)
+        * * Description: The bizapps-common Person this recipient is, when the host knows them; their responses are attributed to this person`),
+    Email: z.string().describe(`
+        * * Field Name: Email
+        * * Display Name: Email
+        * * SQL Data Type: nvarchar(320)
+        * * Description: The address the invitation and reminders go to; unique within the distribution, so adding it twice is a no-op`),
+    Name: z.string().nullable().describe(`
+        * * Field Name: Name
+        * * Display Name: Name
+        * * SQL Data Type: nvarchar(300)
+        * * Description: The name used to greet the recipient in emails`),
+    ExternalKey: z.string().nullable().describe(`
+        * * Field Name: ExternalKey
+        * * Display Name: External Key
+        * * SQL Data Type: nvarchar(200)
+        * * Description: The caller's own identifier for this recipient (for example a member or CRM contact id); opaque to Forms`),
+    Status: z.union([z.literal('Bounced'), z.literal('Declined'), z.literal('Invited'), z.literal('Opened'), z.literal('Pending'), z.literal('Revoked'), z.literal('Started'), z.literal('Submitted')]).describe(`
+        * * Field Name: Status
+        * * Display Name: Status
+        * * SQL Data Type: nvarchar(20)
+        * * Default Value: Pending
+    * * Value List Type: List
+    * * Possible Values 
+    *   * Bounced
+    *   * Declined
+    *   * Invited
+    *   * Opened
+    *   * Pending
+    *   * Revoked
+    *   * Started
+    *   * Submitted
+        * * Description: Where the recipient is: Pending (not yet invited), Invited, Opened, Started, Submitted, or the terminal Bounced, Declined or Revoked. Moves forward only`),
+    MagicLinkInviteID: z.string().nullable().describe(`
+        * * Field Name: MagicLinkInviteID
+        * * Display Name: Magic Link Invite ID
+        * * SQL Data Type: uniqueidentifier
+        * * Description: The core magic-link invite behind the personal link, scoped to this recipient (its ResourceID is this row's ID). Written only by the recipient invitation flow`),
+    InviteToken: z.string().nullable().describe(`
+        * * Field Name: InviteToken
+        * * Display Name: Invite Token
+        * * SQL Data Type: nvarchar(200)
+        * * Description: The raw personal-link token, kept (as FormDistribution.PublicLinkToken is) so reminders and copy-link hand out the same link as the first invitation. Replaced only by an explicit reissue`),
+    FormResponseID: z.string().nullable().describe(`
+        * * Field Name: FormResponseID
+        * * Display Name: Form Response ID
+        * * SQL Data Type: uniqueidentifier
+        * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Responses (vwFormResponses.ID)
+        * * Description: The one response this recipient owns, linked by their first save; any device opening their link resumes it`),
+    InvitedAt: z.date().nullable().describe(`
+        * * Field Name: InvitedAt
+        * * Display Name: Invited At
+        * * SQL Data Type: datetimeoffset
+        * * Description: When the recipient was first invited`),
+    OpenedAt: z.date().nullable().describe(`
+        * * Field Name: OpenedAt
+        * * Display Name: Opened At
+        * * SQL Data Type: datetimeoffset
+        * * Description: When the recipient first opened the form through their link`),
+    StartedAt: z.date().nullable().describe(`
+        * * Field Name: StartedAt
+        * * Display Name: Started At
+        * * SQL Data Type: datetimeoffset
+        * * Description: When the recipient first saved an answer`),
+    SubmittedAt: z.date().nullable().describe(`
+        * * Field Name: SubmittedAt
+        * * Display Name: Submitted At
+        * * SQL Data Type: datetimeoffset
+        * * Description: When the recipient first submitted their response`),
+    LastReminderAt: z.date().nullable().describe(`
+        * * Field Name: LastReminderAt
+        * * Display Name: Last Reminder At
+        * * SQL Data Type: datetimeoffset
+        * * Description: When the last reminder was sent; the next is due ReminderIntervalDays after it`),
+    ReminderCount: z.number().describe(`
+        * * Field Name: ReminderCount
+        * * Display Name: Reminder Count
+        * * SQL Data Type: int
+        * * Default Value: 0
+        * * Description: How many reminders have been sent; reminders stop at the distribution's MaxReminders`),
+    LastSendError: z.string().nullable().describe(`
+        * * Field Name: LastSendError
+        * * Display Name: Last Send Error
+        * * SQL Data Type: nvarchar(MAX)
+        * * Description: Why the last invitation or reminder email failed to send; cleared by the next successful send`),
+    __mj_CreatedAt: z.date().describe(`
+        * * Field Name: __mj_CreatedAt
+        * * Display Name: Created At
+        * * SQL Data Type: datetimeoffset
+        * * Default Value: getutcdate()`),
+    __mj_UpdatedAt: z.date().describe(`
+        * * Field Name: __mj_UpdatedAt
+        * * Display Name: Updated At
+        * * SQL Data Type: datetimeoffset
+        * * Default Value: getutcdate()`),
+    InviteClaimedAt: z.date().nullable().describe(`
+        * * Field Name: InviteClaimedAt
+        * * Display Name: Invite Claimed At
+        * * SQL Data Type: datetimeoffset
+        * * Description: When the latest invitation send claimed this row; prevents overlapping SendInvitations calls from re-claiming a token-less or failed row until the claim lease expires`),
+    FormDistribution: z.string().nullable().describe(`
+        * * Field Name: FormDistribution
+        * * Display Name: Form Distribution
+        * * SQL Data Type: nvarchar(255)`),
+    Person: z.string().nullable().describe(`
+        * * Field Name: Person
+        * * Display Name: Person
+        * * SQL Data Type: nvarchar(250)`),
+});
+
+export type mjBizAppsFormsFormDistributionRecipientEntityType = z.infer<typeof mjBizAppsFormsFormDistributionRecipientSchema>;
+
+/**
  * zod schema definition for the entity MJ_BizApps_Forms: Form Distributions
  */
 export const mjBizAppsFormsFormDistributionSchema = z.object({
@@ -523,6 +660,17 @@ export const mjBizAppsFormsFormDistributionSchema = z.object({
         * * Display Name: Allowed Origins
         * * SQL Data Type: nvarchar(MAX)
         * * Description: JSON array of the browser ORIGINS permitted to embed this distribution and call the public form API with its link — e.g. ["https://careers.acme.com","https://acme.com:8443"]. Values are full origins exactly as a browser sends them (scheme, host, optional port), matched EXACTLY after case-normalising scheme and host. No wildcards and no subdomain implication: "acme.com" does not admit "https://careers.acme.com", and an author needing three subdomains names three origins — a pattern is refused at authoring time rather than accepted and ignored. Plain http is accepted only for loopback hosts, so a local harness is authorable without a proxy. NULL or an empty array (the default, and every distribution until an author sets one) means UNRESTRICTED, so no existing embed changes behaviour. Once ANY origin is authored the distribution is fail-closed: the respondent host page is served with a Content-Security-Policy frame-ancestors directive naming exactly these origins, and a public API call whose Origin is neither this API's own origin nor one of them is refused. An authored value that parses to nothing usable is a refusal of everything, never a fall back to unrestricted. Defense in depth behind the magic link, not a replacement for it: it bounds where a leaked multi-use link can be replayed. The array container differs deliberately from the keyed object bizapps-caliber uses for Step.AllowedOrigins, which is keyed only because Caliber steps inherit and must tombstone an inherited origin; a Forms distribution is a leaf and inherits from nothing. The per-entry grammar is identical.`),
+    ReminderIntervalDays: z.number().nullable().describe(`
+        * * Field Name: ReminderIntervalDays
+        * * Display Name: Reminder Interval Days
+        * * SQL Data Type: int
+        * * Description: Email distributions: days between reminders to recipients who have not submitted. NULL = no reminders`),
+    MaxReminders: z.number().describe(`
+        * * Field Name: MaxReminders
+        * * Display Name: Max Reminders
+        * * SQL Data Type: int
+        * * Default Value: 0
+        * * Description: Email distributions: the most reminders any one recipient is sent. 0 = no reminders`),
     Form: z.string().nullable().describe(`
         * * Field Name: Form
         * * Display Name: Form Name
@@ -1062,6 +1210,17 @@ export const mjBizAppsFormsFormResponseSchema = z.object({
         * * SQL Data Type: uniqueidentifier
         * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Distributions (vwFormDistributions.ID)
         * * Description: The distribution this response was submitted through, stamped once when the row is created and never rewritten. A resume session is scoped to one FormResponse, and it must still be able to load the definition of the link it came through — so the row-level-security filter that permits that read needs a real column to name. Putting it on JSON_VALUE(SourceMetadata) instead would make a free-form JSON blob the authorization key. NULL on rows created before resume shipped; those rows are not resumable by either channel.`),
+    SubmissionRevision: z.number().describe(`
+        * * Field Name: SubmissionRevision
+        * * Display Name: Submission Revision
+        * * SQL Data Type: int
+        * * Default Value: 1
+        * * Description: Which submission of this response the stored answers are: 1 on first completion, incremented by each accepted edit-after-submit while the distribution is open. Never re-counted against a quota`),
+    EditOpenRevision: z.number().nullable().describe(`
+        * * Field Name: EditOpenRevision
+        * * Display Name: Edit Open Revision
+        * * SQL Data Type: int
+        * * Description: The revision an owner reopened for editing (Forms.ReopenResponse); a final save naming this revision replaces the answers and clears it. NULL when no edit is open`),
     Form: z.string().nullable().describe(`
         * * Field Name: Form
         * * Display Name: Form Name

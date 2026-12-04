@@ -17,6 +17,7 @@ export const FORMS_ENTITY = {
   FormAutomation: 'MJ_BizApps_Forms: Form Automations',
   FormEntityBinding: 'MJ_BizApps_Forms: Form Entity Bindings',
   FormDistribution: 'MJ_BizApps_Forms: Form Distributions',
+  DistributionRecipient: 'MJ_BizApps_Forms: Form Distribution Recipients',
   FormResponse: 'MJ_BizApps_Forms: Form Responses',
   FormResponseAnswer: 'MJ_BizApps_Forms: Form Response Answers',
   FormAutomationEvent: 'MJ_BizApps_Forms: Form Automation Events',

@@ -17,7 +17,7 @@ import { MaxLength } from 'class-validator';
 import * as mj_core_schema_server_object_types from '@memberjunction/server'
 
 
-import { mjBizAppsFormsFormAutomationEventEntity, mjBizAppsFormsFormAutomationRunEntity, mjBizAppsFormsFormAutomationEntity, mjBizAppsFormsFormCategoryEntity, mjBizAppsFormsFormDistributionEntity, mjBizAppsFormsFormEntityBindingRecordEntity, mjBizAppsFormsFormEntityBindingEntity, mjBizAppsFormsFormPageEntity, mjBizAppsFormsFormQuestionOptionEntity, mjBizAppsFormsFormQuestionEntity, mjBizAppsFormsFormResponseAnswerEntity, mjBizAppsFormsFormResponseEntity, mjBizAppsFormsFormScreenEntity, mjBizAppsFormsFormStyleEntity, mjBizAppsFormsFormUploadEntity, mjBizAppsFormsFormVersionEntity, mjBizAppsFormsFormEntity } from '@mj-biz-apps/forms-entities';
+import { mjBizAppsFormsFormAutomationEventEntity, mjBizAppsFormsFormAutomationRunEntity, mjBizAppsFormsFormAutomationEntity, mjBizAppsFormsFormCategoryEntity, mjBizAppsFormsFormDistributionRecipientEntity, mjBizAppsFormsFormDistributionEntity, mjBizAppsFormsFormEntityBindingRecordEntity, mjBizAppsFormsFormEntityBindingEntity, mjBizAppsFormsFormPageEntity, mjBizAppsFormsFormQuestionOptionEntity, mjBizAppsFormsFormQuestionEntity, mjBizAppsFormsFormResponseAnswerEntity, mjBizAppsFormsFormResponseEntity, mjBizAppsFormsFormScreenEntity, mjBizAppsFormsFormStyleEntity, mjBizAppsFormsFormUploadEntity, mjBizAppsFormsFormVersionEntity, mjBizAppsFormsFormEntity } from '@mj-biz-apps/forms-entities';
     
 
 //****************************************************************************
@@ -73,6 +73,9 @@ export class mjBizAppsFormsFormAutomationEvent_ {
     @Field() 
     _mj__UpdatedAt: Date;
         
+    @Field(() => Int, {nullable: true, description: "The response revision whose completion this event announces; an OnComplete event behind the response's current revision settles as stale without running"}) 
+    SubmissionRevision?: number;
+        
     @Field(() => [String], { nullable: true, description: `Field-level security: when non-null, the fields on this entity the calling user may read. Any other field arriving as null was withheld by the server rather than genuinely empty. Null for callers with no field restrictions.` })
     ReadableFields___?: string[];
         
@@ -119,6 +122,9 @@ export class CreatemjBizAppsFormsFormAutomationEventInput {
     @Field({ nullable: true })
     CompletedAt: Date | null;
 
+    @Field(() => Int, { nullable: true })
+    SubmissionRevision?: number;
+
     @Field(() => RestoreContextInput, { nullable: true })
     RestoreContext___?: RestoreContextInput;
 }
@@ -164,6 +170,9 @@ export class UpdatemjBizAppsFormsFormAutomationEventInput {
 
     @Field({ nullable: true })
     CompletedAt?: Date | null;
+
+    @Field(() => Int, { nullable: true })
+    SubmissionRevision?: number;
 
     @Field(() => [KeyValuePairInput], { nullable: true })
     OldValues___?: KeyValuePairInput[];
@@ -1014,6 +1023,310 @@ export class mjBizAppsFormsFormCategoryResolver extends ResolverBase {
 }
 
 //****************************************************************************
+// ENTITY CLASS for MJ_BizApps_Forms: Form Distribution Recipients
+//****************************************************************************
+@ObjectType({ description: "One person an Email distribution is sent to, with their personal link, the response they own and where they are in the invitation lifecycle" })
+export class mjBizAppsFormsFormDistributionRecipient_ {
+    @Field() 
+    @MaxLength(36)
+    ID: string;
+        
+    @Field({nullable: true, description: "The Email distribution this recipient belongs to"}) 
+    @MaxLength(36)
+    FormDistributionID?: string;
+        
+    @Field({nullable: true, description: "The bizapps-common Person this recipient is, when the host knows them; their responses are attributed to this person"}) 
+    @MaxLength(36)
+    PersonID?: string;
+        
+    @Field({nullable: true, description: "The address the invitation and reminders go to; unique within the distribution, so adding it twice is a no-op"}) 
+    @MaxLength(320)
+    Email?: string;
+        
+    @Field({nullable: true, description: "The name used to greet the recipient in emails"}) 
+    @MaxLength(300)
+    Name?: string;
+        
+    @Field({nullable: true, description: "The caller's own identifier for this recipient (for example a member or CRM contact id); opaque to Forms"}) 
+    @MaxLength(200)
+    ExternalKey?: string;
+        
+    @Field({nullable: true, description: "Where the recipient is: Pending (not yet invited), Invited, Opened, Started, Submitted, or the terminal Bounced, Declined or Revoked. Moves forward only"}) 
+    @MaxLength(20)
+    Status?: string;
+        
+    @Field({nullable: true, description: "The core magic-link invite behind the personal link, scoped to this recipient (its ResourceID is this row's ID). Written only by the recipient invitation flow"}) 
+    @MaxLength(36)
+    MagicLinkInviteID?: string;
+        
+    @Field({nullable: true, description: "The raw personal-link token, kept (as FormDistribution.PublicLinkToken is) so reminders and copy-link hand out the same link as the first invitation. Replaced only by an explicit reissue"}) 
+    @MaxLength(200)
+    InviteToken?: string;
+        
+    @Field({nullable: true, description: "The one response this recipient owns, linked by their first save; any device opening their link resumes it"}) 
+    @MaxLength(36)
+    FormResponseID?: string;
+        
+    @Field({nullable: true, description: "When the recipient was first invited"}) 
+    InvitedAt?: Date;
+        
+    @Field({nullable: true, description: "When the recipient first opened the form through their link"}) 
+    OpenedAt?: Date;
+        
+    @Field({nullable: true, description: "When the recipient first saved an answer"}) 
+    StartedAt?: Date;
+        
+    @Field({nullable: true, description: "When the recipient first submitted their response"}) 
+    SubmittedAt?: Date;
+        
+    @Field({nullable: true, description: "When the last reminder was sent; the next is due ReminderIntervalDays after it"}) 
+    LastReminderAt?: Date;
+        
+    @Field(() => Int, {nullable: true, description: "How many reminders have been sent; reminders stop at the distribution's MaxReminders"}) 
+    ReminderCount?: number;
+        
+    @Field({nullable: true, description: "Why the last invitation or reminder email failed to send; cleared by the next successful send"}) 
+    LastSendError?: string;
+        
+    @Field() 
+    _mj__CreatedAt: Date;
+        
+    @Field() 
+    _mj__UpdatedAt: Date;
+        
+    @Field({nullable: true, description: "When the latest invitation send claimed this row; prevents overlapping SendInvitations calls from re-claiming a token-less or failed row until the claim lease expires"}) 
+    InviteClaimedAt?: Date;
+        
+    @Field({nullable: true}) 
+    @MaxLength(255)
+    FormDistribution?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(250)
+    Person?: string;
+        
+    @Field(() => [String], { nullable: true, description: `Field-level security: when non-null, the fields on this entity the calling user may read. Any other field arriving as null was withheld by the server rather than genuinely empty. Null for callers with no field restrictions.` })
+    ReadableFields___?: string[];
+        
+}
+
+//****************************************************************************
+// INPUT TYPE for MJ_BizApps_Forms: Form Distribution Recipients
+//****************************************************************************
+@InputType()
+export class CreatemjBizAppsFormsFormDistributionRecipientInput {
+    @Field({ nullable: true })
+    ID?: string;
+
+    @Field({ nullable: true })
+    FormDistributionID?: string;
+
+    @Field({ nullable: true })
+    PersonID: string | null;
+
+    @Field({ nullable: true })
+    Email?: string;
+
+    @Field({ nullable: true })
+    Name: string | null;
+
+    @Field({ nullable: true })
+    ExternalKey: string | null;
+
+    @Field({ nullable: true })
+    Status?: string;
+
+    @Field({ nullable: true })
+    MagicLinkInviteID: string | null;
+
+    @Field({ nullable: true })
+    InviteToken: string | null;
+
+    @Field({ nullable: true })
+    FormResponseID: string | null;
+
+    @Field({ nullable: true })
+    InvitedAt: Date | null;
+
+    @Field({ nullable: true })
+    OpenedAt: Date | null;
+
+    @Field({ nullable: true })
+    StartedAt: Date | null;
+
+    @Field({ nullable: true })
+    SubmittedAt: Date | null;
+
+    @Field({ nullable: true })
+    LastReminderAt: Date | null;
+
+    @Field(() => Int, { nullable: true })
+    ReminderCount?: number;
+
+    @Field({ nullable: true })
+    LastSendError: string | null;
+
+    @Field({ nullable: true })
+    InviteClaimedAt: Date | null;
+
+    @Field(() => RestoreContextInput, { nullable: true })
+    RestoreContext___?: RestoreContextInput;
+}
+    
+
+//****************************************************************************
+// INPUT TYPE for MJ_BizApps_Forms: Form Distribution Recipients
+//****************************************************************************
+@InputType()
+export class UpdatemjBizAppsFormsFormDistributionRecipientInput {
+    @Field()
+    ID: string;
+
+    @Field({ nullable: true })
+    FormDistributionID?: string;
+
+    @Field({ nullable: true })
+    PersonID?: string | null;
+
+    @Field({ nullable: true })
+    Email?: string;
+
+    @Field({ nullable: true })
+    Name?: string | null;
+
+    @Field({ nullable: true })
+    ExternalKey?: string | null;
+
+    @Field({ nullable: true })
+    Status?: string;
+
+    @Field({ nullable: true })
+    MagicLinkInviteID?: string | null;
+
+    @Field({ nullable: true })
+    InviteToken?: string | null;
+
+    @Field({ nullable: true })
+    FormResponseID?: string | null;
+
+    @Field({ nullable: true })
+    InvitedAt?: Date | null;
+
+    @Field({ nullable: true })
+    OpenedAt?: Date | null;
+
+    @Field({ nullable: true })
+    StartedAt?: Date | null;
+
+    @Field({ nullable: true })
+    SubmittedAt?: Date | null;
+
+    @Field({ nullable: true })
+    LastReminderAt?: Date | null;
+
+    @Field(() => Int, { nullable: true })
+    ReminderCount?: number;
+
+    @Field({ nullable: true })
+    LastSendError?: string | null;
+
+    @Field({ nullable: true })
+    InviteClaimedAt?: Date | null;
+
+    @Field(() => [KeyValuePairInput], { nullable: true })
+    OldValues___?: KeyValuePairInput[];
+
+    @Field(() => RestoreContextInput, { nullable: true })
+    RestoreContext___?: RestoreContextInput;
+}
+    
+//****************************************************************************
+// RESOLVER for MJ_BizApps_Forms: Form Distribution Recipients
+//****************************************************************************
+@ObjectType()
+export class RunmjBizAppsFormsFormDistributionRecipientViewResult {
+    @Field(() => [mjBizAppsFormsFormDistributionRecipient_])
+    Results: mjBizAppsFormsFormDistributionRecipient_[];
+
+    @Field(() => String, {nullable: true})
+    UserViewRunID?: string;
+
+    @Field(() => Int, {nullable: true})
+    RowCount: number;
+
+    @Field(() => Int, {nullable: true})
+    TotalRowCount: number;
+
+    @Field(() => Int, {nullable: true})
+    ExecutionTime: number;
+
+    @Field({nullable: true})
+    ErrorMessage?: string;
+
+    @Field(() => Boolean, {nullable: false})
+    Success: boolean;
+}
+
+@Resolver(mjBizAppsFormsFormDistributionRecipient_)
+export class mjBizAppsFormsFormDistributionRecipientResolver extends ResolverBase {
+    @Query(() => RunmjBizAppsFormsFormDistributionRecipientViewResult)
+    async RunmjBizAppsFormsFormDistributionRecipientViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
+        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
+        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
+    }
+
+    @Query(() => RunmjBizAppsFormsFormDistributionRecipientViewResult)
+    async RunmjBizAppsFormsFormDistributionRecipientViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
+        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
+        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
+    }
+
+    @Query(() => RunmjBizAppsFormsFormDistributionRecipientViewResult)
+    async RunmjBizAppsFormsFormDistributionRecipientDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
+        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
+        input.EntityName = 'MJ_BizApps_Forms: Form Distribution Recipients';
+        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
+    }
+    @Query(() => mjBizAppsFormsFormDistributionRecipient_, { nullable: true })
+    async mjBizAppsFormsFormDistributionRecipient(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsFormsFormDistributionRecipient_ | null> {
+        this.CheckUserReadPermissions('MJ_BizApps_Forms: Form Distribution Recipients', userPayload);
+        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
+        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsForms', 'vwFormDistributionRecipients')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Forms: Form Distribution Recipients', userPayload, EntityPermissionType.Read, 'AND');
+        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
+        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Forms: Form Distribution Recipients', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
+        return result;
+    }
+    
+    @Mutation(() => mjBizAppsFormsFormDistributionRecipient_)
+    async CreatemjBizAppsFormsFormDistributionRecipient(
+        @Arg('input', () => CreatemjBizAppsFormsFormDistributionRecipientInput) input: CreatemjBizAppsFormsFormDistributionRecipientInput,
+        @Ctx() { providers, userPayload }: AppContext,
+        @PubSub() pubSub: PubSubEngine
+    ) {
+        const provider = GetReadWriteProvider(providers);
+        return this.CreateRecord('MJ_BizApps_Forms: Form Distribution Recipients', input, provider, userPayload, pubSub)
+    }
+        
+    @Mutation(() => mjBizAppsFormsFormDistributionRecipient_)
+    async UpdatemjBizAppsFormsFormDistributionRecipient(
+        @Arg('input', () => UpdatemjBizAppsFormsFormDistributionRecipientInput) input: UpdatemjBizAppsFormsFormDistributionRecipientInput,
+        @Ctx() { providers, userPayload }: AppContext,
+        @PubSub() pubSub: PubSubEngine
+    ) {
+        const provider = GetReadWriteProvider(providers);
+        return this.UpdateRecord('MJ_BizApps_Forms: Form Distribution Recipients', input, provider, userPayload, pubSub);
+    }
+    
+    @Mutation(() => mjBizAppsFormsFormDistributionRecipient_)
+    async DeletemjBizAppsFormsFormDistributionRecipient(@Arg('ID', () => String) ID: string, @Arg('options___', () => DeleteOptionsInput) options: DeleteOptionsInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
+        const provider = GetReadWriteProvider(providers);
+        const key = new CompositeKey([{FieldName: 'ID', Value: ID}]);
+        return this.DeleteRecord('MJ_BizApps_Forms: Form Distribution Recipients', key, options, provider, userPayload, pubSub);
+    }
+    
+}
+
+//****************************************************************************
 // ENTITY CLASS for MJ_BizApps_Forms: Form Distributions
 //****************************************************************************
 @ObjectType({ description: "A published channel for a form (public link, embed, QR, or email); wraps an anonymous, multi-use, scoped magic link" })
@@ -1080,6 +1393,12 @@ export class mjBizAppsFormsFormDistribution_ {
     @Field({nullable: true, description: "JSON array of the browser ORIGINS permitted to embed this distribution and call the public form API with its link — e.g. [\"https://careers.acme.com\",\"https://acme.com:8443\"]. Values are full origins exactly as a browser sends them (scheme, host, optional port), matched EXACTLY after case-normalising scheme and host. No wildcards and no subdomain implication: \"acme.com\" does not admit \"https://careers.acme.com\", and an author needing three subdomains names three origins — a pattern is refused at authoring time rather than accepted and ignored. Plain http is accepted only for loopback hosts, so a local harness is authorable without a proxy. NULL or an empty array (the default, and every distribution until an author sets one) means UNRESTRICTED, so no existing embed changes behaviour. Once ANY origin is authored the distribution is fail-closed: the respondent host page is served with a Content-Security-Policy frame-ancestors directive naming exactly these origins, and a public API call whose Origin is neither this API's own origin nor one of them is refused. An authored value that parses to nothing usable is a refusal of everything, never a fall back to unrestricted. Defense in depth behind the magic link, not a replacement for it: it bounds where a leaked multi-use link can be replayed. The array container differs deliberately from the keyed object bizapps-caliber uses for Step.AllowedOrigins, which is keyed only because Caliber steps inherit and must tombstone an inherited origin; a Forms distribution is a leaf and inherits from nothing. The per-entry grammar is identical."}) 
     AllowedOrigins?: string;
         
+    @Field(() => Int, {nullable: true, description: "Email distributions: days between reminders to recipients who have not submitted. NULL = no reminders"}) 
+    ReminderIntervalDays?: number;
+        
+    @Field(() => Int, {nullable: true, description: "Email distributions: the most reminders any one recipient is sent. 0 = no reminders"}) 
+    MaxReminders?: number;
+        
     @Field({nullable: true}) 
     @MaxLength(255)
     Form?: string;
@@ -1142,6 +1461,12 @@ export class CreatemjBizAppsFormsFormDistributionInput {
     @Field({ nullable: true })
     AllowedOrigins: string | null;
 
+    @Field(() => Int, { nullable: true })
+    ReminderIntervalDays: number | null;
+
+    @Field(() => Int, { nullable: true })
+    MaxReminders?: number;
+
     @Field(() => RestoreContextInput, { nullable: true })
     RestoreContext___?: RestoreContextInput;
 }
@@ -1199,6 +1524,12 @@ export class UpdatemjBizAppsFormsFormDistributionInput {
 
     @Field({ nullable: true })
     AllowedOrigins?: string | null;
+
+    @Field(() => Int, { nullable: true })
+    ReminderIntervalDays?: number | null;
+
+    @Field(() => Int, { nullable: true })
+    MaxReminders?: number;
 
     @Field(() => [KeyValuePairInput], { nullable: true })
     OldValues___?: KeyValuePairInput[];
@@ -2637,6 +2968,12 @@ export class mjBizAppsFormsFormResponse_ {
     @MaxLength(36)
     FormDistributionID?: string;
         
+    @Field(() => Int, {nullable: true, description: "Which submission of this response the stored answers are: 1 on first completion, incremented by each accepted edit-after-submit while the distribution is open. Never re-counted against a quota"}) 
+    SubmissionRevision?: number;
+        
+    @Field(() => Int, {nullable: true, description: "The revision an owner reopened for editing (Forms.ReopenResponse); a final save naming this revision replaces the answers and clears it. NULL when no edit is open"}) 
+    EditOpenRevision?: number;
+        
     @Field({nullable: true}) 
     @MaxLength(255)
     Form?: string;
@@ -2689,6 +3026,12 @@ export class CreatemjBizAppsFormsFormResponseInput {
     @Field({ nullable: true })
     FormDistributionID: string | null;
 
+    @Field(() => Int, { nullable: true })
+    SubmissionRevision?: number;
+
+    @Field(() => Int, { nullable: true })
+    EditOpenRevision: number | null;
+
     @Field(() => RestoreContextInput, { nullable: true })
     RestoreContext___?: RestoreContextInput;
 }
@@ -2728,6 +3071,12 @@ export class UpdatemjBizAppsFormsFormResponseInput {
 
     @Field({ nullable: true })
     FormDistributionID?: string | null;
+
+    @Field(() => Int, { nullable: true })
+    SubmissionRevision?: number;
+
+    @Field(() => Int, { nullable: true })
+    EditOpenRevision?: number | null;
 
     @Field(() => [KeyValuePairInput], { nullable: true })
     OldValues___?: KeyValuePairInput[];

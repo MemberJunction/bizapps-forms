@@ -45,6 +45,7 @@ interface RemoteOperationRecord {
 
 /** Every operation spec §3 names. Pinned so a dropped record fails here, not in Task 4–10. */
 const EXPECTED_KEYS = [
+  'Forms.AddRecipients',
   'Forms.ArchiveForm',
   'Forms.CloneForm',
   'Forms.CloseDistribution',
@@ -59,13 +60,18 @@ const EXPECTED_KEYS = [
   'Forms.OpenDistribution',
   'Forms.PublishForm',
   'Forms.ReissueDistributionLink',
+  'Forms.ReissueRecipientLink',
   'Forms.RemoveAutomation',
+  'Forms.ReopenResponse',
   'Forms.ReorderAutomations',
   'Forms.ReplayAutomationEvent',
   'Forms.RequestPublishApproval',
   'Forms.RestoreForm',
+  'Forms.RevokeRecipient',
   'Forms.SaveAutomation',
   'Forms.SaveResponse',
+  'Forms.SendInvitations',
+  'Forms.SendReminders',
 ];
 
 /**
@@ -76,6 +82,7 @@ const EXPECTED_KEYS = [
  * never an API key, so a scope there would gate nothing.
  */
 const EXPECTED_SCOPES: Record<string, string | undefined> = {
+  'Forms.AddRecipients': 'forms:write',
   'Forms.GetDistributionClaims': 'forms:read',
   'Forms.GetResponseSummary': 'forms:read',
   'Forms.ListResponses': 'forms:read',
@@ -89,6 +96,10 @@ const EXPECTED_SCOPES: Record<string, string | undefined> = {
   'Forms.RestoreForm': 'forms:write',
   'Forms.IssueDistributionLink': 'forms:write',
   'Forms.ReissueDistributionLink': 'forms:write',
+  'Forms.ReissueRecipientLink': 'forms:write',
+  'Forms.RevokeRecipient': 'forms:write',
+  'Forms.SendInvitations': 'forms:write',
+  'Forms.SendReminders': 'forms:write',
   'Forms.OpenDistribution': 'forms:write',
   'Forms.CloseDistribution': 'forms:write',
   'Forms.SaveAutomation': 'forms:write',
@@ -97,6 +108,7 @@ const EXPECTED_SCOPES: Record<string, string | undefined> = {
   'Forms.ReplayAutomationEvent': 'forms:write',
   'Forms.GetRespondentForm': undefined,
   'Forms.SaveResponse': undefined,
+  'Forms.ReopenResponse': undefined,
 };
 
 const records: RemoteOperationRecord[] = JSON.parse(
