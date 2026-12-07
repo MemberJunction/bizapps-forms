@@ -291,6 +291,24 @@ describe('MagicLinkInviteMinter', () => {
     expect(mockState.lastSavedInvite!.ResourceTypeID).toBe('rt-1');
   });
 
+  it('refuses the mint when no ResourceType exists for the scoped entity', async () => {
+    mockState.resourceTypeRows = [];
+    const result = await new MagicLinkInviteMinter().MintAnonymousInvite(params(), contextUser);
+    expect(result.success).toBe(false);
+    expect(result.skipped).toBeUndefined();
+    expect(result.message).toMatch(/ResourceType/i);
+    expect(mockState.lastSavedInvite).toBeUndefined();
+  });
+
+  it('refuses the mint when the scoped entity is not found in metadata', async () => {
+    mockState.entityByName = {};
+    const result = await new MagicLinkInviteMinter().MintAnonymousInvite(params(), contextUser);
+    expect(result.success).toBe(false);
+    expect(result.skipped).toBeUndefined();
+    expect(result.message).toMatch(/ResourceType/i);
+    expect(mockState.lastSavedInvite).toBeUndefined();
+  });
+
   /**
    * FAIL CLOSED. MJ 6.3's `RedeemInvite` refuses a resource-share invite whose type does not resolve
    * ("Invite resource metadata is incomplete."), so a mint that wrote NULL produced a link that
@@ -814,6 +832,8 @@ describe('MagicLinkInviteMinter — which principal writes core’s invite rows'
 
   beforeEach(() => {
     mockState.magicLinkEnabled = true;
+    mockState.entityByName = { 'MJ_BizApps_Forms: Form Distributions': { ID: 'entity-dist' } };
+    mockState.resourceTypeRows = [{ ID: 'rt-1', EntityID: 'entity-dist' }];
     mockState.saveSucceeds = true;
     mockState.lastSavedInvite = undefined;
     mockState.loadSucceeds = true;

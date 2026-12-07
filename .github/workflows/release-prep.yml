@@ -1,4 +1,10 @@
-# Cuts the release pull request: `next` -> `release/vX.Y.Z` -> a PR into `main`.
+# Cuts the release pull request: <release line> -> `release/vX.Y.Z` -> a PR into `main`.
+#
+# THE RELEASE LINE, NOT `next`. Since the release lines (guides/RELEASE_LINES.md) `next` builds on
+# MJ edge and never publishes. A release is cut from the branch of the line release-lines.json marks
+# `releasesThrough: "main"` (read from `next`'s copy, as every lines check does) — today `lts/6.2`.
+# scripts/release-prep.mjs refuses too unless the tree it is handed IS that branch's tip, so a wrong
+# checkout here cannot publish an edge build: it fails before anything is written.
 #
 # This is step 1 of docs/release.md. The steps are the same ones a human would type; what changes is
 # who types them, and therefore whether the version that reaches npm was computed by the script or by
@@ -64,12 +70,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # Pinned to `next`, not to the dispatch ref. A release is by definition the current tip of
-          # the integration branch; letting whoever pressed the button choose the ref would let a
-          # feature branch be cut as a release, and that mistake surfaces only in review, after the
-          # CHANGELOGs have been rewritten. The workflow FILE still comes from the dispatch ref —
-          # that is how workflow_dispatch resolves — so this file stays testable from its own branch
-          # while the tree it operates on is always `next`.
+          # `next` first, for ONE file: release-lines.json, the line status record every lines check
+          # reads from `next`. The next step resolves the release line from it and checks THAT branch
+          # out. Never the dispatch ref: letting whoever pressed the button choose the tree would let
+          # a feature branch be cut as a release. The workflow FILE still comes from the dispatch ref —
+          # that is how workflow_dispatch resolves — so this file stays testable from its own branch.
           ref: next
           # `changeset version` rewrites CHANGELOGs from history and scripts/release-prep.mjs reads
           # tags to know what has already shipped. Neither survives a shallow clone.
@@ -95,6 +100,20 @@ jobs:
           # this repository is public. Do NOT copy this to publish.yml: that workflow pushes the
           # release tag through `origin` and needs the persisted credential.
           persist-credentials: false
+
+      # Fails closed: no line released through main means no release, never a fallback to `next`.
+      - name: Which branch does this release come from?
+        id: line
+        run: |
+          set -euo pipefail
+          BASE=$(node .github/scripts/release-lines.mjs main-line --file release-lines.json | jq -r '.branch // empty')
+          if [ -z "$BASE" ]; then
+            echo "::error::release-lines.json on next names no line with releasesThrough: \"main\". Refusing to cut from next, which builds on MJ edge. See guides/RELEASE_LINES.md."
+            exit 1
+          fi
+          git checkout --quiet --detach "origin/$BASE"
+          echo "base=$BASE" >> "$GITHUB_OUTPUT"
+          echo "Releasing the line on $BASE (at $(git rev-parse --short HEAD))"
 
       # Must precede setup-node: `cache: 'pnpm'` needs pnpm already on PATH.
       # Pinned to an immutable SHA, unlike the copy in build.yml, and the difference is deliberate:
@@ -151,6 +170,7 @@ jobs:
           READY: ${{ steps.plan.outputs.ready }}
           VERSION: ${{ steps.plan.outputs.version }}
           BRANCH: ${{ steps.plan.outputs.branch }}
+          BASE: ${{ steps.line.outputs.base }}
           COUNT: ${{ steps.changesets.outputs.count }}
         run: |
           set -euo pipefail
@@ -161,6 +181,7 @@ jobs:
             echo "|---|---|"
             echo "| ready | \`$READY\` |"
             echo "| version | \`$VERSION\` |"
+            echo "| cut from | \`$BASE\` |"
             echo "| branch | \`$BRANCH\` |"
             echo "| changesets | $COUNT |"
             echo
@@ -237,11 +258,12 @@ jobs:
         env:
           VERSION: ${{ steps.plan.outputs.version }}
           BRANCH: ${{ steps.plan.outputs.branch }}
+          BASE: ${{ steps.line.outputs.base }}
           COUNT: ${{ steps.changesets.outputs.count }}
         run: |
           set -euo pipefail
           {
-            echo "Cut from \`next\` by \`.github/workflows/release-prep.yml\`."
+            echo "Cut from \`$BASE\` (the line released through \`main\`) by \`.github/workflows/release-prep.yml\`."
             echo
             echo "| | |"
             echo "|---|---|"
@@ -271,7 +293,7 @@ jobs:
             echo "### On merge"
             echo
             echo "Merge with a **merge commit**. That triggers \`publish.yml\`, which builds, runs the"
-            echo "release-readiness gates, publishes to npm, tags \`v$VERSION\`, and opens the \`main\` -> \`next\`"
+            echo "release-readiness gates, publishes to npm, tags \`v$VERSION\`, and opens the \`main\` -> \`$BASE\`"
             echo "back-merge PR."
             echo
             echo "**A green publish run means it did all of that** — publishing and the back-merge PR both."

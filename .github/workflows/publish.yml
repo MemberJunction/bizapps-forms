@@ -98,7 +98,7 @@ jobs:
           PENDING=$(find .changeset -name "*.md" -not -name "README.md" 2>/dev/null | wc -l | tr -d ' ')
           if [ "$PENDING" -ne 0 ]; then
             VERSION=$(jq -r .version packages/Entities/package.json)
-            echo "::error::$PENDING changeset(s) are still on this branch, so the version was never bumped. Publishing now would republish $VERSION. Cut the release on a branch off next with 'pnpm run version' and open the release PR — see docs/release.md."
+            echo "::error::$PENDING changeset(s) are still on this branch, so the version was never bumped. Publishing now would republish $VERSION. Cut the release with the Prepare a release workflow, which branches off the release line in release-lines.json — see docs/release.md."
             exit 1
           fi
 
@@ -234,10 +234,15 @@ jobs:
           echo "## Published v$VERSION" >> "$GITHUB_STEP_SUMMARY"
 
       # ----------------------------------------------------------------------------------------
-      # The back-merge: carry `main` back into `next`, as a pull request.
+      # The back-merge: carry `main` back into the RELEASE LINE, as a pull request.
+      #
+      # The line is the branch release-lines.json (on `next`) marks `releasesThrough: "main"` — the
+      # branch this release was cut from (release-prep.yml). Not `next`: since the release lines,
+      # `next` builds on MJ edge, and back-merging a line release into it would drag the line's
+      # capped MJ pins and version into edge. With no such line this fails, red, rather than guess.
       #
       # `protect-main` sets `strict: true` — "branch must be up to date with base" — so the merge
-      # commit this release just left on `main` has to reach `next` before the NEXT release PR can
+      # commit this release just left on `main` has to reach the line before the NEXT release PR can
       # merge. That asymmetry is what makes forgetting it expensive: skipping it costs THIS release
       # nothing at all, and silently blocks the following one, weeks later, in someone else's pull
       # request. The step summary here used to ask a human to open that PR by hand. Nobody has.
@@ -262,11 +267,19 @@ jobs:
       # it is the only condition.
       - name: Is there anything to back-merge?
         id: backmerge_scope
+        env:
+          VERSION: ${{ steps.release_check.outputs.VERSION }}
         run: |
           set -euo pipefail
           git fetch --no-tags origin main
           MAIN_SHA=$(git rev-parse FETCH_HEAD)
-          git fetch --no-tags origin next
+          git fetch --no-tags origin next:refs/remotes/origin/next
+          BASE=$(node .github/scripts/release-lines.mjs main-line --ref origin/next | jq -r '.branch // empty')
+          if [ -z "$BASE" ]; then
+            echo "::error::release-lines.json on next names no line with releasesThrough: \"main\", so there is no line to back-merge v$VERSION into. Refusing to back-merge into next, which builds on MJ edge. The release itself is published and tagged; fix release-lines.json and open the back-merge by hand (docs/release.md step 4)."
+            exit 1
+          fi
+          git fetch --no-tags origin "$BASE"
           NEXT_SHA=$(git rev-parse FETCH_HEAD)
           # Ancestry, not a tip comparison: `next` legitimately carries commits `main` does not, and
           # only the other direction is a back-merge. The exit code is read explicitly because
@@ -281,8 +294,9 @@ jobs:
             1) NOTHING=false ;;
             *) echo "::error::git merge-base --is-ancestor exited $RC — cannot tell whether a back-merge is outstanding."; exit 1 ;;
           esac
-          echo "main=$MAIN_SHA next=$NEXT_SHA nothing_to_merge=$NOTHING"
+          echo "main=$MAIN_SHA $BASE=$NEXT_SHA nothing_to_merge=$NOTHING"
           {
+            echo "base=$BASE"
             echo "main_sha=$MAIN_SHA"
             echo "nothing_to_merge=$NOTHING"
           } >> "$GITHUB_OUTPUT"
@@ -302,7 +316,7 @@ jobs:
           # happens to hold. Its blast radius is legible right here, and a trimmed grant fails HERE
           # with a clear error instead of surfacing as a push that dies looking like the branch
           # protection this design works around.
-          # contents -> the push of `chore/backmerge-*`; pull-requests -> the PR into `next`.
+          # contents -> the push of `chore/backmerge-*`; pull-requests -> the PR into the line.
           permission-contents: write
           permission-pull-requests: write
 
@@ -319,6 +333,7 @@ jobs:
           GH_TOKEN: ${{ steps.backmerge_token.outputs.token }}
           VERSION: ${{ steps.release_check.outputs.VERSION }}
           MAIN_SHA: ${{ steps.backmerge_scope.outputs.main_sha }}
+          BASE: ${{ steps.backmerge_scope.outputs.base }}
         run: |
           set -euo pipefail
           BRANCH="chore/backmerge-v${VERSION}"
@@ -336,7 +351,7 @@ jobs:
           # from a branch with this name counts as "already open": this step would stop, the real
           # back-merge would never be pushed or opened, and the summary would point the release
           # engineer at a stranger's pull request.
-          EXISTING=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --base next --state open --json url,isCrossRepository --jq '[.[] | select(.isCrossRepository == false)][0].url // ""')
+          EXISTING=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --base "$BASE" --state open --json url,isCrossRepository --jq '[.[] | select(.isCrossRepository == false)][0].url // ""')
           if [ -n "$EXISTING" ]; then
             echo "::notice::back-merge PR already open: $EXISTING"
             echo "pr_url=$EXISTING" >> "$GITHUB_OUTPUT"
@@ -371,7 +386,7 @@ jobs:
           {
             echo "Opened by \`publish.yml\` after publishing **v$VERSION**."
             echo
-            echo "\`main\` at \`${MAIN_SHA:0:10}\` is not an ancestor of \`next\`. This carries the release merge"
+            echo "\`main\` at \`${MAIN_SHA:0:10}\` is not an ancestor of \`$BASE\`. This carries the release merge"
             echo "commit and the version bump back, and it is not bookkeeping: \`protect-main\` requires a branch to"
             echo "be up to date with its base, so until this merges the **next** release PR cannot merge either."
             echo
@@ -382,9 +397,9 @@ jobs:
 
           PR_URL=$(gh pr create \
             --repo "$GITHUB_REPOSITORY" \
-            --base next \
+            --base "$BASE" \
             --head "$BRANCH" \
-            --title "chore: back-merge main into next after v$VERSION" \
+            --title "chore: back-merge main into $BASE after v$VERSION" \
             --body-file "$RUNNER_TEMP/backmerge-body.md")
           echo "pr_url=$PR_URL" >> "$GITHUB_OUTPUT"
           echo "::notice::back-merge PR: $PR_URL"
@@ -399,10 +414,10 @@ jobs:
       # simply stays open for a human, which is what this workflow did before this step existed.
       # That is why a refusal here is a warning and never fails the run: the release is published,
       # the PR is open, and `release-prep.mjs` still refuses the next release until `main` reaches
-      # `next`.
+      # the line.
       #
       # Two cases GitHub will not finish by itself, both left as an open PR: a merge conflict, and
-      # `next` moving while the checks run (`next-protect` is strict, and GitHub does not update an
+      # the line moving while the checks run (its ruleset is strict, and GitHub does not update an
       # out-of-date branch for you). Runs for an already-open PR too, so a re-run arms a PR that an
       # earlier run opened and could not arm.
       #
@@ -426,7 +441,7 @@ jobs:
 
           # Arm only a pull request whose content is exactly `main`'s tip, from a branch in THIS
           # repository. The step above already skips fork PRs; this is the second, independent check,
-          # because the cost of being wrong is high: `next` requires checks but no review, so arming
+          # because the cost of being wrong is high: arming
           # a fork's PR would merge a stranger's commits once CI is green. A same-repo PR whose head is not
           # `main`'s tip is one a human has pushed to (a conflict resolution), so a human merges it.
           if ! FACTS=$(gh pr view "$PR_URL" --json isCrossRepository,headRefOid --jq '"\(.isCrossRepository) \(.headRefOid)"' 2>&1); then
@@ -443,8 +458,9 @@ jobs:
             exit 0
           fi
 
-          # A merge commit, as docs/release.md requires: a squash would give `next` a commit that
-          # is not `main`'s tip, and `main` would still not be an ancestor of `next`.
+          # A merge commit, as docs/release.md requires: a squash would give the line a commit that
+          # is not `main`'s tip, and `main` would still not be an ancestor of it. On a line,
+          # `protect-lts` also requires a code-owner review, so an armed auto-merge waits for one.
           #
           # `--match-head-commit` is checked ONCE, by this call: GitHub refuses it if the branch has
           # moved off `main`'s tip since the read above. It is not a standing pin. GitHub stores no
@@ -474,16 +490,17 @@ jobs:
         env:
           VERSION: ${{ steps.release_check.outputs.VERSION }}
           NOTHING: ${{ steps.backmerge_scope.outputs.nothing_to_merge }}
+          BASE: ${{ steps.backmerge_scope.outputs.base }}
           BRANCH: ${{ steps.backmerge_pr.outputs.branch }}
           PR_URL: ${{ steps.backmerge_pr.outputs.pr_url }}
           OUTCOME: ${{ steps.backmerge_auto.outputs.outcome }}
         run: |
           set -euo pipefail
           if [ "$NOTHING" = "true" ]; then
-            echo "::notice::main is already an ancestor of next — nothing to back-merge."
+            echo "::notice::main is already an ancestor of $BASE — nothing to back-merge."
             {
               echo ""
-              echo "\`main\` is already an ancestor of \`next\` — nothing to back-merge, and the release is complete."
+              echo "\`main\` is already an ancestor of \`$BASE\` — nothing to back-merge, and the release is complete."
             } >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
@@ -495,7 +512,7 @@ jobs:
               echo "$PR_URL"
               echo ""
               echo "**v$VERSION published successfully**, and that pull request has carried \`main\` back into"
-              echo "\`next\`: its required checks were already green, so it merged during this run. The release"
+              echo "\`$BASE\`: its required checks were already green, so it merged during this run. The release"
               echo "is complete."
             } >> "$GITHUB_STEP_SUMMARY"
             exit 0
@@ -508,11 +525,11 @@ jobs:
               echo "$PR_URL"
               echo ""
               echo "**v$VERSION published successfully.** The packages are on npm and the tag is pushed; the only"
-              echo "thing left is merging that pull request, which carries \`main\` back into \`next\`."
+              echo "thing left is merging that pull request, which carries \`main\` back into \`$BASE\`."
               echo ""
               if [ "${OUTCOME:-}" = "armed" ]; then
                 echo "**Auto-merge is enabled on it**, so GitHub merges it when its required checks pass. It needs"
-                echo "you only if it conflicts, or if \`next\` moves while the checks run (then: *Update branch*)."
+                echo "you only if it conflicts, or if \`$BASE\` moves while the checks run (then: *Update branch*)."
               elif [ "${OUTCOME:-}" = "unknown" ]; then
                 echo "**GitHub accepted the merge request, but this run could not read the result.** Open the pull"
                 echo "request: it has either merged or is waiting on its checks. The warning on this run has the error."
@@ -525,15 +542,15 @@ jobs:
               echo "Nothing here is chasing you to do it today. \`protect-main\` requires a branch to be up to date"
               echo "with its base, so the cost of leaving it lands on the NEXT release — and that is where it is"
               echo "enforced: \`release-prep.yml\` refuses to cut a release while \`main\` is not an ancestor of"
-              echo "\`next\`, and names this pull request when it does."
+              echo "\`$BASE\`, and names this pull request when it does."
             else
               echo "**v$VERSION published successfully, but the back-merge PR could not be opened.** The packages are"
               echo "on npm and the tag is pushed. Read the failed step above — a rejected push means the App"
               echo "credential needs attention (\`verify-release-app-token.yml\` diagnoses it read-only), anything else"
-              echo "is in its error. Until \`main\` reaches \`next\`, the following release PR cannot merge."
+              echo "is in its error. Until \`main\` reaches \`$BASE\`, the following release PR cannot merge."
               echo ""
               echo "By hand: branch \`${BRANCH:-chore/backmerge-v$VERSION}\` from \`main\`'s tip and open a PR into"
-              echo "\`next\` — see [\`docs/release.md\`](docs/release.md)."
+              echo "\`$BASE\` — see [\`docs/release.md\`](docs/release.md)."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -548,12 +565,13 @@ jobs:
       #
       # The outstanding merge is not unenforced, it is enforced somewhere it can actually stop
       # damage: `release-prep.mjs` blocks the next release while `main` is not an ancestor of
-      # `next`, and names this pull request. A red check mark is a worse instrument than a refusal
+      # the line, and names this pull request. A red check mark is a worse instrument than a refusal
       # at the point of harm.
       - name: The back-merge pull request could not be opened
         if: always() && steps.backmerge_scope.outputs.nothing_to_merge == 'false' && steps.backmerge_pr.outputs.pr_url == ''
         env:
           VERSION: ${{ steps.release_check.outputs.VERSION }}
+          BASE: ${{ steps.backmerge_scope.outputs.base }}
         run: |
-          echo "::error::v$VERSION is published and tagged, but the main -> next back-merge PR could not be opened. See the failed step above; verify-release-app-token.yml diagnoses a credential problem read-only. Until main reaches next, the following release PR cannot merge."
+          echo "::error::v$VERSION is published and tagged, but the main -> $BASE back-merge PR could not be opened. See the failed step above; verify-release-app-token.yml diagnoses a credential problem read-only. Until main reaches $BASE, the following release PR cannot merge."
           exit 1

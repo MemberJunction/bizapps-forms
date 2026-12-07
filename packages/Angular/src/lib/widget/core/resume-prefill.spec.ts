@@ -43,7 +43,14 @@ const DEFINITION: Pick<PublishedFormDefinition, 'pages'> = {
 };
 
 function snapshotWith(answers: StoredAnswerRow[]): ResumeSnapshot {
-  return { responseId: 'r-1', status: 'Partial', formVersionId: 'v-1', answers };
+  return {
+    responseId: 'r-1',
+    status: 'Partial',
+    formVersionId: 'v-1',
+    answers,
+    editable: false,
+    submissionRevision: 1,
+  };
 }
 
 /** Records what prefill wrote, so the assertions are about the answer map rather than a runtime. */

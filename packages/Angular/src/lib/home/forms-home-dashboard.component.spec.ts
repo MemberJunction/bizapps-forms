@@ -18,6 +18,7 @@ import { HOME_ENTITY, type FormStatus, type FormSummaryRow } from './home-models
 import { announceWrites } from '../shared/forms-writes';
 import { LOAD_TIMEOUT_MS } from '../shared/coalesced-load';
 import { ResourceData } from '@memberjunction/core-entities';
+import { ComputeBadgeProps, ComputeStatTileProps } from '@memberjunction/ui-primitives-core/core';
 import { HOME_URL_DEBOUNCE_MS } from './forms-home-dashboard.component';
 
 type HomeServiceSurface = Pick<FormsHomeService, 'loadForms' | 'archive' | 'restore' | 'createFromTemplate' | 'runAuthoringAction'>;
@@ -75,7 +76,10 @@ function makeProbe(
   service: HomeServiceSurface,
   location: object = fakeLocation().location,
   cdr: ChangeDetectorSurface = { markForCheck: () => undefined, detectChanges: () => undefined },
-  navigation: object = {},
+  // `OpenEntityRecord` because MJ's BaseDashboard (MJ acb958eaf, 2026-11-30) now calls it itself when
+  // nothing subscribes to the component's `OpenEntityRecord` output — which is every spec here, since
+  // no Explorer host is present. Without it, creating a form throws inside `emit()`.
+  navigation: object = { OpenEntityRecord: () => undefined },
 ): HomeProbe {
   const injector = Injector.create({
     providers: [
@@ -760,6 +764,119 @@ describe('FormsHomeDashboardComponent — the search and archived toggle live in
     await new Promise((settled) => setTimeout(settled, 0));
 
     expect(reads).toBe(0);
+    component.ngOnDestroy();
+  });
+});
+
+describe('FormsHomeDashboardComponent — MJ UI Primitives KPI & badge mapping (Wave S6)', () => {
+  const sampleRows: FormSummaryRow[] = [
+    { ...draftRow, id: 'f-pub-1', name: 'Onboarding', status: 'Published', responseCount: 14 },
+    { ...draftRow, id: 'f-pub-2', name: 'Feedback', status: 'Published', responseCount: 6 },
+    { ...draftRow, id: 'f-draft', name: 'Draft Intake', status: 'Draft', responseCount: 0 },
+    { ...draftRow, id: 'f-closed', name: 'Legacy Event', status: 'Closed', responseCount: 3 },
+  ];
+
+  it('maps each FormStatus to valid MJ UI Primitives badge tones and icon slugs', () => {
+    const component = makeComponent(homeService({}));
+
+    expect(component.badgeToneFor('Published')).toBe('success');
+    expect(component.badgeToneFor('Draft')).toBe('info');
+    expect(component.badgeToneFor('Closed')).toBe('warning');
+    expect(component.badgeToneFor('Unknown' as FormStatus)).toBe('neutral');
+
+    expect(component.statusIconFor('Published')).toBe('check');
+    expect(component.statusIconFor('Draft')).toBe('info');
+    expect(component.statusIconFor('Closed')).toBe('alert-triangle');
+    expect(component.statusIconFor('Unknown' as FormStatus)).toBe('info');
+
+    // Verify computed badge props accept the emitted tones cleanly
+    const badgeProps = ComputeBadgeProps({
+      Tone: component.badgeToneFor('Published'),
+      Variant: 'subtle',
+      Size: 'sm',
+      Pill: true,
+    });
+    expect(badgeProps.SafeTone).toBe('success');
+    expect(badgeProps.IsPill).toBe(true);
+  });
+
+  it('computes KPI counts and stat-tile compatible metrics for populated lists', async () => {
+    const component = makeComponent(homeService({ loadForms: async () => sampleRows }));
+    await component.loadForms();
+
+    expect(component.showKpiStrip).toBe(true);
+    expect(component.draftCount).toBe(1);
+    expect(component.publishedCount).toBe(2);
+    expect(component.archivedCount).toBe(1);
+    expect(component.totalResponsesValue).toBe(23);
+    expect(component.responsesBadgeText).toBe('1 archived');
+    expect(component.responsesBadgeTone).toBe('warning');
+
+    const tile = ComputeStatTileProps({
+      Label: 'Published',
+      Value: component.publishedCount,
+      IconName: 'check',
+      IconTone: 'success',
+      Tone: 'success',
+      Size: 'sm',
+      Level: 'elevated',
+      Elevation: 'sm',
+      BadgeText: 'Live',
+      BadgeTone: 'success',
+      BadgeVariant: 'subtle',
+    });
+    expect(tile.Metric.FormattedValue).toBe('2');
+    expect(tile.Badge?.SafeTone).toBe('success');
+  });
+
+  it('hides KPI strip during empty first-run, loading, and failed states', async () => {
+    const emptyComponent = makeComponent(homeService({ loadForms: async () => [] }));
+    await emptyComponent.loadForms();
+    expect(emptyComponent.listState).toBe('first-run');
+    expect(emptyComponent.showKpiStrip).toBe(false);
+
+    const failedComponent = makeComponent(homeService({ loadForms: async () => Promise.reject(new Error('offline')) }));
+    await failedComponent.loadForms();
+    expect(failedComponent.listState).toBe('failed');
+    expect(failedComponent.showKpiStrip).toBe(false);
+
+    let resolveLoad: (rows: FormSummaryRow[]) => void = () => undefined;
+    const loadingComponent = makeComponent(
+      homeService({ loadForms: () => new Promise<FormSummaryRow[]>((r) => (resolveLoad = r)) }),
+    );
+    const pending = loadingComponent.loadForms();
+    expect(loadingComponent.loading).toBe(true);
+    expect(loadingComponent.showKpiStrip).toBe(false);
+    resolveLoad(sampleRows);
+    await pending;
+    expect(loadingComponent.showKpiStrip).toBe(true);
+  });
+
+  it('shows em-dash and Unavailable badge when response counts could not be loaded', async () => {
+    const rowsWithUnknown: FormSummaryRow[] = [
+      { ...draftRow, id: 'f1', status: 'Published', responseCount: null },
+    ];
+    const component = makeComponent(homeService({ loadForms: async () => rowsWithUnknown }));
+    await component.loadForms();
+
+    expect(component.totalResponsesValue).toBe('—');
+    expect(component.responsesBadgeText).toBe('Unavailable');
+    expect(component.responsesBadgeTone).toBe('neutral');
+  });
+
+  it('keeps KPI strip visible when all forms are archived or search matches nothing', async () => {
+    const archivedRows: FormSummaryRow[] = [
+      { ...draftRow, id: 'c1', status: 'Closed', responseCount: 5 },
+    ];
+    const component = makeComponent(homeService({ loadForms: async () => archivedRows }));
+    await component.loadForms();
+    expect(component.listState).toBe('all-archived');
+    expect(component.showKpiStrip).toBe(true);
+
+    component.showArchived = true;
+    component.setQuery('no-such-form');
+    expect(component.listState).toBe('no-match');
+    expect(component.showKpiStrip).toBe(true);
     component.ngOnDestroy();
   });
 });

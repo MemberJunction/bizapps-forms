@@ -78,7 +78,7 @@
       <mjf-icon name="circle-info" /> {{ resumeNotice() }}
     </p>
   }
-  @if (resumed() && phase() === 'ready') {
+  @if (resumed() && phase() === 'ready' && !isEditing()) {
     <p class="mjf-resume-bar">
       <span class="mjf-resume-bar__text">We've brought back the answers you saved earlier.</span>
       <button type="button" class="mjf-resume-bar__action" (click)="startOver()">Not you? Start over</button>
@@ -118,6 +118,9 @@
       }
     }
     @case ('done') {
+      @if (errorText()) {
+        <p #bannerError class="mjf-banner-error" role="alert" tabindex="-1">{{ errorText() }}</p>
+      }
       @if (activeEndingScreen(); as es) {
         <mjf-form-screen [screen]="es" />
       } @else {
@@ -129,6 +132,18 @@
             <mjf-icon name="circle-check" class="mjf-done__icon" />
           }
           <p class="mjf-done__msg">{{ confirmationMessage() }}</p>
+        </div>
+      }
+      @if (canEdit()) {
+        <div class="mjf-done__actions">
+          <button
+            type="button"
+            class="mjf-retry mjf-done__edit"
+            [disabled]="reopening()"
+            (click)="editResponse()"
+          >
+            Edit your response
+          </button>
         </div>
       }
     }

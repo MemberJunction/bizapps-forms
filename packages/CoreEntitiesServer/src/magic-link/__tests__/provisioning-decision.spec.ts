@@ -71,6 +71,27 @@ describe('decideProvisioning', () => {
     });
   });
 
+  it('Email distributions never get a shared public token', () => {
+    // An Email distribution reaches people through PERSONAL links, one per recipient. A shared
+    // anonymous token beside them would let anyone holding it answer as no one in particular —
+    // so it is refused even on a host whose FORMS_MAGICLINK_CHANNELS lists Email.
+    const emailListed: MagicLinkProvisioningConfig = {
+      ...config,
+      linkableChannels: new Set(['PublicLink', 'Embed', 'QR', 'Email'] as const),
+    };
+    expect(decideProvisioning(state({ channelType: 'Email' }), emailListed)).toEqual({
+      revoke: false,
+      mint: false,
+      reason: 'not-eligible',
+    });
+    expect(decideProvisioning(live({ channelType: 'Email' }), emailListed)).toEqual({
+      revoke: true,
+      mint: false,
+      reason: 'revoke-channel-not-linkable',
+    });
+    expect(decideProvisioning(live({ channelType: 'Email', publicLinkToken: null }), emailListed).mint).toBe(false);
+  });
+
   it('reissues — revoke AND mint — when a live link has lost its token', () => {
     // AC5. Clearing `PublicLinkToken` on a live link is the reissue request: the old
     // credential dies and a fresh one replaces it, under the same slug.

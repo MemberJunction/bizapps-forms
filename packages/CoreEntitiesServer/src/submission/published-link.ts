@@ -31,12 +31,14 @@ import { FORMS_ENTITY } from '../shared/entity-names.js';
 import { parsePublishedDefinition } from '../shared/snapshot-parser.js';
 
 /**
- * The narrow slice of a data provider this flow uses — a single `RunView`. Typed minimally
- * (not the full `IRunViewProvider`) so BOTH the per-request `DatabaseProviderBase` (submit
- * pipeline) and a global `RunView` instance (upload endpoint) satisfy it without casts.
+ * The narrow slice of a data provider this flow uses — `RunView` plus optional `RunViews` batching.
+ * Typed minimally (not the full `IRunViewProvider`) so BOTH the per-request `DatabaseProviderBase`
+ * (submit pipeline) and a global `RunView` instance (upload endpoint) satisfy it without casts,
+ * while unit-test fakes that only implement `RunView` continue to work.
  */
 export interface DefinitionRunViewProvider {
   RunView<T = unknown>(params: RunViewParams, contextUser?: UserInfo): Promise<RunViewResult<T>>;
+  RunViews?<T = unknown>(params: RunViewParams[], contextUser?: UserInfo): Promise<RunViewResult<T>[]>;
 }
 
 /** Why a slug could not be resolved to an open, published form. */
@@ -47,6 +49,7 @@ export type DefinitionLoadFailure =
   | 'form-unreadable'
   | 'no-published-version'
   | 'version-mismatch'
+  | 'pinned-version-unavailable'
   | 'invalid-snapshot';
 
 /** Successful resolution: the distribution row, version row, and parsed definition. */
@@ -197,27 +200,64 @@ export async function readFormPublication(
  *
  * Trimmed because the value arrives from a JSON payload over the wire.
  */
-function sameGuid(a: string, b: string): boolean {
+export function sameGuid(a: string, b: string): boolean {
   return a.trim().toLowerCase() === b.trim().toLowerCase();
 }
 
 /**
- * Resolve a slug to its published definition.
- *
- * `contextUser` is the respondent (its row filter binds the distribution read to the session's own
- * link); `systemReader` reads the form's `Status` and its Published version, neither of which the
- * respondent role can read (#302). `expectedVersionId`, when
- * supplied (submit path), pins the response to the version the widget rendered; a mismatch is
- * reported so a stale tab cannot submit against a re-published form.
+ * Load one version of a form BY ID, as `systemReader` — the version a response is pinned to (identified-respondents
+ * plan Task A3). Keyed on the link's `FormID` as well, so an id from another form names nothing, and
+ * limited to versions that were ever served (`Published` or the `Retired` versions a republish left
+ * behind) — a Draft is never shown to a respondent, pinned or not.
  */
-export async function resolvePublishedDefinition(
+async function loadVersionById(
+  provider: DefinitionRunViewProvider,
+  formId: string,
+  versionId: string,
+  systemReader: UserInfo,
+): Promise<mjBizAppsFormsFormVersionEntityType | undefined> {
+  const result = await provider.RunView<mjBizAppsFormsFormVersionEntityType>(
+    {
+      EntityName: FORMS_ENTITY.FormVersion,
+      ExtraFilter: `ID=${quoteSqlString(versionId)} AND FormID=${quoteSqlString(formId)} AND Status IN ('Published', 'Retired')`,
+      ResultType: 'simple',
+      MaxRows: 1,
+    },
+    systemReader,
+  );
+  if (!result.Success) {
+    LogError(`[Forms] Could not read pinned version ${versionId} of form ${formId}: ${result.ErrorMessage}`);
+    return undefined;
+  }
+  const version = result.Results[0];
+  return version && sameGuid(version.ID, versionId) ? version : undefined;
+}
+
+/** A link resolved as far as its distribution: open, and its form Published. Flat, like the result above. */
+export interface OpenLinkResult {
+  ok: boolean;
+  distribution?: mjBizAppsFormsFormDistributionEntityType;
+  /**
+   * The form's Published version, read with the publication check: `null` when that read found none
+   * (or failed — already logged), so the caller does not read it a second time.
+   */
+  publishedVersion?: mjBizAppsFormsFormVersionEntityType | null;
+  failure?: DefinitionLoadFailure;
+}
+
+/**
+ * The first half of {@link resolvePublishedDefinition}: the distribution behind `slug` (read as the
+ * respondent, so its row filter binds the session to its own link), inside its window, on a form that
+ * is Published. Split out so the save can settle WHICH response the session names — and so which
+ * version it is pinned to — before any version is chosen.
+ */
+export async function resolveOpenLink(
   provider: DefinitionRunViewProvider,
   slug: string,
   contextUser: UserInfo,
   systemReader: UserInfo,
-  options: { expectedVersionId?: string; now?: Date } = {},
-): Promise<DefinitionLoadResult> {
-  const now = options.now ?? new Date();
+  now: Date = new Date(),
+): Promise<OpenLinkResult> {
   const distribution = await loadDistribution(provider, slug, contextUser);
   if (!distribution) {
     return { ok: false, failure: 'distribution-not-found' };
@@ -231,23 +271,134 @@ export async function resolvePublishedDefinition(
   if (distributionWindowClosed(distribution, now)) {
     return { ok: false, failure: 'distribution-closed' };
   }
-
-  const publication = await readFormPublication(provider, distribution.FormID, systemReader, `link '${slug}'`);
+  // Publication and the Published version travel in one batched read; the version rides along so the
+  // common (unpinned) path does not read it again in resolveLinkVersion.
+  const { publication, version } = await loadPublicationAndVersion(provider, distribution.FormID, systemReader, slug);
   if (publication !== 'published') {
     return { ok: false, failure: publication === 'unreadable' ? 'form-unreadable' : 'form-not-published' };
   }
+  return { ok: true, distribution, publishedVersion: version ?? null };
+}
 
-  const version = await loadPublishedVersion(provider, distribution.FormID, systemReader, slug);
+/**
+ * The second half: the version an open link serves, and its parsed definition.
+ *
+ * `pinnedVersionId` — the version the caller's response already carries (identified-respondents plan Task A3) —
+ * is served instead of the Published one: a response stays on the version it started under, so a
+ * republish mid-way neither strands the respondent nor relabels their answers. Without a pin it is the
+ * form's Published version. `expectedVersionId` (the version the widget rendered, on a save) must
+ * match whichever was chosen, so a tab can never submit against a version it did not render.
+ */
+export async function resolveLinkVersion(
+  provider: DefinitionRunViewProvider,
+  distribution: mjBizAppsFormsFormDistributionEntityType,
+  systemReader: UserInfo,
+  options: {
+    slug: string;
+    pinnedVersionId?: string;
+    expectedVersionId?: string;
+    /**
+     * The Published version {@link resolveOpenLink} already read, reused when there is no pin;
+     * `null` means it was read and there is none. Omitted means it was not read yet.
+     */
+    publishedVersion?: mjBizAppsFormsFormVersionEntityType | null;
+  },
+): Promise<DefinitionLoadResult> {
+  const version = options.pinnedVersionId
+    ? await loadVersionById(provider, distribution.FormID, options.pinnedVersionId, systemReader)
+    : options.publishedVersion !== undefined
+      ? (options.publishedVersion ?? undefined)
+      : await loadPublishedVersion(provider, distribution.FormID, systemReader, options.slug);
   if (!version) {
-    return { ok: false, failure: 'no-published-version' };
+    return { ok: false, failure: options.pinnedVersionId ? 'pinned-version-unavailable' : 'no-published-version' };
   }
   if (options.expectedVersionId && !sameGuid(options.expectedVersionId, version.ID)) {
     return { ok: false, failure: 'version-mismatch' };
   }
-
   const definition = parsePublishedDefinition(version.DefinitionSnapshot);
   if (!definition) {
     return { ok: false, failure: 'invalid-snapshot' };
   }
   return { ok: true, value: { distribution, version, definition } };
+}
+
+/**
+ * Resolve a slug to its published definition: {@link resolveOpenLink}, then the Published version
+ * through {@link resolveLinkVersion}.
+ *
+ * `contextUser` is the respondent (its row filter binds the distribution read to the session's own
+ * link); `systemReader` reads the form's `Status` and its Published version, neither of which the
+ * respondent role can read (#302). `expectedVersionId`, when supplied, must be the Published
+ * version; a mismatch is reported so a stale tab cannot submit against a re-published form. The
+ * respondent save does not come through here — it pins to its response's version first.
+ */
+export async function resolvePublishedDefinition(
+  provider: DefinitionRunViewProvider,
+  slug: string,
+  contextUser: UserInfo,
+  systemReader: UserInfo,
+  options: { expectedVersionId?: string; now?: Date } = {},
+): Promise<DefinitionLoadResult> {
+  const link = await resolveOpenLink(provider, slug, contextUser, systemReader, options.now);
+  if (!link.ok || !link.distribution) {
+    return { ok: false, failure: link.failure };
+  }
+  return resolveLinkVersion(provider, link.distribution, systemReader, {
+    slug,
+    expectedVersionId: options.expectedVersionId,
+    publishedVersion: link.publishedVersion,
+  });
+}
+
+/**
+ * Load the form's publication status and its Published version in a single `RunViews` batch when
+ * the provider supports batching, falling back to sequential `RunView`s for minimal test fakes.
+ */
+async function loadPublicationAndVersion(
+  provider: DefinitionRunViewProvider,
+  formId: string,
+  systemReader: UserInfo,
+  slug: string,
+): Promise<{ publication: FormPublication; version: mjBizAppsFormsFormVersionEntityType | undefined }> {
+  if (typeof provider.RunViews === 'function') {
+    const [formResult, versionResult] = await provider.RunViews(
+      [
+        {
+          EntityName: FORMS_ENTITY.Form,
+          ExtraFilter: `ID=${quoteSqlString(formId)}`,
+          Fields: ['ID', 'Status'],
+          ResultType: 'simple',
+          MaxRows: 1,
+        },
+        {
+          EntityName: FORMS_ENTITY.FormVersion,
+          ExtraFilter: publishedVersionFilter(formId),
+          OrderBy: 'VersionNumber DESC',
+          ResultType: 'simple',
+        },
+      ],
+      systemReader,
+    );
+    if (!formResult?.Success) {
+      LogError(`[Forms] Could not read the status of form ${formId} (link '${slug}'): ${formResult?.ErrorMessage}`);
+      return { publication: 'unreadable', version: undefined };
+    }
+    const formRow = (formResult.Results as { Status: string }[] | undefined)?.[0];
+    if (formRow?.Status !== 'Published') {
+      return { publication: 'not-published', version: undefined };
+    }
+    if (!versionResult?.Success) {
+      LogError(`[Forms] Could not read the published version of form ${formId} (link '${slug}'): ${versionResult?.ErrorMessage}`);
+      return { publication: 'published', version: undefined };
+    }
+    const version = (versionResult.Results as mjBizAppsFormsFormVersionEntityType[] | undefined)?.[0];
+    return { publication: 'published', version };
+  }
+
+  const publication = await readFormPublication(provider, formId, systemReader, `link '${slug}'`);
+  if (publication !== 'published') {
+    return { publication, version: undefined };
+  }
+  const version = await loadPublishedVersion(provider, formId, systemReader, slug);
+  return { publication, version };
 }

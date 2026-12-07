@@ -42,7 +42,32 @@ export const DISTRIBUTION_STYLES = /* css */ `
   border-right: 1px solid var(--mjf-rule);
   background: var(--mj-bg-surface);
 }
-.dm-rail-head { display: flex; align-items: center; justify-content: space-between; gap: var(--mjf-gap-sm); }
+.dm-rail-head { display: flex; align-items: center; justify-content: space-between; gap: var(--mjf-gap-sm); flex-wrap: wrap; }
+.dm-rail-actions { display: flex; align-items: center; gap: var(--mjf-gap-xs); flex-wrap: wrap; }
+.dm-create-choices { display: flex; align-items: center; justify-content: center; gap: var(--mjf-gap-sm); flex-wrap: wrap; }
+.dm-recipient-counts { display: flex; align-items: center; gap: var(--mjf-gap-sm); flex-wrap: wrap; }
+.dm-recipient-add { display: flex; align-items: stretch; gap: var(--mjf-gap-sm); flex-wrap: wrap; }
+.dm-recipient-email { flex: 2 1 220px; min-width: 0; }
+.dm-recipient-name { flex: 1 1 160px; min-width: 0; }
+.dm-recipient-toolbar { display: flex; align-items: center; gap: var(--mjf-gap-sm); flex-wrap: wrap; }
+.dm-recipient-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--mjf-rule); }
+.dm-recipient-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mjf-gap);
+  padding: var(--mjf-card-pad-sm) 0;
+  border-bottom: 1px solid var(--mjf-rule);
+  flex-wrap: wrap;
+}
+.dm-recipient-identity { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dm-recipient-primary { display: flex; align-items: baseline; gap: var(--mjf-gap-sm); flex-wrap: wrap; }
+.dm-recipient-display { font-size: var(--mjf-body); font-weight: 600; color: var(--mj-text-primary); }
+.dm-recipient-addr { font-size: var(--mjf-meta); color: var(--mj-text-secondary); }
+.dm-recipient-error { font-size: var(--mjf-label); color: var(--mj-status-error-text); }
+.dm-recipient-meta { display: flex; align-items: center; gap: var(--mjf-gap-sm); flex: none; }
+.dm-recipient-actions { display: flex; align-items: center; gap: var(--mjf-gap-xs); flex-wrap: wrap; }
+.dm-reminder-settings { border-top: 1px solid var(--mjf-rule); padding-top: var(--mjf-gap-sm); }
 .dm-rail-title {
   margin: 0;
   font-size: var(--mjf-label);
@@ -199,6 +224,19 @@ export const DISTRIBUTION_STYLES = /* css */ `
    handle as an opaque light square that ignores the page's colours, so on a dark theme it shows
    as a white notch. A long list scrolls instead. */
 .dm-origins { display: flex; flex-direction: column; gap: var(--mjf-gap-sm); margin-top: var(--mjf-stack); }
+/* Sized by the textarea's rows (one more than the script's lines, so a horizontal scrollbar on a
+   narrow screen does not push the last line out of view), not by a fixed height that silently cuts
+   the script off when it grows. */
+.dm-listener {
+  min-height: 0;
+  height: auto;
+  resize: none;
+  font-family: var(--mj-font-family-mono, monospace);
+  font-size: var(--mjf-meta);
+  background: var(--mj-bg-surface-sunken);
+  white-space: pre;
+  overflow-x: auto;
+}
 .dm-origins-input {
   min-height: 0;
   height: 5.5rem;

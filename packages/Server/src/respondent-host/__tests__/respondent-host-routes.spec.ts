@@ -70,11 +70,18 @@ vi.mock('@mj-biz-apps/forms-core-entities-server', async (importOriginal) => ({
 
 /** The slug the faked redeem was asked for, so the parity cases can assert what the route read. */
 let redeemedSlug: string | undefined;
+/** The personal token the faked personal-link redeem was asked for, if that door was taken. */
+let redeemedPersonalToken: string | undefined;
 let redeemOutcome: { ok: boolean; token?: string; distribution?: mjBizAppsFormsFormDistributionEntityType };
 
 vi.mock('../redeem.service', () => ({
   redeemSlugToToken: async (_deps: unknown, slug: string) => {
     redeemedSlug = slug;
+    return redeemOutcome;
+  },
+  redeemPersonalLinkToToken: async (_deps: unknown, slug: string, token: string) => {
+    redeemedSlug = slug;
+    redeemedPersonalToken = token;
     return redeemOutcome;
   },
 }));
@@ -106,6 +113,7 @@ const DISTRIBUTION = {
 
 beforeEach(() => {
   redeemedSlug = undefined;
+  redeemedPersonalToken = undefined;
   redeemOutcome = { ok: true, token: 'session-jwt', distribution: DISTRIBUTION };
   rowsByEntity['MJ_BizApps_Forms: Forms'] = [{ Description: 'Tell us how we did. Takes two minutes.' }];
 });
@@ -239,6 +247,39 @@ describe('GET /favicon.ico', () => {
       const res = await get('/favicon.ico//');
       await res.text();
       expect(res.status).toBe(401);
+    });
+  });
+});
+
+describe('a personal link /f/:slug/i/:token (identified-respondents plan Task A2)', () => {
+  it('redeems the token from the path and serves the page marked as a personal link', async () => {
+    await withServer(async (get) => {
+      const res = await get('/f/customer-survey/i/personal-tok%2B1', { headers: { Cookie: 'mjf_resume=pointer' } });
+      const html = await res.text();
+      expect(res.status).toBe(200);
+      expect(redeemedSlug).toBe('customer-survey');
+      expect(redeemedPersonalToken).toBe('personal-tok+1');
+      expect(html).toContain('data-personal-link="1"');
+      // The person's own link is their resume; a device pointer from another link is not consulted.
+      expect(html).not.toContain('data-has-draft="1"');
+      expect(res.headers.get('cache-control')).toBe('no-store');
+    });
+  });
+
+  it('leaves a malformed personal path to the next handler', async () => {
+    await withServer(async (get) => {
+      const res = await get('/f/customer-survey/x/tok');
+      await res.text();
+      expect(res.status).toBe(401);
+      expect(redeemedSlug).toBeUndefined();
+    });
+  });
+
+  it('a plain /f/:slug still takes the shared-link door', async () => {
+    await withServer(async (get) => {
+      await (await get('/f/customer-survey')).text();
+      expect(redeemedSlug).toBe('customer-survey');
+      expect(redeemedPersonalToken).toBeUndefined();
     });
   });
 });

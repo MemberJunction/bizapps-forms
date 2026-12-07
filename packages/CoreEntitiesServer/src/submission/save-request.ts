@@ -59,6 +59,12 @@ export interface RespondentSaveRequest {
   readonly turnstileToken?: string;
   readonly clientMeta?: ClientMeta;
   readonly answers: FormAnswerInput[];
+  /**
+   * Edit after submit (identified-respondents plan A4): the `SubmissionRevision` the owner reopened. A FINAL save
+   * carrying it replaces a submitted response's answers when that revision is still the one open for
+   * editing; ignored on a partial save and absent on every ordinary save.
+   */
+  readonly editingRevision?: number;
   readonly caller: RespondentCaller;
 }
 
@@ -90,5 +96,38 @@ export interface RespondentSaveResult {
   confirmationMessage?: string;
   /** Where to send the respondent when ended: the ending's redirect, else the form-wide one. */
   redirectUrl?: string;
+  /**
+   * Set (true) when a personal-link save met the recipient's response already submitted: nothing
+   * was written, and the respondent is shown the response's own stored ending (identified-respondents plan A2).
+   */
+  alreadySubmitted?: boolean;
+  /**
+   * On a `Complete` result: whether the caller may reopen the response (`ReopenResponse`) — they can
+   * prove they own it (a personal-link recipient, or the non-empty session that submitted it) and
+   * the distribution is open, which it is for any save that got this far.
+   */
+  editable?: boolean;
+  /** On a `Complete` result: the response's stored revision (1 on first submission, +1 per accepted edit). */
+  submissionRevision?: number;
+  /**
+   * Set (true) when an edit was refused because the response was changed elsewhere since it was
+   * reopened: a newer revision with different answers is stored. Nothing was written; the widget
+   * tells the respondent and reloads the response.
+   */
+  conflict?: boolean;
   errors: FieldError[];
+}
+
+/** Input to `FormSubmissionEngine.ReopenResponse` (`Forms.ReopenResponse`, identified-respondents plan Task A4). */
+export interface RespondentReopenRequest {
+  readonly distributionSlug: string;
+  readonly responseId: string;
+  readonly caller: RespondentCaller;
+}
+
+/** Outcome of `FormSubmissionEngine.ReopenResponse`. */
+export interface RespondentReopenResult {
+  readonly success: boolean;
+  readonly submissionRevision?: number;
+  readonly message?: string;
 }

@@ -142,6 +142,44 @@
             "checksum": "9ac5ed351fe471a8d18414b2237a7edfc35c407fc643397344ddcdbfb9a80312"
           }
         }
+      ],
+      "MJ: Components": [
+        {
+          "fields": {
+            "ApplicationID": "@parent:ID",
+            "Name": "FormsOverview",
+            "Namespace": "Forms/Widgets",
+            "Version": "1.0.0",
+            "Title": "Forms Overview",
+            "Description": "Summary KPIs for published forms, draft forms, and completed form responses.",
+            "Type": "Widget",
+            "Status": "Published",
+            "ApprovalStatus": "Approved",
+            "ExecutionMode": "Compiled",
+            "DriverClass": "FormsOverviewWidget",
+            "Icon": "fa-solid fa-file-lines",
+            "Category": "Forms",
+            "SupportedSurfaces": "home,dashboard,desktop-widget",
+            "Specification": {
+              "name": "FormsOverview",
+              "namespace": "Forms/Widgets",
+              "version": "1.0.0",
+              "title": "Forms Overview",
+              "description": "Summary KPIs for published forms, draft forms, and completed form responses.",
+              "type": "widget",
+              "driverClass": "FormsOverviewWidget",
+              "defaultColSpan": 6,
+              "supportedSurfaces": [
+                "home",
+                "dashboard",
+                "desktop-widget"
+              ]
+            }
+          },
+          "primaryKey": {
+            "ID": "27E62AC0-ECA6-4F6B-8471-0805FAA21D6B"
+          }
+        }
       ]
     },
     "primaryKey": {

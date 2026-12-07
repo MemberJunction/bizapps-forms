@@ -43,5 +43,32 @@
     "primaryKey": {
       "ID": "918925E8-CB7C-43AF-A743-A5AB3998E106"
     }
+  },
+  {
+    "_comments": [
+      "THE RECIPIENT REMINDER SWEEP (identified-respondents plan Task A5). Runs hourly (`0 0 * * * *`, six-field",
+      "cron with seconds first) across open Email distributions that configure ReminderIntervalDays",
+      "and MaxReminders. spClaimRecipientsForSend atomically claims due rows and stamps LastReminderAt",
+      "and ReminderCount, so overlapping or manual runs never double-email. No sync block."
+    ],
+    "fields": {
+      "Name": "Forms — Recipient Reminder Sweep (hourly)",
+      "Description": "Sends scheduled reminder emails to invited recipients on open Email distributions who have not yet submitted a Complete response.",
+      "JobTypeID": "@lookup:MJ: Scheduled Job Types.DriverClass=FormsRecipientReminderDriver",
+      "CronExpression": "0 0 * * * *",
+      "Timezone": "UTC",
+      "Status": "Active",
+      "ConcurrencyMode": "Skip",
+      "MissedRunPolicy": "RunOnce",
+      "RunImmediatelyIfNeverRun": false,
+      "NotifyOnSuccess": false,
+      "NotifyOnFailure": false,
+      "NotifyViaEmail": false,
+      "NotifyViaInApp": false,
+      "Configuration": {}
+    },
+    "primaryKey": {
+      "ID": "A5C91E34-8B2D-4C67-9F01-3E7A6D4B8219"
+    }
   }
 ]

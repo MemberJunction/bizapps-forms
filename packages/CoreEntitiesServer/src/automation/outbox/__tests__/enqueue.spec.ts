@@ -13,7 +13,15 @@ const VERSION = 'bbbbbbbb-2222-4222-8222-000000000002';
 const DISTRIBUTION = 'cccccccc-3333-4333-8333-000000000003';
 
 function payload(overrides: Partial<ResponseSubmittedPayload> = {}): ResponseSubmittedPayload {
-  return { ResponseID: RESPONSE, FormVersionID: VERSION, FormDistributionID: DISTRIBUTION, Trigger: 'OnComplete', PartialSaveKey: null, ...overrides };
+  return {
+    ResponseID: RESPONSE,
+    FormVersionID: VERSION,
+    FormDistributionID: DISTRIBUTION,
+    Trigger: 'OnComplete',
+    PartialSaveKey: null,
+    SubmissionRevision: 1,
+    ...overrides,
+  };
 }
 
 function world(events: FakeRow[] = [], failSave?: string) {
@@ -27,7 +35,21 @@ describe('OUTBOX_RESPONSE_SUBMITTED.Publish', () => {
     await OUTBOX_RESPONSE_SUBMITTED.Publish(payload(), db.provider, makeContextUser());
 
     expect(db.tables[EVENTS]).toHaveLength(1);
-    expect(db.tables[EVENTS][0]).toMatchObject({ FormResponseID: RESPONSE, Trigger: 'OnComplete', PartialSaveKey: null, Status: 'Pending' });
+    expect(db.tables[EVENTS][0]).toMatchObject({
+      FormResponseID: RESPONSE,
+      Trigger: 'OnComplete',
+      PartialSaveKey: null,
+      SubmissionRevision: 1,
+      Status: 'Pending',
+    });
+  });
+
+  it('persists the payload\'s SubmissionRevision for a resubmit event', async () => {
+    const db = world();
+
+    await OUTBOX_RESPONSE_SUBMITTED.Publish(payload({ SubmissionRevision: 3 }), db.provider, makeContextUser());
+
+    expect(db.tables[EVENTS][0]).toMatchObject({ FormResponseID: RESPONSE, Trigger: 'OnComplete', SubmissionRevision: 3, Status: 'Pending' });
   });
 
   it('skips a partial whose key equals the latest partial\'s', async () => {

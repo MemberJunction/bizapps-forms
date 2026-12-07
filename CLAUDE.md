@@ -66,6 +66,7 @@ several details in the originals are wrong here, and each file says where and wh
 | `.claude/rules/migrations-codegen.md` | `migrations/**` | CodeGen SQL is appended under a `-- CodeGen output (appended)` banner; the standalone file is deleted |
 | `.claude/rules/generated-code.md` | `packages/*/src/**/generated/**` | **Never hand-edit CodeGen output** — why the rule survived being followed-in-spirit, and what the durable check would be. Enforced by `.claude/hooks/block-generated-edits.mjs` |
 | `.claude/skills/mj-upgrade/` | on request | Full MJ version-upgrade runbook, including the core `__mj` migration that the pin bump alone does **not** do |
+| `.claude/skills/refresh-readme-screenshots/` | on request | Re-seed the More Cheese (ICF) Forms world, capture all 8 HiDPI README/Showcase screenshots (`0` console errors, `< 500 KB`), and run the 7-point visual QA rubric |
 
 Known corrections applied during the port, so nobody re-derives them: this repo uses `.spec.ts` not
 `.test.ts`; `@memberjunction/test-utils`, `scripts/scaffold-tests.mjs` and MJ's `guides/*.md` do not
@@ -186,6 +187,14 @@ apps/MJAPI            # API-only harness; there is no MJExplorer here
 - `RunView`/`RunViews` don't throw — check `.Success`. `Save()`/`Delete()` return booleans — check them and read `LatestResult.CompleteMessage` on failure.
 - Use `RunViews` (plural) to batch; `ResultType: 'entity_object'` only when mutating, `'simple'` (+ `Fields`) for read-only.
 - Never spread a BaseEntity — use `.GetAll()`.
+
+## BizApps Performance & Caching Standard (5 Rules)
+Full detail and examples live in [`.claude/rules/data-access.md`](.claude/rules/data-access.md). Every read path in this repo must follow all five rules:
+1. **`BaseEngine` taxonomy & lookup caching**: Use `FormsEngineBase.Instance` (`@mj-biz-apps/forms-entities`) for shared non-RLS reference tables (`Form Categories`, `Form Styles` — `CacheLocal: true`) with O(1) indexed lookups (`FormCategoryById`, `FormCategoriesByParentId`, `FormStyleById`, `FormStyleByName`). Never re-query cached taxonomy tables in components or services.
+2. **Multi-provider, impersonation & RLS `CacheLocal` safety**: Override `ProviderToUse` (`this._activeProvider ?? Metadata.Provider`) instead of latching BaseEngine's initial provider; set `CacheLocal: false` on any RLS- or user-scoped entity (never share RLS rows in browser IndexedDB); gate optional/restricted entities with `CanRead` (`md.EntityByName(name)?.GetUserPermisions(user)?.CanRead !== false`); track `_loadedForUserId` and invalidate on user switch.
+3. **`rv.RunViews([...])` batching**: Zero `Promise.all([rv.RunView(...), ...])` and zero sequential independent `await rv.RunView(...)` waterfalls — batch into one `rv.RunViews([...])` call via `RunView.FromMetadataProvider(provider)` (or `new RunView(provider)` server-side), using `ResultType: 'simple'` + `Fields` for read-only projections.
+4. **`ConversationEngine`-style bounded container caching**: Cache bounded per-`FormID` structural definitions (`FormsEngineBase.Instance.GetFormDefinition(formId)`) with LRU cap (default 50 forms), in-flight promise deduplication, user-switch clearing, and automatic `BaseEntityEvent` invalidation (local `save`/`delete` + `remote-invalidate`). **NEVER** cache unbounded transactional tables (`Form Responses`, `Form Response Answers`, `Form Automation Runs`, `Form Automation Events`, `Form Entity Binding Records`, `Form Uploads`) or arbitrary filtered lists.
+5. **RLS-safe two-step entity reads**: Never bypass entity RLS with raw SQL subqueries over restricted views; resolve accessible parent IDs via first-class `RunView` under the caller's context, chunk `IN (...)` filters (e.g., 200 IDs/chunk) batched via `RunViews`, and always check & surface `!res.Success` errors (never silently treat a failed read as empty).
 
 ## Anonymous submission (the crux — see plan §4)
 - Public submissions ride an **anonymous, multi-use, scoped magic link** wrapped by a `FormDistribution` record. Authorization is enforced from the JWT `mj_scopes` union — never DB roles — so there is no privilege accretion.

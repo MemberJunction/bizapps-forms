@@ -756,3 +756,79 @@ describe('deleting a distribution (behaviour)', () => {
     expect(vi.mocked(LogError).mock.calls.flat().join('\n')).toMatch(/invite-live[\s\S]*orphaned/);
   });
 });
+
+describe('personal recipient links follow the distribution CloseAt (behaviour)', () => {
+  // An Email distribution's links live in recipients' inboxes. Moving CloseAt must move every
+  // live recipient invite's expiry with it — in ONE set-based statement inside the save's own
+  // transaction — and must never re-mint, or every link already emailed would stop working.
+  const SYNC = 'spFormDistributionSyncRecipientInviteExpiry';
+
+  function emailDistribution(): Subject {
+    const s = subject();
+    s.ChannelType = 'Email';
+    return s;
+  }
+
+  it('extending CloseAt keeps emailed links working', async () => {
+    const s = emailDistribution();
+    const minter = minterLoggingTo(s.events);
+    MagicLinkMinterRegistry.Instance.Register(minter);
+    s.CloseAt = new Date('2027-05-01T00:00:00.000Z');
+    s.fields.set('CloseAt', { Dirty: true, OldValue: '2027-04-01T00:00:00.000Z', Value: '2027-05-01T00:00:00.000Z' });
+
+    expect(await s.Save()).toBe(true);
+    expect(minter.mints).toEqual([]);
+    expect(minter.revokes).toEqual([]);
+    const syncs = s.statements.filter((sql) => sql.includes(SYNC));
+    expect(syncs).toEqual([
+      `EXEC [__mj_BizAppsForms].[${SYNC}] @DistributionID = 'dist-1', @ExpiresAt = '2027-05-01T00:00:00.000Z'`,
+    ]);
+    // Inside the turn: after the row is saved, before the transaction commits.
+    expect(s.events).toEqual(['begin', 'lock', 'save', 'lock', 'commit']);
+  });
+
+  it('clearing CloseAt passes NULL, so the links stop expiring', async () => {
+    const s = emailDistribution();
+    MagicLinkMinterRegistry.Instance.Register(minterLoggingTo(s.events));
+    s.fields.set('CloseAt', { Dirty: true, OldValue: '2027-04-01T00:00:00.000Z', Value: null });
+
+    expect(await s.Save()).toBe(true);
+    expect(s.statements.filter((sql) => sql.includes(SYNC))).toEqual([
+      `EXEC [__mj_BizAppsForms].[${SYNC}] @DistributionID = 'dist-1', @ExpiresAt = NULL`,
+    ]);
+  });
+
+  it('a save that leaves CloseAt alone touches no recipient invite', async () => {
+    const s = emailDistribution();
+    MagicLinkMinterRegistry.Instance.Register(minterLoggingTo(s.events));
+    expect(await s.Save()).toBe(true);
+    expect(s.statements.some((sql) => sql.includes(SYNC))).toBe(false);
+  });
+
+  it('a CREATE has no recipients yet, so it syncs nothing', async () => {
+    const s = emailDistribution();
+    s.IsSaved = false;
+    s.CloseAt = new Date('2027-05-01T00:00:00.000Z');
+    MagicLinkMinterRegistry.Instance.Register(minterLoggingTo(s.events));
+    expect(await s.Save()).toBe(true);
+    expect(s.statements.some((sql) => sql.includes(SYNC))).toBe(false);
+  });
+
+  it('a sync that fails rolls the distribution save back and refuses it', async () => {
+    const s = emailDistribution();
+    MagicLinkMinterRegistry.Instance.Register(minterLoggingTo(s.events));
+    s.fields.set('CloseAt', { Dirty: true, OldValue: null, Value: '2027-05-01T00:00:00.000Z' });
+    s.CloseAt = new Date('2027-05-01T00:00:00.000Z');
+    const read = s.ProviderToUse.ExecuteSQL.bind(s.ProviderToUse);
+    s.ProviderToUse.ExecuteSQL = async <T,>(sql: string): Promise<T[]> => {
+      if (sql.includes(SYNC)) {
+        throw new Error('invite update refused');
+      }
+      return read<T>(sql);
+    };
+
+    expect(await s.Save()).toBe(false);
+    expect(s.events.at(-1)).toBe('rollback');
+    expect(s.LatestResult?.CompleteMessage).toContain('invite update refused');
+  });
+});

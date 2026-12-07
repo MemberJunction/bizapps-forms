@@ -51,6 +51,23 @@ import type { ClaimLookup } from '../distribution-claims/claim-contract.js';
 import { findDistributionClaims, readClaimProviders } from '../distribution-claims/find-claims.js';
 import type { DistributionChannelType } from '../magic-link/config.js';
 import { FormDistributionEntityServer } from '../magic-link/FormDistributionEntityServer.js';
+import {
+  addDistributionRecipients,
+  reissueDistributionRecipientLink,
+  revokeDistributionRecipient,
+  sendDistributionInvitations,
+  sendDistributionReminders,
+  type AddRecipientsRequest,
+  type AddRecipientsResult,
+  type ReissueRecipientLinkRequest,
+  type ReissueRecipientLinkResult,
+  type RevokeRecipientRequest,
+  type RevokeRecipientResult,
+  type SendInvitationsRequest,
+  type SendInvitationsResult,
+  type SendRemindersRequest,
+  type SendRemindersResult,
+} from '../recipients/recipient-invites.js';
 import { FORMS_ENTITY } from '../shared/entity-names.js';
 import { requireEntityTransactions, requireServerEntity, runEngineCall, runEngineUnitOfWork, saveFailure } from './engine-guards.js';
 import { isGuid } from '../shared/guid.js';
@@ -232,6 +249,66 @@ export class FormDistributionEngine extends BaseSingleton<FormDistributionEngine
    */
   public async Reissue(distributionId: string, provider: DatabaseProviderBase, user: UserInfo): Promise<DistributionLink> {
     return this.applyVerb(distributionId, provider, user, REISSUE);
+  }
+
+  /**
+   * Add recipients to a distribution row by row (`Forms.AddRecipients`); duplicate email addresses
+   * on the distribution count as skipped.
+   */
+  public async AddRecipients(
+    request: AddRecipientsRequest,
+    provider: DatabaseProviderBase,
+    user: UserInfo,
+  ): Promise<AddRecipientsResult> {
+    return addDistributionRecipients(request, provider, user);
+  }
+
+  /**
+   * Claim due recipients on a distribution, mint and record each personal invite before sending,
+   * and send invitation emails after commit (`Forms.SendInvitations`).
+   */
+  public async SendInvitations(
+    request: SendInvitationsRequest,
+    provider: DatabaseProviderBase,
+    user: UserInfo,
+  ): Promise<SendInvitationsResult> {
+    return sendDistributionInvitations(request, provider, user);
+  }
+
+  /**
+   * Atomically claim due non-responders on an open Email distribution and send reminder emails
+   * reusing each recipient's personal link (`Forms.SendReminders`).
+   */
+  public async SendReminders(
+    request: SendRemindersRequest,
+    provider: DatabaseProviderBase,
+    user: UserInfo,
+  ): Promise<SendRemindersResult> {
+    return sendDistributionReminders(request, provider, user);
+  }
+
+  /**
+   * Revoke a recipient's previous magic-link invite and replace `InviteToken` in the same unit of
+   * work (`Forms.ReissueRecipientLink`).
+   */
+  public async ReissueRecipientLink(
+    request: ReissueRecipientLinkRequest,
+    provider: DatabaseProviderBase,
+    user: UserInfo,
+  ): Promise<ReissueRecipientLinkResult> {
+    return reissueDistributionRecipientLink(request, provider, user);
+  }
+
+  /**
+   * Revoke a recipient's personal magic-link invite, clear their token and mark them `Revoked` in
+   * the same unit of work (`Forms.RevokeRecipient`).
+   */
+  public async RevokeRecipient(
+    request: RevokeRecipientRequest,
+    provider: DatabaseProviderBase,
+    user: UserInfo,
+  ): Promise<RevokeRecipientResult> {
+    return revokeDistributionRecipient(request, provider, user);
   }
 
   /**

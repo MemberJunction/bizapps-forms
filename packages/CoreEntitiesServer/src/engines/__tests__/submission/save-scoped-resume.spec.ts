@@ -20,7 +20,9 @@ import {
   makeVersion,
   respondentPermissions,
   type ExistingResponseRow,
+  type FakeRow,
 } from '../../../testing/index.js';
+import { FORMS_ENTITY } from '../../../shared/entity-names.js';
 
 const ROW_ID = '9da322e6-0000-4000-8000-000000000001';
 const OTHER_ROW_ID = '33910b9e-0000-4000-8000-000000000002';
@@ -37,6 +39,13 @@ function partialSubmission(overrides?: Partial<EngineSaveSubmission>): EngineSav
     answers: [{ questionId: 'q-name', textValue: 'Ada' }],
     ...overrides,
   };
+}
+
+/** The two versions of a republished form, as `Form Versions` rows. */
+function republished(): FakeRow[] {
+  const retired = { ...makeVersion(makeDefinition({ formVersionId: 'ver-RETIRED' })), ID: 'ver-RETIRED', VersionNumber: 1, Status: 'Retired' as const };
+  const current = { ...makeVersion(makeDefinition()), VersionNumber: 2 };
+  return [{ ...retired }, { ...current }];
 }
 
 function draftRow(overrides?: Partial<ExistingResponseRow>): ExistingResponseRow {
@@ -58,10 +67,13 @@ function resumedContext(args: {
   scopeResourceId?: string;
   sessionId?: string;
   partialCount?: number;
+  /** Serve both versions of a republished form: `ver-RETIRED` behind the Published `ver-1`. */
+  versions?: boolean;
 }): { ctx: EngineSaveContext; saved: () => { entityName: string; values: Record<string, unknown> }[] } {
   const fake = makeFakeProvider({
     distribution: makeDistribution(),
     version: makeVersion(makeDefinition()),
+    tables: args.versions ? { [FORMS_ENTITY.FormVersion]: republished() } : undefined,
     createPermissions: respondentPermissions(),
     existingResponses: args.rows,
     formResponseCount: args.partialCount ?? 0,
@@ -108,15 +120,32 @@ describe('a response-scoped session', () => {
     }
   });
 
-  it('resolves a draft whose form version has since been republished', async () => {
-    // Decision 7: a typo-fix republish must not strand every open draft. Every OTHER lookup in the
-    // pipeline pins FormVersionID, so without the scoped branch this row is invisible.
-    const { ctx } = resumedContext({ rows: [draftRow({ FormVersionID: 'ver-RETIRED' })] });
+  it('resolves a draft whose form version has since been republished, on the version it started under', async () => {
+    // Decision 7 (revised by identified-respondents plan Task A3): a republish must not strand an open draft, and
+    // must not relabel it either. The resumed widget renders the PINNED version, so its saves name
+    // that version — and the row keeps it.
+    const { ctx, saved } = resumedContext({ rows: [draftRow({ FormVersionID: 'ver-RETIRED' })], versions: true });
 
-    const result = await saveThroughEngine(ctx, partialSubmission());
+    const result = await saveThroughEngine(ctx, partialSubmission({ formVersionId: 'ver-RETIRED' }));
 
     expect(result.success).toBe(true);
     expect(result.responseId).toBe(ROW_ID);
+    const responseWrites = saved().filter((s) => s.entityName.endsWith('Form Responses'));
+    expect(responseWrites.length).toBeGreaterThan(0);
+    for (const write of responseWrites) {
+      expect(write.values.FormVersionID).toBe('ver-RETIRED');
+    }
+  });
+
+  it('refuses a resumed save that names the current version instead of the pinned one', async () => {
+    // It used to be re-stamped onto the current version; now the answers would carry labels the
+    // response was never asked under, so the save is refused and nothing is written.
+    const { ctx, saved } = resumedContext({ rows: [draftRow({ FormVersionID: 'ver-RETIRED' })], versions: true });
+
+    const result = await saveThroughEngine(ctx, partialSubmission());
+
+    expect(result.success).toBe(false);
+    expect(saved()).toHaveLength(0);
   });
 
   it('does not charge a resumed autosave against the per-version draft ceiling', async () => {
@@ -152,6 +181,34 @@ describe('a response-scoped session', () => {
 
     expect(result.success).toBe(true);
     expect(result.responseId).toBe(ROW_ID);
+  });
+
+  it('a response-scoped resume that submits is not offered Edit when its session is not the row\'s owner', async () => {
+    const promoted = resumedContext({ rows: [draftRow()] });
+    const promotedResult = await saveThroughEngine(promoted.ctx, partialSubmission({ partial: false }));
+
+    expect(promotedResult.success).toBe(true);
+    expect(promotedResult.status).toBe('Complete');
+    expect(promotedResult.editable).toBe(false);
+
+    const ownerlessRepeat = resumedContext({
+      rows: [draftRow({ Status: 'Complete', AnonymousSessionID: '', SourceMetadata: JSON.stringify({ clientResponseId: ROW_ID }) })],
+      scopeResourceId: '',
+    });
+    const repeatResult = await saveThroughEngine(
+      ownerlessRepeat.ctx,
+      partialSubmission({ partial: false, clientResponseId: ROW_ID }),
+    );
+
+    expect(repeatResult.success).toBe(true);
+    expect(repeatResult.status).toBe('Complete');
+    expect(repeatResult.editable).toBe(false);
+
+    const owningSession = resumedContext({ rows: [draftRow()], sessionId: FIRST_SITTING });
+    const ownerResult = await saveThroughEngine(owningSession.ctx, partialSubmission({ partial: false }));
+
+    expect(ownerResult.success).toBe(true);
+    expect(ownerResult.editable).toBe(true);
   });
 });
 

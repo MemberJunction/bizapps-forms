@@ -383,5 +383,23 @@
       "lastModified": "2026-09-18T18:45:47.993Z",
       "checksum": "557b2f2d442156dd31b2ae55bcfb3080cb61cf2d094d43039aa4c5907568aba6"
     }
+  },
+  {
+    "primaryKey": {
+      "ID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Distribution Recipients"
+    },
+    "fields": {},
+    "relatedEntities": {
+      "MJ: Entity Fields": [
+        {
+          "primaryKey": {
+            "ID": "@lookup:MJ: Entity Fields.Name=FormResponseID&EntityID=@parent:ID"
+          },
+          "fields": {
+            "IncludeRelatedEntityNameFieldInBaseView": false
+          }
+        }
+      ]
+    }
   }
 ]

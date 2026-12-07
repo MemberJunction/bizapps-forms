@@ -35,6 +35,7 @@ import type { BaseEntity, DatabaseProviderBase, UserInfo } from '@memberjunction
 import { dateAnswerInstant, quoteSqlString } from '@mj-biz-apps/forms-entities';
 import type {
   JSONValue,
+  mjBizAppsFormsFormDistributionRecipientEntity,
   mjBizAppsFormsFormResponseAnswerEntity,
   mjBizAppsFormsFormResponseAnswerEntityType,
   mjBizAppsFormsFormResponseEntity,
@@ -42,9 +43,12 @@ import type {
 } from '@mj-biz-apps/forms-entities';
 import { syncFileLinks } from '../file-links/file-links.js';
 import { MJFileLinkGateway } from '../file-links/mj-file-link-gateway.js';
+import { advanceRecipientStatus } from '../recipients/recipient-status.js';
 import { FORMS_ENTITY } from '../shared/entity-names.js';
 import { procedureCallInSchema } from '../shared/forms-procedure.js';
 import { isTerminalResponseStatus } from './response-status.js';
+import { answersMatchStored } from './answer-sameness.js';
+import { loadStoredAnswerRows } from './resume-snapshot.js';
 import { stampFormDistribution } from './resume-columns.js';
 import type { ValidatedAnswer } from '@mj-biz-apps/forms-entities';
 import { isGuid } from '../shared/guid.js';
@@ -84,8 +88,28 @@ export interface PersistenceInputs {
    *
    * NEVER taken from the request body — it is copied off the verified JWT claim by the pipeline. A
    * caller who could name their own scope would have re-invented the header replay #138 closes.
+   *
+   * Under a personal (recipient) link it is the response the recipient row links — read by the save's
+   * transaction under the recipient row lock — so a second device's session, whose header names a
+   * different sitting, is recognised as the owner of the response the first device started.
    */
   scopedResponseId?: string;
+  /**
+   * The bizapps-common Person the response is attributed to: a personal link's recipient
+   * `PersonID`, never taken from the request body. Written once, when the row has none.
+   */
+  respondentPersonId?: string;
+  /**
+   * Edit after submit (identified-respondents plan A4): the revision the owner reopened. Read only on a FINAL save
+   * that meets a `Complete` row — see {@link decideSealedWrite}.
+   */
+  editingRevision?: number;
+  /**
+   * The `FormDistributionRecipient` row this personal-link save belongs to (identified-respondents plan A5).
+   * When present, the recipient's `Started` or `Submitted` status is advanced inside the save
+   * transaction right next to the response write, not after commit.
+   */
+  recipientId?: string;
 }
 
 /** The caller identity these inputs describe. One place builds it, so no call site can forget half. */
@@ -96,6 +120,11 @@ function callerOf(inputs: PersistenceInputs): ResponseCaller {
 /** Outcome of persistence. */
 export type PersistenceResult =
   | { outcome: 'failed'; message: string }
+  /**
+   * An edit naming a revision the response has moved past, with answers that differ from the ones
+   * stored: another device changed it since this one reopened it. Nothing was written.
+   */
+  | { outcome: 'conflict'; responseId: string; submissionRevision: number }
   | {
       outcome: 'saved';
       responseId: string;
@@ -118,6 +147,18 @@ export type PersistenceResult =
        * the `OnComplete` message; a re-completion or a deduped no-op is neither.
        */
       completedNow: boolean;
+      /**
+       * True when this write was an accepted EDIT of a submitted response: its answers were replaced
+       * and its revision bumped. Owes a new `OnComplete` event (for {@link submissionRevision}) and
+       * never a quota slot.
+       */
+      resubmitted?: boolean;
+      /** The row's `SubmissionRevision` after this write. */
+      submissionRevision: number;
+      /** True only when THIS save created a brand-new response row (not a duplicate-key recovery or update). */
+      createdByThisSave: boolean;
+      /** The row's `AnonymousSessionID` as stored after the save (`null` when absent). */
+      ownerSessionId: string | null;
     };
 
 /** Internal result of saving the parent response row. Flat, so field access needs no narrowing. */
@@ -146,6 +187,12 @@ interface SaveResponseResult {
    * concurrent request already Completed the row (idempotent no-op).
    */
   skipAnswers?: boolean;
+  /** The row is Complete and this write is an accepted edit of it (see {@link decideSealedWrite}). */
+  resubmit?: boolean;
+  /** The row is Complete and this edit lost to a newer revision with different answers. */
+  conflict?: boolean;
+  /** True only when `createResponse` inserted a new row rather than loading or colliding on an existing one. */
+  createdByThisSave?: boolean;
 }
 
 /** Internal result of saving a single answer row. */
@@ -287,7 +334,10 @@ export function foldId(value: string | null | undefined): string {
 export interface ResponseCaller {
   /** The `x-session-id` header, as `UserPayload.sessionId`. Blank for a client that omits it. */
   readonly sessionId: string;
-  /** The response this caller's JWT is scoped to, when their session is a resume session. */
+  /**
+   * The response this caller's JWT is scoped to: a resume session's response, or the response a
+   * personal-link session's recipient owns.
+   */
   readonly scopedResponseId?: string;
 }
 
@@ -438,7 +488,13 @@ function applyResponseIdentity(
     return refusal;
   }
   response.FormID = inputs.formId;
-  response.FormVersionID = inputs.formVersionId;
+  // PINNED, write-once (identified-respondents plan Task A3): a response stays on the version it started under,
+  // so only a row being created takes the version — an existing row keeps the one it was answered
+  // under. The engine already saves against that version; this is what keeps a write that adopts a
+  // row (a recipient claim, a duplicate-key recovery) from relabelling it.
+  if (!response.FormVersionID) {
+    response.FormVersionID = inputs.formVersionId;
+  }
   // WRITE-ONCE, and stored in the SAME normalized form the ownership check compares. Two rules,
   // and the second is what keeps the first honest.
   //
@@ -473,6 +529,10 @@ function applyResponseIdentity(
     response.SourceMetadata = JSON.stringify(inputs.sourceMetadata);
   }
   stampFormDistribution(response, inputs.distributionId);
+  // Write-once like the owner: a response attributed to a person stays attributed to them.
+  if (inputs.respondentPersonId && !response.RespondentPersonID) {
+    response.RespondentPersonID = inputs.respondentPersonId;
+  }
   return { ok: true };
 }
 
@@ -523,7 +583,7 @@ async function createResponse(
   // it, so it starts as a draft and is sealed once they are stored. See `applyResponseOutcome`.
   response.Status = 'Partial';
   if (await response.Save()) {
-    return { ok: true, entity: response, pendingSeal: true, countable: countsCompletion(inputs) };
+    return { ok: true, entity: response, pendingSeal: true, countable: countsCompletion(inputs), createdByThisSave: true };
   }
   // Save failed. If a CONCURRENT request already created the row at our adopted client id, the
   // dedupe/adopt SELECTs missed it (they ran before that insert committed) and we collided on
@@ -602,7 +662,7 @@ async function reconcileDuplicate(
  *
  * A database error propagates: the caller's transaction rolls back on it like any other.
  */
-async function lockResponseRow(provider: DatabaseProviderBase, responseId: string, contextUser: UserInfo): Promise<void> {
+export async function lockResponseRow(provider: DatabaseProviderBase, responseId: string, contextUser: UserInfo): Promise<void> {
   const entity = provider.EntityByName(FORMS_ENTITY.FormResponse);
   if (!entity) {
     throw new Error(`"${FORMS_ENTITY.FormResponse}" is not in this host's metadata, so response ${responseId} cannot be locked.`);
@@ -615,6 +675,43 @@ async function lockResponseRow(provider: DatabaseProviderBase, responseId: strin
   const q = (name: string): string => provider.QuoteIdentifier(name);
   const table = provider.QuoteSchemaAndView(entity.SchemaName, entity.BaseTable);
   await provider.ExecuteSQL(`SELECT ${q('ID')} FROM ${table} WHERE ${q('ID')} = ${quoteSqlString(responseId)} FOR UPDATE`, undefined, undefined, contextUser);
+}
+
+/**
+ * What a write that met a SEALED row may do — read under the response row lock, so two devices'
+ * edits are decided one at a time (identified-respondents plan Task A4):
+ *   - a FINAL save naming the revision that is open for editing (`EditOpenRevision` set and equal to
+ *     `SubmissionRevision`) is an accepted edit: its answers replace the stored ones and the revision
+ *     moves on (in {@link persistSubmission});
+ *   - a final naming an OLDER revision whose answers differ from the stored ones is a conflict —
+ *     another device's edit won — and writes nothing;
+ *   - anything else (a partial, a plain final, a retry of the accepted edit, a Disqualified row) is
+ *     today's idempotent no-op.
+ * A stored-answer read that fails is a failure, never a guess in either direction.
+ */
+async function decideSealedWrite(
+  provider: DatabaseProviderBase,
+  response: mjBizAppsFormsFormResponseEntity,
+  inputs: PersistenceInputs,
+  contextUser: UserInfo,
+): Promise<SaveResponseResult> {
+  const noOp: SaveResponseResult = { ok: true, entity: response, pendingSeal: false, countable: false, skipAnswers: true };
+  const revision = inputs.editingRevision;
+  if (!inputs.complete || inputs.disqualified || revision === undefined || response.Status !== 'Complete') {
+    return noOp;
+  }
+  const stored = response.SubmissionRevision;
+  if (response.EditOpenRevision !== null && revision === stored) {
+    return { ok: true, entity: response, pendingSeal: false, countable: false, resubmit: true };
+  }
+  if (revision >= stored) {
+    return noOp;
+  }
+  const current = await loadStoredAnswerRows(provider, response.ID, contextUser);
+  if (!current) {
+    return { ok: false, message: SAVE_FAILED_MESSAGE };
+  }
+  return answersMatchStored(inputs.answers, current) ? noOp : { ok: true, entity: response, pendingSeal: false, countable: false, conflict: true };
 }
 
 /** UPDATE/PROMOTE an existing parent FormResponse row in place; returns it or a failure. */
@@ -645,8 +742,11 @@ async function updateResponse(
   // whole window. Without this the row was downgraded, its answers deleted and rewritten, and
   // the quota counted it again, because the promotion check below asks only about `Complete`.
   // `reconcileDuplicate` has always made this check; this is the path that never learned it.
+  //
+  // One exception, decided HERE because only here is the row read under its lock: an owner's edit of
+  // a submitted response (identified-respondents plan A4) — see `decideSealedWrite`.
   if (isTerminalStatus(response.Status)) {
-    return { ok: true, entity: response, pendingSeal: false, countable: false, skipAnswers: true };
+    return decideSealedWrite(provider, response, inputs, contextUser);
   }
   // The row is `Partial` — the guard above is exhaustive over every other status — so this write
   // can only ever be an update in place or a promotion, and a promotion counts once. The old
@@ -921,11 +1021,25 @@ export async function persistSubmission(
     return { outcome: 'failed', message: saved.message ?? SAVE_FAILED_MESSAGE };
   }
   const responseId = saved.entity.ID;
+  const revision = saved.entity.SubmissionRevision || 1;
 
   // A concurrent request already Completed this row (duplicate-key recovery): it is terminal, so
   // its answers and count are already recorded — return the existing id/status untouched.
   if (saved.skipAnswers) {
-    return { outcome: 'saved', responseId, status: saved.entity.Status, deduped: true, completedNow: false, sourceMetadata: saved.entity.SourceMetadata };
+    return {
+      outcome: 'saved',
+      responseId,
+      status: saved.entity.Status,
+      deduped: true,
+      completedNow: false,
+      sourceMetadata: saved.entity.SourceMetadata,
+      submissionRevision: revision,
+      createdByThisSave: false,
+      ownerSessionId: saved.entity.AnonymousSessionID ?? null,
+    };
+  }
+  if (saved.conflict) {
+    return { outcome: 'conflict', responseId, submissionRevision: revision };
   }
 
   // One pass for both paths. A fresh CREATE has nothing stored, so this inserts; an upsert or a
@@ -946,6 +1060,15 @@ export async function persistSubmission(
       return { outcome: 'failed', message: logSaveFailure('sealing', FORMS_ENTITY.FormResponse, saved.entity) };
     }
   }
+  if (saved.resubmit) {
+    return completeResubmit(provider, inputs, saved.entity, contextUser);
+  }
+
+  // Recipient status hook (identified-respondents plan Task A5): Started and Submitted are written INSIDE the
+  // save transaction, next to the response write, not after commit.
+  if (!(await advanceRecipientStatusInTransaction(provider, inputs, contextUser))) {
+    return { outcome: 'failed', message: SAVE_FAILED_MESSAGE };
+  }
 
   // Runs on partial saves too: a respondent who uploaded on page one should see the file on the
   // response before they finish. Reconciling from the CURRENT answers is what makes the upsert
@@ -953,5 +1076,67 @@ export async function persistSubmission(
   // change, and the attachments follow the answers.
   await attachResponseFiles(provider, inputs, responseId, contextUser);
 
-  return { outcome: 'saved', responseId, status: statusFor(inputs), completedNow: saved.countable === true };
+  return {
+    outcome: 'saved',
+    responseId,
+    status: statusFor(inputs),
+    completedNow: saved.countable === true,
+    submissionRevision: revision,
+    createdByThisSave: saved.createdByThisSave === true,
+    ownerSessionId: saved.entity.AnonymousSessionID ?? null,
+  };
+}
+
+/**
+ * Advance the personal-link recipient's status (`Started` on a draft/knockout, `Submitted` on a
+ * completion) inside the save transaction, forward-only via {@link advanceRecipientStatus}.
+ */
+async function advanceRecipientStatusInTransaction(
+  provider: DatabaseProviderBase,
+  inputs: PersistenceInputs,
+  contextUser: UserInfo,
+): Promise<boolean> {
+  const recipientId = inputs.recipientId?.trim();
+  if (!recipientId) {
+    return true;
+  }
+  const recipient = await provider.GetEntityObject<mjBizAppsFormsFormDistributionRecipientEntity>(
+    FORMS_ENTITY.DistributionRecipient,
+    contextUser,
+  );
+  if (!(await recipient.Load(recipientId))) {
+    const raw = recipient.LatestResult?.CompleteMessage ?? NO_PROVIDER_DETAIL;
+    LogError(`[Forms] loading recipient ${recipientId} to advance status failed: ${withoutQueryEcho(raw)}`);
+    return true;
+  }
+  const target = inputs.complete && !inputs.disqualified ? 'Submitted' : 'Started';
+  if (!advanceRecipientStatus(recipient, target)) {
+    return true;
+  }
+  if (!(await recipient.Save())) {
+    const raw = recipient.LatestResult?.CompleteMessage ?? NO_PROVIDER_DETAIL;
+    LogError(`[Forms] updating recipient ${recipientId} status to ${target} failed: ${withoutQueryEcho(raw)}`);
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Close an accepted edit, its answers already replaced: the next revision, the edit closed, the row
+ * still `Complete` and counted once (no quota slot — `completedNow` stays false). `SubmittedAt` keeps
+ * the first submission's instant; the revision and MJ's record changes date the edit.
+ */
+async function completeResubmit(
+  provider: DatabaseProviderBase,
+  inputs: PersistenceInputs,
+  response: mjBizAppsFormsFormResponseEntity,
+  contextUser: UserInfo,
+): Promise<PersistenceResult> {
+  response.SubmissionRevision = response.SubmissionRevision + 1;
+  response.EditOpenRevision = null;
+  if (!(await response.Save())) {
+    return { outcome: 'failed', message: logSaveFailure('resubmitting', FORMS_ENTITY.FormResponse, response) };
+  }
+  await attachResponseFiles(provider, inputs, response.ID, contextUser);
+  return { outcome: 'saved', responseId: response.ID, status: 'Complete', completedNow: false, resubmitted: true, submissionRevision: response.SubmissionRevision, createdByThisSave: false, ownerSessionId: response.AnonymousSessionID ?? null };
 }
