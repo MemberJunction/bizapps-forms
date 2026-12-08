@@ -3,6 +3,7 @@
   "next": {
     "edgeOnlyMigrations": [
       "V202611201515__v1.1.x__Form_Publish_Approval.sql",
+      "V202611231200__v1.1.x__Resource_Share_Invite_Resource_Types.sql",
       "V202612021200__v1.1.x__Identified_Respondents.sql"
     ]
   },
