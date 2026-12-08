@@ -4,7 +4,7 @@
       "The resource an anonymous public-link magic-link invite is scoped to (Kind='resource-share').",
       "MJ refuses to redeem a resource-share invite whose ResourceTypeID does not resolve (MJ 6.3,",
       "MagicLinkService.RedeemInvite), and MagicLinkInviteMinter refuses to mint one without it.",
-      "Also shipped by V202611231200, under this ID and with these values, because that migration",
+      "Also shipped by V202612081501, under this ID and with these values, because that migration",
       "backfills existing invites and needs the row at its point in the chain. No sync block."
     ],
     "fields": {

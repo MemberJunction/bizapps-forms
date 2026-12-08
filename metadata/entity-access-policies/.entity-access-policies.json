@@ -1,0 +1,618 @@
+[
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Forms",
+      "Name": "Forms: Owner User",
+      "Description": "Grants the Form owner and reporting-chain managers CRUD/Share access with Status visibility tiers.",
+      "PolicyKind": "Owner",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Forms",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": "User",
+      "PrincipalIDField": "OwnerUserID",
+      "VisibilityField": "Status",
+      "VisibilityTierMapJSON": "{\"Archived\":1,\"Draft\":0,\"Published\":1}",
+      "DefaultMaxVisibilityTier": 0,
+      "InheritUpHierarchy": true,
+      "PropagatesToLinked": true,
+      "CanRead": true,
+      "CanUpdate": true,
+      "CanDelete": true,
+      "CanShare": true,
+      "ParentEntityField": null,
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "E40670B1-27FC-4C8D-B7C9-097BE49E9D3F"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Forms",
+      "Name": "Forms: Published Template Public",
+      "Description": "Allows reading published reusable Form templates.",
+      "PolicyKind": "Owner",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Forms",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": "Public",
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 3,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": true,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": null,
+      "ConditionRulesJSON": "[{\"Field\":\"IsTemplate\",\"Op\":\"=\",\"Values\":[true]},{\"Field\":\"Status\",\"Op\":\"=\",\"Values\":[\"Published\"]}]",
+      "IsActive": true,
+      "Sequence": 20
+    },
+    "primaryKey": {
+      "ID": "5DBE3DE6-B52E-405F-9450-9AC88A76D38A"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Versions",
+      "Name": "FormVersions: Parent Form Inherit",
+      "Description": "Inherits access from the parent Form via FormID.",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Forms",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": true,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": "FormID",
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "DFA1C432-E34D-4992-A937-10FFCD2B240B"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Pages",
+      "Name": "FormPages: Parent Form Inherit",
+      "Description": "Inherits access from the parent Form via FormID.",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Forms",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": true,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": "FormID",
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "17285E0D-9588-41A6-8677-9D7E79422972"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Questions",
+      "Name": "FormQuestions: Parent Form Inherit",
+      "Description": "Inherits access from the parent Form via FormID.",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Forms",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": true,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": "FormID",
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "CCCAF558-4E3B-4D00-8C9C-A7C832F83A56"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Screens",
+      "Name": "FormScreens: Parent Form Inherit",
+      "Description": "Inherits access from the parent Form via FormID.",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Forms",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": true,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": "FormID",
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "274BA64E-0B55-4603-81F2-27DD3F645024"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Automations",
+      "Name": "FormAutomations: Parent Form Inherit",
+      "Description": "Inherits access from the parent Form via FormID.",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Forms",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": true,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": "FormID",
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "7BAA056B-F03A-4308-A8B2-52288C21906B"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Entity Bindings",
+      "Name": "FormEntityBindings: Parent Form Inherit",
+      "Description": "Inherits access from the parent Form via FormID.",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Forms",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": true,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": "FormID",
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "B640B904-85FC-4233-81A3-86E78B660E47"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Question Options",
+      "Name": "FormQuestionOptions: Parent FormQuestion Inherit",
+      "Description": "Inherits access from the parent FormQuestion (and enclosing Form).",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Questions",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": true,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": "QuestionID",
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "507088AD-0A2B-4AA5-AD1F-50FEA2A8D1AF"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Distributions",
+      "Name": "FormDistributions: Parent Form Inherit",
+      "Description": "Inherits Form owner/shared grants via FormID.",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Forms",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": true,
+      "CanRead": true,
+      "CanUpdate": true,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": "FormID",
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "90EA5D50-7CF6-4827-AC85-9376671F0A52"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Distributions",
+      "Name": "FormDistributions: Active Recipient TeamJoin",
+      "Description": "Grants non-revoked identified recipients Read access to their FormDistribution.",
+      "PolicyKind": "TeamJoin",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Distribution Recipients",
+      "TargetRecordField": "FormDistributionID",
+      "PrincipalSourceType": "Person",
+      "PrincipalIDField": "PersonID",
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 2,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": null,
+      "ConditionRulesJSON": "[{\"Field\":\"Status\",\"Op\":\"<>\",\"Values\":[\"Revoked\"]}]",
+      "IsActive": true,
+      "Sequence": 20
+    },
+    "primaryKey": {
+      "ID": "0E2704FA-E233-46F9-B328-2F0DD2E55C63"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Distribution Recipients",
+      "Name": "FormDistributionRecipients: Subject Person",
+      "Description": "Grants a non-revoked recipient Read access to their own recipient record.",
+      "PolicyKind": "Owner",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Distribution Recipients",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": "Person",
+      "PrincipalIDField": "PersonID",
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 0,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": null,
+      "ConditionRulesJSON": "[{\"Field\":\"Status\",\"Op\":\"<>\",\"Values\":[\"Revoked\"]}]",
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "B12F7D0B-5DC4-4EDF-B161-C4C190D82B87"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Distribution Recipients",
+      "Name": "FormDistributionRecipients: Parent Distribution Inherit",
+      "Description": "Inherits access from the parent FormDistribution.",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Distributions",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": true,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": "FormDistributionID",
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 20
+    },
+    "primaryKey": {
+      "ID": "F542580A-E5EE-44E0-B795-49CAB978FAAC"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Responses",
+      "Name": "FormResponses: Respondent Person Owner",
+      "Description": "Grants the identified respondent Read/Update access to their own FormResponse.",
+      "PolicyKind": "Owner",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Responses",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": "Person",
+      "PrincipalIDField": "RespondentPersonID",
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 0,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": true,
+      "CanRead": true,
+      "CanUpdate": true,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": null,
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "6FA9886A-D2DB-4075-8701-296AC5211EBD"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Responses",
+      "Name": "FormResponses: Recipient Person TeamJoin",
+      "Description": "Grants a non-revoked FormDistributionRecipient Read/Update access to their linked FormResponse.",
+      "PolicyKind": "TeamJoin",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Distribution Recipients",
+      "TargetRecordField": "FormResponseID",
+      "PrincipalSourceType": "Person",
+      "PrincipalIDField": "PersonID",
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 0,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": true,
+      "CanRead": true,
+      "CanUpdate": true,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": null,
+      "ConditionRulesJSON": "[{\"Field\":\"Status\",\"Op\":\"<>\",\"Values\":[\"Revoked\"]}]",
+      "IsActive": true,
+      "Sequence": 20
+    },
+    "primaryKey": {
+      "ID": "39B8A206-2FDE-4E39-86DE-A50C00D87674"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Responses",
+      "Name": "FormResponses: Parent Form Inherit",
+      "Description": "Inherits Form owner/shared grants via FormID.",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Forms",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": true,
+      "CanRead": true,
+      "CanUpdate": true,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": "FormID",
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 30
+    },
+    "primaryKey": {
+      "ID": "61695554-1AF2-4BA2-9569-92F0EF199903"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Response Answers",
+      "Name": "FormResponseAnswers: Parent Response Inherit",
+      "Description": "Inherits access from the parent FormResponse (and enclosing Form).",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Responses",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": true,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": "ResponseID",
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "08F95CA1-2971-4B8D-879C-E58AB5D75067"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Uploads",
+      "Name": "FormUploads: Uploader User Owner",
+      "Description": "Grants the uploader and reporting-chain managers Read access.",
+      "PolicyKind": "Owner",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Uploads",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": "User",
+      "PrincipalIDField": "UploadedByUserID",
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 0,
+      "InheritUpHierarchy": true,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": null,
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "C6185C19-2A33-4FCF-A21B-A846A29A5702"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Uploads",
+      "Name": "FormUploads: Parent Form Inherit",
+      "Description": "Inherits access from the parent Form via FormID.",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Forms",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": "FormID",
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 20
+    },
+    "primaryKey": {
+      "ID": "E72809F7-18CC-4313-B967-802B310F74D1"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Automation Events",
+      "Name": "FormAutomationEvents: Parent Response Inherit",
+      "Description": "Inherits access from the parent FormResponse (and enclosing Form).",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Responses",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": "FormResponseID",
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "8558F762-BF9D-4CEF-8305-2713841B0C2F"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Automation Runs",
+      "Name": "FormAutomationRuns: Parent Response Inherit",
+      "Description": "Inherits access from the parent FormResponse (and enclosing Form).",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Responses",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": "FormResponseID",
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "AA168FB7-2FEE-44FD-BE19-69B2CCA1E393"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Entity Binding Records",
+      "Name": "FormEntityBindingRecords: Parent Response Inherit",
+      "Description": "Inherits access from the parent FormResponse (and enclosing Form) plus linked target.",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Responses",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": "FormResponseID",
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "6AA72B77-E838-42BA-85B2-EEB4D97850AB"
+    }
+  }
+]

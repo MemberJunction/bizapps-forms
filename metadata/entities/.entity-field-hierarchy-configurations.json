@@ -26,7 +26,10 @@
           "fields": {
             "Configuration": {
               "Hierarchy": {
-                "IsHierarchy": true
+                "IsHierarchy": true,
+                "MaintainClosure": true,
+                "ClosureInheritanceScope": "Containment",
+                "MaxClosureDepth": 32
               }
             }
           },
