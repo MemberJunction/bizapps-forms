@@ -31,7 +31,8 @@
     "scheduled-jobs",
     "notification-types",
     "users",
-    "user-roles"
+    "user-roles",
+    "entity-access-policies"
   ],
   "emitSyncNotes": false,
   "sqlLogging": {
