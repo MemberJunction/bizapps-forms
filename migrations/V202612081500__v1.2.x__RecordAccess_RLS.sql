@@ -19,11 +19,21 @@
 -- =============================================================================
 
 
+
+SET ANSI_NULLS ON;
+
+GO
+
+SET QUOTED_IDENTIFIER ON;
+
+GO
+
+
 -- 1. Persisted computed RecordUUID columns & filtered indexes
 
 IF COL_LENGTH(N'${flyway:defaultSchema}.FormEntityBindingRecord', N'TargetRecordUUID') IS NULL
 BEGIN
-    ALTER TABLE [${flyway:defaultSchema}].[FormEntityBindingRecord] ADD [TargetRecordUUID] AS TRY_CONVERT(UNIQUEIDENTIFIER, CASE WHEN [TargetRecordID] LIKE N'ID|%' THEN SUBSTRING([TargetRecordID], 4, 36) ELSE [TargetRecordID] END) PERSISTED;
+    ALTER TABLE [${flyway:defaultSchema}].[FormEntityBindingRecord] ADD [TargetRecordUUID] AS TRY_CONVERT(UNIQUEIDENTIFIER, CASE WHEN LTRIM(RTRIM([TargetRecordID])) LIKE N'ID|%' THEN SUBSTRING(LTRIM(RTRIM([TargetRecordID])), 4, 36) ELSE LTRIM(RTRIM([TargetRecordID])) END) PERSISTED;
 END;
 GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IDX_FormEntityBindingRecord_TargetEntityID_TargetRecordUUID' AND object_id = OBJECT_ID(N'[${flyway:defaultSchema}].[FormEntityBindingRecord]'))

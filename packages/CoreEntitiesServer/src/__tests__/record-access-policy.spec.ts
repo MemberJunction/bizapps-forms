@@ -35,7 +35,8 @@ describe('bizapps-forms — Record Access Slice 7B Contract (Clean LegacyRowFilt
         expect(ss).not.toContain('vwFormDistributionRecipients');
         expect(ss).not.toContain('vwFormResponses');
 
-        // Computed TargetRecordUUID + atomic backfill before flip
+        // ANSI_NULLS / QUOTED_IDENTIFIER before persisted computed columns + atomic backfill before flip
+        expect(ss.indexOf('SET QUOTED_IDENTIFIER ON;')).toBeLessThan(ss.indexOf('ADD [TargetRecordUUID] AS TRY_CONVERT'));
         expect(ss).toContain('ADD [TargetRecordUUID] AS TRY_CONVERT');
         expect(pg).toContain('ADD COLUMN "TargetRecordUUID" uuid GENERATED ALWAYS AS');
         expect(ss.indexOf('INSERT INTO [${mjSchema}].[RecordAccessGrant]')).toBeLessThan(

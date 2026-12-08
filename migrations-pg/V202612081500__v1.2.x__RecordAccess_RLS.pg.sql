@@ -22,10 +22,10 @@ BEGIN
         ALTER TABLE "${flyway:defaultSchema}"."FormEntityBindingRecord"
             ADD COLUMN "TargetRecordUUID" uuid GENERATED ALWAYS AS (
                 CASE
-                    WHEN "TargetRecordID" ~* '^id\|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-                        THEN substring("TargetRecordID" FROM 4 FOR 36)::uuid
-                    WHEN "TargetRecordID" ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-                        THEN "TargetRecordID"::uuid
+                    WHEN btrim("TargetRecordID") ~* '^id\|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+                        THEN substring(btrim("TargetRecordID") FROM 4 FOR 36)::uuid
+                    WHEN btrim("TargetRecordID") ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+                        THEN btrim("TargetRecordID")::uuid
                     ELSE NULL
                 END
             ) STORED;
