@@ -3,7 +3,8 @@
   "next": {
     "edgeOnlyMigrations": [
       "V202611201515__v1.1.x__Form_Publish_Approval.sql",
-      "V202612021200__v1.1.x__Identified_Respondents.sql"
+      "V202612021200__v1.1.x__Identified_Respondents.sql",
+      "V202612081500__v1.2.x__RecordAccess_RLS.sql"
     ]
   },
   "lines": {
