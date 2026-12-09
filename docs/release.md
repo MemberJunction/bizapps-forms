@@ -1,7 +1,14 @@
 # Cutting a release
 
-Two pull requests, and both are opened for you. You merge the first; GitHub merges the second. Nothing is ever pushed to `main` or `next` — not by
-you, not by a workflow. That constraint is not a limitation being worked around; it is the shape of
+Two pull requests, and both are opened for you. You merge the first; GitHub merges the second. Nothing is ever pushed to `main`, `next` or a release line — not by
+you, not by a workflow.
+
+**A release comes from the release line, never from `next`.** `next` builds on MJ edge and never
+publishes ([`guides/RELEASE_LINES.md`](../guides/RELEASE_LINES.md)). The line that publishes as
+`latest` is the one `release-lines.json` (on `next`) marks `releasesThrough: "main"` — today
+`lts/6.2` — and both workflows read it from there: the release is cut from that branch and
+back-merged into it. With no such line they refuse, rather than fall back to `next`. A change reaches
+a release only once its backport PR has merged into the line. That constraint is not a limitation being worked around; it is the shape of
 the design (see [Why it looks like this](#why-it-looks-like-this)).
 
 | Step | Who | What |
@@ -10,7 +17,7 @@ the design (see [Why it looks like this](#why-it-looks-like-this)).
 | 1. Dispatch **Prepare a release** | you, one click | cuts `release/vX.Y.Z`, bumps, opens the PR into `main` |
 | 2. Review and merge that PR | you | the only place the seed and the version get human eyes |
 | 3. Publish | `publish.yml` | builds, publishes to npm, tags, opens the back-merge PR and enables auto-merge on it |
-| 4. The back-merge PR merges | GitHub, when its checks pass | carries `main` back into `next`; yours only if auto-merge could not finish |
+| 4. The back-merge PR merges | GitHub, when its checks pass (and, on a line, a code-owner review) | carries `main` back into the line; yours only if auto-merge could not finish |
 
 ---
 
@@ -21,7 +28,7 @@ npm run release:plan
 ```
 
 Read-only, runs on any checkout, always exits 0. It reports the current version, how many changesets
-are pending and what version they compute to, whether `main` has reached `next`, and whether all four
+are pending and what version they compute to, which line it releases and whether this checkout is that line's tip, whether `main` has reached the line, and whether all four
 release gates pass — then lists every blocker standing between you and a release.
 
 It is the same code the workflow runs, so it cannot drift from what actually happens. Run it whenever
@@ -50,9 +57,9 @@ plan without anything being written.
 
 It refuses, before writing anything, if: the tree it checked out is not clean, there are no
 changesets, any of the four gates is red, the computed version is already tagged or already on npm,
-or `main` has not reached `next` from the previous release. Each refusal names what to do about it.
+the tree is not the release line's tip, or `main` has not reached the line from the previous release. Each refusal names what to do about it.
 
-Otherwise it cuts `release/vX.Y.Z` from the tip of `next`, runs `pnpm run version` (changesets +
+Otherwise it cuts `release/vX.Y.Z` from the tip of the release line (read from `release-lines.json` on `next`), runs `pnpm run version` (changesets +
 `sync-app-version.mjs`), updates the lockfile, verifies that what came out matches what it predicted,
 commits, pushes the branch, and opens the pull request into `main` with a body listing the changesets
 being consumed.
@@ -78,7 +85,7 @@ diff against `main` spans everything since the last release. On `v0.11.0` `distr
 `build-and-test` is unaffected at ~3m.
 
 The diff is also too large for `gh pr diff` (over 300 files). Review the bump instead, which is the
-part a human can actually judge — `git diff --name-only origin/next origin/release/vX.Y.Z` should be
+part a human can actually judge — `git diff --name-only origin/lts/6.2 origin/release/vX.Y.Z` (the line it was cut from) should be
 the consumed changesets, five `package.json`, five `CHANGELOG.md`, the lockfile and `mj-app.json`,
 and **nothing** under `migrations/`, `metadata/` or any `src/`.
 
@@ -108,8 +115,9 @@ could not be opened — which means no one is tracking the outstanding merge, an
 
 ## 4. The back-merge PR merges itself
 
-`chore/backmerge-vX.Y.Z → next`, opened for you in step 3. It carries the release merge commit and
-the version bump back to `next`.
+`chore/backmerge-vX.Y.Z → lts/6.2` (the release line), opened for you in step 3. It carries the
+release merge commit and the version bump back to the line. It never goes to `next`: that would drag
+the line's capped MJ pins and version into the edge branch.
 
 `publish.yml` enables GitHub auto-merge on it, so GitHub merges it (merge commit) when its seven
 required checks are green. It is still a pull request and it
@@ -123,7 +131,7 @@ reason when it was not. The middle two happen after the run has ended, so look a
 - **The repository setting *Allow auto-merge* is off.** GitHub then refuses with `Auto merge is not
   allowed for this repository`, the run shows a warning, and the PR waits. Read the setting, do not
   recall it: `gh api repos/MemberJunction/bizapps-forms --jq .allow_auto_merge`.
-- **`next` moved while the checks ran.** `next-protect` is strict and GitHub does not update an
+- **The line moved while the checks ran.** Its ruleset is strict and GitHub does not update an
   out-of-date branch for you. Press *Update branch*, then confirm the PR still shows auto-merge
   enabled.
 - **A merge conflict.** GitHub cannot merge a conflicted PR. Resolve it on the branch, then confirm
@@ -137,13 +145,14 @@ reason when it was not. The middle two happen after the run has ended, so look a
 A re-run of the publish while the back-merge PR is open with green checks merges it on the spot,
 and the summary then reads "The back-merge is merged".
 
-In each case merge with a **merge commit**. A squash gives `next` a commit that is not `main`'s tip,
-so `main` is still not an ancestor of `next`.
+In each case merge with a **merge commit**. A squash gives the line a commit that is not `main`'s tip,
+so `main` is still not an ancestor of it. On a line, `protect-lts` also requires a code-owner review,
+so an armed auto-merge waits for one.
 
 This is not bookkeeping, and the cost of skipping it lands somewhere surprising: `protect-main` sets
 `strict: true` — "branch must be up to date with base" — so leaving it costs **this** release nothing
 and silently blocks the **next** one. That is enforced rather than trusted: step 1 refuses to cut a
-release while `main` is not an ancestor of `next`, and names this pull request when it does.
+release while `main` is not an ancestor of the line, and names this pull request when it does.
 
 ---
 

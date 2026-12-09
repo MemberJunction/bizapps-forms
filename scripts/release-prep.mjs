@@ -31,6 +31,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { join, dirname, delimiter } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { publishablePackages } from './release-plan.mjs';
+import { LoadRecordFromRef, MainLine } from '../.github/scripts/release-lines.mjs';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -72,13 +73,29 @@ const BUMP_RANK = Object.freeze({ patch: 1, minor: 2, major: 3 });
  *
  * Asking the question here turns that surprise into a precondition, answered before a branch exists.
  */
-const STALE_MAIN_BLOCKER =
-    'main is not contained in next — main carries commit(s) next does not have. Both rulesets set ' +
-    '`strict: true` ("branch must be up to date with base"), so GitHub will refuse to merge the ' +
-    'release PR into main until next contains everything main has. This is almost always the ' +
-    'PREVIOUS release\'s sync PR (docs/release.md step 3) never having merged: that release shipped ' +
-    'fine and the cost lands here, on this one. Open `chore/sync-main-into-next` from origin/main ' +
-    'into next, merge it, and re-run.';
+function staleMainBlocker(base) {
+    return (
+        `main is not contained in ${base} — main carries commit(s) ${base} does not have. Both rulesets set ` +
+        '`strict: true` ("branch must be up to date with base"), so GitHub will refuse to merge the ' +
+        `release PR into main until ${base} contains everything main has. This is almost always the ` +
+        `PREVIOUS release's back-merge PR (\`chore/backmerge-v*\` into ${base}, docs/release.md step 4) ` +
+        'never having merged: that release shipped fine and the cost lands here, on this one. Merge it ' +
+        `(or open one from origin/main into ${base}) and re-run.`
+    );
+}
+
+/**
+ * WHY THE RELEASE BASE IS A LINE, AND NEVER \`next\`. Since the release lines (guides/RELEASE_LINES.md)
+ * \`next\` builds on MJ edge and never publishes; production hosts run a line. The line that publishes
+ * as \`latest\` is the one release-lines.json marks \`releasesThrough: "main"\`, and that line's branch is
+ * where a release is cut from. With no such line there is no safe answer, and falling back to \`next\`
+ * would publish an MJ-edge build as \`latest\` — so it refuses instead.
+ */
+const NO_RELEASE_LINE_BLOCKER =
+    'release-lines.json on origin/next names no line with `releasesThrough: "main"` (or origin/next ' +
+    'could not be read — run `git fetch origin next`), so there is no branch to cut this release ' +
+    'from. Refusing rather than falling back to `next`, which builds on MJ ' +
+    'edge and would publish an edge build as `latest`. Fix release-lines.json (guides/RELEASE_LINES.md).';
 
 /**
  * The strongest bump the changesets ask for, or `null` when none of them asks for one.
@@ -138,15 +155,18 @@ export function incrementVersion(currentVersion, level) {
  * exactly like an answer.
  *
  * Two inputs accept `null`, and it means "could not be determined" rather than "fine":
- * `publishedVersions` when the registry was unreachable, `mainIsAncestorOfNext` when neither branch
- * ref resolves. `assessRelease` blocks on both. Every other shape throws, here.
+ * `publishedVersions` when the registry was unreachable, and `releaseBase`, `headIsReleaseBase` and
+ * `mainIsAncestorOfBase` when the line or the refs cannot be read. `assessRelease` blocks on each.
+ * Every other shape throws, here.
  */
 function assertFactsAreWellFormed({
     changesetCount,
     currentVersion,
     tags,
     publishedVersions,
-    mainIsAncestorOfNext,
+    releaseBase,
+    headIsReleaseBase,
+    mainIsAncestorOfBase,
     treeClean,
     gateResults,
 }) {
@@ -165,8 +185,13 @@ function assertFactsAreWellFormed({
     if (typeof treeClean !== 'boolean') {
         throw new Error(`release-prep: treeClean must be a boolean, got ${typeof treeClean}`);
     }
-    if (mainIsAncestorOfNext !== null && typeof mainIsAncestorOfNext !== 'boolean') {
-        throw new Error(`release-prep: mainIsAncestorOfNext must be a boolean or null (refs unavailable), got ${typeof mainIsAncestorOfNext}`);
+    if (releaseBase !== null && (typeof releaseBase !== 'string' || releaseBase === '' || releaseBase === 'next')) {
+        throw new Error(`release-prep: releaseBase must be a line branch or null (no line released through main), got ${JSON.stringify(releaseBase)}`);
+    }
+    for (const [name, value] of Object.entries({ headIsReleaseBase, mainIsAncestorOfBase })) {
+        if (value !== null && typeof value !== 'boolean') {
+            throw new Error(`release-prep: ${name} must be a boolean or null (refs unavailable), got ${typeof value}`);
+        }
     }
     if (gateResults === null || typeof gateResults !== 'object') {
         throw new Error(`release-prep: gateResults must be an object of exit codes, got ${typeof gateResults}`);
@@ -191,8 +216,18 @@ function assertFactsAreWellFormed({
  */
 export function assessRelease(facts) {
     assertFactsAreWellFormed(facts);
-    const { changesetCount, currentVersion, bumpLevels, tags, publishedVersions, mainIsAncestorOfNext, treeClean, gateResults } =
-        facts;
+    const {
+        changesetCount,
+        currentVersion,
+        bumpLevels,
+        tags,
+        publishedVersions,
+        releaseBase,
+        headIsReleaseBase,
+        mainIsAncestorOfBase,
+        treeClean,
+        gateResults,
+    } = facts;
 
     const bumpLevel = maxBumpLevel(bumpLevels);
     const version = bumpLevel === null ? null : incrementVersion(currentVersion, bumpLevel);
@@ -251,14 +286,32 @@ export function assessRelease(facts) {
         }
     }
 
-    if (mainIsAncestorOfNext === null) {
-        blockers.push(
-            'whether main is contained in next could not be determined — neither `origin/main`/`origin/next` ' +
-                'nor local `main`/`next` resolve in this checkout. Run `git fetch origin main next`. This ' +
-                'blocks rather than passes because the answer decides whether the release PR can merge at all.',
-        );
-    } else if (!mainIsAncestorOfNext) {
-        blockers.push(STALE_MAIN_BLOCKER);
+    // Without a base the two questions below have nothing to be about; one cause, one blocker.
+    if (releaseBase === null) {
+        blockers.push(NO_RELEASE_LINE_BLOCKER);
+    } else {
+        if (headIsReleaseBase === null) {
+            blockers.push(
+                `whether this checkout is the tip of origin/${releaseBase} could not be determined. Run ` +
+                    `\`git fetch origin ${releaseBase}\`. This blocks rather than passes because cutting a ` +
+                    'release from the wrong tree is the one mistake review cannot undo.',
+            );
+        } else if (!headIsReleaseBase) {
+            blockers.push(
+                `this checkout is not the tip of origin/${releaseBase}, the line released through main. A ` +
+                    'release is cut from that tree and no other — in particular never from `next`, which ' +
+                    `builds on MJ edge. Check out origin/${releaseBase} and re-run.`,
+            );
+        }
+        if (mainIsAncestorOfBase === null) {
+            blockers.push(
+                `whether main is contained in ${releaseBase} could not be determined — the refs do not ` +
+                    `resolve in this checkout. Run \`git fetch origin main ${releaseBase}\`. This blocks ` +
+                    'rather than passes because the answer decides whether the release PR can merge at all.',
+            );
+        } else if (!mainIsAncestorOfBase) {
+            blockers.push(staleMainBlocker(releaseBase));
+        }
     }
 
     return {
@@ -266,6 +319,7 @@ export function assessRelease(facts) {
         blockers,
         version,
         branch: version === null ? null : `release/v${version}`,
+        base: releaseBase,
         currentVersion,
         bumpLevel,
         changesetCount,
@@ -472,22 +526,45 @@ function resolveRef(root, candidates) {
 }
 
 /**
- * Is everything on `main` already on `next`? See STALE_MAIN_BLOCKER for why the answer matters.
+ * The branch this release is cut from: the line release-lines.json marks `releasesThrough: "main"`,
+ * read from origin/next because CI always reads that copy (guides/RELEASE_LINES.md). `null` when
+ * there is no such line — see NO_RELEASE_LINE_BLOCKER. `release-lines.mjs` is the one reader of the
+ * record, so this cannot disagree with the gates about which line that is.
+ */
+function readReleaseBase(root) {
+    const record = LoadRecordFromRef('origin/next', root);
+    const line = record === null ? null : MainLine(record);
+    return line?.branch ?? null;
+}
+
+/** Is HEAD exactly origin/<base>'s tip? `null` when either side does not resolve. */
+function readHeadIsReleaseBase(root, base) {
+    const tip = resolveRef(root, [`origin/${base}`]);
+    if (tip === null) {
+        return { value: null, detail: `unknown (origin/${base} unresolved)` };
+    }
+    const sha = (ref) => spawnSync('git', ['rev-parse', ref], { cwd: root, encoding: 'utf8' }).stdout.trim();
+    const same = sha('HEAD') === sha(tip);
+    return { value: same, detail: same ? `HEAD = ${tip}` : `HEAD is not ${tip}` };
+}
+
+/**
+ * Is everything on `main` already on the release base? See staleMainBlocker for why it matters.
  *
  * Remote-tracking refs first, because the merge that will refuse is the one GitHub performs against
  * the remote; the local branches are a fallback for a checkout that has them and nothing else.
  */
-function readMainContainedInNext(root) {
+function readMainContainedInBase(root, base) {
     const main = resolveRef(root, ['origin/main', 'main']);
-    const next = resolveRef(root, ['origin/next', 'next']);
-    if (main === null || next === null) {
-        return { value: null, detail: `unknown (main: ${main ?? 'unresolved'}, next: ${next ?? 'unresolved'})` };
+    const target = resolveRef(root, [`origin/${base}`, base]);
+    if (main === null || target === null) {
+        return { value: null, detail: `unknown (main: ${main ?? 'unresolved'}, ${base}: ${target ?? 'unresolved'})` };
     }
-    const run = spawnSync('git', ['merge-base', '--is-ancestor', main, next], { cwd: root, encoding: 'utf8' });
-    if (run.status === 0) return { value: true, detail: `${main} ⊆ ${next}` };
-    if (run.status === 1) return { value: false, detail: `${main} has commits ${next} lacks` };
+    const run = spawnSync('git', ['merge-base', '--is-ancestor', main, target], { cwd: root, encoding: 'utf8' });
+    if (run.status === 0) return { value: true, detail: `${main} ⊆ ${target}` };
+    if (run.status === 1) return { value: false, detail: `${main} has commits ${target} lacks` };
     throw new Error(
-        `release-prep could not compare ${main} with ${next}: ${String(run.stderr ?? '').trim() || `exit ${run.status}`}`,
+        `release-prep could not compare ${main} with ${target}: ${String(run.stderr ?? '').trim() || `exit ${run.status}`}`,
         { cause: run.error },
     );
 }
@@ -538,7 +615,9 @@ function gatherFacts(root) {
         // Loud at the moment it happens, because the blocker it produces can only say "unknown".
         console.error(`⚠ release-prep: ${npm.error}`);
     }
-    const ancestry = readMainContainedInNext(root);
+    const releaseBase = readReleaseBase(root);
+    const position = releaseBase === null ? { value: null, detail: 'no release line' } : readHeadIsReleaseBase(root, releaseBase);
+    const ancestry = releaseBase === null ? { value: null, detail: 'no release line' } : readMainContainedInBase(root, releaseBase);
     const gates = runGates(root);
     return {
         inputs: {
@@ -547,11 +626,13 @@ function gatherFacts(root) {
             bumpLevels: changesets.levels,
             tags: readTags(root),
             publishedVersions: npm.versions,
-            mainIsAncestorOfNext: ancestry.value,
+            releaseBase,
+            headIsReleaseBase: position.value,
+            mainIsAncestorOfBase: ancestry.value,
             treeClean: tree.clean,
             gateResults: gates.results,
         },
-        detail: { dirtyPaths: tree.paths, packages, ancestry, gateOutput: gates.output },
+        detail: { dirtyPaths: tree.paths, packages, position, ancestry, gateOutput: gates.output },
     };
 }
 
@@ -636,7 +717,8 @@ function printReport(assessment, gateResults, detail) {
     if (detail.dirtyPaths.length > 10) {
         console.log(`                      … and ${detail.dirtyPaths.length - 10} more`);
     }
-    console.log(`  main ⊆ next       ${detail.ancestry.detail}`);
+    console.log(`  release base      ${assessment.base ?? '— (no line released through main)'} (${detail.position.detail})`);
+    console.log(`  main ⊆ base       ${detail.ancestry.detail}`);
     console.log(`  gates             ${gatesLine}`);
 
     for (const gate of GATE_SCRIPTS) {
@@ -656,12 +738,15 @@ function printReport(assessment, gateResults, detail) {
     }
 }
 
-/** The three facts the workflow needs from this run. Empty rather than absent when unknown. */
-function writeGithubOutput({ ready, version, branch }) {
+/** The four facts the workflow needs from this run. Empty rather than absent when unknown. */
+function writeGithubOutput({ ready, version, branch, base }) {
     if (!process.env.GITHUB_OUTPUT) {
         return;
     }
-    appendFileSync(process.env.GITHUB_OUTPUT, `ready=${ready}\nversion=${version ?? ''}\nbranch=${branch ?? ''}\n`);
+    appendFileSync(
+        process.env.GITHUB_OUTPUT,
+        `ready=${ready}\nversion=${version ?? ''}\nbranch=${branch ?? ''}\nbase=${base ?? ''}\n`,
+    );
 }
 
 // ── CLI ─────────────────────────────────────────────────────────────────────────────────────────

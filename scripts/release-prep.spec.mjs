@@ -21,7 +21,9 @@ function readyFacts(overrides = {}) {
         bumpLevels: ['minor'],
         tags: ['v0.9.0', 'v0.10.0'],
         publishedVersions: ['0.9.0', '0.10.0'],
-        mainIsAncestorOfNext: true,
+        releaseBase: 'lts/6.2',
+        headIsReleaseBase: true,
+        mainIsAncestorOfBase: true,
         treeClean: true,
         gateResults: { ...GREEN_GATES },
         ...overrides,
@@ -39,6 +41,7 @@ test('a clean checkout with changesets is ready, and names the version and the b
     assert.equal(assessment.bumpLevel, 'minor');
     assert.equal(assessment.changesetCount, 1);
     assert.equal(assessment.seedOwed, false);
+    assert.equal(assessment.base, 'lts/6.2');
 });
 
 // ── Each blocker fires on its own ───────────────────────────────────────────────────────────────
@@ -108,15 +111,41 @@ test('a version already on npm for any package in the group blocks', () => {
     assert.match(assessment.blockers[0], /release-plan/);
 });
 
-// protect-main's `strict: true` means a release PR cannot merge while main carries commits next
-// lacks — which is the previous release's un-merged sync PR, billed to this release.
-test('a main that next does not contain blocks, and explains whose fault it is', () => {
-    const assessment = assessRelease(readyFacts({ mainIsAncestorOfNext: false }));
+// protect-main's `strict: true` means a release PR cannot merge while main carries commits the
+// release base lacks — which is the previous release's un-merged back-merge PR, billed to this one.
+test('a main that the release base does not contain blocks, and explains whose fault it is', () => {
+    const assessment = assessRelease(readyFacts({ mainIsAncestorOfBase: false }));
     assert.equal(assessment.ready, false);
     assert.equal(assessment.blockers.length, 1);
+    assert.match(assessment.blockers[0], /main is not contained in lts\/6\.2/);
     assert.match(assessment.blockers[0], /strict: true/);
-    assert.match(assessment.blockers[0], /sync-main-into-next/);
+    assert.match(assessment.blockers[0], /chore\/backmerge-v/);
     assert.match(assessment.blockers[0], /PREVIOUS release/);
+});
+
+// ── The release base: never `next`, which builds on MJ edge ─────────────────────────────────────
+
+test('no line released through main blocks, and never falls back to next', () => {
+    const assessment = assessRelease(readyFacts({ releaseBase: null, headIsReleaseBase: null, mainIsAncestorOfBase: null }));
+    assert.equal(assessment.ready, false);
+    assert.equal(assessment.blockers.length, 1, 'one cause, one blocker');
+    assert.match(assessment.blockers[0], /releasesThrough/);
+    assert.match(assessment.blockers[0], /MJ edge/);
+    assert.equal(assessment.base, null);
+});
+
+test('a checkout that is not the release base\'s tip blocks, so next can never be cut as a release', () => {
+    const assessment = assessRelease(readyFacts({ headIsReleaseBase: false }));
+    assert.equal(assessment.ready, false);
+    assert.equal(assessment.blockers.length, 1);
+    assert.match(assessment.blockers[0], /not the tip of origin\/lts\/6\.2/);
+});
+
+test('an unknown checkout position blocks rather than assuming it is the release base', () => {
+    const assessment = assessRelease(readyFacts({ headIsReleaseBase: null }));
+    assert.equal(assessment.ready, false);
+    assert.match(assessment.blockers[0], /could not be determined/);
+    assert.match(assessment.blockers[0], /git fetch origin lts\/6\.2/);
 });
 
 // ── Facts that could not be gathered block; they never pass ─────────────────────────────────────
@@ -127,11 +156,11 @@ test('an unreachable registry blocks rather than assuming the version is free', 
     assert.match(assessment.blockers[0], /npm registry could not be reached/);
 });
 
-test('unresolvable main/next refs block rather than assuming the branches are in sync', () => {
-    const assessment = assessRelease(readyFacts({ mainIsAncestorOfNext: null }));
+test('unresolvable main/base refs block rather than assuming the branches are in sync', () => {
+    const assessment = assessRelease(readyFacts({ mainIsAncestorOfBase: null }));
     assert.equal(assessment.ready, false);
     assert.match(assessment.blockers[0], /could not be determined/);
-    assert.match(assessment.blockers[0], /git fetch origin/);
+    assert.match(assessment.blockers[0], /git fetch origin main lts\/6\.2/);
 });
 
 // A gate with no exit code did not run, and a gate that did not run must never read as one that
@@ -143,7 +172,7 @@ test('a missing gate result throws instead of counting as a pass', () => {
 
 test('blockers accumulate rather than short-circuiting', () => {
     const assessment = assessRelease(
-        readyFacts({ treeClean: false, mainIsAncestorOfNext: false, gateResults: { ...GREEN_GATES, 'lint:distribution': 2 } }),
+        readyFacts({ treeClean: false, mainIsAncestorOfBase: false, gateResults: { ...GREEN_GATES, 'lint:distribution': 2 } }),
     );
     assert.equal(assessment.blockers.length, 3, 'one run should tell you everything that is wrong');
 });
