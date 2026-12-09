@@ -123,3 +123,167 @@ BEGIN
         RAISE EXCEPTION 'MJ Forms: the Form Respondent role holds an UNFILTERED grant on a Forms entity — %.', v_unfiltered;
     END IF;
 END $$;
+
+-- ── CodeGen objects for FormResponse (new FormDistributionID column) ─────────────────────────
+CREATE INDEX IF NOT EXISTS "IDX_AUTO_MJ_FKEY_FormResponse_FormDistributionID"
+    ON ${flyway:defaultSchema}."FormResponse" ("FormDistributionID");
+
+DO $$
+DECLARE
+    v_field_id UUID;
+BEGIN
+    SELECT ef."ID" INTO v_field_id
+    FROM "${mjSchema}"."EntityField" ef
+    JOIN "${mjSchema}"."Entity" e ON e."ID" = ef."EntityID"
+    WHERE e."Name" = 'MJ_BizApps_Forms: Form Responses'
+      AND ef."Name" = 'FormDistributionID';
+
+    IF v_field_id IS NOT NULL THEN
+        UPDATE "${mjSchema}"."EntityField"
+        SET "RelatedEntityNameFieldMap" = 'FormDistribution'
+        WHERE "ID" = v_field_id;
+    END IF;
+END $$;
+
+DROP VIEW IF EXISTS ${flyway:defaultSchema}."vwFormResponses" CASCADE;
+
+CREATE OR REPLACE VIEW ${flyway:defaultSchema}."vwFormResponses" AS
+SELECT
+    f.*,
+    mjbizappsformsform_formid."Name" AS "Form",
+    mjbizappscommonperson_respondentpersonid."DisplayName" AS "RespondentPerson",
+    mjbizappsformsformdistribution_formdistributionid."Name" AS "FormDistribution"
+FROM ${flyway:defaultSchema}."FormResponse" f
+INNER JOIN ${flyway:defaultSchema}."Form" mjbizappsformsform_formid
+    ON f."FormID" = mjbizappsformsform_formid."ID"
+LEFT OUTER JOIN __mj_bizappscommon."Person" mjbizappscommonperson_respondentpersonid
+    ON f."RespondentPersonID" = mjbizappscommonperson_respondentpersonid."ID"
+LEFT OUTER JOIN ${flyway:defaultSchema}."FormDistribution" mjbizappsformsformdistribution_formdistributionid
+    ON f."FormDistributionID" = mjbizappsformsformdistribution_formdistributionid."ID";
+
+GRANT SELECT ON ${flyway:defaultSchema}."vwFormResponses" TO "cdp_UI", "cdp_Developer", "cdp_Integration";
+
+DO $do$
+DECLARE r RECORD;
+BEGIN
+    FOR r IN SELECT oid::regprocedure AS sig
+             FROM pg_proc
+             WHERE proname IN ('spCreateFormResponse', 'spUpdateFormResponse')
+               AND pronamespace = '__mj_bizappsforms'::regnamespace
+    LOOP
+        EXECUTE 'DROP FUNCTION ' || r.sig::text;
+    END LOOP;
+END
+$do$;
+
+CREATE OR REPLACE FUNCTION ${flyway:defaultSchema}."spCreateFormResponse"(
+    p_id uuid DEFAULT NULL::uuid,
+    p_formid uuid DEFAULT NULL::uuid,
+    p_formversionid uuid DEFAULT NULL::uuid,
+    p_status character varying DEFAULT NULL::character varying,
+    p_anonymoussessionid_clear boolean DEFAULT false,
+    p_anonymoussessionid character varying DEFAULT NULL::character varying,
+    p_respondentpersonid_clear boolean DEFAULT false,
+    p_respondentpersonid uuid DEFAULT NULL::uuid,
+    p_startedat_clear boolean DEFAULT false,
+    p_startedat timestamp with time zone DEFAULT NULL::timestamp with time zone,
+    p_submittedat_clear boolean DEFAULT false,
+    p_submittedat timestamp with time zone DEFAULT NULL::timestamp with time zone,
+    p_sourcemetadata_clear boolean DEFAULT false,
+    p_sourcemetadata text DEFAULT NULL::text,
+    p_formdistributionid_clear boolean DEFAULT false,
+    p_formdistributionid uuid DEFAULT NULL::uuid
+)
+ RETURNS SETOF ${flyway:defaultSchema}."vwFormResponses"
+ LANGUAGE plpgsql
+AS $function$
+DECLARE
+    v_new_id UUID;
+BEGIN
+    v_new_id := COALESCE(p_id, gen_random_uuid());
+    INSERT INTO ${flyway:defaultSchema}."FormResponse"
+        (
+            "ID",
+            "FormID",
+            "FormVersionID",
+            "Status",
+            "AnonymousSessionID",
+            "RespondentPersonID",
+            "StartedAt",
+            "SubmittedAt",
+            "SourceMetadata",
+            "FormDistributionID"
+        )
+    VALUES
+        (
+            v_new_id,
+            p_formid,
+            p_formversionid,
+            COALESCE(p_status, 'Partial'),
+            CASE WHEN p_anonymoussessionid_clear = true THEN NULL ELSE COALESCE(p_anonymoussessionid, NULL) END,
+            CASE WHEN p_respondentpersonid_clear = true THEN NULL ELSE COALESCE(p_respondentpersonid, NULL) END,
+            CASE WHEN p_startedat_clear = true THEN NULL ELSE COALESCE(p_startedat, NULL) END,
+            CASE WHEN p_submittedat_clear = true THEN NULL ELSE COALESCE(p_submittedat, NULL) END,
+            CASE WHEN p_sourcemetadata_clear = true THEN NULL ELSE COALESCE(p_sourcemetadata, NULL) END,
+            CASE WHEN p_formdistributionid_clear = true THEN NULL ELSE COALESCE(p_formdistributionid, NULL) END
+        );
+
+    RETURN QUERY
+    SELECT * FROM ${flyway:defaultSchema}."vwFormResponses"
+    WHERE "ID" = v_new_id;
+END;
+$function$;
+
+GRANT EXECUTE ON FUNCTION ${flyway:defaultSchema}."spCreateFormResponse" TO "cdp_Developer", "cdp_Integration";
+
+CREATE OR REPLACE FUNCTION ${flyway:defaultSchema}."spUpdateFormResponse"(
+    p_id uuid,
+    p_formid uuid DEFAULT NULL::uuid,
+    p_formversionid uuid DEFAULT NULL::uuid,
+    p_status character varying DEFAULT NULL::character varying,
+    p_anonymoussessionid_clear boolean DEFAULT false,
+    p_anonymoussessionid character varying DEFAULT NULL::character varying,
+    p_respondentpersonid_clear boolean DEFAULT false,
+    p_respondentpersonid uuid DEFAULT NULL::uuid,
+    p_startedat_clear boolean DEFAULT false,
+    p_startedat timestamp with time zone DEFAULT NULL::timestamp with time zone,
+    p_submittedat_clear boolean DEFAULT false,
+    p_submittedat timestamp with time zone DEFAULT NULL::timestamp with time zone,
+    p_sourcemetadata_clear boolean DEFAULT false,
+    p_sourcemetadata text DEFAULT NULL::text,
+    p_formdistributionid_clear boolean DEFAULT false,
+    p_formdistributionid uuid DEFAULT NULL::uuid
+)
+ RETURNS SETOF ${flyway:defaultSchema}."vwFormResponses"
+ LANGUAGE plpgsql
+AS $function$
+DECLARE
+    v_updated_count INTEGER;
+BEGIN
+    UPDATE ${flyway:defaultSchema}."FormResponse"
+    SET
+        "FormID" = COALESCE(p_formid, "FormID"),
+        "FormVersionID" = COALESCE(p_formversionid, "FormVersionID"),
+        "Status" = COALESCE(p_status, "Status"),
+        "AnonymousSessionID" = CASE WHEN p_anonymoussessionid_clear = true THEN NULL ELSE COALESCE(p_anonymoussessionid, "AnonymousSessionID") END,
+        "RespondentPersonID" = CASE WHEN p_respondentpersonid_clear = true THEN NULL ELSE COALESCE(p_respondentpersonid, "RespondentPersonID") END,
+        "StartedAt" = CASE WHEN p_startedat_clear = true THEN NULL ELSE COALESCE(p_startedat, "StartedAt") END,
+        "SubmittedAt" = CASE WHEN p_submittedat_clear = true THEN NULL ELSE COALESCE(p_submittedat, "SubmittedAt") END,
+        "SourceMetadata" = CASE WHEN p_sourcemetadata_clear = true THEN NULL ELSE COALESCE(p_sourcemetadata, "SourceMetadata") END,
+        "FormDistributionID" = CASE WHEN p_formdistributionid_clear = true THEN NULL ELSE COALESCE(p_formdistributionid, "FormDistributionID") END
+    WHERE
+        "ID" = p_id;
+
+    GET DIAGNOSTICS v_updated_count = ROW_COUNT;
+
+    IF v_updated_count = 0 THEN
+        RETURN;
+    END IF;
+
+    RETURN QUERY
+    SELECT * FROM ${flyway:defaultSchema}."vwFormResponses"
+    WHERE "ID" = p_id;
+END;
+$function$;
+
+GRANT EXECUTE ON FUNCTION ${flyway:defaultSchema}."spUpdateFormResponse" TO "cdp_Developer", "cdp_Integration";
