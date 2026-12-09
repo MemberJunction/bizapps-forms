@@ -10,11 +10,11 @@
 -- remove, and the next install re-INSERTs the same fixed UUIDs and fails on a primary-key
 -- collision. That is the whole reason the file exists.
 --
--- WHAT IS LISTED BELOW IS ONLY THE ROOTS. Sixty-six rows — the ones this app's migrations create
+-- WHAT IS LISTED BELOW IS ONLY THE ROOTS. Sixty-four rows — the ones this app's migrations create
 -- that nothing else creates: fifty-eight from the metadata seed (nineteen before the #303 server
 -- engines added twenty-nine, #311 added two, and #389 added eight), three row-level-security
--- filters V202608131600 adds for #39, three ResourceType rows V202612021200 Part 5 adds for
--- #389, and the two ResourceType rows V202612081501 adds. (This line said "Eighteen" while the list held nineteen, from
+-- filters V202608131600 adds for #39, and three ResourceType rows V202612021200 Part 5 adds for
+-- #389. (This line said "Eighteen" while the list held nineteen, from
 -- the file's first revision until 2026-08-13. Recounted rather than incremented, which is how the
 -- off-by-one was found; if you add a row here, count the list again instead of trusting this number.) Their children are NOT listed, because listing them is what breaks: a static
 -- delete list only orders rows the SEED made, while a real installation also holds runtime
@@ -179,14 +179,7 @@ INSERT INTO #FormsDoomed (SchemaName, TableName, RowID, Depth) VALUES
     -- surviving ResourceType breaks re-install after entity removal.
     ('${mjSchema}', 'ResourceType',      '61D89B64-6F0A-49F8-B4E7-35A20D19AF3D', 0),  -- Form Distributions
     ('${mjSchema}', 'ResourceType',      '0538E30E-82C2-4E65-8200-9B4EA1D5737A', 0),  -- Form Distribution Recipients
-    ('${mjSchema}', 'ResourceType',      '9B96B7E6-1DB7-44F5-9236-7AAA12D9DD82', 0),  -- Form Responses
-    -- The two Resource Types V202612081501 adds (it ran before Part 5 above on the hosts that have
-    -- it, so both sets can coexist: Part 5 guards on Name, and these use the entity name as Name).
-    -- `ResourceType.EntityID` is NULLABLE, so the entity walk in `mj app remove` would release the
-    -- reference and keep the rows. A root that a host never received matches nothing and is skipped,
-    -- so listing them changes nothing where V202612081501 did not run.
-    ('${mjSchema}', 'ResourceType',      '2FF92271-9CDD-44EC-AB7C-EB30DB1BC6BC', 0),  -- MJ_BizApps_Forms: Form Distributions
-    ('${mjSchema}', 'ResourceType',      'D92D0E40-C616-414D-A7DE-7DA1E9558AC8', 0);  -- MJ_BizApps_Forms: Form Responses
+    ('${mjSchema}', 'ResourceType',      '9B96B7E6-1DB7-44F5-9236-7AAA12D9DD82', 0);  -- Form Responses
 
 -- MJ's own AtomicBatchScript sets this, and for the same reason: with XACT_ABORT OFF an error
 -- inside EXEC sp_executesql does NOT abort the batch, so the loop would keep issuing destructive

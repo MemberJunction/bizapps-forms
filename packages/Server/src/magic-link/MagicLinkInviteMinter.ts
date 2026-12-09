@@ -533,10 +533,9 @@ export class MagicLinkInviteMinter implements IAnonymousMagicLinkMinter {
    *
    * `ResourceTypeID` is nullable on the table, but not on a `resource-share` invite: core's
    * `ValidateInviteShape` requires it and `RedeemInvite` fails closed without it ("Invite resource
-   * metadata is incomplete."). Forms registers a type per scoped entity (V202612081501 and
-   * `metadata/resource-types/` for Form Distributions / Form Responses; V202612021200 Part 5 for those
-   * and Form Distribution Recipients); every way of not finding one is reported as a reason, so the
-   * caller refuses to mint instead of writing NULL.
+   * metadata is incomplete."). Forms registers a type per scoped entity (V202612021200 Part 5: Form
+   * Distributions, Form Distribution Recipients and Form Responses); every way of not finding one is
+   * reported as a reason, so the caller refuses to mint instead of writing NULL.
    *
    * `md` here builds its own `new Metadata()` for `EntityByName` — an in-memory cache read, so it
    * cannot join a transaction and `host` would buy nothing. The RunView below is the query half,
@@ -575,8 +574,8 @@ export class MagicLinkInviteMinter implements IAnonymousMagicLinkMinter {
         ok: false,
         message:
           `No '${RESOURCE_TYPE_ENTITY}' row is registered for '${resourceEntityName}'. MJ refuses to redeem a ` +
-          `resource-share invite without a ResourceType — run the Forms migrations (V202612081501 and ` +
-          `V202612021200 Part 5 register them).`,
+          `resource-share invite without a ResourceType — run the Forms migrations (V202612021200 Part 5 ` +
+          `registers them).`,
       };
     }
     return { ok: true, id: match.ID };

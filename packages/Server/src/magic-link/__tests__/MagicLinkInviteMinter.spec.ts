@@ -203,7 +203,7 @@ function params() {
 const DISTRIBUTION_ENTITY = 'MJ_BizApps_Forms: Form Distributions';
 
 /**
- * The state of a host that ran V202612081501: the scoped entity is in metadata and a resource type
+ * The state of a host that ran V202612021200 Part 5: the scoped entity is in metadata and a resource type
  * is registered for it. The default for every mint — a mint against anything less is refused, and
  * the tests that want that say so.
  */
@@ -325,7 +325,7 @@ describe('MagicLinkInviteMinter', () => {
       expect(result.inviteId).toBeUndefined();
       expect(result.rawToken).toBeUndefined();
       expect(result.message).toMatch(/No 'MJ: Resource Types' row is registered for 'MJ_BizApps_Forms: Form Distributions'/);
-      expect(result.message).toMatch(/V202612081501/);
+      expect(result.message).toMatch(/V202612021200 Part 5/);
       expect(mockState.lastSavedInvite).toBeUndefined();
       // Refused before the invite entity was even created.
       expect(mockState.entityUsers).toEqual([]);

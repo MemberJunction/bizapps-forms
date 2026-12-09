@@ -1,8 +1,6 @@
 ---
-"@mj-biz-apps/forms-server": minor
-"@mj-biz-apps/forms-core-entities-server": minor
+"@mj-biz-apps/forms-server": patch
+"@mj-biz-apps/forms-core-entities-server": patch
 ---
 
-Public form links and draft-resume links redeem again on MemberJunction 6.3. MJ 6.3 refuses to redeem a `resource-share` magic-link invite that has no Resource Type ("Invite resource metadata is incomplete."), and every invite Forms minted carried a NULL one, because Forms never registered a Resource Type for the records its links are scoped to.
-
-Migration `V202612081501` registers two `MJ: Resource Types` — `MJ_BizApps_Forms: Form Distributions` and `MJ_BizApps_Forms: Form Responses` (also declared under `metadata/resource-types/`) — and backfills the Resource Type onto every existing invite scoped to a form distribution or response, so links already shared start working without being re-issued. Forms now refuses to mint an anonymous link when the Resource Type cannot be resolved, instead of minting one MJ will not redeem; the distribution records the failure and retries on its next save. `mj app remove` now also retires the two Resource Types.
+Forms refuses to mint an anonymous public-link or draft-resume link when the `MJ: Resource Types` row for the scoped record cannot be resolved, and says which one is missing, instead of minting a link MemberJunction 6.3 will not redeem ("Invite resource metadata is incomplete."). The distribution records the failure and retries on its next save. The Resource Types themselves are the ones `V202612021200` Part 5 registers; this change adds no migration and no metadata.

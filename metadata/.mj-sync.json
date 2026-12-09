@@ -19,7 +19,6 @@
     "queries",
     "application-roles",
     "entities",
-    "resource-types",
     "entity-relationships",
     "entity-permissions",
     "actions",
