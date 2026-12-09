@@ -1,5 +1,12 @@
 # @mj-biz-apps/forms-core-entities-server
 
+## 1.0.1
+
+### Patch Changes
+
+- Updated dependencies [025ae1a]
+  - @mj-biz-apps/forms-entities@1.0.1
+
 ## 1.0.0
 
 ### Major Changes
