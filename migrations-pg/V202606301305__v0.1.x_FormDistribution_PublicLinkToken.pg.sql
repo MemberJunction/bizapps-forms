@@ -45,7 +45,7 @@ BEGIN
 END $$;
 
 -- ── CodeGen reconciliation — see the baseline migration's closing block for why ──
-SELECT ${mjSchema}."spUpdateExistingEntitiesFromSchema"('sys,staging,dbo,${mjSchema}');
-SELECT ${mjSchema}."spUpdateExistingEntityFieldsFromSchema"('sys,staging,dbo,${mjSchema}', NULL);
-SELECT ${mjSchema}."spSetDefaultColumnWidthWhereNeeded"('sys,staging,dbo,${mjSchema}');
-SELECT ${mjSchema}."spUpdateSchemaInfoFromDatabase"('sys,staging,dbo,${mjSchema}');
+SELECT ${mjSchema}."spUpdateExistingEntitiesFromSchema"('sys,staging,dbo,${mjSchema},__mj_BizAppsCommon,__mj_bizappscommon,__mj_BizAppsTasks,__mj_bizappstasks');
+SELECT ${mjSchema}."spUpdateExistingEntityFieldsFromSchema"('sys,staging,dbo,${mjSchema},__mj_BizAppsCommon,__mj_bizappscommon,__mj_BizAppsTasks,__mj_bizappstasks', '43ECBEA3-6CFC-480C-823F-96B5DB201FE7,1EF36DB1-004D-4672-8A57-A0F3B71C0050,C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8,622E2804-5B6D-4B43-92A4-294ADC538F50,A3BFAA2D-3158-4EED-9934-76D1E35D20F6,C396B99F-0677-47F8-BAEF-BCB08DE5CF97,BF3016E2-8BA7-4975-83B6-02C9435C1441,1FC60BDA-25B8-473B-ACE5-1238670D3535,63600739-7165-4BDC-B7D7-19A1B1951DFA,D03BCDF5-0B32-4EA8-88E8-F73D70A90810');
+SELECT ${mjSchema}."spSetDefaultColumnWidthWhereNeeded"('sys,staging,dbo,${mjSchema},__mj_BizAppsCommon,__mj_bizappscommon,__mj_BizAppsTasks,__mj_bizappstasks');
+SELECT ${mjSchema}."spUpdateSchemaInfoFromDatabase"('sys,staging,dbo,${mjSchema},__mj_BizAppsCommon,__mj_bizappscommon,__mj_BizAppsTasks,__mj_bizappstasks');
