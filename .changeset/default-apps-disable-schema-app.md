@@ -1,5 +1,5 @@
 ---
-"@mj-biz-apps/forms-ng": patch
+"@mj-biz-apps/forms-ng": minor
 ---
 
 Set `Forms` application to `DefaultForNewUser: false` and `DefaultSequence: 410`, add declarative metadata disablement for the generated `__mj_BizAppsForms` schema application, and update the launcher metadata test accordingly.
