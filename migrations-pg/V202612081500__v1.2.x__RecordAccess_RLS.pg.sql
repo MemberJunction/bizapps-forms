@@ -5379,3 +5379,24 @@ SET "HasContainmentClosure" = TRUE
 WHERE "ID" IN ('43ECBEA3-6CFC-480C-823F-96B5DB201FE7'::uuid);
 
 END $mj_backfill$;
+
+-- Register EntityField metadata for the stored generated TargetRecordUUID column.
+INSERT INTO "${mjSchema}"."EntityField" (
+    "ID", "EntityID", "Sequence", "Name", "DisplayName", "Description", "Type", "Length", "Precision", "Scale",
+    "AllowsNull", "DefaultValue", "AutoIncrement", "AllowUpdateAPI", "IsVirtual", "IsComputed",
+    "RelatedEntityID", "RelatedEntityFieldName", "IsNameField", "IncludeInUserSearchAPI",
+    "IncludeRelatedEntityNameFieldInBaseView", "DefaultInView", "IsPrimaryKey", "IsUnique",
+    "RelatedEntityDisplayType", "__mj_CreatedAt", "__mj_UpdatedAt"
+)
+SELECT
+    '2CD4193D-59FA-42E8-94DF-FAADDF261CE7'::uuid,
+    'ED974050-6DA2-40DA-813B-38927002246B'::uuid,
+    (SELECT COALESCE(MAX("Sequence"), 0) + 1 FROM "${mjSchema}"."EntityField" WHERE "EntityID" = 'ED974050-6DA2-40DA-813B-38927002246B'::uuid),
+    'TargetRecordUUID', 'Target Record UUID',
+    'Stored generated UUID parsed from TargetRecordID (a raw UUID or the ''ID|<uuid>'' CompositeKey format; NULL otherwise) for indexed RecordAccessGrant RLS seeks.',
+    'uniqueidentifier', 16, 0, 0, TRUE, NULL, FALSE, FALSE, TRUE, TRUE, NULL, NULL, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, 'Search', NOW(), NOW()
+WHERE NOT EXISTS (
+    SELECT 1 FROM "${mjSchema}"."EntityField"
+    WHERE "ID" = '2CD4193D-59FA-42E8-94DF-FAADDF261CE7'::uuid
+       OR ("EntityID" = 'ED974050-6DA2-40DA-813B-38927002246B'::uuid AND "Name" = 'TargetRecordUUID')
+);
