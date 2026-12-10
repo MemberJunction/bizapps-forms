@@ -22,7 +22,6 @@
     "@mj-biz-apps/forms-core-entities-server": "6.3.0-edge.1",
     "@mj-biz-apps/forms-entities": "6.3.0-edge.1",
     "@mj-biz-apps/forms-actions": "6.3.0-edge.1",
-    "@mj-biz-apps/forms-ng": "6.3.0-edge.1",
     "class-validator": "^0.14.3"
   },
   "peerDependencies": {
