@@ -392,9 +392,6 @@ importers:
       '@mj-biz-apps/forms-entities':
         specifier: 6.3.0-edge.1
         version: link:../Entities
-      '@mj-biz-apps/forms-ng':
-        specifier: 6.3.0-edge.1
-        version: link:../Angular
       class-validator:
         specifier: ^0.14.3
         version: 0.14.4
