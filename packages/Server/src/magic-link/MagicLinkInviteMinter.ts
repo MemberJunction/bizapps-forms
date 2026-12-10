@@ -8,23 +8,33 @@
  * `@memberjunction/server`.
  *
  * WHY this works the core `MJ: Magic Link Invites` entity directly rather than
- * calling a `MagicLinkService` method:
- *  - `MagicLinkService` is neither root-exported nor reachable through the package
- *    `exports` map (`{".": "./dist/index.js"}`), so it cannot be imported. Checked
- *    again on the current `6.1.0-edge` pin; it was already true on 5.43.0.
- *  - Its `CreateInvite` cannot set `IdentityMode='anonymous'` / `Kind='resource-share'`
- *    / `ResourceID` — exactly the fields an anonymous, distribution-scoped public
- *    link requires. The redeem path (which IS shipped) reads those columns off the
- *    invite at redemption time.
- *  - There is no revoke method at all. What core DOES ship is the mechanism:
- *    `MagicLinkInvite.Status='Revoked'`, whose own column description calls it "the
- *    primary revocation mechanism", which `evaluateInvite` rejects with errorCode
- *    `revoked` ahead of every other check, and which the atomic consume UPDATE
- *    excludes by matching only `Status='Active'`. So revoking here is a status
- *    write against core's own state machine, not a bespoke scheme beside it.
+ * calling `MagicLinkService.CreateResourceShareInvite` / `RevokeResourceShareInvite`.
+ * Re-checked on MJ 6.3.0-edge.1, where `MagicLinkService` IS root-exported from
+ * `@memberjunction/server` and both trusted resource-share methods exist. They still
+ * cannot carry a Forms link:
+ *  - `CreateResourceShareInvite` refuses unless `magicLink.artifactGuestSharing.enabled`
+ *    is on. That flag is the opt-in for ARTIFACT guest links (default off); routing Forms
+ *    through it would make every public form link depend on a host enabling an unrelated
+ *    feature, and would switch Forms links off wherever artifact sharing is off.
+ *  - Its params take `ExpiresInHours` (relative to now), never an instant. Forms writes an
+ *    absolute expiry — the link's `CloseAt`, or the fixed {@link NO_EXPIRY_SENTINEL} that
+ *    {@link SetAnonymousInviteExpiry} compares against exactly; a relative duration lands on
+ *    a different instant every call, which is the "walks forward forever" defect.
+ *  - It takes an `IMetadataProvider`, not the narrower {@link InviteWriteHost} the device-resume
+ *    routes hand over to keep the write on their isolated instance (#265), and core has no
+ *    trusted equivalent of {@link SetAnonymousInviteExpiry} at all (`UpdateInviteExpiry`
+ *    demands invite-issuer authority from the caller).
+ *  - `RevokeResourceShareInvite` overwrites a `Consumed`/`Expired` row with `Revoked` and never
+ *    checks the invite's `ResourceID` against the link asking — both of which
+ *    {@link RevokeAnonymousInvite} deliberately does (see {@link writeToInvite}).
  *
- * So we reproduce the (small, well-specified) create path here over the same
- * entity + token format the shipped redeem path expects.
+ * What core's contract DOES bind here, and this class honours, is the invite shape
+ * `MagicLinkService.ValidateInviteShape` enforces: a `resource-share` invite carries BOTH a
+ * `ResourceTypeID` and a `ResourceID`. MJ 6.3's `RedeemInvite` fails closed on a resource-share
+ * invite whose type does not resolve, so minting one without it would produce a dead link —
+ * {@link resolveResourceTypeId} therefore refuses rather than writing NULL. Revocation is a
+ * `Status='Revoked'` write against core's own state machine (`evaluateInvite` rejects it ahead of
+ * every other check; the atomic consume matches only `Status='Active'`).
  *
  * WHOSE rights those writes carry is a separate question with its own answer: not the caller's.
  * See {@link MagicLinkInviteMinter.resolveWriter} — bizapps-forms#114.
@@ -111,6 +121,13 @@ function asInstant(value: Date | string | null | undefined): Date | null {
   const parsed = value instanceof Date ? value : new Date(value);
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
+
+/** The outcome of resolving the resource type a `resource-share` invite must carry. */
+type ResourceTypeResolution =
+  /** The `MJ: Resource Types` row registered for the scoped entity. */
+  | { ok: true; id: string }
+  /** Why none could be resolved; the mint is refused with this message. */
+  | { ok: false; message: string };
 
 /**
  * What a per-invite change decided.
@@ -452,14 +469,15 @@ export class MagicLinkInviteMinter implements IAnonymousMagicLinkMinter {
       };
     }
 
-    const resourceTypeId = await this.resolveResourceTypeId(params.resourceTypeName, writer, host);
-    if (!resourceTypeId) {
-      return {
-        success: false,
-        message:
-          `ResourceType for '${params.resourceTypeName}' not found — MJ requires a valid ` +
-          `ResourceTypeID on every resource-share invite (apply Forms' latest migrations).`,
-      };
+    // FAIL CLOSED, matching core's `ValidateInviteShape`: a resource-share invite with no
+    // resource type is refused by MJ's redeem path, so minting one would hand out a dead link
+    // while the distribution badges it live.
+    const resourceType = await this.resolveResourceTypeId(params.resourceTypeName, writer, host);
+    // `in`, not `!resourceType.ok`: this package compiles without `strictNullChecks`, under which a
+    // boolean discriminant does not narrow the union (the same reason core writes `'Error' in checked`).
+    if ('message' in resourceType) {
+      LogError(`[MagicLinkInviteMinter] Refusing to mint for resource ${params.resourceId}: ${resourceType.message}`);
+      return { success: false, message: resourceType.message };
     }
     const expiresAt = this.resolveExpiresAt(params.expiresAt);
 
@@ -472,7 +490,7 @@ export class MagicLinkInviteMinter implements IAnonymousMagicLinkMinter {
     invite.IdentityMode = 'anonymous';
     invite.Kind = 'resource-share';
     invite.ResourceID = params.resourceId;
-    invite.ResourceTypeID = resourceTypeId;
+    invite.ResourceTypeID = resourceType.id;
     // Delivery address, when there was one. See `MintAnonymousInviteParams.email`: this does not
     // change the identity mode, and leaving it null is what marks an invite as device-held.
     if (params.email) {
@@ -511,9 +529,13 @@ export class MagicLinkInviteMinter implements IAnonymousMagicLinkMinter {
   }
 
   /**
-   * Resolve the seeded ResourceType for the scoped entity. Required for every `resource-share`
-   * invite: MJ's `MagicLinkService.RedeemInvite` fails closed when `ResourceTypeID` is missing or
-   * does not resolve to a valid `MJ: Resource Types` row.
+   * Resolve the ResourceType registered for the scoped entity — REQUIRED, not best-effort.
+   *
+   * `ResourceTypeID` is nullable on the table, but not on a `resource-share` invite: core's
+   * `ValidateInviteShape` requires it and `RedeemInvite` fails closed without it ("Invite resource
+   * metadata is incomplete."). Forms registers a type per scoped entity (V202612021200 Part 5: Form
+   * Distributions, Form Distribution Recipients and Form Responses); every way of not finding one is
+   * reported as a reason, so the caller refuses to mint instead of writing NULL.
    *
    * `md` here builds its own `new Metadata()` for `EntityByName` — an in-memory cache read, so it
    * cannot join a transaction and `host` would buy nothing. The RunView below is the query half,
@@ -523,11 +545,11 @@ export class MagicLinkInviteMinter implements IAnonymousMagicLinkMinter {
     resourceEntityName: string,
     contextUser: UserInfo,
     host: InviteWriteHost | undefined,
-  ): Promise<string | null> {
+  ): Promise<ResourceTypeResolution> {
     const md = new Metadata();
     const entity = md.EntityByName(resourceEntityName);
     if (!entity) {
-      return null;
+      return { ok: false, message: `Entity '${resourceEntityName}' is not in this host's metadata, so no ResourceType can be resolved for it.` };
     }
     const rv = new RunView(canRunViews(host) ? host : null);
     const result = await rv.RunView<MJResourceTypeEntity>(
@@ -540,11 +562,23 @@ export class MagicLinkInviteMinter implements IAnonymousMagicLinkMinter {
       },
       contextUser,
     );
-    if (!result.Success || !result.Results || result.Results.length === 0) {
-      return null;
+    if (!result.Success) {
+      return {
+        ok: false,
+        message: `Could not read '${RESOURCE_TYPE_ENTITY}' for '${resourceEntityName}': ${result.ErrorMessage ?? 'unknown error'}`,
+      };
     }
-    const match = result.Results.find((rt) => !!rt.EntityID && UUIDsEqual(rt.EntityID, entity.ID));
-    return match?.ID ?? null;
+    const match = (result.Results ?? []).find((rt) => !!rt.EntityID && UUIDsEqual(rt.EntityID, entity.ID));
+    if (!match?.ID) {
+      return {
+        ok: false,
+        message:
+          `No '${RESOURCE_TYPE_ENTITY}' row is registered for '${resourceEntityName}'. MJ refuses to redeem a ` +
+          `resource-share invite without a ResourceType — run the Forms migrations (V202612021200 Part 5 ` +
+          `registers them).`,
+      };
+    }
+    return { ok: true, id: match.ID };
   }
 
 

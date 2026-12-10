@@ -19,6 +19,8 @@ const mockState: {
   applications: { ID: string; Name: string }[];
   roles: { ID: string; Name: string }[];
   resourceTypeRows: { ID: string; EntityID: string }[];
+  /** Whether the `MJ: Resource Types` read itself succeeds (process-wide RunView path). */
+  resourceTypeReadSucceeds: boolean;
   entityByName: Record<string, { ID: string } | null>;
   saveSucceeds: boolean;
   lastSavedInvite?: Record<string, unknown>;
@@ -57,6 +59,7 @@ const mockState: {
   applications: [{ ID: 'app-forms', Name: 'Forms' }],
   roles: [{ ID: 'role-respondent', Name: 'Form Respondent' }],
   resourceTypeRows: [],
+  resourceTypeReadSucceeds: true,
   entityByName: {},
   saveSucceeds: true,
   lastSavedInvite: undefined,
@@ -170,6 +173,9 @@ vi.mock('@memberjunction/core', async () => {
       if (params.EntityName === 'MJ: Magic Link Invites') {
         return mockState.existenceProbe;
       }
+      if (!mockState.resourceTypeReadSucceeds) {
+        return { Success: false, Results: [], RowCount: 0, ErrorMessage: 'resource type read failed' };
+      }
       return { Success: true, Results: mockState.resourceTypeRows, RowCount: mockState.resourceTypeRows.length };
     }
   }
@@ -193,6 +199,20 @@ function params() {
   };
 }
 
+/** The distribution entity as the host's metadata registers it. */
+const DISTRIBUTION_ENTITY = 'MJ_BizApps_Forms: Form Distributions';
+
+/**
+ * The state of a host that ran V202612021200 Part 5: the scoped entity is in metadata and a resource type
+ * is registered for it. The default for every mint — a mint against anything less is refused, and
+ * the tests that want that say so.
+ */
+function registerDistributionResourceType(): void {
+  mockState.entityByName = { [DISTRIBUTION_ENTITY]: { ID: 'entity-dist' } };
+  mockState.resourceTypeRows = [{ ID: 'rt-1', EntityID: 'entity-dist' }];
+  mockState.resourceTypeReadSucceeds = true;
+}
+
 /**
  * The provisioning-principal state, reset for EVERY test in this file rather than in each of the
  * four `describe` blocks' own hooks. Which user writes the invite row is a property of all three
@@ -204,6 +224,7 @@ beforeEach(() => {
   mockState.cachedUsers = [];
   mockState.entityUsers = [];
   mockState.readUsers = [];
+  registerDistributionResourceType();
 });
 
 describe('MagicLinkInviteMinter', () => {
@@ -211,8 +232,7 @@ describe('MagicLinkInviteMinter', () => {
     mockState.magicLinkEnabled = true;
     mockState.applications = [{ ID: 'app-forms', Name: 'Forms' }];
     mockState.roles = [{ ID: 'role-respondent', Name: 'Form Respondent' }];
-    mockState.entityByName = { 'MJ_BizApps_Forms: Form Distributions': { ID: 'entity-dist' } };
-    mockState.resourceTypeRows = [{ ID: 'rt-1', EntityID: 'entity-dist' }];
+    registerDistributionResourceType();
     mockState.saveSucceeds = true;
     mockState.lastSavedInvite = undefined;
     mockState.loadSucceeds = true;
@@ -250,13 +270,25 @@ describe('MagicLinkInviteMinter', () => {
     expect(saved.ApplicationID).toBe('app-forms');
     expect(saved.RoleID).toBe('role-respondent');
     expect(saved.ResourceID).toBe('dist-42');
-    expect(saved.ResourceTypeID).toBe('rt-1');
     expect(saved.MaxUses).toBe(1_000_000);
     expect(saved.UseCount).toBe(0);
     expect(saved.Status).toBe('Active');
     expect(saved.CreatedByUserID).toBe('staff-1');
     expect(typeof saved.TokenHash).toBe('string');
     expect((saved.TokenHash as string).length).toBeGreaterThan(0);
+    // The shape core's `ValidateInviteShape` requires of a resource-share invite: BOTH halves.
+    expect(saved.ResourceTypeID).toBe('rt-1');
+  });
+
+  it('sets ResourceTypeID to the type registered for the scoped entity, ignoring rows for other entities', async () => {
+    mockState.resourceTypeRows = [
+      { ID: 'rt-other', EntityID: 'entity-other' },
+      { ID: 'rt-1', EntityID: 'ENTITY-DIST' },
+    ];
+    const result = await new MagicLinkInviteMinter().MintAnonymousInvite(params(), contextUser);
+    expect(result.success).toBe(true);
+    // Matched case-insensitively: SQL Server and the metadata cache spell a GUID differently.
+    expect(mockState.lastSavedInvite!.ResourceTypeID).toBe('rt-1');
   });
 
   it('refuses the mint when no ResourceType exists for the scoped entity', async () => {
@@ -277,6 +309,65 @@ describe('MagicLinkInviteMinter', () => {
     expect(mockState.lastSavedInvite).toBeUndefined();
   });
 
+  /**
+   * FAIL CLOSED. MJ 6.3's `RedeemInvite` refuses a resource-share invite whose type does not resolve
+   * ("Invite resource metadata is incomplete."), so a mint that wrote NULL produced a link that
+   * looked live and never redeemed — every public and resume link on a 6.3 host. Each way of not
+   * finding the type must refuse, write nothing, and NOT be a `skipped` (which the runner treats as
+   * "magic links are off" and stops retrying).
+   */
+  describe('refuses to mint without a resource type', () => {
+    it('when no resource type is registered for the entity', async () => {
+      mockState.resourceTypeRows = [];
+      const result = await new MagicLinkInviteMinter().MintAnonymousInvite(params(), contextUser);
+      expect(result.success).toBe(false);
+      expect(result.skipped).toBeUndefined();
+      expect(result.inviteId).toBeUndefined();
+      expect(result.rawToken).toBeUndefined();
+      expect(result.message).toMatch(/No 'MJ: Resource Types' row is registered for 'MJ_BizApps_Forms: Form Distributions'/);
+      expect(result.message).toMatch(/V202612021200 Part 5/);
+      expect(mockState.lastSavedInvite).toBeUndefined();
+      // Refused before the invite entity was even created.
+      expect(mockState.entityUsers).toEqual([]);
+    });
+
+    it('when the only resource type rows belong to other entities', async () => {
+      mockState.resourceTypeRows = [{ ID: 'rt-other', EntityID: 'entity-other' }];
+      const result = await new MagicLinkInviteMinter().MintAnonymousInvite(params(), contextUser);
+      expect(result.success).toBe(false);
+      expect(mockState.lastSavedInvite).toBeUndefined();
+    });
+
+    it('when the scoped entity is not in the host metadata', async () => {
+      mockState.entityByName = {};
+      const result = await new MagicLinkInviteMinter().MintAnonymousInvite(params(), contextUser);
+      expect(result.success).toBe(false);
+      expect(result.skipped).toBeUndefined();
+      expect(result.message).toMatch(/not in this host's metadata/);
+      expect(mockState.lastSavedInvite).toBeUndefined();
+    });
+
+    it('when the resource type read fails, rather than treating the failure as "none registered" and writing NULL', async () => {
+      mockState.resourceTypeReadSucceeds = false;
+      const result = await new MagicLinkInviteMinter().MintAnonymousInvite(params(), contextUser);
+      expect(result.success).toBe(false);
+      expect(result.message).toMatch(/resource type read failed/);
+      expect(mockState.lastSavedInvite).toBeUndefined();
+    });
+
+    it('when the read fails on a supplied host', async () => {
+      const md = new Metadata();
+      const host = {
+        GetEntityObject: md.GetEntityObject.bind(md),
+        RunView: vi.fn(async () => ({ Success: false, Results: [], RowCount: 0, ErrorMessage: 'host read failed' })),
+      };
+      const result = await new MagicLinkInviteMinter().MintAnonymousInvite(params(), contextUser, host);
+      expect(result.success).toBe(false);
+      expect(result.message).toMatch(/host read failed/);
+      expect(mockState.lastSavedInvite).toBeUndefined();
+    });
+  });
+
   it('skips when the restricted role is not seeded/grantable', async () => {
     mockState.roles = [];
     const result = await new MagicLinkInviteMinter().MintAnonymousInvite(params(), contextUser);
@@ -294,7 +385,6 @@ describe('MagicLinkInviteMinter', () => {
   });
 
   it('reports a save failure with the entity message', async () => {
-    mockState.entityByName['MJ_BizApps_Forms: Form Distributions'] = { ID: 'entity-dist' };
     mockState.saveSucceeds = false;
     const result = await new MagicLinkInviteMinter().MintAnonymousInvite(params(), contextUser);
     expect(result.success).toBe(false);
@@ -302,7 +392,6 @@ describe('MagicLinkInviteMinter', () => {
   });
 
   it('uses a supplied expiry verbatim', async () => {
-    mockState.entityByName['MJ_BizApps_Forms: Form Distributions'] = { ID: 'entity-dist' };
     const closeAt = new Date('2027-01-01T00:00:00.000Z');
     await new MagicLinkInviteMinter().MintAnonymousInvite({ ...params(), expiresAt: closeAt }, contextUser);
     expect(mockState.lastSavedInvite!.ExpiresAt).toBe(closeAt);
@@ -325,8 +414,7 @@ describe('MagicLinkInviteMinter.MintAnonymousInvite — host routing (#265 Task 
     mockState.magicLinkEnabled = true;
     mockState.applications = [{ ID: 'app-forms', Name: 'Forms' }];
     mockState.roles = [{ ID: 'role-respondent', Name: 'Form Respondent' }];
-    mockState.entityByName = { 'MJ_BizApps_Forms: Form Distributions': { ID: 'entity-dist' } };
-    mockState.resourceTypeRows = [{ ID: 'rt-1', EntityID: 'entity-dist' }];
+    registerDistributionResourceType();
     mockState.saveSucceeds = true;
     mockState.lastSavedInvite = undefined;
     mockState.entityUsers = [];
@@ -334,8 +422,6 @@ describe('MagicLinkInviteMinter.MintAnonymousInvite — host routing (#265 Task 
   });
 
   it('creates and saves the invite on a supplied host, and resolves the resource type through the SAME host — never a RunView constructed without it', async () => {
-    mockState.entityByName['MJ_BizApps_Forms: Form Distributions'] = { ID: 'entity-dist' };
-    mockState.resourceTypeRows = [{ ID: 'rt-1', EntityID: 'entity-dist' }];
 
     const md = new Metadata();
     const hostRunView = vi.fn(async (viewParams: { EntityName: string }) => ({
@@ -364,8 +450,6 @@ describe('MagicLinkInviteMinter.MintAnonymousInvite — host routing (#265 Task 
   });
 
   it('creates the invite on a host with only GetEntityObject, and falls back to the process RunView for the resource-type lookup', async () => {
-    mockState.entityByName['MJ_BizApps_Forms: Form Distributions'] = { ID: 'entity-dist' };
-    mockState.resourceTypeRows = [{ ID: 'rt-1', EntityID: 'entity-dist' }];
 
     const md = new Metadata();
     const host = { GetEntityObject: md.GetEntityObject.bind(md) }; // no RunView on this host
@@ -382,7 +466,6 @@ describe('MagicLinkInviteMinter.MintAnonymousInvite — host routing (#265 Task 
   });
 
   it('leaves the no-host path unchanged: still creates via new Metadata() when no host is supplied', async () => {
-    mockState.entityByName['MJ_BizApps_Forms: Form Distributions'] = { ID: 'entity-dist' };
     const result = await new MagicLinkInviteMinter().MintAnonymousInvite(params(), contextUser);
     expect(result.success).toBe(true);
     expect(result.inviteId).toBe('invite-new');
@@ -773,7 +856,6 @@ describe('MagicLinkInviteMinter — which principal writes core’s invite rows'
   it('reads on the mint path as the provisioning user too', async () => {
     // The resource-type lookup needs Read on `MJ: Resource Types`, which a least-privilege author
     // also lacks. Elevating the write and leaving the read behind fixes half a code path.
-    mockState.entityByName['MJ_BizApps_Forms: Form Distributions'] = { ID: 'entity-dist' };
     await new MagicLinkInviteMinter().MintAnonymousInvite(params(), author);
     expect(mockState.readUsers).toEqual([provisioner]);
   });

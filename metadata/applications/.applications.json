@@ -32,7 +32,7 @@
           "Icon": "fa-solid fa-chart-column",
           "ResourceType": "Dashboards",
           "RecordID": "EB23CCFD-AAF5-48BE-8B81-33A3944AD898",
-          "isDefault": true
+          "isDefault": false
         }
       ]
     },
