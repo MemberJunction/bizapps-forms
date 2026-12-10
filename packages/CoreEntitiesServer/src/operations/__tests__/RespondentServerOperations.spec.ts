@@ -7,6 +7,8 @@
  * respondent operations exist to get right, a magic-link session whose scope is a DIFFERENT link
  * getting FORBIDDEN. Both are unscoped (no `RequiredScope`), so `Authorize` is the whole gate.
  */
+import { readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UserInfo } from '@memberjunction/core';
 import { respondentFormDefinitionSchema, type PublishedFormDefinition } from '@mj-biz-apps/forms-entities';
@@ -316,5 +318,22 @@ describe('Forms.ReopenResponse', () => {
     );
     expect(result.ResultCode).toBe('EXECUTION_ERROR');
     expect(result.ErrorMessage).toBe('Forms.ReopenResponse: ResponseID is required.');
+  });
+});
+
+describe('scope-limited sessions (MJ 6.3: AllowScopeLimitedPrincipals)', () => {
+  it('the three operations the respondent widget calls opt in, so a magic-link session can reach their Authorize', () => {
+    expect(new GetRespondentFormServerOperation().AllowScopeLimitedPrincipals).toBe(true);
+    expect(new SaveResponseServerOperation().AllowScopeLimitedPrincipals).toBe(true);
+    expect(new ReopenResponseServerOperation().AllowScopeLimitedPrincipals).toBe(true);
+  });
+
+  it('no other Forms server operation opts in: staff operations stay closed to magic-link sessions', () => {
+    const dir = fileURLToPath(new URL('..', import.meta.url));
+    const optedIn = readdirSync(dir)
+      .filter((f) => f.endsWith('ServerOperation.ts'))
+      .filter((f) => readFileSync(`${dir}/${f}`, 'utf8').includes('AllowScopeLimitedPrincipals'))
+      .sort();
+    expect(optedIn).toEqual(['GetRespondentFormServerOperation.ts', 'ReopenResponseServerOperation.ts', 'SaveResponseServerOperation.ts']);
   });
 });
