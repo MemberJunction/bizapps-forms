@@ -66,11 +66,15 @@ CREATE OR REPLACE FUNCTION __mj_BizAppsForms."spCreateFormAutomationRun"(
     IN p_FormAutomationEventID_Clear BOOLEAN DEFAULT FALSE,
     IN p_FormAutomationEventID UUID DEFAULT NULL
 )
-RETURNS SETOF RECORD AS
+RETURNS TABLE("ID" UUID, "__mj_CreatedAt" TIMESTAMPTZ, "__mj_UpdatedAt" TIMESTAMPTZ) AS
 $$
+#variable_conflict use_column
+DECLARE
+    v_new_id UUID;
 BEGIN
 IF p_ID IS NOT NULL THEN
         -- User provided a value, use it
+        v_new_id := p_ID;
         INSERT INTO __mj_BizAppsForms."FormAutomationRun"
             (
                 "ID",
@@ -130,10 +134,11 @@ IF p_ID IS NOT NULL THEN
                 CASE WHEN p_ErrorMessage_Clear = TRUE THEN NULL ELSE COALESCE(p_ErrorMessage, NULL) END,
                 CASE WHEN p_OutputSummary_Clear = TRUE THEN NULL ELSE COALESCE(p_OutputSummary, NULL) END,
                 CASE WHEN p_FormAutomationEventID_Clear = TRUE THEN NULL ELSE COALESCE(p_FormAutomationEventID, NULL) END
-            );
+            )
+        RETURNING "ID" INTO v_new_id;
     END IF;
-    -- return the new record from the base view, which might have some calculated fields
-    SELECT "ID", "__mj_CreatedAt", "__mj_UpdatedAt" FROM __mj_BizAppsForms."FormAutomationRun" WHERE "ID" = p_ID;
+    -- return only ID and timestamps (SaveReturnMode = datestamps_only)
+    RETURN QUERY SELECT "ID", "__mj_CreatedAt", "__mj_UpdatedAt" FROM __mj_BizAppsForms."FormAutomationRun" WHERE "ID" = v_new_id;
 END;
 $$ LANGUAGE plpgsql;
 
@@ -228,11 +233,15 @@ CREATE OR REPLACE FUNCTION __mj_BizAppsForms."spCreateFormResponseAnswer"(
     IN p_ScoreRationale_Clear BOOLEAN DEFAULT FALSE,
     IN p_ScoreRationale TEXT DEFAULT NULL
 )
-RETURNS SETOF RECORD AS
+RETURNS TABLE("ID" UUID, "__mj_CreatedAt" TIMESTAMPTZ, "__mj_UpdatedAt" TIMESTAMPTZ) AS
 $$
+#variable_conflict use_column
+DECLARE
+    v_new_id UUID;
 BEGIN
 IF p_ID IS NOT NULL THEN
         -- User provided a value, use it
+        v_new_id := p_ID;
         INSERT INTO __mj_BizAppsForms."FormResponseAnswer"
             (
                 "ID",
@@ -288,10 +297,11 @@ IF p_ID IS NOT NULL THEN
                 CASE WHEN p_FileID_Clear = TRUE THEN NULL ELSE COALESCE(p_FileID, NULL) END,
                 CASE WHEN p_Score_Clear = TRUE THEN NULL ELSE COALESCE(p_Score, NULL) END,
                 CASE WHEN p_ScoreRationale_Clear = TRUE THEN NULL ELSE COALESCE(p_ScoreRationale, NULL) END
-            );
+            )
+        RETURNING "ID" INTO v_new_id;
     END IF;
-    -- return the new record from the base view, which might have some calculated fields
-    SELECT "ID", "__mj_CreatedAt", "__mj_UpdatedAt" FROM __mj_BizAppsForms."FormResponseAnswer" WHERE "ID" = p_ID;
+    -- return only ID and timestamps (SaveReturnMode = datestamps_only)
+    RETURN QUERY SELECT "ID", "__mj_CreatedAt", "__mj_UpdatedAt" FROM __mj_BizAppsForms."FormResponseAnswer" WHERE "ID" = v_new_id;
 END;
 $$ LANGUAGE plpgsql;
 
@@ -394,7 +404,7 @@ SET
 }'
         ELSE jsonb_set(("Configuration")::jsonb, '{SaveReturnMode}', to_jsonb('datestamps_only'::text), true)::text
     END
-WHERE "SchemaName" = '__mj_BizAppsForms'
+WHERE LOWER("SchemaName") = LOWER('${flyway:defaultSchema}')
   AND "BaseTable" IN ('FormAutomationRun', 'FormResponseAnswer');
 
 

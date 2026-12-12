@@ -42,17 +42,17 @@ fixes only). An LTS line never reopens.
 `bizapps-forms` uses its custom release-PR pipeline (`release-prep.yml` + `publish.yml`, documented
 in [`docs/release.md`](../docs/release.md)).
 
-- `next` never publishes: `publish.yml` only triggers on pushes to `main` and explicitly refuses
-  manual dispatches from any ref other than `refs/heads/main`.
-- **Newest line (`lts/6.2`), through `main`:** publishes as `latest` and tags `vX.Y.Z` via
-  `publish.yml` on `main`. *Prepare a release* (`release-prep.yml`) cuts the release PR from the
-  line marked `releasesThrough: "main"` into `main`, and `publish.yml` back-merges `main` into that
-  line — both read the line from `release-lines.json` on `next`, and both refuse rather than fall
-  back to `next`. `scripts/release-prep.mjs` also refuses unless the tree it runs on is that line's
-  tip. See [`docs/release.md`](../docs/release.md).
-- **Older line, from its own branch (future, once a newer line is cut):** a line with
-  `releasesThrough: "branch"` publishes under the dist-tag `lts-X.Y` from its own branch without
-  touching `main`.
+- `next` never publishes directly: `publish.yml` triggers on pushes to `main` and `lts/*`, and
+  refuses any ref other than `main` or a line branch marked `releasesThrough: "branch"` in
+  `release-lines.json` on `origin/next`.
+- **Newest line (`6.3`, currently on `next`), through `main`:** publishes as `latest` and tags
+  `vX.Y.Z` via `publish.yml` on `main`. *Prepare a release* (`release-prep.yml`) cuts the release PR
+  from the line marked `releasesThrough: "main"` into `main`, and `publish.yml` back-merges `main`
+  into that line — both read the line from `release-lines.json` on `next`. `scripts/release-prep.mjs`
+  also refuses unless the tree it runs on is that line's tip. See [`docs/release.md`](../docs/release.md).
+- **Older line (`lts/6.2`), from its own branch:** a line with `releasesThrough: "branch"` publishes
+  under the dist-tag `lts-X.Y` (e.g. `lts-6.2`) directly from its own branch via `publish.yml`
+  without touching `main`.
 
 ## The checks
 

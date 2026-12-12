@@ -38,6 +38,9 @@ BEGIN
     ALTER TABLE [${flyway:defaultSchema}].[FormEntityBindingRecord] ADD [TargetRecordUUID] AS TRY_CONVERT(UNIQUEIDENTIFIER, CASE WHEN LTRIM(RTRIM([TargetRecordID])) LIKE N'ID|%' THEN SUBSTRING(LTRIM(RTRIM([TargetRecordID])), 4, 36) ELSE LTRIM(RTRIM([TargetRecordID])) END) PERSISTED;
 END;
 GO
+IF OBJECT_ID(N'[${flyway:defaultSchema}].[vwFormEntityBindingRecords]', 'V') IS NOT NULL
+    EXEC sp_refreshview N'[${flyway:defaultSchema}].[vwFormEntityBindingRecords]';
+GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IDX_FormEntityBindingRecord_TargetEntityID_TargetRecordUUID' AND object_id = OBJECT_ID(N'[${flyway:defaultSchema}].[FormEntityBindingRecord]'))
 BEGIN
     CREATE NONCLUSTERED INDEX [IDX_FormEntityBindingRecord_TargetEntityID_TargetRecordUUID]
