@@ -18,7 +18,13 @@ import { LogError } from '@memberjunction/core';
 
 import { FORMS_UI_CSS } from '../shared';
 import { DISTRIBUTION_STYLES } from './distribution-manager.styles';
-import { DistributionService, type MutationOutcome } from './distribution.service';
+import {
+  DistributionService,
+  type DistributionChannel,
+  type DistributionRecipientRecord,
+  type MutationOutcome,
+  type RecipientStatus,
+} from './distribution.service';
 import { claimNotice, claimsBySlug, failureNotice, type ShareLinkClaim } from './distribution-claims';
 import { fromLocalInputValue, toLocalInputValue } from './local-datetime';
 import { resolveApiOrigin } from '../shared/mj-api-origin';
@@ -33,14 +39,68 @@ import {
   type ShareState,
 } from './share-state';
 
-/** The three renderings of one link. Not three kinds of link — see the class comment. */
-type ShareView = 'link' | 'qr' | 'embed';
+/** The three renderings of one shared link, plus the recipients view for Email distributions. */
+type ShareView = 'link' | 'qr' | 'embed' | 'recipients';
 
 /**
  * Which artifact the "Copied" confirmation is currently attached to. `consumer:<app>` is another
- * app's link for the same form, keyed by app name so two claiming apps confirm independently.
+ * app's link for the same form, keyed by app name so two claiming apps confirm independently;
+ * `recipient:<id>` is one recipient's personal link on an Email distribution.
  */
-type CopyTarget = 'link' | 'embed' | 'listener' | `consumer:${string}`;
+type CopyTarget = 'link' | 'embed' | 'listener' | `consumer:${string}` | `recipient:${string}`;
+
+/** Per-status recipient counts on an Email distribution. */
+export interface RecipientStatusCounts {
+  total: number;
+  Pending: number;
+  Invited: number;
+  Opened: number;
+  Started: number;
+  Submitted: number;
+  Bounced: number;
+  Declined: number;
+  Revoked: number;
+}
+
+/** Tally a distribution's recipients by status. */
+export function countRecipientsByStatus(
+  recipients: readonly Pick<DistributionRecipientRecord, 'Status'>[],
+): RecipientStatusCounts {
+  const counts: RecipientStatusCounts = {
+    total: recipients.length,
+    Pending: 0,
+    Invited: 0,
+    Opened: 0,
+    Started: 0,
+    Submitted: 0,
+    Bounced: 0,
+    Declined: 0,
+    Revoked: 0,
+  };
+  for (const r of recipients) {
+    if (r.Status in counts) {
+      counts[r.Status] += 1;
+    }
+  }
+  return counts;
+}
+
+/** Default name for a newly created personal-invitation (Email) distribution. */
+export function autoPersonalInviteName(existingNames: readonly string[]): string {
+  const base = 'Personal invitations';
+  const taken = new Set(existingNames.map((n) => n.trim().toLowerCase()));
+  if (!taken.has(base.toLowerCase())) {
+    return base;
+  }
+  const limit = taken.size + 2;
+  for (let n = 2; n <= limit; n++) {
+    const candidate = `${base} ${n}`;
+    if (!taken.has(candidate.toLowerCase())) {
+      return candidate;
+    }
+  }
+  return `${base} ${limit + 1}`;
+}
 
 /** Shared answer for every unclaimed link, so a binding on it never sees a "new" value. */
 const NO_CLAIMS: readonly ShareLinkClaim[] = Object.freeze([]);
@@ -108,6 +168,15 @@ export class DistributionManagerComponent implements OnInit, OnDestroy {
   protected nameDraft = '';
   protected confirmingDelete = false;
   protected confirmingReissue = false;
+  protected confirmingRecipientAction: { recipientId: string; kind: 'revoke' | 'reissue' } | null = null;
+
+  protected recipients: DistributionRecipientRecord[] = [];
+  protected recipientsLoading = false;
+  private recipientsGeneration = 0;
+  protected recipientEmailDraft = '';
+  protected recipientNameDraft = '';
+  protected recipientNotice: string | null = null;
+  private readonly recipientLinks = new Map<string, string>();
 
   /**
    * Focus and pre-select the rename box the moment it exists.
@@ -182,6 +251,7 @@ export class DistributionManagerComponent implements OnInit, OnDestroy {
     if (!this.links.some((l) => l.ID === this.selectedId)) {
       this.selectLink(this.links[0]?.ID ?? null);
     }
+    await this.syncSelectedViewAndRecipients();
     this.cdr.markForCheck();
     void this.loadClaims();
   }
@@ -242,6 +312,7 @@ export class DistributionManagerComponent implements OnInit, OnDestroy {
     this.selectedId = id;
     this.confirmingDelete = false;
     this.confirmingReissue = false;
+    this.confirmingRecipientAction = null;
   }
 
   protected get selected(): mjBizAppsFormsFormDistributionEntity | null {
@@ -252,29 +323,128 @@ export class DistributionManagerComponent implements OnInit, OnDestroy {
     this.selectLink(link.ID);
     this.cancelRename();
     this.actionError = null;
+    this.recipientNotice = null;
+    void this.syncSelectedViewAndRecipients();
+  }
+
+  /** Whether `link` is a personal-invitation (`ChannelType === 'Email'`) distribution. */
+  protected isEmail(link: mjBizAppsFormsFormDistributionEntity | null | undefined): boolean {
+    return link?.ChannelType === 'Email';
+  }
+
+  /** Per-status counts across the currently loaded recipients. */
+  protected get recipientStatusCounts(): RecipientStatusCounts {
+    return countRecipientsByStatus(this.recipients);
+  }
+
+  /** Copy target key for one recipient's personal link button. */
+  protected recipientCopyTarget(recipientId: string): CopyTarget {
+    return `recipient:${recipientId}`;
+  }
+
+  /** Badge class for a recipient status. */
+  protected recipientBadgeClass(status: RecipientStatus): string {
+    switch (status) {
+      case 'Submitted':
+        return 'mjf-badge mjf-badge--success';
+      case 'Started':
+      case 'Opened':
+      case 'Invited':
+        return 'mjf-badge mjf-badge--info';
+      case 'Bounced':
+      case 'Declined':
+        return 'mjf-badge mjf-badge--danger';
+      case 'Pending':
+      case 'Revoked':
+      default:
+        return 'mjf-badge';
+    }
+  }
+
+  /** The personal link URL for `recipient` when a token has been minted and not revoked. */
+  protected recipientUrl(
+    link: mjBizAppsFormsFormDistributionEntity,
+    recipient: DistributionRecipientRecord,
+  ): string | null {
+    if (recipient.Status === 'Revoked') {
+      return null;
+    }
+    const cached = this.recipientLinks.get(recipient.ID);
+    if (cached) {
+      return cached;
+    }
+    if (!recipient.InviteToken) {
+      return null;
+    }
+    return this.service.personalUrl(link, recipient.InviteToken, this.effectiveBaseUrl);
+  }
+
+  private async syncSelectedViewAndRecipients(): Promise<void> {
+    const current = this.selected;
+    if (this.isEmail(current) && current) {
+      this.view = 'recipients';
+      await this.loadRecipients(current.ID);
+      return;
+    }
+    if (this.view === 'recipients') {
+      this.view = 'link';
+    }
+    ++this.recipientsGeneration;
+    this.recipientsLoading = false;
+    this.recipients = [];
+  }
+
+  protected async loadRecipients(distributionId: string): Promise<void> {
+    if (typeof this.service.listRecipients !== 'function') {
+      this.recipients = [];
+      return;
+    }
+    const generation = ++this.recipientsGeneration;
+    this.recipientsLoading = true;
+    this.cdr.markForCheck();
+    const res = await this.service.listRecipients(distributionId);
+    if (distributionId !== this.selectedId || generation !== this.recipientsGeneration) {
+      return;
+    }
+    this.recipientsLoading = false;
+    if (!res.ok) {
+      this.actionError = `Could not load recipients. ${res.error}`;
+      this.cdr.markForCheck();
+      return;
+    }
+    this.recipients = res.items;
+    this.cdr.markForCheck();
   }
 
   // ----------------------------------------------------------------- creating
 
   /**
-   * Create a share link and show it. No name, no channel, no dialog.
-   *
-   * The old flow disabled Create until you typed a name, which put a blank text field
-   * between a person and the only thing this tab produces. A generated placeholder name
-   * that is one click from being changed costs nothing and blocks nobody.
+   * Create a distribution and show it: either a shared link (`'PublicLink'`) or personal
+   * invitations (`'Email'`).
    */
-  protected async create(): Promise<void> {
+  protected async create(channelType: DistributionChannel = 'PublicLink'): Promise<void> {
     if (this.busy) {
       return;
     }
     this.busy = true;
     this.actionError = null;
+    this.recipientNotice = null;
     this.cdr.markForCheck();
 
-    const created = await this.service.create({
-      formId: this.formId,
-      name: autoShareName(this.links.map((l) => l.Name)),
-    });
+    const existingNames = this.links.map((l) => l.Name);
+    const isPersonal = channelType === 'Email';
+    const created = await this.service.create(
+      isPersonal
+        ? {
+            formId: this.formId,
+            name: autoPersonalInviteName(existingNames),
+            channelType: 'Email',
+          }
+        : {
+            formId: this.formId,
+            name: autoShareName(existingNames),
+          },
+    );
     this.busy = false;
     if (!created.ok) {
       this.actionError = created.error;
@@ -283,8 +453,253 @@ export class DistributionManagerComponent implements OnInit, OnDestroy {
     }
     await this.reload();
     this.selectLink(created.distributionId);
-    this.view = 'link';
+    this.view = isPersonal ? 'recipients' : 'link';
+    if (isPersonal) {
+      await this.loadRecipients(created.distributionId);
+    }
     this.cdr.markForCheck();
+  }
+
+  // --------------------------------------------------------------- recipients
+
+  /** Add one recipient to the selected Email distribution. */
+  protected async addRecipient(emailArg?: string, nameArg?: string): Promise<void> {
+    const link = this.selected;
+    if (!link || !this.isEmail(link) || this.busy) {
+      return;
+    }
+    const email = (emailArg ?? this.recipientEmailDraft).trim();
+    const name = (nameArg ?? this.recipientNameDraft).trim();
+    if (!email) {
+      this.actionError = 'Enter an email address to add a recipient.';
+      this.cdr.markForCheck();
+      return;
+    }
+    this.busy = true;
+    this.actionError = null;
+    this.recipientNotice = null;
+    this.cdr.markForCheck();
+    try {
+      const outcome = await this.service.addRecipients(link.ID, [
+        { Email: email, Name: name.length > 0 ? name : null },
+      ]);
+      if (!outcome.ok) {
+        this.actionError = outcome.error;
+        return;
+      }
+      this.recipientEmailDraft = '';
+      this.recipientNameDraft = '';
+      this.recipientNotice =
+        outcome.added > 0 ? `Added ${email}.` : `${email} is already on this distribution.`;
+      await this.loadRecipients(link.ID);
+    } finally {
+      this.busy = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  /** Mint personal links and send invitations for due recipients on the selected distribution. */
+  protected async sendInvitations(recipientIds?: string[]): Promise<void> {
+    const link = this.selected;
+    if (!link || !this.isEmail(link) || this.busy) {
+      return;
+    }
+    this.busy = true;
+    this.actionError = null;
+    this.recipientNotice = null;
+    this.cdr.markForCheck();
+    try {
+      const outcome = await this.service.sendInvitations(link.ID, recipientIds);
+      if (!outcome.ok) {
+        this.actionError = outcome.error;
+        return;
+      }
+      for (const item of outcome.links) {
+        this.recipientLinks.set(item.RecipientID, item.URL);
+      }
+      if (outcome.failed.length > 0) {
+        this.actionError = `Could not deliver ${outcome.failed.length} invitation(s): ${outcome.failed.map((f) => `${f.Email} (${f.Error})`).join('; ')}`;
+      } else if (outcome.sent === 0 && outcome.linkOnly > 0) {
+        this.recipientNotice =
+          outcome.linkOnly === 1
+            ? '1 personal link created (email is not configured — copy links from the recipient list).'
+            : `${outcome.linkOnly} personal links created (email is not configured — copy links from the recipient list).`;
+      } else if (outcome.sent > 0 && outcome.linkOnly > 0) {
+        this.recipientNotice =
+          `${outcome.sent} invitation${outcome.sent === 1 ? '' : 's'} sent; ${outcome.linkOnly} personal link${outcome.linkOnly === 1 ? '' : 's'} created without email.`;
+      } else {
+        this.recipientNotice =
+          outcome.sent === 1 ? '1 invitation sent.' : `${outcome.sent} invitations sent.`;
+      }
+      await this.loadRecipients(link.ID);
+    } finally {
+      this.busy = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  /** Send reminder emails to due non-responders on the selected Email distribution. */
+  protected async sendReminders(): Promise<void> {
+    const link = this.selected;
+    if (!link || !this.isEmail(link) || this.busy) {
+      return;
+    }
+    this.busy = true;
+    this.actionError = null;
+    this.recipientNotice = null;
+    this.cdr.markForCheck();
+    try {
+      const outcome = await this.service.sendReminders(link.ID);
+      if (!outcome.ok) {
+        this.actionError = outcome.error;
+        return;
+      }
+      if (outcome.failed > 0) {
+        this.actionError =
+          outcome.failed === 1
+            ? '1 reminder could not be delivered; it keeps its reminder and is tried again on the next run.'
+            : `${outcome.failed} reminders could not be delivered; each keeps its reminder and is tried again on the next run.`;
+      }
+      // When nothing went out, the error above says so; "0 reminders sent." would only repeat it.
+      if (outcome.sent > 0 || outcome.linkOnly > 0 || outcome.failed === 0) {
+        if (outcome.sent === 0 && outcome.linkOnly > 0) {
+          this.recipientNotice =
+            outcome.linkOnly === 1
+              ? '1 reminder logged (email is not configured — copy links from the recipient list).'
+              : `${outcome.linkOnly} reminders logged (email is not configured — copy links from the recipient list).`;
+        } else if (outcome.sent > 0 && outcome.linkOnly > 0) {
+          this.recipientNotice =
+            `${outcome.sent} reminder${outcome.sent === 1 ? '' : 's'} sent; ${outcome.linkOnly} logged without email.`;
+        } else {
+          this.recipientNotice =
+            outcome.sent === 1 ? '1 reminder sent.' : `${outcome.sent} reminders sent.`;
+        }
+      }
+      await this.loadRecipients(link.ID);
+    } finally {
+      this.busy = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  /** Persist reminder interval (days) and maximum reminders on the selected Email distribution. */
+  protected async saveReminderSettings(
+    intervalRaw: string | number | null,
+    maxRaw: string | number | null,
+  ): Promise<void> {
+    const link = this.selected;
+    if (!link || !this.isEmail(link) || this.busy) {
+      return;
+    }
+    const intervalText = intervalRaw === null ? '' : String(intervalRaw).trim();
+    const maxText = maxRaw === null ? '' : String(maxRaw).trim();
+    const parsedInterval = intervalText.length === 0 ? null : Number(intervalText);
+    const parsedMax = maxText.length === 0 ? 0 : Number(maxText);
+    if (
+      (parsedInterval !== null && (!Number.isFinite(parsedInterval) || parsedInterval < 0)) ||
+      !Number.isFinite(parsedMax) ||
+      parsedMax < 0
+    ) {
+      this.actionError = 'Reminder interval and maximum reminders must be zero or positive whole numbers.';
+      this.cdr.markForCheck();
+      return;
+    }
+    const intervalDays =
+      parsedInterval === null || Math.floor(parsedInterval) === 0 ? null : Math.floor(parsedInterval);
+    const maxReminders = Math.floor(parsedMax);
+    await this.run(() => this.service.setReminderSettings(link, intervalDays, maxReminders));
+  }
+
+  /** Copy one recipient's personal link to the clipboard. */
+  protected async copyRecipientLink(recipient: DistributionRecipientRecord): Promise<void> {
+    const link = this.selected;
+    if (!link) {
+      return;
+    }
+    const url = this.recipientUrl(link, recipient);
+    if (!url) {
+      return;
+    }
+    await this.copy(this.recipientCopyTarget(recipient.ID), url);
+  }
+
+  /** Arm confirmation before reissuing a recipient's personal link. */
+  protected reissueRecipient(recipient: DistributionRecipientRecord): void {
+    if (this.busy) {
+      return;
+    }
+    this.confirmingRecipientAction = { recipientId: recipient.ID, kind: 'reissue' };
+    this.cdr.markForCheck();
+  }
+
+  /** Arm confirmation before revoking a recipient's personal link. */
+  protected revokeRecipient(recipient: DistributionRecipientRecord): void {
+    if (this.busy) {
+      return;
+    }
+    this.confirmingRecipientAction = { recipientId: recipient.ID, kind: 'revoke' };
+    this.cdr.markForCheck();
+  }
+
+  /** Dismiss any armed recipient confirmation without mutating. */
+  protected cancelRecipientAction(): void {
+    this.confirmingRecipientAction = null;
+    this.cdr.markForCheck();
+  }
+
+  /** Reissue one recipient's personal link after confirmation, revoking the old invite. */
+  protected async confirmReissueRecipient(recipient: DistributionRecipientRecord): Promise<void> {
+    await this.runRecipientAction(recipient, 'reissue', async (link) => {
+      const outcome = await this.service.reissueRecipientLink(recipient.ID);
+      if (!outcome.ok) {
+        this.actionError = outcome.error;
+        return;
+      }
+      this.recipientLinks.set(recipient.ID, outcome.url);
+      this.recipientNotice = `Reissued personal link for ${recipient.Email}.`;
+      await this.loadRecipients(link.ID);
+    });
+  }
+
+  /** Revoke one recipient's personal link and mark them Revoked after confirmation. */
+  protected async confirmRevokeRecipient(recipient: DistributionRecipientRecord): Promise<void> {
+    await this.runRecipientAction(recipient, 'revoke', async (link) => {
+      const outcome = await this.service.revokeRecipient(recipient.ID);
+      if (!outcome.ok) {
+        this.actionError = outcome.error ?? 'Could not revoke this recipient.';
+        return;
+      }
+      this.recipientLinks.delete(recipient.ID);
+      this.recipientNotice = `Revoked personal link for ${recipient.Email}.`;
+      await this.loadRecipients(link.ID);
+    });
+  }
+
+  private async runRecipientAction(
+    recipient: DistributionRecipientRecord,
+    kind: 'revoke' | 'reissue',
+    action: (link: mjBizAppsFormsFormDistributionEntity) => Promise<void>,
+  ): Promise<void> {
+    const link = this.selected;
+    if (
+      !link ||
+      this.busy ||
+      this.confirmingRecipientAction?.recipientId !== recipient.ID ||
+      this.confirmingRecipientAction.kind !== kind
+    ) {
+      return;
+    }
+    this.confirmingRecipientAction = null;
+    this.busy = true;
+    this.actionError = null;
+    this.recipientNotice = null;
+    this.cdr.markForCheck();
+    try {
+      await action(link);
+    } finally {
+      this.busy = false;
+      this.cdr.markForCheck();
+    }
   }
 
   // -------------------------------------------------------------------- state
@@ -302,6 +717,20 @@ export class DistributionManagerComponent implements OnInit, OnDestroy {
 
   /** The effective state of a link — what a respondent opening it right now would get. */
   protected stateOf(link: mjBizAppsFormsFormDistributionEntity): ShareState {
+    if (this.isEmail(link) && isOpenToResponses(link)) {
+      return shareState(
+        {
+          Status: link.Status,
+          IsActive: link.IsActive,
+          OpenAt: link.OpenAt,
+          CloseAt: link.CloseAt,
+          MaxResponses: link.MaxResponses,
+          ResponseCount: link.ResponseCount,
+          PublicLinkToken: link.PublicLinkToken ?? 'email-personal-links',
+        },
+        new Date(),
+      );
+    }
     return shareState(link, new Date());
   }
 
@@ -424,7 +853,7 @@ export class DistributionManagerComponent implements OnInit, OnDestroy {
       return;
     }
     const link = this.links.find((l) => l.ID === linkId);
-    if (!link || !credentialMayStillRedeem(link)) {
+    if (!link || this.isEmail(link) || !credentialMayStillRedeem(link)) {
       return;
     }
     this.actionError =
@@ -489,7 +918,7 @@ export class DistributionManagerComponent implements OnInit, OnDestroy {
       return;
     }
     const link = this.links.find((l) => l.ID === linkId);
-    if (!link || link.PublicLinkToken) {
+    if (!link || this.isEmail(link) || link.PublicLinkToken) {
       return;
     }
     if (link.MagicLinkInviteID) {

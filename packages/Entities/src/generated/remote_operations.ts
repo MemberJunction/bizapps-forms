@@ -12,6 +12,44 @@
 import { BaseRemotableOperation } from "@memberjunction/core";
 
 /**
+ * Input for `Forms.AddRecipients`: add one or more recipients to an Email distribution.
+ *
+ * Evaluated row by row; a duplicate email (already on the distribution, or repeated in the same call)
+ * counts as skipped rather than failing the batch.
+ *
+ * NO import statements — definitions are emitted verbatim into remote_operations.ts.
+ */
+export interface FormsRecipientToAdd {
+    /** The recipient's email address; unique within the distribution. */
+    Email: string;
+    /** Optional display name used to greet the recipient in invitation and reminder emails. */
+    Name?: string | null;
+    /** Optional `MJ_BizApps_Common: People` row ID; responses from this recipient are attributed to this person. */
+    PersonID?: string | null;
+    /** Optional caller-owned identifier (for example a member or CRM contact ID), opaque to Forms. */
+    ExternalKey?: string | null;
+}
+
+export interface FormsAddRecipientsInput {
+    /** The `MJ_BizApps_Forms: Form Distributions` row to add recipients to. */
+    FormDistributionID: string;
+    /** Recipients to add to the distribution. */
+    Recipients: FormsRecipientToAdd[];
+}
+
+/**
+ * Output for `Forms.AddRecipients`.
+ *
+ * NO import statements — definitions are emitted verbatim into remote_operations.ts.
+ */
+export interface FormsAddRecipientsOutput {
+    /** How many new recipient rows were added. */
+    Added: number;
+    /** How many entries were skipped because that email is already on the distribution. */
+    Skipped: number;
+}
+
+/**
  * Input for `Forms.ArchiveForm` and `Forms.RestoreForm` — one shape, because both name one form and
  * let the server's status machine decide the rest.
  *
@@ -820,6 +858,30 @@ export interface FormsPublishFormOutput {
 }
 
 /**
+ * Input for `Forms.ReissueRecipientLink` and `Forms.RevokeRecipient`: each acts on one
+ * `FormDistributionRecipient` row.
+ *
+ * NO import statements — definitions are emitted verbatim into remote_operations.ts.
+ */
+export interface FormsRecipientVerbInput {
+    /** The `MJ_BizApps_Forms: Form Distribution Recipients` row to act on. */
+    RecipientID: string;
+}
+
+/**
+ * Output for `Forms.ReissueRecipientLink`: revokes the recipient's previous magic-link invite and
+ * replaces `InviteToken` in the same unit of work.
+ *
+ * NO import statements — definitions are emitted verbatim into remote_operations.ts.
+ */
+export interface FormsReissueRecipientLinkOutput {
+    /** The recipient whose personal link was reissued. */
+    RecipientID: string;
+    /** The new personal link (`${publicUrl}/f/<slug>/i/<InviteToken>`). */
+    URL: string;
+}
+
+/**
  * Input for `Forms.RemoveAutomation`.
  *
  * Removing a step never deletes the binding it ran: a binding's ledger of written records outlives
@@ -850,6 +912,44 @@ export interface FormsRemoveAutomationOutput {
      * own steps on (a form still on Legacy dispatch). Usually empty.
      */
     SeededAutomationIDs: string[];
+}
+
+/**
+ * Input for `Forms.ReopenResponse`: the owner of a submitted response asks to edit it while its
+ * distribution is open ("Edit your response").
+ *
+ * Authorized only for a magic-link session scoped to the slug's link, like `Forms.SaveResponse`; the
+ * server then demands explicit proof that the caller owns the response — a personal-link (recipient)
+ * session whose recipient links it, or a non-empty `x-session-id` equal to the one that submitted it.
+ *
+ * NO import statements — definitions are emitted verbatim into remote_operations.ts.
+ */
+export interface FormsReopenResponseInput {
+    /** The share link's slug; the response must have been submitted through this link. */
+    Slug: string;
+    /** The submitted (`Complete`) response to reopen. */
+    ResponseID: string;
+}
+
+/**
+ * Output for `Forms.ReopenResponse`.
+ *
+ * Reopening changes no answers: the response stays `Complete` and counted, and its sealed answers
+ * stand until ONE final save naming `SubmissionRevision` (as `Forms.SaveResponse`'s
+ * `EditingRevision`) replaces them. Abandoning the edit changes nothing.
+ *
+ * A refusal (not the owner, not submitted, the distribution closed) is `Success: false` with one
+ * Message — the same sentence for every reason, so a caller holding a guessed id learns nothing.
+ *
+ * NO import statements — definitions are emitted verbatim into remote_operations.ts.
+ */
+export interface FormsReopenResponseOutput {
+    /** Whether an edit is now open on the response. */
+    Success: boolean;
+    /** The revision being edited: send it back as `EditingRevision` on the final save. `null` when refused. */
+    SubmissionRevision: number | null;
+    /** Why the reopen was refused; `null` on success. */
+    Message: string | null;
 }
 
 /**
@@ -912,6 +1012,48 @@ export interface FormsReplayAutomationEventOutput {
     FormAutomationEventID: string;
     /** The status the replay wrote: always `Pending`, the re-queued state. */
     Status: 'Pending';
+}
+
+/**
+ * Input for `Forms.RequestPublishApproval`.
+ *
+ * For a form whose `RequiresPublishApproval` is on: the server builds the snapshot of the form's
+ * CURRENT authored structure as a new version with status `InReview`, then starts the review
+ * workflow. The reviewer approves exactly that snapshot — edits made to the form afterwards are not
+ * in it. Nothing the client holds is trusted, so the only input is which form.
+ *
+ * NO import statements — definitions are emitted verbatim into remote_operations.ts.
+ */
+export interface FormsRequestPublishApprovalInput {
+    /** The `MJ_BizApps_Forms: Forms` row to send for review. */
+    FormID: string;
+}
+
+/**
+ * Output for `Forms.RequestPublishApproval`.
+ *
+ * NO import statements — definitions are emitted verbatim into remote_operations.ts.
+ */
+export interface FormsRequestPublishApprovalOutput {
+    /** The new `MJ_BizApps_Forms: Form Versions` row, now `InReview`. It goes live only if approved. */
+    FormVersionID: string;
+    /** Its version number: the form's highest existing VersionNumber plus one. */
+    VersionNumber: number;
+    /** The review workflow run (the parent `MJ: Tasks` row), also stored on the version. */
+    WorkflowTaskID: string;
+}
+
+/**
+ * Output for `Forms.RevokeRecipient`: revokes the recipient's magic-link invite, clears their token
+ * and marks the recipient `Revoked`.
+ *
+ * NO import statements — definitions are emitted verbatim into remote_operations.ts.
+ */
+export interface FormsRevokeRecipientOutput {
+    /** The recipient whose personal link was revoked. */
+    RecipientID: string;
+    /** The recipient's status after revocation. */
+    Status: 'Revoked';
 }
 
 /**
@@ -1099,6 +1241,12 @@ export interface FormsSaveResponseInput {
     ClientMeta?: FormsClientMeta;
     /** Every answer the respondent currently has; the server reconciles stored answers to this set. */
     Answers: FormsAnswerInput[];
+    /**
+     * Edit after submit: the `SubmissionRevision` `Forms.ReopenResponse` returned. A `final` save
+     * carrying it replaces a submitted response's answers when that revision is still the one open
+     * for editing; absent on every ordinary save.
+     */
+    EditingRevision?: number;
 }
 
 /**
@@ -1168,6 +1316,108 @@ export interface FormsSaveResponseOutput {
     RedirectURL?: string;
     /** Why the save was refused, or problems with individual answers. Empty on success. */
     Errors: FormsFieldError[];
+    /** True when the response was already submitted and this save wrote nothing (a personal link met its submitted response). */
+    AlreadySubmitted?: boolean;
+    /** True when the caller may reopen this submitted response (`Forms.ReopenResponse`): they own it and the distribution is open. */
+    Editable?: boolean;
+    /** The response's stored revision when it is Complete: 1 on first submission, incremented by each accepted edit. */
+    SubmissionRevision?: number;
+    /**
+     * True when an edit was refused because the response was changed elsewhere since it was reopened
+     * (another device submitted a newer revision with different answers). Nothing was written; the
+     * widget reloads the response.
+     */
+    Conflict?: boolean;
+}
+
+/**
+ * Input for `Forms.SendInvitations`: mint personal links and send invitation emails for due
+ * recipients of a distribution.
+ *
+ * NO import statements — definitions are emitted verbatim into remote_operations.ts.
+ */
+export interface FormsSendInvitationsInput {
+    /** The `MJ_BizApps_Forms: Form Distributions` row whose recipients should be invited. */
+    FormDistributionID: string;
+    /** Optional subset of recipient IDs on this distribution to invite; omitted invites every due recipient. */
+    RecipientIDs?: string[] | null;
+}
+
+/**
+ * Output for `Forms.SendInvitations`.
+ *
+ * Every due recipient has their personal invite minted and recorded before any email is sent. With
+ * no email provider configured (`FORMS_EMAIL_PROVIDER` unset), invitations still mint, mark
+ * `Invited`, log locally and return the copyable personal links in `Links`.
+ *
+ * NO import statements — definitions are emitted verbatim into remote_operations.ts.
+ */
+export interface FormsRecipientPersonalLink {
+    /** The `MJ_BizApps_Forms: Form Distribution Recipients` row ID. */
+    RecipientID: string;
+    /** The recipient's personal link (`${publicUrl}/f/<slug>/i/<InviteToken>`). */
+    URL: string;
+}
+
+export interface FormsRecipientSendFailure {
+    /** The `MJ_BizApps_Forms: Form Distribution Recipients` row ID whose email failed. */
+    RecipientID: string;
+    /** The recipient's email address. */
+    Email: string;
+    /** Why email delivery failed (also recorded in `FormDistributionRecipient.LastSendError`). */
+    Error: string;
+}
+
+export interface FormsSendInvitationsOutput {
+    /** How many invitation emails were delivered by a configured email provider. */
+    Sent: number;
+    /** How many personal links were minted locally without email delivery (no email provider configured). */
+    LinkOnly: number;
+    /** Recipients whose email delivery failed; their personal link is still minted and recorded, and `LastSendError` holds the failure for retry. */
+    Failed: FormsRecipientSendFailure[];
+    /** The personal link for every recipient processed in this run. */
+    Links: FormsRecipientPersonalLink[];
+}
+
+/**
+ * Input for `Forms.SendReminders`: claim and remind due non-responders of an open Email distribution.
+ *
+ * NO import statements — definitions are emitted verbatim into remote_operations.ts.
+ */
+export interface FormsSendRemindersInput {
+    /** The `MJ_BizApps_Forms: Form Distributions` row whose due recipients should be reminded. */
+    FormDistributionID: string;
+}
+
+/**
+ * Output for `Forms.SendReminders`.
+ *
+ * NO import statements — definitions are emitted verbatim into remote_operations.ts.
+ */
+export interface FormsSendRemindersOutput {
+    /** How many reminder emails were delivered by a configured email provider. */
+    Sent: number;
+    /** How many reminders were logged locally without email delivery (no email provider configured). */
+    LinkOnly: number;
+    /** How many reminders were not delivered (email provider failure or an error on the recipient row); each gave its reminder slot back. */
+    Failed: number;
+}
+
+// ============================================================
+// Forms.AddRecipients — Add Recipients
+// ============================================================
+/**
+ * Add Recipients
+ * Add one or more recipients to a distribution row by row; duplicate email addresses on the distribution are skipped rather than failing the batch.
+ * GenerationType=Manual — the server body is supplied by a hand-authored subclass registered
+ * under 'Forms.AddRecipients'. This generated base provides the typed contract only (client-safe).
+ */
+export class FormsAddRecipientsOperation extends BaseRemotableOperation<FormsAddRecipientsInput, FormsAddRecipientsOutput> {
+    public readonly OperationKey = "Forms.AddRecipients";
+    public readonly ExecutionMode = 'Sync' as const;
+    public readonly RequiredScope = "forms:write";
+    public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_1f5b3bafe8710f2c";
 }
 
 // ============================================================
@@ -1184,6 +1434,7 @@ export class FormsArchiveFormOperation extends BaseRemotableOperation<FormsFormL
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:write";
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_f2a894a9a46d507c";
 }
 
 // ============================================================
@@ -1200,6 +1451,7 @@ export class FormsCloneFormOperation extends BaseRemotableOperation<FormsCloneFo
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:write";
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_03b2e199540d8e42";
 }
 
 // ============================================================
@@ -1216,6 +1468,7 @@ export class FormsCloseDistributionOperation extends BaseRemotableOperation<Form
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:write";
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_88bc11c09d87c2a8";
 }
 
 // ============================================================
@@ -1232,6 +1485,7 @@ export class FormsCreateFormFromTemplateOperation extends BaseRemotableOperation
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:write";
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_e9391d39f6445642";
 }
 
 // ============================================================
@@ -1248,6 +1502,7 @@ export class FormsDeleteTemplateOperation extends BaseRemotableOperation<FormsDe
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:write";
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_0a67cbcd8693117d";
 }
 
 // ============================================================
@@ -1264,6 +1519,7 @@ export class FormsGetDistributionClaimsOperation extends BaseRemotableOperation<
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:read";
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_fabe210a22547fd1";
 }
 
 // ============================================================
@@ -1279,6 +1535,7 @@ export class FormsGetRespondentFormOperation extends BaseRemotableOperation<Form
     public readonly OperationKey = "Forms.GetRespondentForm";
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_80555cc553b7b97f";
 }
 
 // ============================================================
@@ -1295,6 +1552,7 @@ export class FormsGetResponseDetailOperation extends BaseRemotableOperation<Form
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:read";
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_586a31e48e056b91";
 }
 
 // ============================================================
@@ -1311,6 +1569,7 @@ export class FormsGetResponseSummaryOperation extends BaseRemotableOperation<For
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:read";
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_f409eb51c470ff1f";
 }
 
 // ============================================================
@@ -1327,6 +1586,7 @@ export class FormsIssueDistributionLinkOperation extends BaseRemotableOperation<
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:write";
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_d1919cb092225ffb";
 }
 
 // ============================================================
@@ -1343,6 +1603,7 @@ export class FormsListResponsesOperation extends BaseRemotableOperation<FormsLis
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:read";
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_90694e44920915d8";
 }
 
 // ============================================================
@@ -1359,6 +1620,7 @@ export class FormsOpenDistributionOperation extends BaseRemotableOperation<Forms
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:write";
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_0519c65c90abce69";
 }
 
 // ============================================================
@@ -1375,6 +1637,7 @@ export class FormsPublishFormOperation extends BaseRemotableOperation<FormsPubli
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:write";
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_1def885365874c65";
 }
 
 // ============================================================
@@ -1391,6 +1654,24 @@ export class FormsReissueDistributionLinkOperation extends BaseRemotableOperatio
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:write";
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_6074658066da87b5";
+}
+
+// ============================================================
+// Forms.ReissueRecipientLink — Reissue Recipient Link
+// ============================================================
+/**
+ * Reissue Recipient Link
+ * Revoke a recipient's previous magic-link invite and mint a fresh personal link token in the same unit of work, returning the new personal URL.
+ * GenerationType=Manual — the server body is supplied by a hand-authored subclass registered
+ * under 'Forms.ReissueRecipientLink'. This generated base provides the typed contract only (client-safe).
+ */
+export class FormsReissueRecipientLinkOperation extends BaseRemotableOperation<FormsRecipientVerbInput, FormsReissueRecipientLinkOutput> {
+    public readonly OperationKey = "Forms.ReissueRecipientLink";
+    public readonly ExecutionMode = 'Sync' as const;
+    public readonly RequiredScope = "forms:write";
+    public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_0d7178cd2dd5cb67";
 }
 
 // ============================================================
@@ -1407,6 +1688,23 @@ export class FormsRemoveAutomationOperation extends BaseRemotableOperation<Forms
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:write";
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_336bf1f1d6878ecc";
+}
+
+// ============================================================
+// Forms.ReopenResponse — Reopen Response
+// ============================================================
+/**
+ * Reopen Response
+ * Edit after submit: the owner of a submitted response opens an edit on it while its distribution is open. Ownership needs explicit proof (a personal-link session whose recipient links the response, or the non-empty session id that submitted it); under the response row lock it records the revision being edited and returns it. No answers change: the response stays Complete and counted until one final Forms.SaveResponse naming that revision replaces them. No RequiredScope: its Authorize() admits only a magic-link session scoped to the link, which is never an API key.
+ * GenerationType=Manual — the server body is supplied by a hand-authored subclass registered
+ * under 'Forms.ReopenResponse'. This generated base provides the typed contract only (client-safe).
+ */
+export class FormsReopenResponseOperation extends BaseRemotableOperation<FormsReopenResponseInput, FormsReopenResponseOutput> {
+    public readonly OperationKey = "Forms.ReopenResponse";
+    public readonly ExecutionMode = 'Sync' as const;
+    public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_7f4cd7c00076d351";
 }
 
 // ============================================================
@@ -1423,6 +1721,7 @@ export class FormsReorderAutomationsOperation extends BaseRemotableOperation<For
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:write";
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_3b5d5d77f4c73add";
 }
 
 // ============================================================
@@ -1439,6 +1738,24 @@ export class FormsReplayAutomationEventOperation extends BaseRemotableOperation<
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:write";
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_e414a3c92ad82334";
+}
+
+// ============================================================
+// Forms.RequestPublishApproval — Request Publish Approval
+// ============================================================
+/**
+ * Request Publish Approval
+ * For a form that requires publish approval: build the snapshot of its current authored structure as a new version under review, and start the review workflow — a reviewer from the form's approver role approves or rejects it as a Tasks approval, and the workflow publishes or rejects exactly that version. Refused for a form that does not require approval, has no approver role, or already has a version under review.
+ * GenerationType=Manual — the server body is supplied by a hand-authored subclass registered
+ * under 'Forms.RequestPublishApproval'. This generated base provides the typed contract only (client-safe).
+ */
+export class FormsRequestPublishApprovalOperation extends BaseRemotableOperation<FormsRequestPublishApprovalInput, FormsRequestPublishApprovalOutput> {
+    public readonly OperationKey = "Forms.RequestPublishApproval";
+    public readonly ExecutionMode = 'Sync' as const;
+    public readonly RequiredScope = "forms:write";
+    public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_fb4923bf00bf9a99";
 }
 
 // ============================================================
@@ -1455,6 +1772,24 @@ export class FormsRestoreFormOperation extends BaseRemotableOperation<FormsFormL
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:write";
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_d20cc6e904807582";
+}
+
+// ============================================================
+// Forms.RevokeRecipient — Revoke Recipient
+// ============================================================
+/**
+ * Revoke Recipient
+ * Revoke a recipient's personal magic-link invite, clear their stored token and mark the recipient Revoked in the same unit of work.
+ * GenerationType=Manual — the server body is supplied by a hand-authored subclass registered
+ * under 'Forms.RevokeRecipient'. This generated base provides the typed contract only (client-safe).
+ */
+export class FormsRevokeRecipientOperation extends BaseRemotableOperation<FormsRecipientVerbInput, FormsRevokeRecipientOutput> {
+    public readonly OperationKey = "Forms.RevokeRecipient";
+    public readonly ExecutionMode = 'Sync' as const;
+    public readonly RequiredScope = "forms:write";
+    public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_50a30fc83d5398fb";
 }
 
 // ============================================================
@@ -1471,6 +1806,7 @@ export class FormsSaveAutomationOperation extends BaseRemotableOperation<FormsSa
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:write";
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_db72bffead25a795";
 }
 
 // ============================================================
@@ -1486,5 +1822,40 @@ export class FormsSaveResponseOperation extends BaseRemotableOperation<FormsSave
     public readonly OperationKey = "Forms.SaveResponse";
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_5cfda5040bf2d5de";
+}
+
+// ============================================================
+// Forms.SendInvitations — Send Invitations
+// ============================================================
+/**
+ * Send Invitations
+ * Claim due recipients on a distribution, mint and record each personal invite before sending, and deliver invitation emails after commit (or log locally and return the copyable personal links when no email provider is configured).
+ * GenerationType=Manual — the server body is supplied by a hand-authored subclass registered
+ * under 'Forms.SendInvitations'. This generated base provides the typed contract only (client-safe).
+ */
+export class FormsSendInvitationsOperation extends BaseRemotableOperation<FormsSendInvitationsInput, FormsSendInvitationsOutput> {
+    public readonly OperationKey = "Forms.SendInvitations";
+    public readonly ExecutionMode = 'Sync' as const;
+    public readonly RequiredScope = "forms:write";
+    public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_4986a868d78bde47";
+}
+
+// ============================================================
+// Forms.SendReminders — Send Reminders
+// ============================================================
+/**
+ * Send Reminders
+ * Atomically claim due non-responders on an open Email distribution (Invited, Opened or Started, linked response not Complete, LastReminderAt older than ReminderIntervalDays, ReminderCount below MaxReminders) and send reminder emails reusing each recipient's personal link.
+ * GenerationType=Manual — the server body is supplied by a hand-authored subclass registered
+ * under 'Forms.SendReminders'. This generated base provides the typed contract only (client-safe).
+ */
+export class FormsSendRemindersOperation extends BaseRemotableOperation<FormsSendRemindersInput, FormsSendRemindersOutput> {
+    public readonly OperationKey = "Forms.SendReminders";
+    public readonly ExecutionMode = 'Sync' as const;
+    public readonly RequiredScope = "forms:write";
+    public readonly RequiresSystemUser = false;
+    public readonly ContractFingerprint = "ro_fp_edd2749ce332fb21";
 }
 

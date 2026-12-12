@@ -13,7 +13,12 @@
  * phone for a path no respondent takes. The mock still exists for development, outside `<mj-form>`.
  */
 import { Injectable } from '@angular/core';
-import type { FormsSaveResponseInput, FormsSaveResponseOutput } from '@mj-biz-apps/forms-entities';
+import type {
+  FormsReopenResponseInput,
+  FormsReopenResponseOutput,
+  FormsSaveResponseInput,
+  FormsSaveResponseOutput,
+} from '@mj-biz-apps/forms-entities';
 
 import {
   FormUnavailableError,
@@ -40,5 +45,9 @@ export class FormsOfflineApiService implements IFormsApiService {
 
   public async saveResponse(input: FormsSaveResponseInput): Promise<FormsSaveResponseOutput> {
     throw new ResponseNotSavedError(`Cannot save response ${input.ClientResponseID}: ${NO_SERVER}.`);
+  }
+
+  public async reopenResponse(input: FormsReopenResponseInput): Promise<FormsReopenResponseOutput> {
+    throw new ResponseNotSavedError(`Cannot reopen response ${input.ResponseID}: ${NO_SERVER}.`);
   }
 }

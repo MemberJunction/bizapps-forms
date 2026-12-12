@@ -89,6 +89,17 @@ export function nullablePositiveIntegerInput(value: unknown, field: string, oper
   return value;
 }
 
+/** An optional whole number of at least 1; absent or `null` is `undefined`. */
+export function optionalPositiveIntegerInput(value: unknown, field: string, operationKey: string): number | undefined {
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1) {
+    throw new Error(`${operationKey}: ${field} must be a whole number of at least 1 when given.`);
+  }
+  return value;
+}
+
 /**
  * An ISO-8601 instant as a `Date`, or `null` — which is also what absent means. Only a string is
  * accepted: the wire is JSON, where a number could be seconds or milliseconds and a guess between

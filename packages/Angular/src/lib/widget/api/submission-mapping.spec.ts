@@ -29,11 +29,12 @@ const SAVE_INPUT_FIELDS: readonly (keyof FormsSaveResponseInput)[] = [
   'TurnstileToken',
   'ClientMeta',
   'Answers',
+  'EditingRevision',
 ];
 
 describe('Forms.SaveResponse input mapping', () => {
   it('fills every field of the operation input when the widget has a value for it', () => {
-    const wire = toSaveResponseInput(save({ turnstileToken: 'tok', mode: 'final' }));
+    const wire = toSaveResponseInput(save({ turnstileToken: 'tok', mode: 'final', editingRevision: 2 }));
     expect(new Set(Object.keys(wire))).toEqual(new Set(SAVE_INPUT_FIELDS));
     expect(wire).toEqual({
       Slug: 'slug-1',
@@ -44,6 +45,7 @@ describe('Forms.SaveResponse input mapping', () => {
       TurnstileToken: 'tok',
       ClientMeta: { Referrer: 'r', UserAgent: 'ua' },
       Answers: [{ QuestionID: 'q1', TextValue: 'hi' }],
+      EditingRevision: 2,
     });
   });
 

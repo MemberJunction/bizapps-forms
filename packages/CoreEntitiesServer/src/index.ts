@@ -99,6 +99,7 @@ export {
 export {
   formVersionWriteViolations,
   formVersionDeleteRefusal,
+  ENGINE_ONLY_VERSION_FIELDS,
   FROZEN_VERSION_FIELDS,
   type FormVersionStatus,
   type FormVersionWrite,
@@ -126,8 +127,27 @@ export {
   FormPublishingEngine,
   FormPublishError,
   PUBLISH_IN_PROGRESS_MESSAGE,
+  REVIEW_IN_PROGRESS_MESSAGE,
   type FormPublishResult,
+  type FormReviewDecision,
+  type FormReviewRequestResult,
+  type FormReviewSettleResult,
+  type FormReviewStart,
+  type StartReviewWorkflow,
 } from './engines/FormPublishingEngine.js';
+export {
+  BuildPublishReviewSpec,
+  FormPublishReview,
+  PUBLISH_REVIEW_EXPIRES_IN_HOURS,
+  PUBLISH_REVIEW_OUTPUT_KEY,
+  PUBLISH_REVIEW_PROVIDER,
+  PUBLISH_REVIEW_TASK_TYPE,
+  ReadReviewDecision,
+  SETTLE_PUBLISH_REVIEW_ACTION,
+  type PublishReviewPending,
+  type PublishReviewSettlement,
+  type PublishReviewStepRow,
+} from './engines/FormPublishReview.js';
 export {
   FormAuthoringEngine,
   type BuildFromBlueprintOptions,
@@ -187,6 +207,7 @@ export { FORMS_ENTITY } from './shared/entity-names.js';
 
 // Remote Operation server subclasses (spec #303 §2) and the authoring rule they share.
 export { PublishFormServerOperation, LoadPublishFormOperation } from './operations/PublishFormServerOperation.js';
+export { RequestPublishApprovalServerOperation, LoadRequestPublishApprovalOperation } from './operations/RequestPublishApprovalServerOperation.js';
 export { CloneFormServerOperation, LoadCloneFormOperation } from './operations/CloneFormServerOperation.js';
 export {
   CreateFormFromTemplateServerOperation,
@@ -209,6 +230,14 @@ export {
   GetDistributionClaimsServerOperation,
   LoadGetDistributionClaimsOperation,
 } from './operations/GetDistributionClaimsServerOperation.js';
+export { AddRecipientsServerOperation, LoadAddRecipientsOperation } from './operations/AddRecipientsServerOperation.js';
+export { SendInvitationsServerOperation, LoadSendInvitationsOperation } from './operations/SendInvitationsServerOperation.js';
+export { SendRemindersServerOperation, LoadSendRemindersOperation } from './operations/SendRemindersServerOperation.js';
+export {
+  ReissueRecipientLinkServerOperation,
+  LoadReissueRecipientLinkOperation,
+} from './operations/ReissueRecipientLinkServerOperation.js';
+export { RevokeRecipientServerOperation, LoadRevokeRecipientOperation } from './operations/RevokeRecipientServerOperation.js';
 export { SaveAutomationServerOperation, LoadSaveAutomationOperation } from './operations/SaveAutomationServerOperation.js';
 export {
   ReorderAutomationsServerOperation,
@@ -219,6 +248,7 @@ export {
   GetRespondentFormServerOperation,
   LoadGetRespondentFormOperation,
 } from './operations/GetRespondentFormServerOperation.js';
+export { ReopenResponseServerOperation, LoadReopenResponseOperation } from './operations/ReopenResponseServerOperation.js';
 export { SaveResponseServerOperation, LoadSaveResponseOperation } from './operations/SaveResponseServerOperation.js';
 export {
   GetResponseSummaryServerOperation,
@@ -240,8 +270,10 @@ export { authorizeRespondent, respondentSessionRefusal } from './operations/resp
 export {
   FormSubmissionEngine,
   RespondentFormUnavailableError,
+  EDIT_CONFLICT_MESSAGE,
   FORM_UNAVAILABLE_MESSAGE,
   QUOTA_REACHED_MESSAGE,
+  REOPEN_REFUSED_MESSAGE,
   SUBMIT_FAILED_MESSAGE,
   type RespondentFormView,
   type SubmissionSeams,
@@ -249,6 +281,8 @@ export {
 export type {
   RespondentCaller,
   RespondentEnding,
+  RespondentReopenRequest,
+  RespondentReopenResult,
   RespondentResponseStatus,
   RespondentSaveMode,
   RespondentSaveRequest,
@@ -268,6 +302,7 @@ export { distributionQuotaExceeded } from './submission/quota.js';
 export {
   publishedVersionFilter,
   readFormPublication,
+  resolveLinkVersion,
   resolvePublishedDefinition,
   type FormPublication,
   type DefinitionLoadFailure,
@@ -276,6 +311,7 @@ export {
   type ResolvedDefinition,
 } from './submission/published-link.js';
 export { checkRespondentScope, type ScopeCheckResult, type ScopeMetadataProvider } from './submission/respondent-scope.js';
+export { REVOKED_RECIPIENT_REFUSAL } from './submission/recipient-scope.js';
 export { findResumableResponseById, type ResponseLookupResult } from './submission/response-lookup.js';
 export { foldId, responseIsOurs, scopeNamesResponse, withoutQueryEcho, type ResponseCaller } from './submission/persistence.js';
 export { isTerminalResponseStatus, type FormResponseStatus } from './submission/response-status.js';
@@ -293,6 +329,79 @@ export { OUTBOX_RESPONSE_SUBMITTED, type ResponseSubmittedQueue } from './automa
 export { drainAutomationOutbox, backoffSeconds, MAX_ATTEMPTS, type DrainReport, type DrainRequest } from './automation/outbox/drain.js';
 export { DRAIN_BATCH_SIZE, LEASE_SECONDS, type ClaimedEvent, type EventSettlement } from './automation/outbox/claim.js';
 export { FormsAutomationDrainDriver, FORMS_AUTOMATION_DRAIN_DRIVER, LoadFormsAutomationDrainDriver } from './automation/outbox/FormsAutomationDrainDriver.js';
+export {
+  RecipientReminderDriver,
+  FormsRecipientReminderDriver,
+  FORMS_RECIPIENT_REMINDER_DRIVER,
+  LoadFormsRecipientReminderDriver,
+  LoadRecipientReminderDriver,
+  sweepRecipientReminders,
+  type ReminderSweepReport,
+  type ReminderSweepSeams,
+} from './automation/RecipientReminderDriver.js';
+export {
+  RECIPIENT_PROGRESS_ORDER,
+  TERMINAL_RECIPIENT_STATUSES,
+  advanceRecipientStatus,
+  canAdvanceRecipientStatus,
+  isTerminalRecipientStatus,
+  nextRecipientStatus,
+  type RecipientProgressStatus,
+  type RecipientStatus,
+  type RecipientStatusTarget,
+  type TerminalRecipientStatus,
+} from './recipients/recipient-status.js';
+export {
+  CLAIM_RECIPIENTS_FOR_SEND_PROCEDURE,
+  DEFAULT_INVITE_CLAIM_LEASE_SECONDS,
+  DEFAULT_RECIPIENT_CLAIM_MAX,
+  RECIPIENT_LOCK_ROW_PROCEDURE,
+  addDistributionRecipients,
+  claimRecipientsForSend,
+  ensureRecipientInvite,
+  lockRecipientRow,
+  refundReminderSlot,
+  sameClaimStamp,
+  mintFreshRecipientInvite,
+  recipientPersonalUrl,
+  reissueDistributionRecipientLink,
+  reissueRecipientInvite,
+  revokeDistributionRecipient,
+  revokeRecipientInvite,
+  sendDistributionInvitations,
+  sendDistributionReminders,
+  type AddRecipientEntry,
+  type AddRecipientsRequest,
+  type AddRecipientsResult,
+  type ClaimedRecipient,
+  type MintedRecipientInvite,
+  type RecipientPersonalLink,
+  type RecipientSendClaimKind,
+  type RecipientSendFailure,
+  type ReissueRecipientLinkRequest,
+  type ReissueRecipientLinkResult,
+  type RevokeRecipientRequest,
+  type RevokeRecipientResult,
+  type SendInvitationsRequest,
+  type SendInvitationsResult,
+  type SendRemindersRequest,
+  type SendRemindersResult,
+} from './recipients/recipient-invites.js';
+export {
+  DEFAULT_RECIPIENT_EMAIL_MESSAGE_TYPE,
+  RecipientEmailSender,
+  composeRecipientEmail,
+  getRecipientEmailSender,
+  readRecipientEmailConfig,
+  resetRecipientEmailSenderForTests,
+  setRecipientEmailSender,
+  type IRecipientEmailSender,
+  type RecipientCommunicationMessage,
+  type RecipientEmail,
+  type RecipientEmailConfig,
+  type RecipientEmailEngine,
+  type RecipientEmailResult,
+} from './recipients/RecipientEmailSender.js';
 
 export {
   authorizeDistributionAuthoring,

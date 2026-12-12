@@ -211,8 +211,8 @@ describe('MagicLinkInviteMinter', () => {
     mockState.magicLinkEnabled = true;
     mockState.applications = [{ ID: 'app-forms', Name: 'Forms' }];
     mockState.roles = [{ ID: 'role-respondent', Name: 'Form Respondent' }];
-    mockState.resourceTypeRows = [];
-    mockState.entityByName = {};
+    mockState.entityByName = { 'MJ_BizApps_Forms: Form Distributions': { ID: 'entity-dist' } };
+    mockState.resourceTypeRows = [{ ID: 'rt-1', EntityID: 'entity-dist' }];
     mockState.saveSucceeds = true;
     mockState.lastSavedInvite = undefined;
     mockState.loadSucceeds = true;
@@ -234,7 +234,6 @@ describe('MagicLinkInviteMinter', () => {
   });
 
   it('mints an anonymous resource-share invite with the expected fields', async () => {
-    mockState.entityByName['MJ_BizApps_Forms: Form Distributions'] = { ID: 'entity-dist' };
     const result = await new MagicLinkInviteMinter().MintAnonymousInvite(params(), contextUser);
 
     expect(result.success).toBe(true);
@@ -251,21 +250,31 @@ describe('MagicLinkInviteMinter', () => {
     expect(saved.ApplicationID).toBe('app-forms');
     expect(saved.RoleID).toBe('role-respondent');
     expect(saved.ResourceID).toBe('dist-42');
+    expect(saved.ResourceTypeID).toBe('rt-1');
     expect(saved.MaxUses).toBe(1_000_000);
     expect(saved.UseCount).toBe(0);
     expect(saved.Status).toBe('Active');
     expect(saved.CreatedByUserID).toBe('staff-1');
     expect(typeof saved.TokenHash).toBe('string');
     expect((saved.TokenHash as string).length).toBeGreaterThan(0);
-    // No resource-type row configured => ResourceTypeID left unset.
-    expect(saved.ResourceTypeID).toBeUndefined();
   });
 
-  it('sets ResourceTypeID when a matching resource type exists', async () => {
-    mockState.entityByName['MJ_BizApps_Forms: Form Distributions'] = { ID: 'entity-dist' };
-    mockState.resourceTypeRows = [{ ID: 'rt-1', EntityID: 'entity-dist' }];
-    await new MagicLinkInviteMinter().MintAnonymousInvite(params(), contextUser);
-    expect(mockState.lastSavedInvite!.ResourceTypeID).toBe('rt-1');
+  it('refuses the mint when no ResourceType exists for the scoped entity', async () => {
+    mockState.resourceTypeRows = [];
+    const result = await new MagicLinkInviteMinter().MintAnonymousInvite(params(), contextUser);
+    expect(result.success).toBe(false);
+    expect(result.skipped).toBeUndefined();
+    expect(result.message).toMatch(/ResourceType/i);
+    expect(mockState.lastSavedInvite).toBeUndefined();
+  });
+
+  it('refuses the mint when the scoped entity is not found in metadata', async () => {
+    mockState.entityByName = {};
+    const result = await new MagicLinkInviteMinter().MintAnonymousInvite(params(), contextUser);
+    expect(result.success).toBe(false);
+    expect(result.skipped).toBeUndefined();
+    expect(result.message).toMatch(/ResourceType/i);
+    expect(mockState.lastSavedInvite).toBeUndefined();
   });
 
   it('skips when the restricted role is not seeded/grantable', async () => {
@@ -316,8 +325,8 @@ describe('MagicLinkInviteMinter.MintAnonymousInvite — host routing (#265 Task 
     mockState.magicLinkEnabled = true;
     mockState.applications = [{ ID: 'app-forms', Name: 'Forms' }];
     mockState.roles = [{ ID: 'role-respondent', Name: 'Form Respondent' }];
-    mockState.resourceTypeRows = [];
-    mockState.entityByName = {};
+    mockState.entityByName = { 'MJ_BizApps_Forms: Form Distributions': { ID: 'entity-dist' } };
+    mockState.resourceTypeRows = [{ ID: 'rt-1', EntityID: 'entity-dist' }];
     mockState.saveSucceeds = true;
     mockState.lastSavedInvite = undefined;
     mockState.entityUsers = [];
@@ -740,6 +749,8 @@ describe('MagicLinkInviteMinter — which principal writes core’s invite rows'
 
   beforeEach(() => {
     mockState.magicLinkEnabled = true;
+    mockState.entityByName = { 'MJ_BizApps_Forms: Form Distributions': { ID: 'entity-dist' } };
+    mockState.resourceTypeRows = [{ ID: 'rt-1', EntityID: 'entity-dist' }];
     mockState.saveSucceeds = true;
     mockState.lastSavedInvite = undefined;
     mockState.loadSucceeds = true;

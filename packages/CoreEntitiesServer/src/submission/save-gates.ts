@@ -152,7 +152,24 @@ export function rateLimitGatesFor(
 
 /** A sealed row this caller already holds for the version, as the dedupe gate found it. */
 export interface SealedRepeat {
-  readonly row: { ID: string; Status: RespondentResponseStatus; SourceMetadata?: string | null };
+  readonly row: {
+    ID: string;
+    Status: RespondentResponseStatus;
+    SourceMetadata?: string | null;
+    SubmissionRevision?: number;
+    AnonymousSessionID?: string | null;
+  };
+}
+
+/**
+ * The sealed repeat a final save is EDITING rather than repeating (identified-respondents plan Task A4): the
+ * caller's own `Complete` row, when the save names the revision it reopened. Such a save is let
+ * through to the write — where the response row lock decides whether it is an accepted edit, a
+ * conflict with another device's newer revision, or the idempotent no-op every other repeat is.
+ * `undefined` means the repeat short-circuits exactly as before.
+ */
+export function editTargetOf(request: Pick<RespondentSaveRequest, 'editingRevision'>, repeat: SealedRepeat): string | undefined {
+  return request.editingRevision !== undefined && repeat.row.Status === 'Complete' ? repeat.row.ID : undefined;
 }
 
 /**
@@ -170,6 +187,11 @@ export interface SealedRepeat {
  * A caller naming an id that belongs to NOBODY is answered as a fresh save, so "taken by someone
  * else" stays distinguishable from "free" — structural, because the client mints the primary key.
  *
+ * A RECIPIENT session (a personal link, identified-respondents plan Task A2) has exactly one response it can have
+ * sealed — the one its recipient row links, which arrives as `scopedResponseId` — so that is the only
+ * row asked about: the client id is a per-device proposal the server overrides, and the session key
+ * could recognise a row the same browser sealed through some OTHER link to this form.
+ *
  * Fail-CLOSED: a lookup error refuses the save rather than risk a second terminal row.
  */
 export async function findSealedRepeat(
@@ -177,9 +199,11 @@ export async function findSealedRepeat(
   formVersionId: string,
   clientResponseId: string | undefined,
   scopedResponseId: string | undefined,
+  recipientScoped = false,
 ): Promise<SealedRepeat | RespondentSaveResult | undefined> {
-  if (clientResponseId) {
-    const byId = await findResponseById(ctx.provider, { responseId: clientResponseId, formVersionId }, ctx.system);
+  const namedId = recipientScoped ? scopedResponseId : clientResponseId;
+  if (namedId) {
+    const byId = await findResponseById(ctx.provider, { responseId: namedId, formVersionId }, ctx.system);
     if (!byId.ok) {
       return refusal(STATUS_UNVERIFIED_MESSAGE);
     }
@@ -190,6 +214,9 @@ export async function findSealedRepeat(
     ) {
       return { row: byId.response };
     }
+  }
+  if (recipientScoped) {
+    return undefined;
   }
   const existing = await findSessionResponse(
     ctx.provider,
@@ -214,6 +241,12 @@ const STATUS_UNVERIFIED_MESSAGE = 'Could not verify submission status; please re
  *     `SourceMetadata` proof.
  *  2. Otherwise the plain session-key lookup.
  *
+ * A RECIPIENT session (identified-respondents plan Task A2) stops after step 0: its only draft is the one its
+ * recipient row links. Steps 1 and 2 could hand it a draft the same browser started through another
+ * link to this form, which the save would then link to the recipient. With no linked draft the save
+ * creates one — and the transaction's recipient claim, not this read, decides whether a concurrent
+ * first save got there first.
+ *
  * NOTHING HERE DECIDES OWNERSHIP (#78): it proposes a candidate, and persistence refuses one that
  * turns out to be foreign. Every lookup fails open to "no row", so persistence creates a fresh row
  * (or refuses, if the id is someone else's) rather than adopting an unverified one.
@@ -223,6 +256,7 @@ export async function findExistingDraft(
   formVersionId: string,
   clientResponseId: string | undefined,
   scopedResponseId: string | undefined,
+  recipientScoped = false,
 ): Promise<{ response?: { ID: string } }> {
   if (scopedResponseId) {
     const scopedRow = await findScopedResponse(ctx.provider, { responseId: scopedResponseId }, ctx.system);
@@ -230,6 +264,9 @@ export async function findExistingDraft(
       return { response: scopedRow.response };
     }
     // Gone or already sealed: fall through — the write gate still decides what they may touch.
+  }
+  if (recipientScoped) {
+    return {};
   }
   if (clientResponseId) {
     const owned = await findOwnedResponseById(

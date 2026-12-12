@@ -116,6 +116,26 @@ describe('AutosaveController.resume — the host says the road reopened', () => 
     expect(c.status).toBe('saved');
   });
 
+  it('no autosave while editing: disable() turns off ping, flushNow, resume and reopen and resets status to idle', async () => {
+    const save = vi.fn().mockResolvedValue('r1');
+    const c = new AutosaveController(save, () => {}, 500);
+    c.ping();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(c.status).toBe('saved');
+
+    c.disable();
+    expect(c.status).toBe('idle');
+
+    c.ping();
+    await c.flushNow();
+    c.reopen();
+    c.resume();
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(c.status).toBe('idle');
+  });
+
   it('works again after settle() once flushNow() runs', async () => {
     const save = vi.fn().mockRejectedValueOnce(new Error('offline')).mockRejectedValueOnce(new Error('offline')).mockResolvedValue('r1');
     const c = new AutosaveController(save, () => {}, 500);

@@ -20,16 +20,28 @@
   <!-- A failed first read is told once, by the list's own failed state below; a failed reload
        under a list still on screen, and any other message, shows here (see bannerMessage). -->
   @if (bannerMessage; as message) {
-    <div class="mjf-alert" role="alert">
-      <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
-      <span>{{ message }}</span>
+    <div role="alert">
+      <mj-card class="mjf-alert home-alert-card" Level="sunken" Padding="sm" Gap="none" Tone="error">
+        <mj-row Density="xs">
+          <span mjRowLeading aria-hidden="true">
+            <mj-icon Name="alert-triangle" Size="sm" Tone="error" [Decorative]="true" />
+          </span>
+          <span mjRowContent>{{ message }}</span>
+        </mj-row>
+      </mj-card>
     </div>
   }
 
   @switch (panel) {
     @case ('ai') {
-      <section class="mjf-card mjf-card--pad home-panel" aria-label="Author with AI">
-        <div class="mjf-field">
+      <mj-card class="home-panel" Level="elevated" Elevation="sm" Padding="md" Gap="md" AriaLabel="Author with AI">
+        <div mjCardHeader class="home-panel-head">
+          <span class="mjf-field-label">Author with AI</span>
+          <button type="button" class="mjf-btn mjf-btn--quiet mjf-btn--sm" (click)="closePanel()" [disabled]="busy">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i> Close
+          </button>
+        </div>
+        <div mjCardBody class="mjf-field">
           <label class="mjf-field-label" for="brief">Describe the form you want</label>
           <textarea
             id="brief"
@@ -41,50 +53,110 @@
           ></textarea>
           <span class="mjf-field-hint">AI drafts the questions; you can edit everything before publishing.</span>
         </div>
-        <div class="home-panel-actions">
+        <div mjCardFooter class="home-panel-actions">
           <button type="button" class="mjf-btn mjf-btn--primary" (click)="authorWithAI()" [disabled]="busy">
             <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Generate
           </button>
           <button type="button" class="mjf-btn mjf-btn--quiet" (click)="closePanel()" [disabled]="busy">Cancel</button>
         </div>
-      </section>
+      </mj-card>
     }
     @case ('template') {
-      <section class="mjf-card mjf-card--pad home-panel" aria-label="Start from a template">
-        <div class="home-panel-head">
+      <mj-card class="home-panel" Level="elevated" Elevation="sm" Padding="md" Gap="md" AriaLabel="Start from a template">
+        <div mjCardHeader class="home-panel-head">
           <span class="mjf-field-label">Start from a template</span>
           <button type="button" class="mjf-btn mjf-btn--quiet mjf-btn--sm" (click)="closePanel()" [disabled]="busy">
             <i class="fa-solid fa-xmark" aria-hidden="true"></i> Close
           </button>
         </div>
-        <mjf-templates-gallery
-          [Busy]="busy"
-          (Chosen)="useTemplate($event)"
-          (Deleted)="onTemplateDeleted()"
-          (Failed)="onTemplateFailure($event)"
-        />
-      </section>
+        <div mjCardBody>
+          <mjf-templates-gallery
+            [Busy]="busy"
+            (Chosen)="useTemplate($event)"
+            (Deleted)="onTemplateDeleted()"
+            (Failed)="onTemplateFailure($event)"
+          />
+        </div>
+      </mj-card>
     }
   }
 
+  @if (showKpiStrip) {
+    <mj-surface class="home-kpi-strip" Level="base" Padding="sm" Radius="surface" aria-label="Forms overview metrics">
+      <div class="home-kpi-grid">
+        <mj-stat-tile
+          class="home-kpi-tile"
+          Label="Total Forms"
+          [Value]="forms.length"
+          IconName="activity"
+          IconTone="info"
+          Tone="neutral"
+          Size="sm"
+          Level="elevated"
+          Elevation="sm"
+          [BadgeText]="draftCount > 0 ? draftCount + ' draft' : 'Active'"
+          [BadgeTone]="draftCount > 0 ? 'info' : 'neutral'"
+          BadgeVariant="subtle"
+        />
+        <mj-stat-tile
+          class="home-kpi-tile"
+          Label="Published"
+          [Value]="publishedCount"
+          IconName="check"
+          [IconTone]="publishedCount > 0 ? 'success' : 'neutral'"
+          [Tone]="publishedCount > 0 ? 'success' : 'neutral'"
+          Size="sm"
+          Level="elevated"
+          Elevation="sm"
+          [BadgeText]="publishedCount > 0 ? 'Live' : 'None live'"
+          [BadgeTone]="publishedCount > 0 ? 'success' : 'neutral'"
+          BadgeVariant="subtle"
+        />
+        <mj-stat-tile
+          class="home-kpi-tile"
+          Label="Total Responses"
+          [Value]="totalResponsesValue"
+          IconName="chart-line"
+          IconTone="info"
+          Tone="neutral"
+          Size="sm"
+          Level="elevated"
+          Elevation="sm"
+          [BadgeText]="responsesBadgeText"
+          [BadgeTone]="responsesBadgeTone"
+          BadgeVariant="outline"
+        />
+      </div>
+    </mj-surface>
+  }
+
   @if (listState === 'loading') {
-    <div class="mjf-state"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Loading forms…</div>
+    <mj-card class="mjf-state home-state-card" Level="sunken" Padding="md" Gap="none">
+      <mj-row Density="sm">
+        <span mjRowLeading aria-hidden="true">
+          <mj-icon Name="activity" Size="sm" Tone="info" [Decorative]="true" />
+        </span>
+        <span mjRowContent>Loading forms…</span>
+      </mj-row>
+    </mj-card>
   } @else if (listState === 'failed') {
     <!-- Not "No forms yet": after a failed read the page does not know whether there are any. -->
-    <div class="mjf-empty" role="alert">
-      <span class="mjf-empty-icon"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
-      <span class="mjf-empty-title">Couldn’t load your forms.</span>
-      <p class="mjf-empty-body">Check your connection, then try again.</p>
-      @if (listLoadError) {
-        <p class="mjf-empty-body">{{ listLoadError }}</p>
-      }
-      <button type="button" class="mjf-btn mjf-btn--primary" (click)="loadForms()">
-        <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Retry
-      </button>
+    <div role="alert">
+      <mj-card class="mjf-empty home-empty-card" Level="sunken" Padding="lg" Gap="md" Tone="error">
+        <span class="mjf-empty-icon"><mj-icon Name="alert-triangle" Size="lg" Tone="error" [Decorative]="true" /></span>
+        <span class="mjf-empty-title">Couldn’t load your forms.</span>
+        <p class="mjf-empty-body">Check your connection, then try again.</p>
+        @if (listLoadError) {
+          <p class="mjf-empty-body">{{ listLoadError }}</p>
+        }
+        <button type="button" class="mjf-btn mjf-btn--primary" (click)="loadForms()">
+          <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Retry
+        </button>
+      </mj-card>
     </div>
   } @else if (listState === 'first-run') {
-    <div class="mjf-empty">
-      <span class="mjf-empty-icon"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i></span>
+    <mj-card class="mjf-empty home-empty-card" Level="sunken" Padding="lg" Gap="md">
+      <span class="mjf-empty-icon"><mj-icon Name="activity" Size="lg" Tone="neutral" [Decorative]="true" /></span>
       <span class="mjf-empty-title">No forms yet</span>
       <p class="mjf-empty-body">
         Build one question by question, start from a template, or describe what you need and let AI draft it.
@@ -92,10 +164,10 @@
       <button type="button" class="mjf-btn mjf-btn--primary" (click)="newForm()">
         <i class="fa-solid fa-plus" aria-hidden="true"></i> New form
       </button>
-    </div>
+    </mj-card>
   } @else {
-    <section class="mjf-section" aria-label="Forms">
-      <div class="home-toolbar">
+    <mj-surface class="mjf-section home-list-surface" Level="base" Padding="md" Radius="surface" aria-label="Forms">
+      <div mjSurfaceHeader class="home-toolbar">
         <div class="mjf-search">
           <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
           <input
@@ -122,94 +194,113 @@
         <span class="home-count">{{ countLine }}</span>
       </div>
 
-      @if (listState === 'all-archived') {
-        <div class="mjf-empty">
-          <span class="mjf-empty-icon"><i class="fa-solid fa-box-archive" aria-hidden="true"></i></span>
-          <span class="mjf-empty-title">All {{ forms.length }} forms are archived.</span>
-          <p class="mjf-empty-body">Archived forms take no responses. Show them to restore one, or start a new form.</p>
-          <button type="button" class="mjf-btn mjf-btn--ghost" (click)="toggleArchived()">
-            <i class="fa-solid fa-eye" aria-hidden="true"></i> Show archived
-          </button>
-        </div>
-      } @else if (listState === 'no-match') {
-        <div class="mjf-empty">
-          <span class="mjf-empty-icon"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
-          <span class="mjf-empty-title">No forms match “{{ query }}”</span>
-          <p class="mjf-empty-body">Try a different name, or clear the search to see all {{ forms.length }}.</p>
-        </div>
-      } @else {
-        <div class="mjf-list">
-          @for (row of visibleForms; track row.id) {
-            <!-- A click anywhere but a control opens the form; the name is the keyboard path. The row
-                 is never a button itself, so the Archive button inside it is not nested in one. -->
-            <article class="mjf-row" (mjfRowActivate)="openForm(row)">
-              <span class="mjf-tile" aria-hidden="true"><i class="fa-solid fa-file-lines"></i></span>
+      <div mjSurfaceBody>
+        @if (listState === 'all-archived') {
+          <mj-card class="mjf-empty home-empty-card" Level="sunken" Padding="lg" Gap="md">
+            <span class="mjf-empty-icon"><mj-icon Name="info" Size="lg" Tone="warning" [Decorative]="true" /></span>
+            <span class="mjf-empty-title">All {{ forms.length }} forms are archived.</span>
+            <p class="mjf-empty-body">Archived forms take no responses. Show them to restore one, or start a new form.</p>
+            <button type="button" class="mjf-btn mjf-btn--ghost" (click)="toggleArchived()">
+              <i class="fa-solid fa-eye" aria-hidden="true"></i> Show archived
+            </button>
+          </mj-card>
+        } @else if (listState === 'no-match') {
+          <mj-card class="mjf-empty home-empty-card" Level="sunken" Padding="lg" Gap="md">
+            <span class="mjf-empty-icon"><mj-icon Name="info" Size="lg" Tone="neutral" [Decorative]="true" /></span>
+            <span class="mjf-empty-title">No forms match “{{ query }}”</span>
+            <p class="mjf-empty-body">Try a different name, or clear the search to see all {{ forms.length }}.</p>
+          </mj-card>
+        } @else {
+          <div class="mjf-list">
+            @for (row of visibleForms; track row.id) {
+              <mj-card class="home-form-card" Level="elevated" Elevation="sm" Padding="xs" Gap="none">
+                <!-- A click anywhere but a control opens the form; the name is the keyboard path. The row
+                     is never a button itself, so the Archive button inside it is not nested in one. -->
+                <mj-row
+                  class="mjf-row"
+                  Density="lg"
+                  (mjfRowActivate)="openForm(row)"
+                >
+                  <span mjRowLeading class="mjf-tile" aria-hidden="true">
+                    <mj-icon [Name]="statusIconFor(row.status)" Size="sm" [Tone]="badgeToneFor(row.status)" [Decorative]="true" />
+                  </span>
 
-              <div class="mjf-row-main">
-                <button type="button" class="mjf-row-primary" [attr.aria-label]="'Open ' + row.name" (click)="openForm(row)">
-                  <span class="mjf-row-title">{{ row.name }}</span>
-                </button>
-                <span class="mjf-row-meta">
-                  {{ row.categoryName ?? 'Uncategorized' }}
-                  @if (row.updatedAt) {
-                    · Updated {{ row.updatedAt | date: 'MMM d, y' }}
-                  }
-                </span>
-              </div>
-
-              <span class="mjf-badge" [class]="'mjf-badge ' + badgeToneFor(row.status)">{{ row.status }}</span>
-
-              <div class="mjf-metrics">
-                <div class="mjf-metric">
-                  <span class="mjf-metric-value" [attr.title]="row.responseCount === null ? 'Response count unavailable' : null">{{ row.responseCount ?? '—' }}</span>
-                  <span class="mjf-metric-label">Responses</span>
-                </div>
-              </div>
-
-              <div class="mjf-row-actions">
-                @if (confirmingArchive === row.id) {
-                  <!-- Escape cancels. The click stop keeps a click on the question text from opening
-                       the form: it is an inline dialog inside the row, not part of the row. -->
-                  <div
-                    class="home-confirm"
-                    role="group"
-                    [attr.aria-describedby]="'archive-question-' + row.id"
-                    (click)="$event.stopPropagation()"
-                    (keydown.escape)="cancelArchive($event)"
-                  >
-                    <span class="home-confirm-text" role="alert" [id]="'archive-question-' + row.id">{{ archiveQuestion(row) }}</span>
-                    <button
-                      #archiveConfirmButton
-                      type="button"
-                      class="mjf-btn mjf-btn--quiet mjf-btn--sm home-confirm-archive"
-                      [disabled]="busy"
-                      (click)="confirmArchive(row, $event)"
-                    >Archive</button>
-                    <button type="button" class="mjf-btn mjf-btn--quiet mjf-btn--sm" (click)="cancelArchive($event)">Cancel</button>
+                  <div mjRowContent class="mjf-row-main">
+                    <button type="button" class="mjf-row-primary" [attr.aria-label]="'Open ' + row.name" (click)="openForm(row)">
+                      <span class="mjf-row-title">{{ row.name }}</span>
+                    </button>
+                    <span class="mjf-row-meta">
+                      {{ row.categoryName ?? 'Uncategorized' }}
+                      @if (row.updatedAt) {
+                        · Updated {{ row.updatedAt | date: 'MMM d, y' }}
+                      }
+                    </span>
                   </div>
-                } @else {
-                  <button
-                    #archiveTrigger
-                    [attr.data-row-id]="row.id"
-                    type="button"
-                    class="mjf-btn mjf-btn--quiet mjf-btn--icon mjf-btn--sm"
-                    [class.home-archive]="!isArchived(row)"
-                    [class.home-restore]="isArchived(row)"
-                    [disabled]="busy"
-                    [attr.title]="isArchived(row) ? 'Restore this form' : 'Archive this form'"
-                    [attr.aria-label]="(isArchived(row) ? 'Restore ' : 'Archive ') + row.name"
-                    (click)="requestArchive(row)"
-                  >
-                    <i class="fa-solid" [class.fa-box-archive]="!isArchived(row)" [class.fa-rotate-left]="isArchived(row)" aria-hidden="true"></i>
-                  </button>
-                }
-              </div>
 
-              <i class="fa-solid fa-chevron-right home-chevron" aria-hidden="true"></i>
-            </article>
-          }
+                  <div mjRowTrailing class="home-row-trailing">
+                    <mj-badge [Tone]="badgeToneFor(row.status)" Variant="subtle" Size="sm" [Pill]="true">{{ row.status }}</mj-badge>
+
+                    <div class="mjf-metrics">
+                      <div class="mjf-metric">
+                        <span class="mjf-metric-value" [attr.title]="row.responseCount === null ? 'Response count unavailable' : null">{{ row.responseCount ?? '—' }}</span>
+                        <span class="mjf-metric-label">Responses</span>
+                      </div>
+                    </div>
+
+                    <div class="mjf-row-actions">
+                      @if (confirmingArchive === row.id) {
+                        <!-- Escape cancels. The click stop keeps a click on the question text from opening
+                             the form: it is an inline dialog inside the row, not part of the row. -->
+                        <div
+                          class="home-confirm"
+                          role="group"
+                          [attr.aria-describedby]="'archive-question-' + row.id"
+                          (click)="$event.stopPropagation()"
+                          (keydown.escape)="cancelArchive($event)"
+                        >
+                          <span class="home-confirm-text" role="alert" [id]="'archive-question-' + row.id">{{ archiveQuestion(row) }}</span>
+                          <button
+                            #archiveConfirmButton
+                            type="button"
+                            class="mjf-btn mjf-btn--quiet mjf-btn--sm home-confirm-archive"
+                            [disabled]="busy"
+                            (click)="confirmArchive(row, $event)"
+                          >Archive</button>
+                          <button type="button" class="mjf-btn mjf-btn--quiet mjf-btn--sm" (click)="cancelArchive($event)">Cancel</button>
+                        </div>
+                      } @else {
+                        <button
+                          #archiveTrigger
+                          [attr.data-row-id]="row.id"
+                          type="button"
+                          class="mjf-btn mjf-btn--quiet mjf-btn--icon mjf-btn--sm"
+                          [class.home-archive]="!isArchived(row)"
+                          [class.home-restore]="isArchived(row)"
+                          [disabled]="busy"
+                          [attr.title]="isArchived(row) ? 'Restore this form' : 'Archive this form'"
+                          [attr.aria-label]="(isArchived(row) ? 'Restore ' : 'Archive ') + row.name"
+                          (click)="requestArchive(row)"
+                        >
+                          <i class="fa-solid" [class.fa-box-archive]="!isArchived(row)" [class.fa-rotate-left]="isArchived(row)" aria-hidden="true"></i>
+                        </button>
+                      }
+                    </div>
+
+                    <i class="fa-solid fa-chevron-right home-chevron" aria-hidden="true"></i>
+                  </div>
+                </mj-row>
+              </mj-card>
+            }
+          </div>
+        }
+      </div>
+
+      @if (listState === 'list') {
+        <div mjSurfaceFooter class="home-list-footer">
+          <span>{{ countLine }}</span>
+          <span>{{ summaryLine }}</span>
         </div>
       }
-    </section>
+    </mj-surface>
   }
 </div>

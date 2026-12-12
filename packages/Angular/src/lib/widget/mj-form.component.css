@@ -522,6 +522,12 @@
   outline-offset: 2px;
 }
 
+.mjf-done__actions {
+  margin-top: 1rem;
+  display: flex;
+  justify-content: center;
+}
+
 /* ------------------------------------------------------------------ expired */
 
 /* The expired-session notice. Same anchoring as the sending scrim, for the same reason: it has to

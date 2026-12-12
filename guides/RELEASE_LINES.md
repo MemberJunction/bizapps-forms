@@ -1,12 +1,14 @@
 # Release lines
 
 bizapps-forms follows MJ's branch model, as agreed in the "OpenApp Release Lines" spec (Nov 10,
-2026). `next` is built on MJ Edge and never publishes. Each MJ version gets a release line,
-`lts/<MJ major.minor>`, which is what production hosts run.
+2026). By default, `next` is built on MJ Edge and never publishes; each MJ version gets a release
+line, `lts/<MJ major.minor>`, which is what production hosts run. As a documented exception, the
+newest active line (`releasesThrough: "main"`) may release directly from `next` until the next MJ
+minor arrives and `lts/<MJ major.minor>` is cut directly from `next`.
 
 | Branch | Built on | Publishes | What lands there |
 |---|---|---|---|
-| `next` | MJ Edge | never | all new work, first |
+| `next` | MJ Edge | never (except when listed as the `main` line's `branch` in `release-lines.json`) | all new work, first |
 | `lts/X.Y` | MJ X.Y | yes | backports from `next` |
 | `main` | the newest line | yes, as `latest` | release merges only |
 
@@ -40,17 +42,17 @@ fixes only). An LTS line never reopens.
 `bizapps-forms` uses its custom release-PR pipeline (`release-prep.yml` + `publish.yml`, documented
 in [`docs/release.md`](../docs/release.md)).
 
-- `next` never publishes: `publish.yml` only triggers on pushes to `main` and explicitly refuses
-  manual dispatches from any ref other than `refs/heads/main`.
-- **Newest line (`lts/6.2`), through `main`:** publishes as `latest` and tags `vX.Y.Z` via
-  `publish.yml` on `main`. *Prepare a release* (`release-prep.yml`) cuts the release PR from the
-  line marked `releasesThrough: "main"` into `main`, and `publish.yml` back-merges `main` into that
-  line — both read the line from `release-lines.json` on `next`, and both refuse rather than fall
-  back to `next`. `scripts/release-prep.mjs` also refuses unless the tree it runs on is that line's
-  tip. See [`docs/release.md`](../docs/release.md).
-- **Older line, from its own branch (future, once a newer line is cut):** a line with
-  `releasesThrough: "branch"` publishes under the dist-tag `lts-X.Y` from its own branch without
-  touching `main`.
+- `next` never publishes directly: `publish.yml` triggers on pushes to `main` and `lts/*`, and
+  refuses any ref other than `main` or a line branch marked `releasesThrough: "branch"` in
+  `release-lines.json` on `origin/next`.
+- **Newest line (`6.3`, currently on `next`), through `main`:** publishes as `latest` and tags
+  `vX.Y.Z` via `publish.yml` on `main`. *Prepare a release* (`release-prep.yml`) cuts the release PR
+  from the line marked `releasesThrough: "main"` into `main`, and `publish.yml` back-merges `main`
+  into that line — both read the line from `release-lines.json` on `next`. `scripts/release-prep.mjs`
+  also refuses unless the tree it runs on is that line's tip. See [`docs/release.md`](../docs/release.md).
+- **Older line (`lts/6.2`), from its own branch:** a line with `releasesThrough: "branch"` publishes
+  under the dist-tag `lts-X.Y` (e.g. `lts-6.2`) directly from its own branch via `publish.yml`
+  without touching `main`.
 
 ## The checks
 
@@ -65,6 +67,45 @@ in [`docs/release.md`](../docs/release.md)).
 
 The `next`-only timestamp watermark in `changes.yml` does not run on a line: a backported migration
 is often older than the line's newest. `lines: migrations` checks order there instead.
+
+## Publishing directly from `next` and the direct-cut path
+
+Normally `next` is an integration-only branch and never versions or publishes. When a new MJ minor
+(such as MJ `6.3` / app major `v7.0.0`) is the active development target and no separate `lts/6.3`
+branch has been cut yet, `release-lines.json` allows a **single documented exception**:
+
+- The newest line (and only the line with `releasesThrough: "main"`) may set `"branch": "next"`.
+- While on `next`, *Prepare a release* (`release-prep.yml`) resolves the `main` line from
+  `release-lines.json` to `next`, cuts the `release/vX.Y.Z` PR into `main`, `publish.yml` publishes
+  under `latest`, and the back-merge PR (`chore/backmerge-vX.Y.Z`) carries the bump back into `next`.
+- **Published peers stay capped to the line's MJ minor** (`>=6.3.0-edge.4 <6.4.0`, never `^6.3.0-edge.4`),
+  enforced by `check-mj-line.mjs` so hosts on MJ `6.4` can never accidentally install a `6.3`-line
+  release.
+- While `branch === "next"`, `lines: record` allows `mjVersion` to graduate **strictly forward**
+  within the same `major.minor` (for example `6.3.0-edge.4` → `6.3.0-edge.5` → `6.3.0`). Downgrades
+  and cross-minor moves are rejected, and `mjVersion` locks permanently once cut to `lts/X.Y`.
+
+### Guaranteed direct-cut path (`next` → `lts/6.3`)
+
+When the next MJ minor arrives (e.g. MJ `6.4`), graduating `6.3` off `next` is a single clean
+direct cut with **zero migration re-stamping**, because `lts/6.3` is cut straight from `next`'s HEAD
+where every `6.3` migration already lives in order:
+
+1. Cut the LTS branch directly from `next`:
+   ```bash
+   git branch lts/6.3 origin/next
+   git push origin lts/6.3
+   ```
+   (The `protect-lts` ruleset covers `lts/*` automatically.)
+2. On `next`, update `release-lines.json` in one PR:
+   - Flip `lines["6.3"]` from `"branch": "next"`, `"releasesThrough": "main"`, `"status": "open"` to
+     `"branch": "lts/6.3"`, `"releasesThrough": "branch"`, `"status": "lts"` (and optionally graduate
+     `mjVersion` forward to GA `"6.3.0"` in the same PR or beforehand).
+   - Add `lines["6.4"]` with `"branch": "next"`, `"releasesThrough": "main"`, `"status": "open"`,
+     `"mjVersion": "6.4.0-edge.1"`, `"appMajor": 8`.
+3. `ValidateTransition` explicitly allows this one-way `"next"` → `"lts/6.3"` graduation (while
+   forbidding any reversal back to `"next"`, any `mjVersion` change after the cut, or reopening an
+   `lts` line).
 
 ## Cutting a line
 

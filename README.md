@@ -1,291 +1,185 @@
-<div align="center">
+# MemberJunction BizApps — MJ Forms (`v6.3`)
 
-<br/>
+**Forms, surveys, and operational intake built natively on MemberJunction.** Author rich multi-page forms visually or with AI, style every token without writing CSS, publish anonymous public links / embeds / QR codes with quota controls, bind submissions straight into first-class MJ entities (`People`, `Organizations`, custom entities), run ordered post-submit automations, and brief executives with an RLS-scoped Chief of Staff AI copilot.
 
-# 📝 &nbsp; MJ Forms
+> **[Explore the full More Cheese (ICF) Interactive Showcase Guide → `docs/SHOWCASE_GUIDE.md`](docs/SHOWCASE_GUIDE.md)**
 
-### Forms, surveys &amp; intake — beautiful, free, and built on _your_ data.
-
-Anonymous public links · mobile-first · built in minutes.<br/>
-Every response lands as a **first-class record in your MemberJunction database** —
-not an export trapped in someone else's silo.
-
-[![Live design gallery](https://img.shields.io/badge/%F0%9F%8E%A8_design_gallery-view-7c5cff?style=for-the-badge)](https://memberjunction.github.io/bizapps-forms/)
-[![Built on MemberJunction](https://img.shields.io/badge/built%20on-MemberJunction-264FAF?style=for-the-badge)](https://github.com/MemberJunction/MJ)
-[![License: BUSL-1.1](https://img.shields.io/badge/license-BUSL--1.1-2c7be5?style=for-the-badge)](#-license)
-
-<br/>
-
-<img src="docs/images/01-build-and-preview.gif" alt="Adding a question in the MJ Forms builder, then previewing the same form at desktop, tablet and phone sizes and submitting it." width="100%">
-
-</div>
+![MJ Forms Portfolio Home — ICF Competition Intake, Artisan Dairy Census, Congress RSVP & Compliance Drafts](docs/images/readme/01-forms-portfolio-home.png)
 
 ---
 
-## Why it's different
+## Why MJ Forms Instead of a Standalone Survey Tool?
 
-A standalone survey tool traps responses in a silo. MJ Forms inverts that — responses are
-operational data the moment they land.
+Standalone form SaaS tools trap your submissions in another vendor's silo and meter every response, logic rule, and webhook. MJ Forms turns every submission into **operational MemberJunction data** the moment a respondent clicks submit:
 
-- 🧩 &nbsp;**Responses are records, not exports.** A submission can _become_ a **Person**,
-  an **Organization**, a **ContactMethod** — actionable in the same system that runs your
-  CRM, committees and tasks. No CSV round-trip, no Zapier tax.
-- ⚙️ &nbsp;**On-submit automation, free.** Send an email, create a Task, upsert a Person,
-  route to an agent, run an LLM judge over a free-text answer. What incumbents charge the
-  most for, MemberJunction already has.
-- 🧬 &nbsp;**Promote responses to first-class entities.** A recurring instrument can be
-  projected — via a live SQL view or an opt-in materialized table — into something the whole
-  toolchain (dashboards, query builder, **Skip**) treats natively. _No form tool on the
-  market does this._
-
-> **Philosophy: _beat the meter._** Free and unlimited at the core; differentiate on native
-> data integration, not on out-feature-ing the long tail.
+| Pillar | Built On | What You Get Out of the Box |
+|---|---|---|
+| **Visual & AI Form Studio** | 25 Question Types · `Scroll` & `OneQuestion` | Drag-and-drop multi-page canvas, conditional show/hide & branch rules, Welcome/Ending screens, `Save progress here` partial-submit checkpoints, starter templates, and **Author with AI** |
+| **No-CSS Theme Studio** | Live `--mjf-*` Design Tokens | Live typography, color, button, sizing, and alignment controls with Desktop / Tablet / Mobile preview — zero stylesheet hand-coding |
+| **Anonymous Public Publishing** | Scoped Magic-Link Sessions (`mj_scopes`) | First-class `FormDistribution` links (`PublicLink`, `Embed`, `QR`, `Email`) with open/close windows, live response limits (`10 of 12`), device resume, and optional Cloudflare Turnstile verification |
+| **Responses Are Real Records** | Declarative `FormEntityBinding` | Map answers directly into `MJ_BizApps_Common: People` or any MJ entity using `MatchThenCreate` / `MatchOrSkip` identity matching and `neverBlank` / `latestWins` / `writeOnce` merge policies — zero Zapier tax |
+| **Ordered On-Submit Automations** | Durable `FormAutomationEvent` Outbox | Chain Entity Bindings, MJ Actions (e.g., BizApps Tasks follow-ups), and AI scoring agents with sequential or parallel execution, conditional triggers, retries, and full run telemetry |
+| **Analytics & RLS-Safe AI Copilot** | `Responses & Analytics` + `Chief of Staff` | Built-in completion funnels, typical completion durations, aggregate choice/numeric/NPS charts, CSV/Excel export, strict `Form Respondent` RLS isolation, and the **`Forms` Chief of Staff skill** |
 
 ---
 
-## 🛠️ &nbsp;Build
+## Visual Tour
 
-Drag questions onto the canvas, set logic and validation inline, and preview at every screen
-size before you publish.
+> Every screenshot below is captured deterministically at `1440×900` HiDPI from the repeatable, 100% public-safe **International Cheese Federation (More Cheese)** showcase dataset (`pnpm run seed:showcase` + `pnpm run screenshots:refresh`). See **[`docs/SHOWCASE_GUIDE.md`](docs/SHOWCASE_GUIDE.md)** for the full end-to-end walkthrough.
 
-**25 question types** — short &amp; long text · email · phone · website · number · yes/no ·
-single choice · multiple choice · dropdown · picture choice · rating · NPS · opinion scale ·
-ranking · matrix · checkbox · legal · date · time · address · contact info · file upload ·
-doodle · statement.
+### 1. Forms Portfolio Home
+Manage published intake forms, surveys, event RSVPs, draft compliance audits awaiting publish approval, and archived historical benchmarks in one searchable command view — with one-click **Templates**, **Author with AI**, and **New form**.
 
-**Theme it without writing CSS.** The Design tab edits _this form's_ look directly —
-background colour and image, button colours, corner radius, fonts, logo, and the sizing and
-alignment of titles and questions — with a live preview beside it. There is no theme gallery
-to wade through: every control writes a `--mjf-*` token the widget honours, so what you see
-is what publishes.
+![MJ Forms Portfolio Home](docs/images/readme/01-forms-portfolio-home.png)
 
-<img src="docs/images/02-theming.gif" alt="Changing a form's background, text and button colours in the Design tab, with the live preview updating alongside." width="100%">
+### 2. Visual Multi-Page Form Builder & Branch Inspector
+Drag from 25 question types across Contact, Text, Choice, Rating, Date, Matrix, and File Upload categories onto a multi-page canvas with `Save progress here` checkpoints, Welcome/Ending screens, validation toggles, and conditional branching rules (such as revealing raw-milk cave aging requirements only when an exhibitor selects unpasteurized milk).
 
----
+![Visual Form Builder](docs/images/readme/02-visual-form-builder.png)
 
-## 🔗 &nbsp;Publish — a link, an embed, a QR code
+### 3. Theme & Design Studio with Live Responsive Preview
+Customize fonts, colors, Welcome/Ending scales, and button treatments via `--mjf-*` tokens while previewing the exact published respondent experience across Desktop, Tablet, and Mobile viewports.
 
-Public submissions ride **anonymous magic-link sessions** — `IdentityMode='anonymous'`, with
-authorization enforced server-side from the JWT's `mj_scopes` claims, **never DB roles**, so
-there is no privilege accretion.
+![Theme and Design Live Preview](docs/images/readme/03-theme-design-live-preview.png)
 
-- A **`FormDistribution`** record wraps a multi-use scoped link as a first-class public URL,
-  with its own response quota, open/close window, live response count and captcha toggle.
-- The one deliberate exception to magic-link read-only convention is a restricted
-  **"Form Respondent"** role with **CanCreate on response entities only**.
-- Public writes are hardened: rate limit, quota, dedupe, IP-hash and UA capture, with
-  Cloudflare Turnstile verification server-side.
+### 4. Multi-Channel Publishing, QR Codes & Live Response Quotas
+Publish any form across independent `FormDistribution` channels (`Link`, `QR code`, `Embed`, `Email`) with independent expiration windows, live response-limit progress meters (`10 of 12`), Turnstile CAPTCHA toggles, and instant token revocation — without altering the printed URL.
 
----
+![Distribute Channels and Quotas](docs/images/readme/04-distribute-channels-quotas.png)
 
-## 📱 &nbsp;Respond — on any screen
+### 5. Declarative Entity Bindings & Ordered Post-Submit Automations
+Answers are persisted first so downstream automation failures never lose a submission. Visually inspect exactly which answers upsert into `MJ_BizApps_Common: People` (`Email`, `Title`) and chain follow-up BizApps Tasks or AI sensory scoring actions in deterministic sequence.
 
-Two render modes from one definition — classic scroll, or one-question-at-a-time. Mobile-first,
-WCAG AA, with the right keyboard for every field. Preview at **desktop, tablet and phone**
-before you publish.
+![Automations and Entity Bindings](docs/images/readme/05-automations-entity-bindings.png)
 
-The respondent surface is an Angular **custom element** — `<mj-form slug="…">` — published as
-a standalone bundle. Embed it with a `<script>` tag, an iframe, a popup, a full page or a QR
-code. No Explorer shell, nothing to log into.
+### 6. Per-Form Responses Inspector
+Search across respondent names, emails, and answers across every published version of a form, with live status badges (`Complete`, `Partial`, `Disqualified`), answered-question counts, and submission timestamps.
 
----
+![Form Responses Inspector](docs/images/readme/06-form-responses-inspector.png)
 
-## 📊 &nbsp;Report — the moment they land
+### 7. Cross-Form Responses & Analytics Dashboard
+Track completion funnels (`Where people stop`), typical completion duration (`4m 43s`), categorical breakdowns (`Primary Dairy Region`), numeric summary cards (`Average 55.1 · Lowest 19 · Highest 118`), NPS distributions, and one-click CSV / Excel export.
 
-<p align="center">
-<img src="docs/images/03-analytics.png" alt="The Responses and Analytics dashboard: 19 of 27 responses completed, a where-people-stop funnel, an NPS breakdown, and per-question aggregates for a matrix, checkboxes, ranking and dropdown." width="556">
-</p>
+![Responses and Analytics Dashboard](docs/images/readme/07-responses-analytics-dashboard.png)
 
-Summaries, a completion funnel, per-question breakdowns and export ship with the app — no
-separate BI step, because responses are already queryable MJ entities.
+### 8. Chief of Staff AI Forms Copilot
+Ask natural-language portfolio questions in `/app/chat` — the **`Forms` Chief of Staff skill** queries live entities via RLS-safe `Get Records` / `Get Record` actions to summarize active forms, flag near-capacity distributions (`10 / 12 (83%)`), diagnose failed automation runs (`HTTP 503`), and surface drafts awaiting publish approval with clickable citations.
 
-Four hooks run on every submit: **upsert the respondent as a Person · send a confirmation
-email · create a follow-up Task · analyze written responses with an LLM judge.** The judge
-writes its score and rationale onto the answer record, where any RunView or Skip question can
-read it.
-
-> What runs after Submit, how to configure or decline each hook, and which record owns
-> respondent identity → **[docs/on-submit-automations.md](docs/on-submit-automations.md)**
->
-> Other apps that use a form's share link as their own intake (claim providers) →
-> **[docs/distribution-claims.md](docs/distribution-claims.md)**
+![Chief of Staff AI Forms Copilot](docs/images/readme/08-chief-of-staff-ai-forms.png)
 
 ---
 
-## ⚡ &nbsp;Quick start
+## Architecture
 
-MJ Forms is an Open App: it installs **into** an existing MemberJunction database, alongside
-its two required siblings.
+```mermaid
+flowchart TB
+    subgraph UI["MJ Forms Client (@mj-biz-apps/forms-ng)"]
+        HOME["Forms Portfolio Home"]
+        BUILD["Visual Builder, Design Studio, Distribute, Automate"]
+        DASH["Responses and Analytics Dashboard"]
+        WIDGET["Standalone Respondent Custom-Element Widget"]
+    end
+
+    subgraph Domain["MJ Forms Domain (@mj-biz-apps/forms-entities, core-entities-server, actions, server)"]
+        SNAP["Immutable FormVersion Snapshot Builder and Rule Evaluator"]
+        BIND["Declarative Entity Binding Engine (MatchThenCreate / MergePolicy)"]
+        OUTBOX["Durable FormAutomationEvent Outbox and Run Tracker"]
+        AI["AI Form Authoring and Chief of Staff Forms Skill"]
+    end
+
+    subgraph Upstream["Upstream BizApps OpenApps (mj-app.json Dependencies)"]
+        COM["BizApps Common (People and Organizations)"]
+        TSK["BizApps Tasks (Publish Approval and Follow-Up Tasks)"]
+    end
+
+    subgraph MJ["MemberJunction 6.3 Core Platform"]
+        ML["Anonymous Magic-Link Sessions and mj_scopes"]
+        RLS["Row-Level Security, Entity Permissions, GraphQL, AI Framework"]
+    end
+
+    UI --> Domain
+    WIDGET --> ML
+    SNAP --> RLS
+    BIND --> COM
+    OUTBOX --> TSK
+    AI --> RLS
+```
+
+### Package Map
+
+```text
+MemberJunction/bizapps-forms (@mj-biz-apps/forms-*)
+├── packages/
+│   ├── Entities/             → @mj-biz-apps/forms-entities              (CodeGen entities, Zod contracts, snapshot & rule engine)
+│   ├── CoreEntitiesServer/   → @mj-biz-apps/forms-core-entities-server  (Server validation, publish snapshots, outbox hooks)
+│   ├── Actions/              → @mj-biz-apps/forms-actions               (GenerateFormFromBrief, BindResponseToEntity, FollowupTask, AI Scorer)
+│   ├── Server/               → @mj-biz-apps/forms-server                (Bootstrap, public anonymous respondent endpoints, widget serving)
+│   └── Angular/              → @mj-biz-apps/forms-ng                    (Forms Home, 5-tab Visual Builder, Analytics Dashboard, Respondent Widget)
+├── migrations/               → SQL Server migrations (__mj_BizAppsForms)
+├── migrations-pg/            → PostgreSQL migrations
+├── metadata/                 → Categories, Styles, Dashboards, Permissions, RLS, Chief of Staff skill
+├── scripts/                  → More Cheese ICF seeder, Playwright screenshot capture & CI guards
+└── test-harnesses/           → Live end-to-end CRUD, GraphQL Wire RLS & Chief of Staff integration suite
+```
+
+---
+
+## Prerequisites
+
+- **MemberJunction** `>=6.3.0-edge.1 <7.0.0`
+- **Upstream OpenApps**: `mj-bizapps-common`, `mj-bizapps-tasks`
+- **Node.js** `22+` & **pnpm** `10.33+`
+- **SQL Server** `2022+` and/or **PostgreSQL** `16+`
+
+---
+
+## Quick Start
 
 ```bash
-# 1. Configure — there is no default connection
-pnpm install                       # repo root only, never inside a package dir
-cp .env.example .env               # then fill in the placeholders
-ln -sf ../../.env apps/MJAPI/.env
+# 1. Build all packages
+pnpm run build:packages
 
-# 2. Lay down MJ core (from a MemberJunction checkout — Forms' migrations assume __mj exists)
-npm run mj:migrate --prefix /path/to/MJ
+# 2. Run unit tests across all packages
+pnpm run test
 
-# 3. Install the siblings, leaf-first
-npx mj migrate --schema __mj_BizAppsCommon --dir /path/to/bizapps-common/migrations
-npx mj migrate --schema __mj_BizAppsTasks  --dir /path/to/bizapps-tasks/migrations
+# 3. Apply migrations & push metadata (via MJ@next CLI)
+pnpm run mj:migrate
+npx mj sync push --dir ./metadata --ci
 
-# 4. Install Forms — schema, tables and the metadata seed
-npm run mj:migrate
-npm run mj:codegen
-
-# 5. Build and run
-pnpm run build                     # all packages, including the <mj-form> bundle
-cd apps/MJAPI && node server.mjs   # API harness → http://localhost:4121
+# 4. Seed the More Cheese (International Cheese Federation) showcase dataset
+pnpm run seed:showcase
 ```
 
-A published form is then reachable anonymously at `http://localhost:4121/f/<distribution-slug>`.
-Verify the whole public path — host page, session token, widget bundle, published definition,
-anonymous submit — with:
+---
+
+## Testing & Verification
+
+| Command | What It Verifies |
+|---|---|
+| `pnpm run test` | Vitest unit & contract suites across `Entities`, `CoreEntitiesServer`, `Actions`, `Server`, and `Angular` |
+| `pnpm run test:integration:live` | End-to-end live suite against a running `MJAPI` + seeded More Cheese DB: **(1)** full Form/Page/Conditional Question/Snapshot/Distribution/Response CRUD + teardown (`L1`–`L3`); **(2)** real HTTP GraphQL wire RLS & permission isolation across Owner (`Claire Dubois`), UI Author (`Bianca Fonseca`), and restricted `Form Respondent` (`Catarina Silva`) (`R1`–`R3`); **(3)** live-LLM Chief of Staff execution verifying grounded ICF portfolio facts, real token usage, and zero unintended mutations (`AI1`) |
+| `pnpm run lint:ui` | Design-token compliance (`--mj-*` / `--mjf-*`) across Angular styles |
+
+---
+
+## Refreshing README Screenshots (Reusable Skill & Playbook)
+
+Whenever MJ Forms UI views, builder panels, or analytics charts evolve, refresh all 8 HiDPI screenshots deterministically:
 
 ```bash
-npm run smoke:respondent -- <distribution-slug>
+# 1. Re-seed the idempotent International Cheese Federation (More Cheese) world
+pnpm run seed:showcase
+
+# 2. Capture & optimize all 8 HiDPI (1440x900 @2x, < 500 KB) PNGs with 0-console-error assertions
+pnpm run screenshots:refresh -- --url http://localhost:4207 --out docs/images/readme
 ```
 
-> **`apps/MJAPI` is an API-only harness — there is no Explorer in this repo.** It serves the
-> respondent path and the smoke suites. For the **builder and admin UI**, run MJ's own host
-> with this repo linked in. Full procedure: **[docs/local-host.md](docs/local-host.md)** ·
-> deeper install notes, environment knobs and the metadata-seeding rules:
-> **[docs/install.md](docs/install.md)** ·
-> running `mj migrate` / `mj codegen`, or upgrading MJ →
-> **[docs/database-operations.md](docs/database-operations.md)**
+- **Interactive Walkthrough**: [`docs/SHOWCASE_GUIDE.md`](docs/SHOWCASE_GUIDE.md)
+- **Agent Skill**: [`.claude/skills/refresh-readme-screenshots/SKILL.md`](.claude/skills/refresh-readme-screenshots/SKILL.md) (mirrored in [`.agents/skills/refresh-readme-screenshots/SKILL.md`](.agents/skills/refresh-readme-screenshots/SKILL.md))
+- **Playbook**: [`docs/README_SCREENSHOTS_PLAYBOOK.md`](docs/README_SCREENSHOTS_PLAYBOOK.md)
 
 ---
 
-## 🔌 &nbsp;Install into a host app
+## License
 
-`mj app install` handles schema, migrations and package wiring from `mj-app.json`. Two things
-it cannot wire for you, because they live in the host's own server config:
-
-```js
-// <host>/apps/MJAPI/mj.config.cjs
-module.exports = {
-  magicLink: {
-    enabled: true,
-    restrictedRoleName: 'Form Respondent',   // created by Forms' seed migration
-    grantableRoleNames: ['Form Respondent'],
-    // The user whose context provisions each anonymous respondent. Core matches this against
-    // User.NAME (not Email, whatever its own comment says); the MJ system user is the natural
-    // choice. Unset, core's default is a placeholder that resolves to nobody, so every link open
-    // logs an error and provisions under whichever account happens to be an Owner.
-    contextUserForProvisioning: 'System',
-    explorerUrl: process.env.MJ_EXPLORER_BASE_URL,
-  },
-};
-```
-
-```bash
-# <host>/apps/MJAPI/.env — only if any form or link on this host requires a captcha.
-# Both or neither: the widget renders the challenge with the site key, the server verifies
-# it with the secret, and one without the other fails at whichever end is missing.
-FORMS_TURNSTILE_SITE_KEY=...
-FORMS_TURNSTILE_SECRET=...
-```
-
-Without `magicLink` forms still publish, but every public link answers **409** — no anonymous
-session can be minted. Forms checks all of this at startup — `magicLink` and the role, the
-provisioning user, and Turnstile on a host where a form or link requires a captcha — and logs one
-`[Forms] Anonymous respondent path is NOT ready: …` line per problem, naming the exact setting.
-A clean boot prints none of them. `mj app install` and `mj app upgrade` (MJ 6.2 or later) also
-check `magicLink` at the end of the install and print this block when it is missing; they never
-change your config.
-
-| Host requirement | Why |
-|---|---|
-| **MemberJunction**, the range in `mj-app.json` | `node -p "require('./mj-app.json').mjVersionRange"` — read it rather than trusting a number written here |
-| **`bizapps-common` + `bizapps-tasks`** installed | Hard dependencies; the on-submit hooks write a Person and a Task across schema boundaries |
-| **Their entity subclasses registered** | The hooks call `GetEntityObject` for both siblings; unregistered, MJ returns a bare `BaseEntity` and every assignment is silently lost |
-| **`magicLink` configured** | As above — the anonymous respondent path depends on it entirely |
-| **`magicLink.contextUserForProvisioning` set** | The Name of a real user; otherwise provisioning is attributed to an arbitrary Owner and every link open logs an error |
-| **Turnstile keys, if captcha is used** | `FORMS_TURNSTILE_SITE_KEY` + `FORMS_TURNSTILE_SECRET`, both or neither. Captcha is opt-in per form and per link (`CaptchaRequired` defaults to off); a captcha-required submit on a keyless host is refused as a server misconfiguration |
-
----
-
-## 📐 &nbsp;Architecture
-
-Two surfaces, one definition:
-
-| Surface | What it is |
-|---|---|
-| 📱 **Respondent widget** | An Angular custom element (`<mj-form>`) published to a CDN. Tiny, no Explorer shell, both render modes from the same definition. The public-facing ticket. |
-| 🖥️ **Builder / admin** | Runs in MJExplorer: visual builder, response management, reporting dashboards. Internal staff only; full reuse of MJ dashboard, grid and query infrastructure. |
-
-<details>
-<summary><b>Data model, repo layout &amp; what's reused from MJ</b></summary>
-
-<br/>
-
-| | |
-|---|---|
-| **Database schema** | `__mj_BizAppsForms` |
-| **Entity prefix** | `MJ_BizApps_Forms: ` |
-| **npm scope** | `@mj-biz-apps/forms-*` |
-| **Ports** | MJAPI `4121` · MJExplorer `4321` |
-
-**Entities.** Authoring — `FormCategory` (hierarchical) · `FormStyle` · **`Form`** ·
-`FormVersion` (immutable snapshots) · `FormPage` · `FormScreen` · `FormQuestion` ·
-`FormQuestionOption`. Responses — **`FormResponse`** (identified respondents link to a
-`bizapps-common` Person via `RespondentPersonID`) · `FormResponseAnswer` (typed columns +
-JSON fallback) · `FormUpload`. Delivery and automation — `FormDistribution` ·
-`FormAutomation` · `FormAutomationRun` · `FormEntityBinding` · `FormEntityBindingRecord`.
-Phase 2 adds `FormGroup` and the materialization bridge.
-
-**Hard dependencies.** [`bizapps-common`](https://github.com/MemberJunction/bizapps-common)
-(identity) and [`bizapps-tasks`](https://github.com/MemberJunction/bizapps-tasks)
-(review/approve routing). Both are free OSS and auto-install with MJ Forms.
-
-**~70% is reuse, not new build.** Anonymous magic-link `mj_scopes` · API-key scopes ·
-Actions / Agents / AI Prompts · RunView / RunQuery / dashboards · runtime schema evolution ·
-bizapps-common identity — all present in published MJ on the line this app pins.
-
-```
-bizapps-forms/
-├─ mj-app.json            # OpenApp manifest
-├─ mj.config.cjs          # schema + entity prefix + CodeGen output paths
-├─ migrations/            # skyway SQL  ·  migrations-pg/
-├─ metadata/              # mj-sync seed data (categories, styles, roles, perms)
-├─ packages/
-│  ├─ Entities/             @mj-biz-apps/forms-entities
-│  ├─ Actions/              @mj-biz-apps/forms-actions
-│  ├─ CoreEntitiesServer/   @mj-biz-apps/forms-core-entities-server
-│  ├─ Server/               @mj-biz-apps/forms-server
-│  └─ Angular/              @mj-biz-apps/forms-ng
-└─ apps/
-   └─ MJAPI/               API-only dev harness (no Explorer — see docs/local-host.md)
-```
-
-</details>
-
----
-
-## 🗺️ &nbsp;What's next
-
-- **Author with AI** — draft a whole form from a one-sentence brief
-- **AI answer scores in the UI** — the LLM judge already writes them; nothing displays them yet
-- **Per-form captcha toggle** — Turnstile verifies server-side, but nothing switches it on
-- **Payment** question type
-- `FormGroup` + view projection and opt-in RSU materialization
-- Review/approve-before-publish routing via bizapps-tasks
-- **Cross-session** resume — in-session autosave already ships
-- Advanced quotas and richer conditional logic
-
----
-
-## 📖 &nbsp;The plan is the source of truth
-
-Everything here is distilled from **[`plans/FORMS_BUILD_PLAN.md`](plans/FORMS_BUILD_PLAN.md)** —
-the durable build plan and business case, holding the full entity model, the
-anonymous-submission design, the phasing and the decision gates.
-
-Contributing? Branching model, build commands and conventions are in
-**[CONTRIBUTING.md](CONTRIBUTING.md)**.
-
-## ⚖️ &nbsp;License
-
-[Business Source License 1.1](LICENSE) © [MemberJunction](https://memberjunction.com).
-Source-available, and free for nonprofits.
+Business Source License 1.1 — see [LICENSE](./LICENSE) for details.

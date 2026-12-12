@@ -3,13 +3,11 @@
 Two pull requests, and both are opened for you. You merge the first; GitHub merges the second. Nothing is ever pushed to `main`, `next` or a release line — not by
 you, not by a workflow.
 
-**A release comes from the release line, never from `next`.** `next` builds on MJ edge and never
-publishes ([`guides/RELEASE_LINES.md`](../guides/RELEASE_LINES.md)). The line that publishes as
-`latest` is the one `release-lines.json` (on `next`) marks `releasesThrough: "main"` — today
-`lts/6.2` — and both workflows read it from there: the release is cut from that branch and
-back-merged into it. With no such line they refuse, rather than fall back to `next`. A change reaches
-a release only once its backport PR has merged into the line. That constraint is not a limitation being worked around; it is the shape of
-the design (see [Why it looks like this](#why-it-looks-like-this)).
+**A release comes from the branch that `release-lines.json` (on `next`) marks `releasesThrough: "main"`.**
+Both `release-prep` and `publish.yml` read the main release line from `release-lines.json` on `next`:
+the release is cut from that branch (e.g., `next` for v7.0.0+, or an `lts/*` branch when an LTS line
+holds `releasesThrough: "main"`) and back-merged into it. With no such line they refuse. See
+[`guides/RELEASE_LINES.md`](../guides/RELEASE_LINES.md) and [Why it looks like this](#why-it-looks-like-this).
 
 | Step | Who | What |
 |---|---|---|
@@ -115,9 +113,9 @@ could not be opened — which means no one is tracking the outstanding merge, an
 
 ## 4. The back-merge PR merges itself
 
-`chore/backmerge-vX.Y.Z → lts/6.2` (the release line), opened for you in step 3. It carries the
-release merge commit and the version bump back to the line. It never goes to `next`: that would drag
-the line's capped MJ pins and version into the edge branch.
+`chore/backmerge-vX.Y.Z → <main-line branch>` (the branch marked `releasesThrough: "main"` in
+`release-lines.json` on `next`, e.g., `next` for v7.0.0+), opened for you in step 3. It carries the
+release merge commit and the version bump back to the branch the release was cut from.
 
 `publish.yml` enables GitHub auto-merge on it, so GitHub merges it (merge commit) when its seven
 required checks are green. It is still a pull request and it

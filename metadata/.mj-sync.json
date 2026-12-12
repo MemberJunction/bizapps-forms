@@ -22,6 +22,7 @@
     "entity-relationships",
     "entity-permissions",
     "actions",
+    "chief-of-staff-skills",
     "api-scopes",
     "api-application-scopes",
     "remote-operation-categories",
@@ -30,7 +31,8 @@
     "scheduled-jobs",
     "notification-types",
     "users",
-    "user-roles"
+    "user-roles",
+    "entity-access-policies"
   ],
   "emitSyncNotes": false,
   "sqlLogging": {

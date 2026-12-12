@@ -21,6 +21,8 @@ export interface RespondentSave {
   turnstileToken?: string;
   clientMeta?: ClientMeta;
   answers: FormAnswerInput[];
+  /** Edit after submit (identified-respondents plan Task A4): the revision `Forms.ReopenResponse` opened. */
+  editingRevision?: number;
 }
 
 /** The wire key each contract answer field travels under. Typed so a field on either side cannot go unmapped. */
@@ -51,6 +53,9 @@ export function toSaveResponseInput(save: RespondentSave): FormsSaveResponseInpu
   }
   if (save.clientMeta) {
     input.ClientMeta = { Referrer: save.clientMeta.referrer, UserAgent: save.clientMeta.userAgent };
+  }
+  if (save.editingRevision !== undefined) {
+    input.EditingRevision = save.editingRevision;
   }
   return input;
 }
@@ -105,7 +110,10 @@ type _ScalarColumnsAgree = AssertTrue<
   >
 >;
 type _SaveFieldsCovered = AssertTrue<
-  Same<keyof FormsSaveResponseInput, 'Slug' | 'FormVersionID' | 'Mode' | 'ClientResponseID' | 'StartedAt' | 'TurnstileToken' | 'ClientMeta' | 'Answers'>
+  Same<
+    keyof FormsSaveResponseInput,
+    'Slug' | 'FormVersionID' | 'Mode' | 'ClientResponseID' | 'StartedAt' | 'TurnstileToken' | 'ClientMeta' | 'Answers' | 'EditingRevision'
+  >
 >;
 
 /** Referenced so `noUnusedLocals` retains the locks above (they exist purely for the check). */

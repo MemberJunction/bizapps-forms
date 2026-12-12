@@ -14,6 +14,8 @@ describe('ResumeSnapshot', () => {
     formVersionId: '33910B9E-0000-4000-8000-000000000002',
     startedAt: '2026-09-03T10:00:00.000Z',
     answers: [{ QuestionID: 'Q1', TextValue: 'Ada' }],
+    editable: false,
+    submissionRevision: 1,
   };
 
   it('carries exactly the fields both ends agree on', () => {

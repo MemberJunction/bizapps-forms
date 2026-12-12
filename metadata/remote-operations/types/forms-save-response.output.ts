@@ -66,4 +66,16 @@ export interface FormsSaveResponseOutput {
     RedirectURL?: string;
     /** Why the save was refused, or problems with individual answers. Empty on success. */
     Errors: FormsFieldError[];
+    /** True when the response was already submitted and this save wrote nothing (a personal link met its submitted response). */
+    AlreadySubmitted?: boolean;
+    /** True when the caller may reopen this submitted response (`Forms.ReopenResponse`): they own it and the distribution is open. */
+    Editable?: boolean;
+    /** The response's stored revision when it is Complete: 1 on first submission, incremented by each accepted edit. */
+    SubmissionRevision?: number;
+    /**
+     * True when an edit was refused because the response was changed elsewhere since it was reopened
+     * (another device submitted a newer revision with different answers). Nothing was written; the
+     * widget reloads the response.
+     */
+    Conflict?: boolean;
 }

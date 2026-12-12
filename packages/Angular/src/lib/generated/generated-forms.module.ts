@@ -20,6 +20,7 @@ import { mjBizAppsFormsFormAutomationFormComponent } from "./Entities/mjBizAppsF
 import { mjBizAppsFormsFormAutomationRunFormComponent } from "./Entities/mjBizAppsFormsFormAutomationRun/mjbizappsformsformautomationrun.form.component";
 import { mjBizAppsFormsFormCategoryFormComponent } from "./Entities/mjBizAppsFormsFormCategory/mjbizappsformsformcategory.form.component";
 import { mjBizAppsFormsFormDistributionFormComponent } from "./Entities/mjBizAppsFormsFormDistribution/mjbizappsformsformdistribution.form.component";
+import { mjBizAppsFormsFormDistributionRecipientFormComponent } from "./Entities/mjBizAppsFormsFormDistributionRecipient/mjbizappsformsformdistributionrecipient.form.component";
 import { mjBizAppsFormsFormEntityBindingFormComponent } from "./Entities/mjBizAppsFormsFormEntityBinding/mjbizappsformsformentitybinding.form.component";
 import { mjBizAppsFormsFormEntityBindingRecordFormComponent } from "./Entities/mjBizAppsFormsFormEntityBindingRecord/mjbizappsformsformentitybindingrecord.form.component";
 import { mjBizAppsFormsFormFormComponent } from "./Entities/mjBizAppsFormsForm/mjbizappsformsform.form.component";
@@ -54,6 +55,7 @@ export class GeneratedForms_SubModule_2 { }
 
 @NgModule({
 declarations: [
+    mjBizAppsFormsFormDistributionRecipientFormComponent,
     mjBizAppsFormsFormResponseAnswerFormComponent
 ],
 imports: [

@@ -58,3 +58,26 @@ export function matchSingleSegmentRoute(requestPath: string, prefix: string): st
     return undefined;
   }
 }
+
+/**
+ * `<prefix>/:slug/i/:token` — a recipient's PERSONAL link (identified-respondents plan Task A2) — matched with the
+ * same grammar as {@link matchSingleSegmentRoute}: one optional trailing slash, a case-insensitive
+ * literal (`/f` and `/i`), and each segment percent-decoded on its own. A segment that is empty or
+ * does not decode leaves the URL unclaimed, so it falls through to the next handler exactly as an
+ * unmatched Express route would.
+ */
+export function matchPersonalLinkRoute(requestPath: string, prefix: string): { slug: string; token: string } | undefined {
+  const path = withoutOneTrailingSlash(requestPath);
+  if (path.slice(0, prefix.length).toLowerCase() !== prefix.toLowerCase() || path[prefix.length] !== '/') {
+    return undefined;
+  }
+  const segments = path.slice(prefix.length + 1).split('/');
+  if (segments.length !== 3 || segments[1].toLowerCase() !== 'i' || segments[0] === '' || segments[2] === '') {
+    return undefined;
+  }
+  try {
+    return { slug: decodeURIComponent(segments[0]), token: decodeURIComponent(segments[2]) };
+  } catch {
+    return undefined;
+  }
+}

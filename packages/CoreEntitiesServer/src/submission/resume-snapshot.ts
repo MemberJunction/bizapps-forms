@@ -30,7 +30,7 @@ import { FORMS_ENTITY } from '../shared/entity-names.js';
 /** The response columns the snapshot is built from. Narrow on purpose — see `Fields` below. */
 type ResumeResponseRow = Pick<
   mjBizAppsFormsFormResponseEntityType,
-  'ID' | 'Status' | 'FormVersionID' | 'StartedAt'
+  'ID' | 'Status' | 'FormVersionID' | 'StartedAt' | 'SubmissionRevision'
 >;
 
 /**
@@ -52,6 +52,50 @@ export async function loadResumeSnapshot(
   if (id === '') {
     return undefined;
   }
+  if (typeof provider.RunViews === 'function') {
+    const [responseResult, answersResult] = await provider.RunViews(
+      [
+        {
+          EntityName: FORMS_ENTITY.FormResponse,
+          ExtraFilter: `ID=${quoteSqlString(id)}`,
+          Fields: ['ID', 'Status', 'FormVersionID', 'StartedAt', 'SubmissionRevision'],
+          ResultType: 'simple',
+          MaxRows: 1,
+        },
+        {
+          EntityName: FORMS_ENTITY.FormResponseAnswer,
+          ExtraFilter: `ResponseID=${quoteSqlString(id)}`,
+          Fields: ['QuestionID', 'TextValue', 'NumericValue', 'DateValue', 'BooleanValue', 'JSONValue', 'FileID'],
+          ResultType: 'simple',
+          IgnoreMaxRows: true,
+        },
+      ],
+      contextUser,
+    );
+    if (!responseResult?.Success) {
+      LogError(`[Forms] resume read failed for response ${id}: ${responseResult?.ErrorMessage}`);
+      return undefined;
+    }
+    const response = (responseResult.Results as ResumeResponseRow[] | undefined)?.[0];
+    if (!response) {
+      return undefined;
+    }
+    if (!answersResult?.Success) {
+      LogError(`[Forms] resume answers read failed for response ${response.ID}: ${answersResult?.ErrorMessage}`);
+      return undefined;
+    }
+    return {
+      responseId: response.ID,
+      status: response.Status,
+      formVersionId: response.FormVersionID,
+      startedAt: toIsoString(response.StartedAt),
+      answers: (answersResult.Results as StoredAnswerRow[] | undefined) ?? [],
+      // Same contract as the sequential path below: editability is the engine's call, never a read's.
+      editable: false,
+      submissionRevision: response.SubmissionRevision || 1,
+    };
+  }
+
   const response = await loadScopedResponseRow(provider, id, contextUser);
   if (!response) {
     return undefined;
@@ -69,6 +113,10 @@ export async function loadResumeSnapshot(
     formVersionId: response.FormVersionID,
     startedAt: toIsoString(response.StartedAt),
     answers,
+    // Whether the caller may reopen it is the ENGINE's call (it knows whose session this is and that
+    // the link is open); a bare read never grants it.
+    editable: false,
+    submissionRevision: response.SubmissionRevision || 1,
   };
 }
 
@@ -88,7 +136,7 @@ async function loadScopedResponseRow(
     {
       EntityName: FORMS_ENTITY.FormResponse,
       ExtraFilter: `ID=${quoteSqlString(responseId)}`,
-      Fields: ['ID', 'Status', 'FormVersionID', 'StartedAt'],
+      Fields: ['ID', 'Status', 'FormVersionID', 'StartedAt', 'SubmissionRevision'],
       ResultType: 'simple',
       MaxRows: 1,
     },

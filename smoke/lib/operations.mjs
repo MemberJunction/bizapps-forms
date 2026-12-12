@@ -137,6 +137,14 @@ export function saveResponse(base, token, input, options) {
   );
 }
 
+/**
+ * `Forms.ReopenResponse` as the anonymous session `token` (identified-respondents plan Task A4). Returns the raw
+ * `executeOperation` result so a smoke can check both accepted and refused reopens.
+ */
+export function reopenResponse(base, token, input, options) {
+  return executeOperation(base, { token }, 'Forms.ReopenResponse', input, options);
+}
+
 /** The first message a SaveResponse result carries, wherever it was reported. */
 export function firstSaveError(result) {
   return (

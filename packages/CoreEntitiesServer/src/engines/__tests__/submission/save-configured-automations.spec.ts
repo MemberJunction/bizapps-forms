@@ -88,7 +88,14 @@ describe('the outbox event a final submit owes', () => {
 
     expect(result.success).toBe(true);
     expect(queue.published).toEqual([
-      { ResponseID: result.responseId, FormVersionID: 'ver-1', FormDistributionID: 'dist-1', Trigger: 'OnComplete', PartialSaveKey: null },
+      {
+        ResponseID: result.responseId,
+        FormVersionID: 'ver-1',
+        FormDistributionID: 'dist-1',
+        Trigger: 'OnComplete',
+        PartialSaveKey: null,
+        SubmissionRevision: 1,
+      },
     ]);
     // Published at depth 1: inside the transaction that wrote the response, so the two commit
     // together. The transaction committed once, with nothing nested left open.

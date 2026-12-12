@@ -1,7 +1,7 @@
 /**
  * Styles unique to the Forms home list. Everything generic — page scaffold, rows,
- * badges, buttons, fields, empty state — comes from `FORMS_UI_CSS`; if a rule here
- * looks like it would be useful on another surface, it belongs there instead.
+ * badges, buttons, fields, empty state — comes from `FORMS_UI_CSS` and MJ UI Primitives;
+ * if a rule here looks like it would be useful on another surface, it belongs there instead.
  */
 export const FORMS_HOME_CSS = /* css */ `
 :host {
@@ -12,9 +12,90 @@ export const FORMS_HOME_CSS = /* css */ `
   font-family: var(--mj-font-family);
 }
 
-.home-toolbar { display: flex; align-items: center; gap: var(--mjf-gap); }
+/* --- KPI overview strip --- */
+
+.home-kpi-strip {
+  width: 100%;
+}
+
+.home-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--mjf-gap-md);
+  width: 100%;
+}
+
+.home-kpi-tile {
+  min-width: 0;
+}
+
+/* --- Forms list surface & cards --- */
+
+.home-list-surface {
+  width: 100%;
+}
+
+.home-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--mjf-gap);
+  width: 100%;
+}
 .home-toolbar .mjf-search { flex: 1 1 320px; max-width: 420px; }
 .home-count { font-size: var(--mjf-meta); color: var(--mj-text-muted); white-space: nowrap; }
+
+.home-list-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mjf-gap-sm);
+  width: 100%;
+  font-size: var(--mjf-meta);
+  color: var(--mj-text-muted);
+}
+
+.home-form-card {
+  width: 100%;
+  transition: border-color var(--mjf-ease), box-shadow var(--mjf-ease);
+}
+
+.home-form-card:hover {
+  border-color: var(--mj-border-strong);
+  box-shadow: var(--mj-shadow-sm);
+}
+
+.home-form-card:has(.mjf-row-primary:focus-visible) {
+  outline: 2px solid var(--mjf-focus-ring);
+  outline-offset: 2px;
+}
+
+/* mj-card owns the outer card border, radius, and surface background; mj-row owns
+   the internal flex layout and leading/content/trailing slots without a second box. */
+.home-form-card .mjf-row {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  padding: var(--mjf-gap-sm) var(--mjf-gap-md);
+  min-height: 56px;
+}
+
+.home-form-card .mjf-row:hover {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.home-row-trailing {
+  display: flex;
+  align-items: center;
+  gap: var(--mjf-gap);
+  flex: none;
+}
+
+.home-alert-card,
+.home-state-card,
+.home-empty-card {
+  width: 100%;
+}
 
 /* Archive reads as destructive on hover, restore does not.
 
@@ -44,13 +125,17 @@ export const FORMS_HOME_CSS = /* css */ `
    column of arrows. */
 /* ui-gate: allow-disabled-token — decorative chevron; the row's own name says where it goes */
 .home-chevron { flex: none; color: var(--mj-text-disabled); font-size: var(--mjf-meta); transition: color var(--mjf-ease), transform var(--mjf-ease); }
+.home-form-card:hover .home-chevron,
 .mjf-row:hover .home-chevron { color: var(--mj-text-secondary); transform: translateX(2px); }
+
+.home-form-card:hover .mjf-row-actions,
+.home-form-card:focus-within .mjf-row-actions { opacity: 1; }
 
 /* --- Authoring panels --- */
 
 .home-panel { display: flex; flex-direction: column; gap: var(--mjf-gap); }
 .home-panel-actions { display: flex; gap: var(--mjf-gap-sm); }
-.home-panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--mjf-gap-sm); }
+.home-panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--mjf-gap-sm); width: 100%; }
 
 /* --- Small screens ---
    The row collapses from one line to two: identity on top, status and metrics
@@ -59,11 +144,16 @@ export const FORMS_HOME_CSS = /* css */ `
   .mjf-page-actions { width: 100%; }
   .mjf-page-actions .mjf-btn { flex: 1 1 auto; }
 
+  .home-kpi-grid { grid-template-columns: 1fr; }
+
   .home-toolbar { flex-wrap: wrap; }
   .home-toolbar .mjf-search { flex: 1 1 100%; max-width: none; }
 
+  .home-list-footer { flex-direction: column; align-items: flex-start; }
+
   .mjf-row { flex-wrap: wrap; row-gap: var(--mjf-gap-sm); }
   .mjf-row-main { flex-basis: calc(100% - 56px); }
+  .home-row-trailing { width: 100%; justify-content: space-between; }
   .mjf-metrics { gap: var(--mjf-gap); }
   .mjf-metric { min-width: 0; text-align: left; }
   .home-chevron { display: none; }

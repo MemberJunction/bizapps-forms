@@ -32,15 +32,19 @@ import {
 } from '@mj-biz-apps/forms-core-entities-server';
 
 /**
- * The narrow slice of a data provider this flow uses: a single `RunView`. Typed minimally (not
- * the full `IRunViewProvider`) so both the core `RunView` class and a unit-test fake satisfy it
- * without casts — the flow never calls anything else on the provider.
+ * The narrow slice of a data provider this flow uses: `RunView` plus optional `RunViews` batching.
+ * Typed minimally (not the full `IRunViewProvider`) so both the core `RunView` class and a
+ * unit-test fake satisfy it without casts.
  */
 export interface RedeemRunViewProvider {
   RunView<T = mjBizAppsFormsFormDistributionEntityType>(
     params: RunViewParams,
     contextUser?: UserInfo,
   ): Promise<RunViewResult<T>>;
+  RunViews?<T = unknown>(
+    params: RunViewParams[],
+    contextUser?: UserInfo,
+  ): Promise<RunViewResult<T>[]>;
 }
 
 /**
@@ -191,6 +195,7 @@ export interface RedeemDeps {
 function judgeDistributionRow(
   dist: mjBizAppsFormsFormDistributionEntityType,
   now: Date,
+  personalToken?: string,
 ): DistributionRowVerdict {
   const window = distributionWindowRefusal(dist, now);
   // A link the author switched off is 'paused' to them whatever else is true of it, so that answer
@@ -206,7 +211,10 @@ function judgeDistributionRow(
   // `Retry-After` naming that instant — a machine-readable promise it cannot keep, because the same
   // URL answers 409 the moment the date arrives. It also spares that link the version read below,
   // which could not help it either way.
-  const rawToken = dist.PublicLinkToken;
+  //
+  // A PERSONAL link (`personalToken`, identified-respondents plan Task A2) brings its own credential from the URL,
+  // so the link's shared token is irrelevant to it — an `Email` distribution never holds one.
+  const rawToken = personalToken ?? dist.PublicLinkToken;
   if (!rawToken) {
     return { verdict: 'refuse', reason: 'no-token' };
   }
@@ -301,6 +309,72 @@ async function hasPublishedVersion(
     return undefined;
   }
   return result.Results.length > 0;
+}
+
+interface PublishedGateReads {
+  published: boolean | undefined;
+  publication: 'published' | 'not-published' | 'unreadable' | undefined;
+}
+
+/**
+ * Read both whether the form has a Published version AND whether the Form row itself has
+ * `Status = 'Published'` in a single `RunViews` batch when the provider supports batching,
+ * falling back to sequential `RunView`s for minimal test fakes.
+ */
+async function readPublishedGate(
+  deps: RedeemDeps,
+  dist: mjBizAppsFormsFormDistributionEntityType,
+  slug: string,
+): Promise<PublishedGateReads> {
+  if (typeof deps.provider.RunViews === 'function') {
+    const [versionResult, formResult] = await deps.provider.RunViews(
+      [
+        {
+          EntityName: FORMS_ENTITY.FormVersion,
+          ExtraFilter: publishedVersionFilter(dist.FormID),
+          Fields: ['ID'],
+          ResultType: 'simple',
+          MaxRows: 1,
+        },
+        {
+          EntityName: FORMS_ENTITY.Form,
+          ExtraFilter: `ID=${quoteSqlString(dist.FormID)}`,
+          Fields: ['ID', 'Status'],
+          ResultType: 'simple',
+          MaxRows: 1,
+        },
+      ],
+      deps.contextUser,
+    );
+    if (!versionResult?.Success) {
+      LogError(
+        `[Forms] Published-version read failed for distribution '${dist.Slug}' (form ${dist.FormID}): ${versionResult?.ErrorMessage}`,
+      );
+      return { published: undefined, publication: undefined };
+    }
+    const published = (versionResult.Results?.length ?? 0) > 0;
+    if (!published) {
+      return { published: false, publication: undefined };
+    }
+    if (!formResult?.Success) {
+      LogError(
+        `[Forms] Could not read the status of form ${dist.FormID} (the /f/${slug} door): ${formResult?.ErrorMessage}`,
+      );
+      return { published: true, publication: 'unreadable' };
+    }
+    const formRow = (formResult.Results as { Status: string }[] | undefined)?.[0];
+    return {
+      published: true,
+      publication: formRow?.Status === 'Published' ? 'published' : 'not-published',
+    };
+  }
+
+  const published = await hasPublishedVersion(deps, dist);
+  if (!published) {
+    return { published, publication: undefined };
+  }
+  const publication = await readFormPublication(deps.provider, dist.FormID, deps.contextUser, `the /f/${slug} door`);
+  return { published, publication };
 }
 
 /**
@@ -648,28 +722,77 @@ export async function redeemSlugToToken(deps: RedeemDeps, slug: string): Promise
   if (judged.verdict === 'refuse') {
     return { ok: false, reason: judged.reason, opensAt: judged.opensAt };
   }
-  // Window and cap first, from the row already in hand; this one costs a read, so only a link
-  // that is open and not full pays for it. When both apply, "opens on <date>" is what the holder
-  // hears — the distribution's stated intent, and something they can act on.
-  const published = await hasPublishedVersion(deps, dist);
+  return redeemForOpenRow(deps, dist, slug, judged.rawToken);
+}
+
+/**
+ * `GET /f/:slug/i/:token` — redeem a recipient's PERSONAL link (identified-respondents plan Task A2).
+ *
+ * The same door as {@link redeemSlugToToken} — the slug must resolve, the link must be open and not
+ * full, the form published — judged by the same predicates, with one difference: the credential is
+ * the token in the URL (the recipient's own invite, scoped to the recipient row), not the link's
+ * shared token, which an `Email` distribution does not have.
+ *
+ * READS AND REDEEMS ONLY. Mail scanners and link previews fetch every URL in an email, so this GET
+ * must not record anything about the recipient: "Opened" is marked by the widget's form load
+ * (`GetRespondentForm`), never here. The personal invite is multi-use (`FORMS_RECIPIENT_LINK_MAX_USES`)
+ * precisely so those fetches cannot exhaust it.
+ *
+ * Which recipient the token names is not checked here: core's redeem settles the token, and the
+ * respondent operations' `Authorize` refuses a session whose recipient is not of this slug's link.
+ * Never logs the token.
+ */
+export async function redeemPersonalLinkToToken(deps: RedeemDeps, slug: string, personalToken: string): Promise<RedeemOutcome> {
+  const token = (personalToken ?? '').trim();
+  if (!slug) {
+    return { ok: false, reason: 'distribution-not-found' };
+  }
+  if (token === '') {
+    return { ok: false, reason: 'redeem-refused' };
+  }
+  const found = await loadDistribution(deps, slug);
+  if (found.lookup === 'unreadable') {
+    return { ok: false, reason: 'redeem-failed' };
+  }
+  if (found.lookup === 'absent') {
+    return { ok: false, reason: 'distribution-not-found' };
+  }
+  const judged = judgeDistributionRow(found.row, new Date(), token);
+  if (judged.verdict === 'refuse') {
+    return { ok: false, reason: judged.reason, opensAt: judged.opensAt };
+  }
+  return redeemForOpenRow(deps, found.row, slug, judged.rawToken);
+}
+
+/**
+ * The part of the door after the row alone has said "proceed": the published-version and form
+ * checks (one batched read), then core's redeem of `rawToken`. Shared by the public and personal doors so
+ * the two cannot drift on what "this form can be opened" means.
+ */
+async function redeemForOpenRow(
+  deps: RedeemDeps,
+  dist: mjBizAppsFormsFormDistributionEntityType,
+  slug: string,
+  rawToken: string,
+): Promise<RedeemOutcome> {
+  // Window and cap first, from the row already in hand; these two checks cost reads, so only a link
+  // that is open and not full pays for them, and both travel in one `RunViews` batch when the
+  // provider supports batching. When both apply, "opens on <date>" is what the holder hears — the
+  // distribution's stated intent, and something they can act on.
+  const { published, publication } = await readPublishedGate(deps, dist, slug);
   if (published === undefined) {
     return { ok: false, reason: 'redeem-failed' };
   }
   if (!published) {
     return { ok: false, reason: 'form-unpublished' };
   }
-  // The FORM must be Published too (#303 Task 8 fix round 1) — the same read the respondent
-  // operations make, as this door's system user. A form archived while a link's status escaped the
-  // archive rule is refused exactly as a closed link is: the same reason, so the same page and words.
-  // A read that failed is a failure, never a closure.
-  const publication = await readFormPublication(deps.provider, dist.FormID, deps.contextUser, `the /f/${slug} door`);
   if (publication === 'unreadable') {
     return { ok: false, reason: 'redeem-failed' };
   }
   if (publication === 'not-published') {
     return { ok: false, reason: 'distribution-closed' };
   }
-  const redeemed = await postRedeem(deps, judged.rawToken, slug);
+  const redeemed = await postRedeem(deps, rawToken, slug);
   // We asked and never got a usable answer. Distinct from every refusal below, which is core
   // telling us something about the token (bizapps-forms#140).
   if (redeemed.outcome === 'unreachable') {

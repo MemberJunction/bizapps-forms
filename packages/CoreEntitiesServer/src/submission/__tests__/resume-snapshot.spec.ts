@@ -54,6 +54,38 @@ describe('loadResumeSnapshot', () => {
       formVersionId: 'ver-1',
       startedAt: '2026-09-03T10:00:00.000Z',
       answers: [{ QuestionID: 'q-name', TextValue: 'Ada' }],
+      editable: false,
+      submissionRevision: 1,
+    });
+  });
+
+  it('the batched RunViews path returns the same snapshot, revision included', async () => {
+    const { provider: base } = fakeProvider({
+      responses: [
+        { ID: ROW_ID, Status: 'Complete', FormVersionID: 'ver-1', StartedAt: '2026-09-03T10:00:00.000Z', SubmissionRevision: 3 },
+      ],
+      answers: [{ QuestionID: 'q-name', TextValue: 'Ada' }],
+    });
+    const fieldsAsked: string[][] = [];
+    const provider: DefinitionRunViewProvider = {
+      RunView: base.RunView,
+      RunViews: async <T>(params: RunViewParams[], u?: UserInfo): Promise<RunViewResult<T>[]> => {
+        for (const p of params) fieldsAsked.push([...(p.Fields ?? [])]);
+        return Promise.all(params.map((p) => base.RunView<T>(p, u)));
+      },
+    };
+
+    const snapshot = await loadResumeSnapshot(provider, ROW_ID, user);
+
+    expect(fieldsAsked[0]).toContain('SubmissionRevision');
+    expect(snapshot).toEqual({
+      responseId: ROW_ID,
+      status: 'Complete',
+      formVersionId: 'ver-1',
+      startedAt: '2026-09-03T10:00:00.000Z',
+      answers: [{ QuestionID: 'q-name', TextValue: 'Ada' }],
+      editable: false,
+      submissionRevision: 3,
     });
   });
 

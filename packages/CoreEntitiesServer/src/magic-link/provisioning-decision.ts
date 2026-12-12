@@ -79,6 +79,15 @@ export interface ProvisioningDecision {
   reason: ProvisioningReason;
 }
 
+/**
+ * Channels whose respondents arrive through PERSONAL links — one invite per
+ * `FormDistributionRecipient`, minted by the recipient flow — and so never hold the shared
+ * anonymous credential this module provisions. Enforced here rather than left to
+ * `FORMS_MAGICLINK_CHANNELS`: a host that lists `Email` there must not hand an identified
+ * survey a token anyone could answer through as no one in particular.
+ */
+const PERSONAL_INVITE_CHANNELS: ReadonlySet<DistributionChannelType> = new Set<DistributionChannelType>(['Email']);
+
 /** Non-empty (trimmed) string guard — a blank column is not a value. */
 function hasValue(value: string | null): boolean {
   return typeof value === 'string' && value.trim().length > 0;
@@ -112,7 +121,7 @@ export function decideProvisioning(
 ): ProvisioningDecision {
   const linked = hasValue(state.magicLinkInviteId);
   const usable = linked && hasValue(state.publicLinkToken);
-  const linkable = config.linkableChannels.has(state.channelType);
+  const linkable = !PERSONAL_INVITE_CHANNELS.has(state.channelType) && config.linkableChannels.has(state.channelType);
   const warranted = linkable && state.status === 'Active' && state.isActive;
 
   if (usable) {

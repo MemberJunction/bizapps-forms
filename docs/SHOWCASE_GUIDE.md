@@ -1,0 +1,124 @@
+# MJ Forms — International Cheese Federation (More Cheese) Showcase Guide
+
+Welcome to the complete functional and architectural walkthrough of **MemberJunction BizApps — MJ Forms (`v6.3`)**, demonstrated through the fictional **International Cheese Federation (ICF)** (*More Cheese*) association universe.
+
+Every screen, metric, and AI response in this guide is generated directly from live MemberJunction entities seeded by `pnpm run seed:showcase` (`scripts/seed-more-cheese-forms.mjs`) with zero proprietary data or PII.
+
+---
+
+## 1. The ICF Story & Personas
+
+The International Cheese Federation coordinates global artisan creameries, annual blind judging competitions, raw-milk food-safety audits, and international trade congresses.
+
+| Persona | Email | Role in Showcase |
+|---|---|---|
+| **Claire Dubois** (`CD`) | `claire.dubois@morecheese.org` | Managing Director (`Owner` / `Developer` / `UI`) — oversees all forms, quotas, automations, and Chief of Staff briefings |
+| **Bianca Fonseca** | `bianca.fonseca@morecheese.org` | Master Affineur & Standards Chair (`UI`) — authors forms and submits *Beaufort Chalet d'Alpage 24M* |
+| **Catarina Silva** | `catarina.silva@morecheese.org` | External Exhibitor (`Form Respondent` role only) — verifies strict RLS isolation over responses, answers, bindings, and automations |
+| **Supporting Exhibitors** | `marco.bellini@morecheese.org`, `haruto.yamamoto@morecheese.org`, `astrid.lindqvist@morecheese.org`, `henri.moreau@morecheese.org`, `sofia.morales@morecheese.org`, `devon.kowalski@morecheese.org`, `liam.oconnor@morecheese.org`, `nadia.almansoor@morecheese.org` | Represent 8 member creameries across Alpine Europe, Iberia, Nordics, North America, and Asia-Pacific |
+
+---
+
+## 2. End-to-End Functional Walkthrough
+
+### Journey 1 — Portfolio Overview (`Forms` Home)
+
+Claire Dubois opens `/app/forms` to monitor the federation's entire intake portfolio:
+- **3 Published Forms**: *2026 World Cheese Awards — Entry Intake* (8 completed entries), *2026 Annual Artisan Dairy Census* (8 completed creamery benchmarks), and *World Cheese Congress Geneva — Attendee & Tasting Pass RSVP* (6 delegate registrations).
+- **1 Draft Form Requiring Publish Approval**: *Raw-Milk Appellation Compliance Self-Audit (ICF-STD-202)* (`RequiresPublishApproval = true`, `FormVersion.Status = 'InReview'`) waiting for Standards sign-off.
+- **1 Archived Historical Form**: *2025 European Affineur Symposium — Post-Event CSAT* (4 archived responses, toggleable via **Show archived (1)**).
+
+![Forms Portfolio Home](./images/readme/01-forms-portfolio-home.png)
+
+---
+
+### Journey 2 — Multi-Page Authoring & Conditional Branching (`Build` Tab)
+
+Inside *2026 World Cheese Awards — Entry Intake*, form authors drag from **25 question types** into ordered sections with `Save progress here` partial-submission checkpoints and conditional visibility rules:
+- **Section 1**: *Creamery & Cheese Identity* (`Official Cheese Name`, `Creamery / Producer Name`, `Exhibitor Contact Email`, `Competition Class`).
+- **Section 2**: *Milk Provenance & Cave Affinage* — Question 7 (`Minimum Cave Aging Duration (Days)`) carries a Zod-validated `ConditionalRule` showing it **only** when Question 6 (`Is this cheese produced from unpasteurized (raw) milk?`) equals `true`.
+- **Section 3**: *Cold-Chain & Judging Readiness* (`Scheduled Cold-Chain Arrival Date`, `Batch Maturity Readiness` 1–5 rating).
+
+![Visual Form Builder](./images/readme/02-visual-form-builder.png)
+
+---
+
+### Journey 3 — No-CSS Theme Studio (`Design` Tab)
+
+Switching to **Design** exposes direct `--mjf-*` token controls (Font, Title/Question Color, Welcome & Question sizing and alignment, Buttons, Background) paired with a live Desktop / Tablet / Mobile widget preview. Publishing freezes the exact resolved tokens into `FormVersion.DefinitionSnapshot`.
+
+![Theme and Design Live Preview](./images/readme/03-theme-design-live-preview.png)
+
+---
+
+### Journey 4 — Multi-Channel Anonymous Distribution & Quotas (`Distribute` Tab)
+
+MJ Forms publishes a single form across multiple independent `FormDistribution` channels — **2026 Awards Exhibitor Portal Link** (`PublicLink`, `10 of 12` responses, closing soon), **morecheese.org Website Embed** (`Embed`, `4 of 250`), and **Regional Tasting Booth QR Code** (`QR`, `2 of 100`). Each link uses an anonymous magic-link token (`IdentityMode='anonymous'`, enforced via JWT `mj_scopes`) and can be paused or revoked without breaking printed QR codes.
+
+![Distribute Channels and Quotas](./images/readme/04-distribute-channels-quotas.png)
+
+---
+
+### Journey 5 — Native Entity Bindings & Durable On-Submit Automations (`Automate` Tab)
+
+Responses are saved atomically **before** any automation runs so an external webhook failure never loses a submission. On *2026 World Cheese Awards — Entry Intake*, three ordered steps execute on every completed entry:
+1. **Bind Exhibitor to ICF People Directory** (`EntityBinding` -> `MJ_BizApps_Common: People`): matches on normalized `Email` (`MatchThenCreate`), writes `Email` and `Title` with `neverBlank` merge policy.
+2. **Create Geneva Cold-Chain Intake Task** (`Action` -> `Forms: Create Followup Task`): conditionally queues a BizApps Tasks receiving item for raw-milk entries. One seeded run deliberately records a realistic `Failed` (`HTTP 503`) status so ops teams and Chief of Staff can triage retries.
+3. **AI Sensory Tasting Profile Scorer** (`Action` -> `Forms: Analyze Written Responses`): grades free-text affinage profiles (`Score` + `ScoreRationale` on `FormResponseAnswer`).
+
+![Automations and Entity Bindings](./images/readme/05-automations-entity-bindings.png)
+
+---
+
+### Journey 6 — Individual Response Review (`Responses` Tab)
+
+Reviewers inspect every submitted World Cheese Awards entry across published versions, filter by exhibitor or cheese name, and drill into individual answers and AI sensory scores.
+
+![Form Responses Inspector](./images/readme/06-form-responses-inspector.png)
+
+---
+
+### Journey 7 — Executive Telemetry (`Responses & Analytics` Dashboard)
+
+The **Responses & Analytics** workspace aggregates completion funnels (`Where people stop`), typical completion duration (`4m 43s`), categorical choice distributions (`Primary Dairy Region`), numeric statistics (`Annual Artisan Output: Average 55.1 · Lowest 19 · Highest 118`), and NPS/rating charts with one-click CSV and Excel export.
+
+![Responses and Analytics Dashboard](./images/readme/07-responses-analytics-dashboard.png)
+
+---
+
+### Journey 8 — Chief of Staff AI Forms Copilot (`/app/chat`)
+
+Because the **`Forms` Chief of Staff skill** binds RLS-safe `Get Records` and `Get Record` actions alongside `Forms: Generate Form From Brief` and `Forms: Create Form From Template`, executives can ask live operational questions and receive cited, grounded briefings in seconds:
+
+**Example Executive Prompts to Try:**
+1. *"Give me a concise executive digest of our International Cheese Federation MJ Forms portfolio: list the active forms, flag any distribution approaching MaxResponses, report any Failed automation runs, and note any Draft form requiring publish approval."*
+2. *"Which 2026 World Cheese Awards entries scored above 90 on their affinage tasting profile, and which entry was disqualified?"*
+3. *"Draft a new ICF Spring Cave Hygiene Inspection form from a brief with facility code, humidity telemetry, and photo upload — keep it in Draft status."*
+
+![Chief of Staff AI Forms Copilot](./images/readme/08-chief-of-staff-ai-forms.png)
+
+---
+
+## 3. Security & Multi-Persona RLS Architecture
+
+MJ Forms enforces strict least-privilege separation between internal form authors and anonymous/external respondents:
+
+- **`Owner` / `Developer` / `UI` Roles**: Full authoring, distribution management, analytics, and automation monitoring per `EntityPermission`.
+- **`Form Respondent` Role**: Restricted to `CanCreate` on response entities with Row-Level Security filters (`MJ Forms: Respondent Own Response`, `Respondent Own Response Answers`, `Respondent Own Distribution`) scoped to the caller's session token (`ScopeResourceID`). A `Form Respondent` caller receives **0 rows** when querying other respondents' `Form Responses`, `Form Response Answers`, `Form Automations`, or `Form Entity Bindings`.
+- **`Forms Automation Runner` Service Role**: Isolates post-submit writes (`Upsert Respondent Person`, `Create Followup Task`, `Bind Response To Entity`) from the untrusted anonymous respondent context.
+
+---
+
+## 4. Live Integration Test Matrix (`pnpm run test:integration:live`)
+
+Run `pnpm run test:integration:live` against a live `MJAPI` instance seeded with `pnpm run seed:showcase` to verify all 7 end-to-end checks:
+
+| Check | Pillar | Assertion |
+|---|---|---|
+| `L1` | CRUD & GraphQL | Creates a temporary ICF Form, FormPage, and conditional FormQuestion pair; verifies GraphQL `RunDynamicView` readback |
+| `L2` | Snapshot & Submit | Builds an immutable `FormVersion.DefinitionSnapshot` via `buildPublishedDefinition`, creates an active `FormDistribution`, submits a `FormResponse` with typed `BooleanValue`/`NumericValue` answers, and verifies GraphQL readback |
+| `L3` | Clean Teardown | Deletes all temporary answers, response, distribution, version, questions, page, screens, and form cleanly |
+| `R1` | Wire RLS (Owner) | `Claire Dubois` reads all 5 ICF forms, 7 distributions, 28 responses, and the failed automation run over HTTP GraphQL |
+| `R2` | Wire RLS (Author) | `Bianca Fonseca` (`UI`) reads the 5 ICF forms over HTTP GraphQL with her signed JWT |
+| `R3` | Wire RLS (Respondent) | `Catarina Silva` (`Form Respondent`) receives **0 leaked rows** across `Form Responses`, `Form Response Answers`, `Form Automations`, and `Form Entity Bindings` |
+| `AI1` | Live-LLM Chief of Staff | Executes real `RunAIAgent` (`Chief of Staff`) via GraphQL; asserts `TotalTokensUsed > 0`, `>= 3/4` grounded ICF facts (active forms, `10/12` quota, `HTTP 503` failed run, `ICF-STD-202` publish approval draft), and **0 unintended database mutations** |

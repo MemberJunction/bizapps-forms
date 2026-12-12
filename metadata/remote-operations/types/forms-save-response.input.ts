@@ -55,4 +55,10 @@ export interface FormsSaveResponseInput {
     ClientMeta?: FormsClientMeta;
     /** Every answer the respondent currently has; the server reconciles stored answers to this set. */
     Answers: FormsAnswerInput[];
+    /**
+     * Edit after submit: the `SubmissionRevision` `Forms.ReopenResponse` returned. A `final` save
+     * carrying it replaces a submitted response's answers when that revision is still the one open
+     * for editing; absent on every ordinary save.
+     */
+    EditingRevision?: number;
 }

@@ -453,6 +453,14 @@ export class MagicLinkInviteMinter implements IAnonymousMagicLinkMinter {
     }
 
     const resourceTypeId = await this.resolveResourceTypeId(params.resourceTypeName, writer, host);
+    if (!resourceTypeId) {
+      return {
+        success: false,
+        message:
+          `ResourceType for '${params.resourceTypeName}' not found — MJ requires a valid ` +
+          `ResourceTypeID on every resource-share invite (apply Forms' latest migrations).`,
+      };
+    }
     const expiresAt = this.resolveExpiresAt(params.expiresAt);
 
     const invite = await (host ?? new Metadata()).GetEntityObject<MJMagicLinkInviteEntity>(INVITE_ENTITY, writer);
@@ -464,9 +472,7 @@ export class MagicLinkInviteMinter implements IAnonymousMagicLinkMinter {
     invite.IdentityMode = 'anonymous';
     invite.Kind = 'resource-share';
     invite.ResourceID = params.resourceId;
-    if (resourceTypeId) {
-      invite.ResourceTypeID = resourceTypeId;
-    }
+    invite.ResourceTypeID = resourceTypeId;
     // Delivery address, when there was one. See `MintAnonymousInviteParams.email`: this does not
     // change the identity mode, and leaving it null is what marks an invite as device-held.
     if (params.email) {
@@ -505,9 +511,9 @@ export class MagicLinkInviteMinter implements IAnonymousMagicLinkMinter {
   }
 
   /**
-   * Resolve the ResourceType for the scoped entity, if one is registered. Best-effort:
-   * `ResourceTypeID` is nullable on the invite and the per-session scope rides
-   * `ResourceID`; a missing resource type does not block minting.
+   * Resolve the seeded ResourceType for the scoped entity. Required for every `resource-share`
+   * invite: MJ's `MagicLinkService.RedeemInvite` fails closed when `ResourceTypeID` is missing or
+   * does not resolve to a valid `MJ: Resource Types` row.
    *
    * `md` here builds its own `new Metadata()` for `EntityByName` — an in-memory cache read, so it
    * cannot join a transaction and `host` would buy nothing. The RunView below is the query half,

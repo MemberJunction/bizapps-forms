@@ -13,7 +13,12 @@
  * import in a widget file still comes from the `/contracts` subpath; `scripts/build-widget.mjs` fails
  * the build if the root's runtime is ever bundled.
  */
-import type { FormsSaveResponseInput, FormsSaveResponseOutput } from '@mj-biz-apps/forms-entities';
+import type {
+  FormsReopenResponseInput,
+  FormsReopenResponseOutput,
+  FormsSaveResponseInput,
+  FormsSaveResponseOutput,
+} from '@mj-biz-apps/forms-entities';
 import type { RespondentFormDefinition, ResumeSnapshot } from '@mj-biz-apps/forms-entities/contracts';
 
 import { InjectionToken } from '@angular/core';
@@ -56,6 +61,14 @@ export interface IFormsApiService {
    * a refusal of the call itself rejects with {@link ResponseNotSavedError}.
    */
   saveResponse(input: FormsSaveResponseInput): Promise<FormsSaveResponseOutput>;
+
+  /**
+   * Reopen a submitted (`Complete`) response for editing while its distribution is open (identified-respondents
+   * plan Task A4). Resolves with the operation output (`Success: false` when refused); rejects with
+   * {@link ResponseNotSavedError} when the call itself is refused, or {@link SessionExpiredError} when
+   * the session has lapsed.
+   */
+  reopenResponse(input: FormsReopenResponseInput): Promise<FormsReopenResponseOutput>;
 
   /**
    * The `x-session-id` this service sends — the OWNERSHIP RECORD for every row it writes.

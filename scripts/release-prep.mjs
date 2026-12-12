@@ -185,8 +185,8 @@ function assertFactsAreWellFormed({
     if (typeof treeClean !== 'boolean') {
         throw new Error(`release-prep: treeClean must be a boolean, got ${typeof treeClean}`);
     }
-    if (releaseBase !== null && (typeof releaseBase !== 'string' || releaseBase === '' || releaseBase === 'next')) {
-        throw new Error(`release-prep: releaseBase must be a line branch or null (no line released through main), got ${JSON.stringify(releaseBase)}`);
+    if (releaseBase !== null && (typeof releaseBase !== 'string' || releaseBase === '')) {
+        throw new Error(`release-prep: releaseBase must be a non-empty branch name or null (no line released through main), got ${JSON.stringify(releaseBase)}`);
     }
     for (const [name, value] of Object.entries({ headIsReleaseBase, mainIsAncestorOfBase })) {
         if (value !== null && typeof value !== 'boolean') {
@@ -299,8 +299,7 @@ export function assessRelease(facts) {
         } else if (!headIsReleaseBase) {
             blockers.push(
                 `this checkout is not the tip of origin/${releaseBase}, the line released through main. A ` +
-                    'release is cut from that tree and no other — in particular never from `next`, which ' +
-                    `builds on MJ edge. Check out origin/${releaseBase} and re-run.`,
+                    `release is cut from that tree and no other. Check out origin/${releaseBase} and re-run.`,
             );
         }
         if (mainIsAncestorOfBase === null) {

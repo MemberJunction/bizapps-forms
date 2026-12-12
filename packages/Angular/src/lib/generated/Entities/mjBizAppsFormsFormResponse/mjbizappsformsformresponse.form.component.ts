@@ -19,11 +19,13 @@ export class mjBizAppsFormsFormResponseFormComponent extends BaseFormComponent {
             { sectionKey: 'formStatus', sectionName: 'Form & Status', isExpanded: true },
             { sectionKey: 'respondentDetails', sectionName: 'Respondent Details', isExpanded: true },
             { sectionKey: 'submissionMetadata', sectionName: 'Submission Metadata', isExpanded: false },
+            { sectionKey: 'details', sectionName: 'Details', isExpanded: true },
             { sectionKey: 'systemMetadata', sectionName: 'System Metadata', isExpanded: false },
             { sectionKey: 'mJBizAppsFormsFormResponseAnswers', sectionName: 'Form Response Answers', isExpanded: false },
             { sectionKey: 'mJBizAppsFormsFormEntityBindingRecords', sectionName: 'Form Entity Binding Records', isExpanded: false },
             { sectionKey: 'mJBizAppsFormsFormAutomationRuns', sectionName: 'Form Automation Runs', isExpanded: false },
-            { sectionKey: 'mJBizAppsFormsFormAutomationEvents', sectionName: 'Form Automation Events', isExpanded: false }
+            { sectionKey: 'mJBizAppsFormsFormAutomationEvents', sectionName: 'Form Automation Events', isExpanded: false },
+            { sectionKey: 'mJBizAppsFormsFormDistributionRecipients', sectionName: 'Form Distribution Recipients', isExpanded: false }
         ]);
     }
 }
