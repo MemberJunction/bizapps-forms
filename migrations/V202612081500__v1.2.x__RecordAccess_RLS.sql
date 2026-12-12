@@ -18,7 +18,7 @@
 
 -- =============================================================================
 
--- @codegen-none: FormEntityBindingRecord adds a persisted computed TargetRecordUUID column and filtered index solely for Native RLS predicate lookups; no CodeGen entity/view/sproc changes required
+-- @codegen-none: FormEntityBindingRecord adds a persisted computed TargetRecordUUID column and filtered index for Native RLS predicate lookups; vwFormEntityBindingRecords refresh and TargetRecordUUID EntityField metadata ship in V202612170200__v7.0.x__TargetRecordUUID_EntityField.sql
 
 
 

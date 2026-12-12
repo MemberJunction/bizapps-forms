@@ -1985,7 +1985,7 @@ BEGIN
         'MJ_BizApps_Forms: Form Distribution Recipients',
         'Form Distribution Recipients',
         'One person an Email distribution is sent to, with their personal link, the response they own and where they are in the invitation lifecycle',
-        NULL, 'FormDistributionRecipient', 'vwFormDistributionRecipients', '__mj_BizAppsForms',
+        NULL, 'FormDistributionRecipient', 'vwFormDistributionRecipients', '__mj_bizappsforms',
         TRUE, TRUE, FALSE, TRUE, FALSE, FALSE, FALSE, TRUE, TRUE, TRUE, 1000, NOW(), NOW()
         );
         
