@@ -18,7 +18,7 @@
 
 -- =============================================================================
 
--- @codegen-none: FormEntityBindingRecord adds a persisted computed TargetRecordUUID column and filtered index solely for Native RLS predicate lookups; no CodeGen entity/view/sproc changes required
+-- @codegen-none: FormEntityBindingRecord adds a persisted computed TargetRecordUUID column and filtered index for Native RLS predicate lookups; vwFormEntityBindingRecords refresh and TargetRecordUUID EntityField metadata ship in V202612170200__v7.0.x__TargetRecordUUID_EntityField.sql
 
 
 
@@ -37,6 +37,9 @@ IF COL_LENGTH(N'${flyway:defaultSchema}.FormEntityBindingRecord', N'TargetRecord
 BEGIN
     ALTER TABLE [${flyway:defaultSchema}].[FormEntityBindingRecord] ADD [TargetRecordUUID] AS TRY_CONVERT(UNIQUEIDENTIFIER, CASE WHEN LTRIM(RTRIM([TargetRecordID])) LIKE N'ID|%' THEN SUBSTRING(LTRIM(RTRIM([TargetRecordID])), 4, 36) ELSE LTRIM(RTRIM([TargetRecordID])) END) PERSISTED;
 END;
+GO
+IF OBJECT_ID(N'[${flyway:defaultSchema}].[vwFormEntityBindingRecords]', 'V') IS NOT NULL
+    EXEC sp_refreshview N'[${flyway:defaultSchema}].[vwFormEntityBindingRecords]';
 GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IDX_FormEntityBindingRecord_TargetEntityID_TargetRecordUUID' AND object_id = OBJECT_ID(N'[${flyway:defaultSchema}].[FormEntityBindingRecord]'))
 BEGIN

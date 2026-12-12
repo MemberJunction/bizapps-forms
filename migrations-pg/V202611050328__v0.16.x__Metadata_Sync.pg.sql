@@ -8883,7 +8883,7 @@ BEGIN
     WHERE
       LOWER("Name") = LOWER('Forms')
   );
-  p_Description_7594f627451e := 'One page of a form''s responses with the total row count, filterable by version and statusWITH IncludeAnswers, each row''s stored answers and the labelling definition, which is how the export reads every response page by page. Read-only.';
+  p_Description_7594f627451e := 'One page of a form''s responses with the total row count, filterable by version and status; with IncludeAnswers, each row''s stored answers and the labelling definition, which is how the export reads every response page by page. Read-only.';
   p_InputTypeName_7594f627451e := 'FormsListResponsesInput';
   p_InputTypeDefinition_7594f627451e := '/**
  * Input for `Forms.ListResponses`: one page of a form''s responses, newest first by default.
