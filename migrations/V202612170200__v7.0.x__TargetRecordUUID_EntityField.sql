@@ -23,6 +23,7 @@ IF OBJECT_ID(N'[${flyway:defaultSchema}].[vwFormEntityBindingRecords]', N'V') IS
     EXEC sys.sp_refreshview N'[${flyway:defaultSchema}].[vwFormEntityBindingRecords]';
 GO
 
+-- CodeGen output (appended)
 -- Register TargetRecordUUID EntityField on MJ_BizApps_Forms: Form Entity Binding Records
 IF NOT EXISTS (
     SELECT 1
