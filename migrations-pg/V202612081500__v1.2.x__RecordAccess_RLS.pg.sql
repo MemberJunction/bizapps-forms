@@ -15,11 +15,11 @@ DO $mj_col$
 BEGIN
     IF NOT EXISTS (
         SELECT 1 FROM information_schema.columns
-        WHERE table_schema = '${flyway:defaultSchema}'
+        WHERE LOWER(table_schema) = LOWER('${flyway:defaultSchema}')
           AND table_name = 'FormEntityBindingRecord'
           AND column_name = 'TargetRecordUUID'
     ) THEN
-        ALTER TABLE "${flyway:defaultSchema}"."FormEntityBindingRecord"
+        ALTER TABLE ${flyway:defaultSchema}."FormEntityBindingRecord"
             ADD COLUMN "TargetRecordUUID" uuid GENERATED ALWAYS AS (
                 CASE
                     WHEN btrim("TargetRecordID") ~* '^id\|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
@@ -33,13 +33,13 @@ BEGIN
 END $mj_col$;
 
 CREATE INDEX IF NOT EXISTS "IDX_FormEntityBindingRecord_TargetEntityID_TargetRecordUUID"
-    ON "${flyway:defaultSchema}"."FormEntityBindingRecord" ("TargetEntityID", "TargetRecordUUID")
+    ON ${flyway:defaultSchema}."FormEntityBindingRecord" ("TargetEntityID", "TargetRecordUUID")
     WHERE "TargetEntityID" IS NOT NULL;
 
 
 -- 2. Declarative EntityAccessPolicy metadata
 
-INSERT INTO "${mjSchema}"."EntityAccessPolicy" (
+INSERT INTO ${mjSchema}."EntityAccessPolicy" (
     "ID", "EntityID", "Name", "Description", "PolicyKind", "SourceEntityID",
     "TargetRecordField", "PrincipalSourceType", "PrincipalIDField",
     "VisibilityField", "VisibilityTierMapJSON", "DefaultMaxVisibilityTier",
@@ -73,7 +73,7 @@ ON CONFLICT ("EntityID", "Name") DO UPDATE SET
     "IsActive" = EXCLUDED."IsActive",
     "Sequence" = EXCLUDED."Sequence";
 
-INSERT INTO "${mjSchema}"."EntityAccessPolicy" (
+INSERT INTO ${mjSchema}."EntityAccessPolicy" (
     "ID", "EntityID", "Name", "Description", "PolicyKind", "SourceEntityID",
     "TargetRecordField", "PrincipalSourceType", "PrincipalIDField",
     "VisibilityField", "VisibilityTierMapJSON", "DefaultMaxVisibilityTier",
@@ -107,7 +107,7 @@ ON CONFLICT ("EntityID", "Name") DO UPDATE SET
     "IsActive" = EXCLUDED."IsActive",
     "Sequence" = EXCLUDED."Sequence";
 
-INSERT INTO "${mjSchema}"."EntityAccessPolicy" (
+INSERT INTO ${mjSchema}."EntityAccessPolicy" (
     "ID", "EntityID", "Name", "Description", "PolicyKind", "SourceEntityID",
     "TargetRecordField", "PrincipalSourceType", "PrincipalIDField",
     "VisibilityField", "VisibilityTierMapJSON", "DefaultMaxVisibilityTier",
@@ -141,7 +141,7 @@ ON CONFLICT ("EntityID", "Name") DO UPDATE SET
     "IsActive" = EXCLUDED."IsActive",
     "Sequence" = EXCLUDED."Sequence";
 
-INSERT INTO "${mjSchema}"."EntityAccessPolicy" (
+INSERT INTO ${mjSchema}."EntityAccessPolicy" (
     "ID", "EntityID", "Name", "Description", "PolicyKind", "SourceEntityID",
     "TargetRecordField", "PrincipalSourceType", "PrincipalIDField",
     "VisibilityField", "VisibilityTierMapJSON", "DefaultMaxVisibilityTier",
@@ -175,7 +175,7 @@ ON CONFLICT ("EntityID", "Name") DO UPDATE SET
     "IsActive" = EXCLUDED."IsActive",
     "Sequence" = EXCLUDED."Sequence";
 
-INSERT INTO "${mjSchema}"."EntityAccessPolicy" (
+INSERT INTO ${mjSchema}."EntityAccessPolicy" (
     "ID", "EntityID", "Name", "Description", "PolicyKind", "SourceEntityID",
     "TargetRecordField", "PrincipalSourceType", "PrincipalIDField",
     "VisibilityField", "VisibilityTierMapJSON", "DefaultMaxVisibilityTier",
@@ -209,14 +209,14 @@ ON CONFLICT ("EntityID", "Name") DO UPDATE SET
     "IsActive" = EXCLUDED."IsActive",
     "Sequence" = EXCLUDED."Sequence";
 
-INSERT INTO "${mjSchema}"."EntityAccessPolicy" (
+INSERT INTO ${mjSchema}."EntityAccessPolicy" (
     "ID", "EntityID", "Name", "Description", "PolicyKind", "SourceEntityID",
     "TargetRecordField", "PrincipalSourceType", "PrincipalIDField",
     "VisibilityField", "VisibilityTierMapJSON", "DefaultMaxVisibilityTier",
     "InheritUpHierarchy", "PropagatesToLinked", "CanRead", "CanUpdate", "CanDelete", "CanShare",
     "ParentEntityField", "ConditionRulesJSON", "IsActive", "Sequence"
 ) VALUES (
-    '274BA64E-0B55-4603-81F2-27DD3F645024'::uuid, (SELECT "ID" FROM "${mjSchema}"."Entity" WHERE "BaseTable" = 'FormScreen' AND "SchemaName" = '${flyway:defaultSchema}' LIMIT 1), 'FormScreens: Parent Form Inherit', 'Inherits access from the parent Form via FormID.', 'ParentInherit', 'C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8'::uuid,
+    '274BA64E-0B55-4603-81F2-27DD3F645024'::uuid, (SELECT "ID" FROM ${mjSchema}."Entity" WHERE "BaseTable" = 'FormScreen' AND LOWER("SchemaName") = LOWER('${flyway:defaultSchema}') LIMIT 1), 'FormScreens: Parent Form Inherit', 'Inherits access from the parent Form via FormID.', 'ParentInherit', 'C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8'::uuid,
     'ID', NULL, NULL,
     NULL, NULL, 1,
     FALSE, FALSE, TRUE, TRUE, FALSE, FALSE,
@@ -243,7 +243,7 @@ ON CONFLICT ("EntityID", "Name") DO UPDATE SET
     "IsActive" = EXCLUDED."IsActive",
     "Sequence" = EXCLUDED."Sequence";
 
-INSERT INTO "${mjSchema}"."EntityAccessPolicy" (
+INSERT INTO ${mjSchema}."EntityAccessPolicy" (
     "ID", "EntityID", "Name", "Description", "PolicyKind", "SourceEntityID",
     "TargetRecordField", "PrincipalSourceType", "PrincipalIDField",
     "VisibilityField", "VisibilityTierMapJSON", "DefaultMaxVisibilityTier",
@@ -277,7 +277,7 @@ ON CONFLICT ("EntityID", "Name") DO UPDATE SET
     "IsActive" = EXCLUDED."IsActive",
     "Sequence" = EXCLUDED."Sequence";
 
-INSERT INTO "${mjSchema}"."EntityAccessPolicy" (
+INSERT INTO ${mjSchema}."EntityAccessPolicy" (
     "ID", "EntityID", "Name", "Description", "PolicyKind", "SourceEntityID",
     "TargetRecordField", "PrincipalSourceType", "PrincipalIDField",
     "VisibilityField", "VisibilityTierMapJSON", "DefaultMaxVisibilityTier",
@@ -311,7 +311,7 @@ ON CONFLICT ("EntityID", "Name") DO UPDATE SET
     "IsActive" = EXCLUDED."IsActive",
     "Sequence" = EXCLUDED."Sequence";
 
-INSERT INTO "${mjSchema}"."EntityAccessPolicy" (
+INSERT INTO ${mjSchema}."EntityAccessPolicy" (
     "ID", "EntityID", "Name", "Description", "PolicyKind", "SourceEntityID",
     "TargetRecordField", "PrincipalSourceType", "PrincipalIDField",
     "VisibilityField", "VisibilityTierMapJSON", "DefaultMaxVisibilityTier",
@@ -345,7 +345,7 @@ ON CONFLICT ("EntityID", "Name") DO UPDATE SET
     "IsActive" = EXCLUDED."IsActive",
     "Sequence" = EXCLUDED."Sequence";
 
-INSERT INTO "${mjSchema}"."EntityAccessPolicy" (
+INSERT INTO ${mjSchema}."EntityAccessPolicy" (
     "ID", "EntityID", "Name", "Description", "PolicyKind", "SourceEntityID",
     "TargetRecordField", "PrincipalSourceType", "PrincipalIDField",
     "VisibilityField", "VisibilityTierMapJSON", "DefaultMaxVisibilityTier",
@@ -379,14 +379,14 @@ ON CONFLICT ("EntityID", "Name") DO UPDATE SET
     "IsActive" = EXCLUDED."IsActive",
     "Sequence" = EXCLUDED."Sequence";
 
-INSERT INTO "${mjSchema}"."EntityAccessPolicy" (
+INSERT INTO ${mjSchema}."EntityAccessPolicy" (
     "ID", "EntityID", "Name", "Description", "PolicyKind", "SourceEntityID",
     "TargetRecordField", "PrincipalSourceType", "PrincipalIDField",
     "VisibilityField", "VisibilityTierMapJSON", "DefaultMaxVisibilityTier",
     "InheritUpHierarchy", "PropagatesToLinked", "CanRead", "CanUpdate", "CanDelete", "CanShare",
     "ParentEntityField", "ConditionRulesJSON", "IsActive", "Sequence"
 ) VALUES (
-    '0E2704FA-E233-46F9-B328-2F0DD2E55C63'::uuid, '1FC60BDA-25B8-473B-ACE5-1238670D3535'::uuid, 'FormDistributions: Active Recipient TeamJoin', 'Grants non-revoked identified recipients Read access to their FormDistribution.', 'TeamJoin', (SELECT "ID" FROM "${mjSchema}"."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND "SchemaName" = '${flyway:defaultSchema}' LIMIT 1),
+    '0E2704FA-E233-46F9-B328-2F0DD2E55C63'::uuid, '1FC60BDA-25B8-473B-ACE5-1238670D3535'::uuid, 'FormDistributions: Active Recipient TeamJoin', 'Grants non-revoked identified recipients Read access to their FormDistribution.', 'TeamJoin', (SELECT "ID" FROM ${mjSchema}."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND LOWER("SchemaName") = LOWER('${flyway:defaultSchema}') LIMIT 1),
     'FormDistributionID', 'Person', 'PersonID',
     NULL, NULL, 2,
     FALSE, FALSE, TRUE, FALSE, FALSE, FALSE,
@@ -413,14 +413,14 @@ ON CONFLICT ("EntityID", "Name") DO UPDATE SET
     "IsActive" = EXCLUDED."IsActive",
     "Sequence" = EXCLUDED."Sequence";
 
-INSERT INTO "${mjSchema}"."EntityAccessPolicy" (
+INSERT INTO ${mjSchema}."EntityAccessPolicy" (
     "ID", "EntityID", "Name", "Description", "PolicyKind", "SourceEntityID",
     "TargetRecordField", "PrincipalSourceType", "PrincipalIDField",
     "VisibilityField", "VisibilityTierMapJSON", "DefaultMaxVisibilityTier",
     "InheritUpHierarchy", "PropagatesToLinked", "CanRead", "CanUpdate", "CanDelete", "CanShare",
     "ParentEntityField", "ConditionRulesJSON", "IsActive", "Sequence"
 ) VALUES (
-    'B12F7D0B-5DC4-4EDF-B161-C4C190D82B87'::uuid, (SELECT "ID" FROM "${mjSchema}"."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND "SchemaName" = '${flyway:defaultSchema}' LIMIT 1), 'FormDistributionRecipients: Subject Person', 'Grants a non-revoked recipient Read access to their own recipient record.', 'Owner', (SELECT "ID" FROM "${mjSchema}"."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND "SchemaName" = '${flyway:defaultSchema}' LIMIT 1),
+    'B12F7D0B-5DC4-4EDF-B161-C4C190D82B87'::uuid, (SELECT "ID" FROM ${mjSchema}."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND LOWER("SchemaName") = LOWER('${flyway:defaultSchema}') LIMIT 1), 'FormDistributionRecipients: Subject Person', 'Grants a non-revoked recipient Read access to their own recipient record.', 'Owner', (SELECT "ID" FROM ${mjSchema}."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND LOWER("SchemaName") = LOWER('${flyway:defaultSchema}') LIMIT 1),
     'ID', 'Person', 'PersonID',
     NULL, NULL, 0,
     FALSE, FALSE, TRUE, FALSE, FALSE, FALSE,
@@ -447,14 +447,14 @@ ON CONFLICT ("EntityID", "Name") DO UPDATE SET
     "IsActive" = EXCLUDED."IsActive",
     "Sequence" = EXCLUDED."Sequence";
 
-INSERT INTO "${mjSchema}"."EntityAccessPolicy" (
+INSERT INTO ${mjSchema}."EntityAccessPolicy" (
     "ID", "EntityID", "Name", "Description", "PolicyKind", "SourceEntityID",
     "TargetRecordField", "PrincipalSourceType", "PrincipalIDField",
     "VisibilityField", "VisibilityTierMapJSON", "DefaultMaxVisibilityTier",
     "InheritUpHierarchy", "PropagatesToLinked", "CanRead", "CanUpdate", "CanDelete", "CanShare",
     "ParentEntityField", "ConditionRulesJSON", "IsActive", "Sequence"
 ) VALUES (
-    'F542580A-E5EE-44E0-B795-49CAB978FAAC'::uuid, (SELECT "ID" FROM "${mjSchema}"."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND "SchemaName" = '${flyway:defaultSchema}' LIMIT 1), 'FormDistributionRecipients: Parent Distribution Inherit', 'Inherits access from the parent FormDistribution.', 'ParentInherit', '1FC60BDA-25B8-473B-ACE5-1238670D3535'::uuid,
+    'F542580A-E5EE-44E0-B795-49CAB978FAAC'::uuid, (SELECT "ID" FROM ${mjSchema}."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND LOWER("SchemaName") = LOWER('${flyway:defaultSchema}') LIMIT 1), 'FormDistributionRecipients: Parent Distribution Inherit', 'Inherits access from the parent FormDistribution.', 'ParentInherit', '1FC60BDA-25B8-473B-ACE5-1238670D3535'::uuid,
     'ID', NULL, NULL,
     NULL, NULL, 1,
     FALSE, FALSE, TRUE, TRUE, FALSE, FALSE,
@@ -481,7 +481,7 @@ ON CONFLICT ("EntityID", "Name") DO UPDATE SET
     "IsActive" = EXCLUDED."IsActive",
     "Sequence" = EXCLUDED."Sequence";
 
-INSERT INTO "${mjSchema}"."EntityAccessPolicy" (
+INSERT INTO ${mjSchema}."EntityAccessPolicy" (
     "ID", "EntityID", "Name", "Description", "PolicyKind", "SourceEntityID",
     "TargetRecordField", "PrincipalSourceType", "PrincipalIDField",
     "VisibilityField", "VisibilityTierMapJSON", "DefaultMaxVisibilityTier",
@@ -515,14 +515,14 @@ ON CONFLICT ("EntityID", "Name") DO UPDATE SET
     "IsActive" = EXCLUDED."IsActive",
     "Sequence" = EXCLUDED."Sequence";
 
-INSERT INTO "${mjSchema}"."EntityAccessPolicy" (
+INSERT INTO ${mjSchema}."EntityAccessPolicy" (
     "ID", "EntityID", "Name", "Description", "PolicyKind", "SourceEntityID",
     "TargetRecordField", "PrincipalSourceType", "PrincipalIDField",
     "VisibilityField", "VisibilityTierMapJSON", "DefaultMaxVisibilityTier",
     "InheritUpHierarchy", "PropagatesToLinked", "CanRead", "CanUpdate", "CanDelete", "CanShare",
     "ParentEntityField", "ConditionRulesJSON", "IsActive", "Sequence"
 ) VALUES (
-    '39B8A206-2FDE-4E39-86DE-A50C00D87674'::uuid, '63600739-7165-4BDC-B7D7-19A1B1951DFA'::uuid, 'FormResponses: Recipient Person TeamJoin', 'Grants a non-revoked FormDistributionRecipient Read/Update access to their linked FormResponse.', 'TeamJoin', (SELECT "ID" FROM "${mjSchema}"."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND "SchemaName" = '${flyway:defaultSchema}' LIMIT 1),
+    '39B8A206-2FDE-4E39-86DE-A50C00D87674'::uuid, '63600739-7165-4BDC-B7D7-19A1B1951DFA'::uuid, 'FormResponses: Recipient Person TeamJoin', 'Grants a non-revoked FormDistributionRecipient Read/Update access to their linked FormResponse.', 'TeamJoin', (SELECT "ID" FROM ${mjSchema}."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND LOWER("SchemaName") = LOWER('${flyway:defaultSchema}') LIMIT 1),
     'FormResponseID', 'Person', 'PersonID',
     NULL, NULL, 0,
     FALSE, TRUE, TRUE, TRUE, FALSE, FALSE,
@@ -549,7 +549,7 @@ ON CONFLICT ("EntityID", "Name") DO UPDATE SET
     "IsActive" = EXCLUDED."IsActive",
     "Sequence" = EXCLUDED."Sequence";
 
-INSERT INTO "${mjSchema}"."EntityAccessPolicy" (
+INSERT INTO ${mjSchema}."EntityAccessPolicy" (
     "ID", "EntityID", "Name", "Description", "PolicyKind", "SourceEntityID",
     "TargetRecordField", "PrincipalSourceType", "PrincipalIDField",
     "VisibilityField", "VisibilityTierMapJSON", "DefaultMaxVisibilityTier",
@@ -583,7 +583,7 @@ ON CONFLICT ("EntityID", "Name") DO UPDATE SET
     "IsActive" = EXCLUDED."IsActive",
     "Sequence" = EXCLUDED."Sequence";
 
-INSERT INTO "${mjSchema}"."EntityAccessPolicy" (
+INSERT INTO ${mjSchema}."EntityAccessPolicy" (
     "ID", "EntityID", "Name", "Description", "PolicyKind", "SourceEntityID",
     "TargetRecordField", "PrincipalSourceType", "PrincipalIDField",
     "VisibilityField", "VisibilityTierMapJSON", "DefaultMaxVisibilityTier",
@@ -617,7 +617,7 @@ ON CONFLICT ("EntityID", "Name") DO UPDATE SET
     "IsActive" = EXCLUDED."IsActive",
     "Sequence" = EXCLUDED."Sequence";
 
-INSERT INTO "${mjSchema}"."EntityAccessPolicy" (
+INSERT INTO ${mjSchema}."EntityAccessPolicy" (
     "ID", "EntityID", "Name", "Description", "PolicyKind", "SourceEntityID",
     "TargetRecordField", "PrincipalSourceType", "PrincipalIDField",
     "VisibilityField", "VisibilityTierMapJSON", "DefaultMaxVisibilityTier",
@@ -651,7 +651,7 @@ ON CONFLICT ("EntityID", "Name") DO UPDATE SET
     "IsActive" = EXCLUDED."IsActive",
     "Sequence" = EXCLUDED."Sequence";
 
-INSERT INTO "${mjSchema}"."EntityAccessPolicy" (
+INSERT INTO ${mjSchema}."EntityAccessPolicy" (
     "ID", "EntityID", "Name", "Description", "PolicyKind", "SourceEntityID",
     "TargetRecordField", "PrincipalSourceType", "PrincipalIDField",
     "VisibilityField", "VisibilityTierMapJSON", "DefaultMaxVisibilityTier",
@@ -685,14 +685,14 @@ ON CONFLICT ("EntityID", "Name") DO UPDATE SET
     "IsActive" = EXCLUDED."IsActive",
     "Sequence" = EXCLUDED."Sequence";
 
-INSERT INTO "${mjSchema}"."EntityAccessPolicy" (
+INSERT INTO ${mjSchema}."EntityAccessPolicy" (
     "ID", "EntityID", "Name", "Description", "PolicyKind", "SourceEntityID",
     "TargetRecordField", "PrincipalSourceType", "PrincipalIDField",
     "VisibilityField", "VisibilityTierMapJSON", "DefaultMaxVisibilityTier",
     "InheritUpHierarchy", "PropagatesToLinked", "CanRead", "CanUpdate", "CanDelete", "CanShare",
     "ParentEntityField", "ConditionRulesJSON", "IsActive", "Sequence"
 ) VALUES (
-    '8558F762-BF9D-4CEF-8305-2713841B0C2F'::uuid, (SELECT "ID" FROM "${mjSchema}"."Entity" WHERE "BaseTable" = 'FormAutomationEvent' AND "SchemaName" = '${flyway:defaultSchema}' LIMIT 1), 'FormAutomationEvents: Parent Response Inherit', 'Inherits access from the parent FormResponse (and enclosing Form).', 'ParentInherit', '63600739-7165-4BDC-B7D7-19A1B1951DFA'::uuid,
+    '8558F762-BF9D-4CEF-8305-2713841B0C2F'::uuid, (SELECT "ID" FROM ${mjSchema}."Entity" WHERE "BaseTable" = 'FormAutomationEvent' AND LOWER("SchemaName") = LOWER('${flyway:defaultSchema}') LIMIT 1), 'FormAutomationEvents: Parent Response Inherit', 'Inherits access from the parent FormResponse (and enclosing Form).', 'ParentInherit', '63600739-7165-4BDC-B7D7-19A1B1951DFA'::uuid,
     'ID', NULL, NULL,
     NULL, NULL, 1,
     FALSE, FALSE, TRUE, FALSE, FALSE, FALSE,
@@ -719,7 +719,7 @@ ON CONFLICT ("EntityID", "Name") DO UPDATE SET
     "IsActive" = EXCLUDED."IsActive",
     "Sequence" = EXCLUDED."Sequence";
 
-INSERT INTO "${mjSchema}"."EntityAccessPolicy" (
+INSERT INTO ${mjSchema}."EntityAccessPolicy" (
     "ID", "EntityID", "Name", "Description", "PolicyKind", "SourceEntityID",
     "TargetRecordField", "PrincipalSourceType", "PrincipalIDField",
     "VisibilityField", "VisibilityTierMapJSON", "DefaultMaxVisibilityTier",
@@ -753,7 +753,7 @@ ON CONFLICT ("EntityID", "Name") DO UPDATE SET
     "IsActive" = EXCLUDED."IsActive",
     "Sequence" = EXCLUDED."Sequence";
 
-INSERT INTO "${mjSchema}"."EntityAccessPolicy" (
+INSERT INTO ${mjSchema}."EntityAccessPolicy" (
     "ID", "EntityID", "Name", "Description", "PolicyKind", "SourceEntityID",
     "TargetRecordField", "PrincipalSourceType", "PrincipalIDField",
     "VisibilityField", "VisibilityTierMapJSON", "DefaultMaxVisibilityTier",
@@ -792,68 +792,68 @@ ON CONFLICT ("EntityID", "Name") DO UPDATE SET
 
 DO $mj_flt$
 BEGIN
-    IF EXISTS (SELECT 1 FROM "${mjSchema}"."RowLevelSecurityFilter" WHERE "ID" = '7F0E0001-A1B2-4C3D-8E4F-000000000001'::uuid OR "Name" = 'MJ Forms: Respondent Gate Only, Never A Writer') THEN
-        UPDATE "${mjSchema}"."RowLevelSecurityFilter"
+    IF EXISTS (SELECT 1 FROM ${mjSchema}."RowLevelSecurityFilter" WHERE "ID" = '7F0E0001-A1B2-4C3D-8E4F-000000000001'::uuid OR "Name" = 'MJ Forms: Respondent Gate Only, Never A Writer') THEN
+        UPDATE ${mjSchema}."RowLevelSecurityFilter"
         SET "Name" = 'MJ Forms: Respondent Gate Only, Never A Writer',
             "Description" = 'Fail-closed deny filter for anonymous Form Respondent generic Create mutations (real submits execute through the server pipeline).',
             "FilterText" = '(1 = 0)',
             "PlatformVariants" = '{"FilterText":{"postgresql":"(FALSE)"},"_meta":{"translatedBy":"generator","sourceDialect":"sqlserver","verified":true}}'
         WHERE "ID" = '7F0E0001-A1B2-4C3D-8E4F-000000000001'::uuid OR "Name" = 'MJ Forms: Respondent Gate Only, Never A Writer';
     ELSE
-        INSERT INTO "${mjSchema}"."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
+        INSERT INTO ${mjSchema}."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
         VALUES ('7F0E0001-A1B2-4C3D-8E4F-000000000001'::uuid, 'MJ Forms: Respondent Gate Only, Never A Writer', 'Fail-closed deny filter for anonymous Form Respondent generic Create mutations (real submits execute through the server pipeline).', '(1 = 0)', '{"FilterText":{"postgresql":"(FALSE)"},"_meta":{"translatedBy":"generator","sourceDialect":"sqlserver","verified":true}}');
     END IF;
 END $mj_flt$;
 
 DO $mj_flt$
 BEGIN
-    IF EXISTS (SELECT 1 FROM "${mjSchema}"."RowLevelSecurityFilter" WHERE "ID" = '7F0E0002-A1B2-4C3D-8E4F-000000000002'::uuid OR "Name" = 'MJ Forms: Respondent Own Distribution') THEN
-        UPDATE "${mjSchema}"."RowLevelSecurityFilter"
+    IF EXISTS (SELECT 1 FROM ${mjSchema}."RowLevelSecurityFilter" WHERE "ID" = '7F0E0002-A1B2-4C3D-8E4F-000000000002'::uuid OR "Name" = 'MJ Forms: Respondent Own Distribution') THEN
+        UPDATE ${mjSchema}."RowLevelSecurityFilter"
         SET "Name" = 'MJ Forms: Respondent Own Distribution',
             "Description" = 'Base-table Native/Native filter scoping an anonymous Form Respondent session strictly to the distribution referenced by ScopeResourceID (public link, resume response, or non-revoked recipient).',
             "FilterText" = '(CAST([ID] AS NVARCHAR(450)) = ''{{ScopeResourceID}}'' OR [ID] IN (SELECT [fr].[FormDistributionID] FROM [__mj_BizAppsForms].[FormResponse] AS [fr] WHERE CAST([fr].[ID] AS NVARCHAR(450)) = ''{{ScopeResourceID}}'') OR [ID] IN (SELECT [fdr].[FormDistributionID] FROM [__mj_BizAppsForms].[FormDistributionRecipient] AS [fdr] WHERE CAST([fdr].[ID] AS NVARCHAR(450)) = ''{{ScopeResourceID}}'' AND [fdr].[Status] <> N''Revoked''))',
             "PlatformVariants" = '{"FilterText":{"postgresql":"((CAST(\"ID\" AS TEXT) = ''{{ScopeResourceID}}'') OR \"ID\" IN (SELECT fr.\"FormDistributionID\" FROM \"__mj_BizAppsForms\".\"FormResponse\" AS fr WHERE CAST(fr.\"ID\" AS TEXT) = ''{{ScopeResourceID}}'') OR \"ID\" IN (SELECT fdr.\"FormDistributionID\" FROM \"__mj_BizAppsForms\".\"FormDistributionRecipient\" AS fdr WHERE CAST(fdr.\"ID\" AS TEXT) = ''{{ScopeResourceID}}'' AND fdr.\"Status\" <> ''Revoked''))"},"_meta":{"translatedBy":"generator","sourceDialect":"sqlserver","verified":true}}'
         WHERE "ID" = '7F0E0002-A1B2-4C3D-8E4F-000000000002'::uuid OR "Name" = 'MJ Forms: Respondent Own Distribution';
     ELSE
-        INSERT INTO "${mjSchema}"."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
+        INSERT INTO ${mjSchema}."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
         VALUES ('7F0E0002-A1B2-4C3D-8E4F-000000000002'::uuid, 'MJ Forms: Respondent Own Distribution', 'Base-table Native/Native filter scoping an anonymous Form Respondent session strictly to the distribution referenced by ScopeResourceID (public link, resume response, or non-revoked recipient).', '(CAST([ID] AS NVARCHAR(450)) = ''{{ScopeResourceID}}'' OR [ID] IN (SELECT [fr].[FormDistributionID] FROM [__mj_BizAppsForms].[FormResponse] AS [fr] WHERE CAST([fr].[ID] AS NVARCHAR(450)) = ''{{ScopeResourceID}}'') OR [ID] IN (SELECT [fdr].[FormDistributionID] FROM [__mj_BizAppsForms].[FormDistributionRecipient] AS [fdr] WHERE CAST([fdr].[ID] AS NVARCHAR(450)) = ''{{ScopeResourceID}}'' AND [fdr].[Status] <> N''Revoked''))', '{"FilterText":{"postgresql":"((CAST(\"ID\" AS TEXT) = ''{{ScopeResourceID}}'') OR \"ID\" IN (SELECT fr.\"FormDistributionID\" FROM \"__mj_BizAppsForms\".\"FormResponse\" AS fr WHERE CAST(fr.\"ID\" AS TEXT) = ''{{ScopeResourceID}}'') OR \"ID\" IN (SELECT fdr.\"FormDistributionID\" FROM \"__mj_BizAppsForms\".\"FormDistributionRecipient\" AS fdr WHERE CAST(fdr.\"ID\" AS TEXT) = ''{{ScopeResourceID}}'' AND fdr.\"Status\" <> ''Revoked''))"},"_meta":{"translatedBy":"generator","sourceDialect":"sqlserver","verified":true}}');
     END IF;
 END $mj_flt$;
 
 DO $mj_flt$
 BEGIN
-    IF EXISTS (SELECT 1 FROM "${mjSchema}"."RowLevelSecurityFilter" WHERE "ID" = '7F0E0004-A1B2-4C3D-8E4F-000000000004'::uuid OR "Name" = 'MJ Forms: Respondent Own Response') THEN
-        UPDATE "${mjSchema}"."RowLevelSecurityFilter"
+    IF EXISTS (SELECT 1 FROM ${mjSchema}."RowLevelSecurityFilter" WHERE "ID" = '7F0E0004-A1B2-4C3D-8E4F-000000000004'::uuid OR "Name" = 'MJ Forms: Respondent Own Response') THEN
+        UPDATE ${mjSchema}."RowLevelSecurityFilter"
         SET "Name" = 'MJ Forms: Respondent Own Response',
             "Description" = 'Base-table Native/Native filter scoping an anonymous Form Respondent session strictly to their own resumed or non-revoked recipient FormResponse.',
             "FilterText" = '(CAST([ID] AS NVARCHAR(450)) = ''{{ScopeResourceID}}'' OR [ID] IN (SELECT [fdr].[FormResponseID] FROM [__mj_BizAppsForms].[FormDistributionRecipient] AS [fdr] WHERE CAST([fdr].[ID] AS NVARCHAR(450)) = ''{{ScopeResourceID}}'' AND [fdr].[Status] <> N''Revoked''))',
             "PlatformVariants" = '{"FilterText":{"postgresql":"((CAST(\"ID\" AS TEXT) = ''{{ScopeResourceID}}'') OR \"ID\" IN (SELECT fdr.\"FormResponseID\" FROM \"__mj_BizAppsForms\".\"FormDistributionRecipient\" AS fdr WHERE CAST(fdr.\"ID\" AS TEXT) = ''{{ScopeResourceID}}'' AND fdr.\"Status\" <> ''Revoked''))"},"_meta":{"translatedBy":"generator","sourceDialect":"sqlserver","verified":true}}'
         WHERE "ID" = '7F0E0004-A1B2-4C3D-8E4F-000000000004'::uuid OR "Name" = 'MJ Forms: Respondent Own Response';
     ELSE
-        INSERT INTO "${mjSchema}"."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
+        INSERT INTO ${mjSchema}."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
         VALUES ('7F0E0004-A1B2-4C3D-8E4F-000000000004'::uuid, 'MJ Forms: Respondent Own Response', 'Base-table Native/Native filter scoping an anonymous Form Respondent session strictly to their own resumed or non-revoked recipient FormResponse.', '(CAST([ID] AS NVARCHAR(450)) = ''{{ScopeResourceID}}'' OR [ID] IN (SELECT [fdr].[FormResponseID] FROM [__mj_BizAppsForms].[FormDistributionRecipient] AS [fdr] WHERE CAST([fdr].[ID] AS NVARCHAR(450)) = ''{{ScopeResourceID}}'' AND [fdr].[Status] <> N''Revoked''))', '{"FilterText":{"postgresql":"((CAST(\"ID\" AS TEXT) = ''{{ScopeResourceID}}'') OR \"ID\" IN (SELECT fdr.\"FormResponseID\" FROM \"__mj_BizAppsForms\".\"FormDistributionRecipient\" AS fdr WHERE CAST(fdr.\"ID\" AS TEXT) = ''{{ScopeResourceID}}'' AND fdr.\"Status\" <> ''Revoked''))"},"_meta":{"translatedBy":"generator","sourceDialect":"sqlserver","verified":true}}');
     END IF;
 END $mj_flt$;
 
 DO $mj_flt$
 BEGIN
-    IF EXISTS (SELECT 1 FROM "${mjSchema}"."RowLevelSecurityFilter" WHERE "ID" = '7F0E0005-A1B2-4C3D-8E4F-000000000005'::uuid OR "Name" = 'MJ Forms: Respondent Own Response Answers') THEN
-        UPDATE "${mjSchema}"."RowLevelSecurityFilter"
+    IF EXISTS (SELECT 1 FROM ${mjSchema}."RowLevelSecurityFilter" WHERE "ID" = '7F0E0005-A1B2-4C3D-8E4F-000000000005'::uuid OR "Name" = 'MJ Forms: Respondent Own Response Answers') THEN
+        UPDATE ${mjSchema}."RowLevelSecurityFilter"
         SET "Name" = 'MJ Forms: Respondent Own Response Answers',
             "Description" = 'Base-table Native/Native filter scoping an anonymous Form Respondent session strictly to answers belonging to their own FormResponse.',
             "FilterText" = '(CAST([ResponseID] AS NVARCHAR(450)) = ''{{ScopeResourceID}}'' OR [ResponseID] IN (SELECT [fdr].[FormResponseID] FROM [__mj_BizAppsForms].[FormDistributionRecipient] AS [fdr] WHERE CAST([fdr].[ID] AS NVARCHAR(450)) = ''{{ScopeResourceID}}'' AND [fdr].[Status] <> N''Revoked''))',
             "PlatformVariants" = '{"FilterText":{"postgresql":"((CAST(\"ResponseID\" AS TEXT) = ''{{ScopeResourceID}}'') OR \"ResponseID\" IN (SELECT fdr.\"FormResponseID\" FROM \"__mj_BizAppsForms\".\"FormDistributionRecipient\" AS fdr WHERE CAST(fdr.\"ID\" AS TEXT) = ''{{ScopeResourceID}}'' AND fdr.\"Status\" <> ''Revoked''))"},"_meta":{"translatedBy":"generator","sourceDialect":"sqlserver","verified":true}}'
         WHERE "ID" = '7F0E0005-A1B2-4C3D-8E4F-000000000005'::uuid OR "Name" = 'MJ Forms: Respondent Own Response Answers';
     ELSE
-        INSERT INTO "${mjSchema}"."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
+        INSERT INTO ${mjSchema}."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
         VALUES ('7F0E0005-A1B2-4C3D-8E4F-000000000005'::uuid, 'MJ Forms: Respondent Own Response Answers', 'Base-table Native/Native filter scoping an anonymous Form Respondent session strictly to answers belonging to their own FormResponse.', '(CAST([ResponseID] AS NVARCHAR(450)) = ''{{ScopeResourceID}}'' OR [ResponseID] IN (SELECT [fdr].[FormResponseID] FROM [__mj_BizAppsForms].[FormDistributionRecipient] AS [fdr] WHERE CAST([fdr].[ID] AS NVARCHAR(450)) = ''{{ScopeResourceID}}'' AND [fdr].[Status] <> N''Revoked''))', '{"FilterText":{"postgresql":"((CAST(\"ResponseID\" AS TEXT) = ''{{ScopeResourceID}}'') OR \"ResponseID\" IN (SELECT fdr.\"FormResponseID\" FROM \"__mj_BizAppsForms\".\"FormDistributionRecipient\" AS fdr WHERE CAST(fdr.\"ID\" AS TEXT) = ''{{ScopeResourceID}}'' AND fdr.\"Status\" <> ''Revoked''))"},"_meta":{"translatedBy":"generator","sourceDialect":"sqlserver","verified":true}}');
     END IF;
 END $mj_flt$;
 
 DO $mj_flt$
 BEGIN
-    IF EXISTS (SELECT 1 FROM "${mjSchema}"."RowLevelSecurityFilter" WHERE "ID" = '79853A4E-A176-4798-ACE6-EBC859B92B89'::uuid OR "Name" = 'UI: Accessible Forms') THEN
-        UPDATE "${mjSchema}"."RowLevelSecurityFilter"
+    IF EXISTS (SELECT 1 FROM ${mjSchema}."RowLevelSecurityFilter" WHERE "ID" = '79853A4E-A176-4798-ACE6-EBC859B92B89'::uuid OR "Name" = 'UI: Accessible Forms') THEN
+        UPDATE ${mjSchema}."RowLevelSecurityFilter"
         SET "Name" = 'UI: Accessible Forms',
             "Description" = 'Native RecordAccessGrant read access for MJ_BizApps_Forms: Forms.',
             "FilterText" = '(
@@ -896,7 +896,7 @@ BEGIN
             "PlatformVariants" = '{"FilterText":{"postgresql":"(\n    \"ID\" IN (\n        SELECT rag.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag\n        INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n            ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n           AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n        WHERE rag.\"EntityID\" = ''C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8''\n          AND rag.\"RecordUUID\" IS NOT NULL\n          AND uep.\"UserID\" = ''{{UserID}}''\n          AND rag.\"CanRead\" = TRUE\n          AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n          AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n          AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n    )\n    OR     \"ID\" IN (\n        SELECT rag_b.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n        WHERE rag_b.\"EntityID\" = ''C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8''\n          AND rag_b.\"RecordUUID\" IS NOT NULL\n          AND rag_b.\"CanRead\" = TRUE\n          AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n          AND (\n              rag_b.\"PrincipalType\" = ''Public''\n              OR (\n                  rag_b.\"PrincipalType\" = ''Everyone''\n                  AND EXISTS (\n                      SELECT 1\n                      FROM \"__mj\".\"User\" AS eu\n                      WHERE eu.\"ID\" = ''{{UserID}}''\n                        AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                        AND ''{{IsAnonymous}}'' <> ''1''\n                  )\n              )\n          )\n    )\n)"},"_meta":{"translatedBy":"generator","sourceDialect":"sqlserver","verified":true}}'
         WHERE "ID" = '79853A4E-A176-4798-ACE6-EBC859B92B89'::uuid OR "Name" = 'UI: Accessible Forms';
     ELSE
-        INSERT INTO "${mjSchema}"."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
+        INSERT INTO ${mjSchema}."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
         VALUES ('79853A4E-A176-4798-ACE6-EBC859B92B89'::uuid, 'UI: Accessible Forms', 'Native RecordAccessGrant read access for MJ_BizApps_Forms: Forms.', '(
     [ID] IN (
         SELECT [rag].[RecordUUID]
@@ -939,8 +939,8 @@ END $mj_flt$;
 
 DO $mj_flt$
 BEGIN
-    IF EXISTS (SELECT 1 FROM "${mjSchema}"."RowLevelSecurityFilter" WHERE "ID" = '06C2A59F-09D5-4924-8F00-6B4513CDA010'::uuid OR "Name" = 'UI: Accessible Form Versions') THEN
-        UPDATE "${mjSchema}"."RowLevelSecurityFilter"
+    IF EXISTS (SELECT 1 FROM ${mjSchema}."RowLevelSecurityFilter" WHERE "ID" = '06C2A59F-09D5-4924-8F00-6B4513CDA010'::uuid OR "Name" = 'UI: Accessible Form Versions') THEN
+        UPDATE ${mjSchema}."RowLevelSecurityFilter"
         SET "Name" = 'UI: Accessible Form Versions',
             "Description" = 'Native RecordAccessGrant read access for MJ_BizApps_Forms: Form Versions.',
             "FilterText" = '(
@@ -1024,7 +1024,7 @@ BEGIN
             "PlatformVariants" = '{"FilterText":{"postgresql":"(\n    \"ID\" IN (\n        SELECT rag.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag\n        INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n            ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n           AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n        WHERE rag.\"EntityID\" = ''622E2804-5B6D-4B43-92A4-294ADC538F50''\n          AND rag.\"RecordUUID\" IS NOT NULL\n          AND uep.\"UserID\" = ''{{UserID}}''\n          AND rag.\"CanRead\" = TRUE\n          AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n          AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n          AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n    )\n    OR     \"ID\" IN (\n        SELECT rag_b.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n        WHERE rag_b.\"EntityID\" = ''622E2804-5B6D-4B43-92A4-294ADC538F50''\n          AND rag_b.\"RecordUUID\" IS NOT NULL\n          AND rag_b.\"CanRead\" = TRUE\n          AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n          AND (\n              rag_b.\"PrincipalType\" = ''Public''\n              OR (\n                  rag_b.\"PrincipalType\" = ''Everyone''\n                  AND EXISTS (\n                      SELECT 1\n                      FROM \"__mj\".\"User\" AS eu\n                      WHERE eu.\"ID\" = ''{{UserID}}''\n                        AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                        AND ''{{IsAnonymous}}'' <> ''1''\n                  )\n              )\n          )\n    )\n    OR     (\n        \"FormID\" IS NOT NULL\n        AND     \"FormID\" IN (\n            SELECT rag.\"RecordUUID\"\n            FROM \"__mj\".\"RecordAccessGrant\" AS rag\n            INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n                ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n               AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n            WHERE rag.\"EntityID\" = ''C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8''\n              AND rag.\"RecordUUID\" IS NOT NULL\n              AND uep.\"UserID\" = ''{{UserID}}''\n              AND rag.\"CanRead\" = TRUE\n              AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n              AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n              AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n        )\n    )\n    OR     (\n        \"FormID\" IS NOT NULL\n        AND     \"FormID\" IN (\n            SELECT rag_b.\"RecordUUID\"\n            FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n            WHERE rag_b.\"EntityID\" = ''C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8''\n              AND rag_b.\"RecordUUID\" IS NOT NULL\n              AND rag_b.\"CanRead\" = TRUE\n              AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n              AND (\n                  rag_b.\"PrincipalType\" = ''Public''\n                  OR (\n                      rag_b.\"PrincipalType\" = ''Everyone''\n                      AND EXISTS (\n                          SELECT 1\n                          FROM \"__mj\".\"User\" AS eu\n                          WHERE eu.\"ID\" = ''{{UserID}}''\n                            AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                            AND ''{{IsAnonymous}}'' <> ''1''\n                      )\n                  )\n              )\n        )\n    )\n)"},"_meta":{"translatedBy":"generator","sourceDialect":"sqlserver","verified":true}}'
         WHERE "ID" = '06C2A59F-09D5-4924-8F00-6B4513CDA010'::uuid OR "Name" = 'UI: Accessible Form Versions';
     ELSE
-        INSERT INTO "${mjSchema}"."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
+        INSERT INTO ${mjSchema}."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
         VALUES ('06C2A59F-09D5-4924-8F00-6B4513CDA010'::uuid, 'UI: Accessible Form Versions', 'Native RecordAccessGrant read access for MJ_BizApps_Forms: Form Versions.', '(
     [ID] IN (
         SELECT [rag].[RecordUUID]
@@ -1108,8 +1108,8 @@ END $mj_flt$;
 
 DO $mj_flt$
 BEGIN
-    IF EXISTS (SELECT 1 FROM "${mjSchema}"."RowLevelSecurityFilter" WHERE "ID" = 'DDA723B6-C72A-4EB4-AAF5-31AC4D51DB80'::uuid OR "Name" = 'UI: Accessible Form Pages') THEN
-        UPDATE "${mjSchema}"."RowLevelSecurityFilter"
+    IF EXISTS (SELECT 1 FROM ${mjSchema}."RowLevelSecurityFilter" WHERE "ID" = 'DDA723B6-C72A-4EB4-AAF5-31AC4D51DB80'::uuid OR "Name" = 'UI: Accessible Form Pages') THEN
+        UPDATE ${mjSchema}."RowLevelSecurityFilter"
         SET "Name" = 'UI: Accessible Form Pages',
             "Description" = 'Native RecordAccessGrant read access for MJ_BizApps_Forms: Form Pages.',
             "FilterText" = '(
@@ -1193,7 +1193,7 @@ BEGIN
             "PlatformVariants" = '{"FilterText":{"postgresql":"(\n    \"ID\" IN (\n        SELECT rag.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag\n        INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n            ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n           AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n        WHERE rag.\"EntityID\" = ''A3BFAA2D-3158-4EED-9934-76D1E35D20F6''\n          AND rag.\"RecordUUID\" IS NOT NULL\n          AND uep.\"UserID\" = ''{{UserID}}''\n          AND rag.\"CanRead\" = TRUE\n          AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n          AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n          AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n    )\n    OR     \"ID\" IN (\n        SELECT rag_b.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n        WHERE rag_b.\"EntityID\" = ''A3BFAA2D-3158-4EED-9934-76D1E35D20F6''\n          AND rag_b.\"RecordUUID\" IS NOT NULL\n          AND rag_b.\"CanRead\" = TRUE\n          AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n          AND (\n              rag_b.\"PrincipalType\" = ''Public''\n              OR (\n                  rag_b.\"PrincipalType\" = ''Everyone''\n                  AND EXISTS (\n                      SELECT 1\n                      FROM \"__mj\".\"User\" AS eu\n                      WHERE eu.\"ID\" = ''{{UserID}}''\n                        AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                        AND ''{{IsAnonymous}}'' <> ''1''\n                  )\n              )\n          )\n    )\n    OR     (\n        \"FormID\" IS NOT NULL\n        AND     \"FormID\" IN (\n            SELECT rag.\"RecordUUID\"\n            FROM \"__mj\".\"RecordAccessGrant\" AS rag\n            INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n                ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n               AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n            WHERE rag.\"EntityID\" = ''C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8''\n              AND rag.\"RecordUUID\" IS NOT NULL\n              AND uep.\"UserID\" = ''{{UserID}}''\n              AND rag.\"CanRead\" = TRUE\n              AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n              AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n              AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n        )\n    )\n    OR     (\n        \"FormID\" IS NOT NULL\n        AND     \"FormID\" IN (\n            SELECT rag_b.\"RecordUUID\"\n            FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n            WHERE rag_b.\"EntityID\" = ''C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8''\n              AND rag_b.\"RecordUUID\" IS NOT NULL\n              AND rag_b.\"CanRead\" = TRUE\n              AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n              AND (\n                  rag_b.\"PrincipalType\" = ''Public''\n                  OR (\n                      rag_b.\"PrincipalType\" = ''Everyone''\n                      AND EXISTS (\n                          SELECT 1\n                          FROM \"__mj\".\"User\" AS eu\n                          WHERE eu.\"ID\" = ''{{UserID}}''\n                            AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                            AND ''{{IsAnonymous}}'' <> ''1''\n                      )\n                  )\n              )\n        )\n    )\n)"},"_meta":{"translatedBy":"generator","sourceDialect":"sqlserver","verified":true}}'
         WHERE "ID" = 'DDA723B6-C72A-4EB4-AAF5-31AC4D51DB80'::uuid OR "Name" = 'UI: Accessible Form Pages';
     ELSE
-        INSERT INTO "${mjSchema}"."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
+        INSERT INTO ${mjSchema}."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
         VALUES ('DDA723B6-C72A-4EB4-AAF5-31AC4D51DB80'::uuid, 'UI: Accessible Form Pages', 'Native RecordAccessGrant read access for MJ_BizApps_Forms: Form Pages.', '(
     [ID] IN (
         SELECT [rag].[RecordUUID]
@@ -1277,8 +1277,8 @@ END $mj_flt$;
 
 DO $mj_flt$
 BEGIN
-    IF EXISTS (SELECT 1 FROM "${mjSchema}"."RowLevelSecurityFilter" WHERE "ID" = '920894ED-C1B8-46A2-854B-974C8D68CCE2'::uuid OR "Name" = 'UI: Accessible Form Questions') THEN
-        UPDATE "${mjSchema}"."RowLevelSecurityFilter"
+    IF EXISTS (SELECT 1 FROM ${mjSchema}."RowLevelSecurityFilter" WHERE "ID" = '920894ED-C1B8-46A2-854B-974C8D68CCE2'::uuid OR "Name" = 'UI: Accessible Form Questions') THEN
+        UPDATE ${mjSchema}."RowLevelSecurityFilter"
         SET "Name" = 'UI: Accessible Form Questions',
             "Description" = 'Native RecordAccessGrant read access for MJ_BizApps_Forms: Form Questions.',
             "FilterText" = '(
@@ -1362,7 +1362,7 @@ BEGIN
             "PlatformVariants" = '{"FilterText":{"postgresql":"(\n    \"ID\" IN (\n        SELECT rag.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag\n        INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n            ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n           AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n        WHERE rag.\"EntityID\" = ''C396B99F-0677-47F8-BAEF-BCB08DE5CF97''\n          AND rag.\"RecordUUID\" IS NOT NULL\n          AND uep.\"UserID\" = ''{{UserID}}''\n          AND rag.\"CanRead\" = TRUE\n          AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n          AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n          AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n    )\n    OR     \"ID\" IN (\n        SELECT rag_b.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n        WHERE rag_b.\"EntityID\" = ''C396B99F-0677-47F8-BAEF-BCB08DE5CF97''\n          AND rag_b.\"RecordUUID\" IS NOT NULL\n          AND rag_b.\"CanRead\" = TRUE\n          AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n          AND (\n              rag_b.\"PrincipalType\" = ''Public''\n              OR (\n                  rag_b.\"PrincipalType\" = ''Everyone''\n                  AND EXISTS (\n                      SELECT 1\n                      FROM \"__mj\".\"User\" AS eu\n                      WHERE eu.\"ID\" = ''{{UserID}}''\n                        AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                        AND ''{{IsAnonymous}}'' <> ''1''\n                  )\n              )\n          )\n    )\n    OR     (\n        \"FormID\" IS NOT NULL\n        AND     \"FormID\" IN (\n            SELECT rag.\"RecordUUID\"\n            FROM \"__mj\".\"RecordAccessGrant\" AS rag\n            INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n                ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n               AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n            WHERE rag.\"EntityID\" = ''C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8''\n              AND rag.\"RecordUUID\" IS NOT NULL\n              AND uep.\"UserID\" = ''{{UserID}}''\n              AND rag.\"CanRead\" = TRUE\n              AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n              AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n              AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n        )\n    )\n    OR     (\n        \"FormID\" IS NOT NULL\n        AND     \"FormID\" IN (\n            SELECT rag_b.\"RecordUUID\"\n            FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n            WHERE rag_b.\"EntityID\" = ''C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8''\n              AND rag_b.\"RecordUUID\" IS NOT NULL\n              AND rag_b.\"CanRead\" = TRUE\n              AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n              AND (\n                  rag_b.\"PrincipalType\" = ''Public''\n                  OR (\n                      rag_b.\"PrincipalType\" = ''Everyone''\n                      AND EXISTS (\n                          SELECT 1\n                          FROM \"__mj\".\"User\" AS eu\n                          WHERE eu.\"ID\" = ''{{UserID}}''\n                            AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                            AND ''{{IsAnonymous}}'' <> ''1''\n                      )\n                  )\n              )\n        )\n    )\n)"},"_meta":{"translatedBy":"generator","sourceDialect":"sqlserver","verified":true}}'
         WHERE "ID" = '920894ED-C1B8-46A2-854B-974C8D68CCE2'::uuid OR "Name" = 'UI: Accessible Form Questions';
     ELSE
-        INSERT INTO "${mjSchema}"."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
+        INSERT INTO ${mjSchema}."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
         VALUES ('920894ED-C1B8-46A2-854B-974C8D68CCE2'::uuid, 'UI: Accessible Form Questions', 'Native RecordAccessGrant read access for MJ_BizApps_Forms: Form Questions.', '(
     [ID] IN (
         SELECT [rag].[RecordUUID]
@@ -1446,8 +1446,8 @@ END $mj_flt$;
 
 DO $mj_flt$
 BEGIN
-    IF EXISTS (SELECT 1 FROM "${mjSchema}"."RowLevelSecurityFilter" WHERE "ID" = 'C4B3C2A8-702B-476C-872C-9BDB5AB926C8'::uuid OR "Name" = 'UI: Accessible Form Question Options') THEN
-        UPDATE "${mjSchema}"."RowLevelSecurityFilter"
+    IF EXISTS (SELECT 1 FROM ${mjSchema}."RowLevelSecurityFilter" WHERE "ID" = 'C4B3C2A8-702B-476C-872C-9BDB5AB926C8'::uuid OR "Name" = 'UI: Accessible Form Question Options') THEN
+        UPDATE ${mjSchema}."RowLevelSecurityFilter"
         SET "Name" = 'UI: Accessible Form Question Options',
             "Description" = 'Native RecordAccessGrant read access for MJ_BizApps_Forms: Form Question Options.',
             "FilterText" = '(
@@ -1571,7 +1571,7 @@ BEGIN
             "PlatformVariants" = '{"FilterText":{"postgresql":"(\n(\n    \"ID\" IN (\n        SELECT rag.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag\n        INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n            ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n           AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n        WHERE rag.\"EntityID\" = ''BF3016E2-8BA7-4975-83B6-02C9435C1441''\n          AND rag.\"RecordUUID\" IS NOT NULL\n          AND uep.\"UserID\" = ''{{UserID}}''\n          AND rag.\"CanRead\" = TRUE\n          AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n          AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n          AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n    )\n    OR     \"ID\" IN (\n        SELECT rag_b.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n        WHERE rag_b.\"EntityID\" = ''BF3016E2-8BA7-4975-83B6-02C9435C1441''\n          AND rag_b.\"RecordUUID\" IS NOT NULL\n          AND rag_b.\"CanRead\" = TRUE\n          AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n          AND (\n              rag_b.\"PrincipalType\" = ''Public''\n              OR (\n                  rag_b.\"PrincipalType\" = ''Everyone''\n                  AND EXISTS (\n                      SELECT 1\n                      FROM \"__mj\".\"User\" AS eu\n                      WHERE eu.\"ID\" = ''{{UserID}}''\n                        AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                        AND ''{{IsAnonymous}}'' <> ''1''\n                  )\n              )\n          )\n    )\n    OR     (\n        \"QuestionID\" IS NOT NULL\n        AND     \"QuestionID\" IN (\n            SELECT rag.\"RecordUUID\"\n            FROM \"__mj\".\"RecordAccessGrant\" AS rag\n            INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n                ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n               AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n            WHERE rag.\"EntityID\" = ''C396B99F-0677-47F8-BAEF-BCB08DE5CF97''\n              AND rag.\"RecordUUID\" IS NOT NULL\n              AND uep.\"UserID\" = ''{{UserID}}''\n              AND rag.\"CanRead\" = TRUE\n              AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n              AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n              AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n        )\n    )\n    OR     (\n        \"QuestionID\" IS NOT NULL\n        AND     \"QuestionID\" IN (\n            SELECT rag_b.\"RecordUUID\"\n            FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n            WHERE rag_b.\"EntityID\" = ''C396B99F-0677-47F8-BAEF-BCB08DE5CF97''\n              AND rag_b.\"RecordUUID\" IS NOT NULL\n              AND rag_b.\"CanRead\" = TRUE\n              AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n              AND (\n                  rag_b.\"PrincipalType\" = ''Public''\n                  OR (\n                      rag_b.\"PrincipalType\" = ''Everyone''\n                      AND EXISTS (\n                          SELECT 1\n                          FROM \"__mj\".\"User\" AS eu\n                          WHERE eu.\"ID\" = ''{{UserID}}''\n                            AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                            AND ''{{IsAnonymous}}'' <> ''1''\n                      )\n                  )\n              )\n        )\n    )\n)\n    OR \"QuestionID\" IN (\n    SELECT mp.\"ID\"\n    FROM \"__mj_BizAppsForms\".\"FormQuestion\" AS mp\n    WHERE mp.\"FormID\" IN (\n        SELECT rag.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag\n        INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n            ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n           AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n        WHERE rag.\"EntityID\" = ''C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8''\n          AND rag.\"RecordUUID\" IS NOT NULL\n          AND uep.\"UserID\" = ''{{UserID}}''\n          AND rag.\"CanRead\" = TRUE\n          AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n          AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n          AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n    )\n       OR mp.\"FormID\" IN (\n        SELECT rag_b.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n        WHERE rag_b.\"EntityID\" = ''C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8''\n          AND rag_b.\"RecordUUID\" IS NOT NULL\n          AND rag_b.\"CanRead\" = TRUE\n          AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n          AND (\n              rag_b.\"PrincipalType\" = ''Public''\n              OR (\n                  rag_b.\"PrincipalType\" = ''Everyone''\n                  AND EXISTS (\n                      SELECT 1 FROM \"__mj\".\"User\" AS eu\n                      WHERE eu.\"ID\" = ''{{UserID}}''\n                        AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                        AND ''{{IsAnonymous}}'' <> ''1''\n                  )\n              )\n          )\n    )\n)\n)"},"_meta":{"translatedBy":"generator","sourceDialect":"sqlserver","verified":true}}'
         WHERE "ID" = 'C4B3C2A8-702B-476C-872C-9BDB5AB926C8'::uuid OR "Name" = 'UI: Accessible Form Question Options';
     ELSE
-        INSERT INTO "${mjSchema}"."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
+        INSERT INTO ${mjSchema}."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
         VALUES ('C4B3C2A8-702B-476C-872C-9BDB5AB926C8'::uuid, 'UI: Accessible Form Question Options', 'Native RecordAccessGrant read access for MJ_BizApps_Forms: Form Question Options.', '(
 (
     [ID] IN (
@@ -1695,8 +1695,8 @@ END $mj_flt$;
 
 DO $mj_flt$
 BEGIN
-    IF EXISTS (SELECT 1 FROM "${mjSchema}"."RowLevelSecurityFilter" WHERE "ID" = 'CED06902-AE7F-4CCF-A150-BBCBBFC30461'::uuid OR "Name" = 'UI: Accessible Form Screens') THEN
-        UPDATE "${mjSchema}"."RowLevelSecurityFilter"
+    IF EXISTS (SELECT 1 FROM ${mjSchema}."RowLevelSecurityFilter" WHERE "ID" = 'CED06902-AE7F-4CCF-A150-BBCBBFC30461'::uuid OR "Name" = 'UI: Accessible Form Screens') THEN
+        UPDATE ${mjSchema}."RowLevelSecurityFilter"
         SET "Name" = 'UI: Accessible Form Screens',
             "Description" = 'Native RecordAccessGrant read access for MJ_BizApps_Forms: Form Screens.',
             "FilterText" = '(
@@ -1780,7 +1780,7 @@ BEGIN
             "PlatformVariants" = '{"FilterText":{"postgresql":"(\n    \"ID\" IN (\n        SELECT rag.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag\n        INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n            ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n           AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n        WHERE rag.\"EntityID\" = (SELECT \"ID\" FROM \"${mjSchema}\".\"Entity\" WHERE \"BaseTable\" = ''FormScreen'' AND \"SchemaName\" = ''${flyway:defaultSchema}'' LIMIT 1)\n          AND rag.\"RecordUUID\" IS NOT NULL\n          AND uep.\"UserID\" = ''{{UserID}}''\n          AND rag.\"CanRead\" = TRUE\n          AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n          AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n          AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n    )\n    OR     \"ID\" IN (\n        SELECT rag_b.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n        WHERE rag_b.\"EntityID\" = (SELECT \"ID\" FROM \"${mjSchema}\".\"Entity\" WHERE \"BaseTable\" = ''FormScreen'' AND \"SchemaName\" = ''${flyway:defaultSchema}'' LIMIT 1)\n          AND rag_b.\"RecordUUID\" IS NOT NULL\n          AND rag_b.\"CanRead\" = TRUE\n          AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n          AND (\n              rag_b.\"PrincipalType\" = ''Public''\n              OR (\n                  rag_b.\"PrincipalType\" = ''Everyone''\n                  AND EXISTS (\n                      SELECT 1\n                      FROM \"__mj\".\"User\" AS eu\n                      WHERE eu.\"ID\" = ''{{UserID}}''\n                        AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                        AND ''{{IsAnonymous}}'' <> ''1''\n                  )\n              )\n          )\n    )\n    OR     (\n        \"FormID\" IS NOT NULL\n        AND     \"FormID\" IN (\n            SELECT rag.\"RecordUUID\"\n            FROM \"__mj\".\"RecordAccessGrant\" AS rag\n            INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n                ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n               AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n            WHERE rag.\"EntityID\" = ''C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8''\n              AND rag.\"RecordUUID\" IS NOT NULL\n              AND uep.\"UserID\" = ''{{UserID}}''\n              AND rag.\"CanRead\" = TRUE\n              AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n              AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n              AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n        )\n    )\n    OR     (\n        \"FormID\" IS NOT NULL\n        AND     \"FormID\" IN (\n            SELECT rag_b.\"RecordUUID\"\n            FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n            WHERE rag_b.\"EntityID\" = ''C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8''\n              AND rag_b.\"RecordUUID\" IS NOT NULL\n              AND rag_b.\"CanRead\" = TRUE\n              AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n              AND (\n                  rag_b.\"PrincipalType\" = ''Public''\n                  OR (\n                      rag_b.\"PrincipalType\" = ''Everyone''\n                      AND EXISTS (\n                          SELECT 1\n                          FROM \"__mj\".\"User\" AS eu\n                          WHERE eu.\"ID\" = ''{{UserID}}''\n                            AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                            AND ''{{IsAnonymous}}'' <> ''1''\n                      )\n                  )\n              )\n        )\n    )\n)"},"_meta":{"translatedBy":"generator","sourceDialect":"sqlserver","verified":true}}'
         WHERE "ID" = 'CED06902-AE7F-4CCF-A150-BBCBBFC30461'::uuid OR "Name" = 'UI: Accessible Form Screens';
     ELSE
-        INSERT INTO "${mjSchema}"."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
+        INSERT INTO ${mjSchema}."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
         VALUES ('CED06902-AE7F-4CCF-A150-BBCBBFC30461'::uuid, 'UI: Accessible Form Screens', 'Native RecordAccessGrant read access for MJ_BizApps_Forms: Form Screens.', '(
     [ID] IN (
         SELECT [rag].[RecordUUID]
@@ -1864,8 +1864,8 @@ END $mj_flt$;
 
 DO $mj_flt$
 BEGIN
-    IF EXISTS (SELECT 1 FROM "${mjSchema}"."RowLevelSecurityFilter" WHERE "ID" = 'F4A87FA3-F6C6-4A6C-9842-C6BB6686979B'::uuid OR "Name" = 'UI: Accessible Form Distributions') THEN
-        UPDATE "${mjSchema}"."RowLevelSecurityFilter"
+    IF EXISTS (SELECT 1 FROM ${mjSchema}."RowLevelSecurityFilter" WHERE "ID" = 'F4A87FA3-F6C6-4A6C-9842-C6BB6686979B'::uuid OR "Name" = 'UI: Accessible Form Distributions') THEN
+        UPDATE ${mjSchema}."RowLevelSecurityFilter"
         SET "Name" = 'UI: Accessible Form Distributions',
             "Description" = 'Native RecordAccessGrant read access for MJ_BizApps_Forms: Form Distributions.',
             "FilterText" = '(
@@ -1949,7 +1949,7 @@ BEGIN
             "PlatformVariants" = '{"FilterText":{"postgresql":"(\n    \"ID\" IN (\n        SELECT rag.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag\n        INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n            ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n           AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n        WHERE rag.\"EntityID\" = ''1FC60BDA-25B8-473B-ACE5-1238670D3535''\n          AND rag.\"RecordUUID\" IS NOT NULL\n          AND uep.\"UserID\" = ''{{UserID}}''\n          AND rag.\"CanRead\" = TRUE\n          AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n          AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n          AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n    )\n    OR     \"ID\" IN (\n        SELECT rag_b.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n        WHERE rag_b.\"EntityID\" = ''1FC60BDA-25B8-473B-ACE5-1238670D3535''\n          AND rag_b.\"RecordUUID\" IS NOT NULL\n          AND rag_b.\"CanRead\" = TRUE\n          AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n          AND (\n              rag_b.\"PrincipalType\" = ''Public''\n              OR (\n                  rag_b.\"PrincipalType\" = ''Everyone''\n                  AND EXISTS (\n                      SELECT 1\n                      FROM \"__mj\".\"User\" AS eu\n                      WHERE eu.\"ID\" = ''{{UserID}}''\n                        AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                        AND ''{{IsAnonymous}}'' <> ''1''\n                  )\n              )\n          )\n    )\n    OR     (\n        \"FormID\" IS NOT NULL\n        AND     \"FormID\" IN (\n            SELECT rag.\"RecordUUID\"\n            FROM \"__mj\".\"RecordAccessGrant\" AS rag\n            INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n                ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n               AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n            WHERE rag.\"EntityID\" = ''C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8''\n              AND rag.\"RecordUUID\" IS NOT NULL\n              AND uep.\"UserID\" = ''{{UserID}}''\n              AND rag.\"CanRead\" = TRUE\n              AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n              AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n              AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n        )\n    )\n    OR     (\n        \"FormID\" IS NOT NULL\n        AND     \"FormID\" IN (\n            SELECT rag_b.\"RecordUUID\"\n            FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n            WHERE rag_b.\"EntityID\" = ''C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8''\n              AND rag_b.\"RecordUUID\" IS NOT NULL\n              AND rag_b.\"CanRead\" = TRUE\n              AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n              AND (\n                  rag_b.\"PrincipalType\" = ''Public''\n                  OR (\n                      rag_b.\"PrincipalType\" = ''Everyone''\n                      AND EXISTS (\n                          SELECT 1\n                          FROM \"__mj\".\"User\" AS eu\n                          WHERE eu.\"ID\" = ''{{UserID}}''\n                            AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                            AND ''{{IsAnonymous}}'' <> ''1''\n                      )\n                  )\n              )\n        )\n    )\n)"},"_meta":{"translatedBy":"generator","sourceDialect":"sqlserver","verified":true}}'
         WHERE "ID" = 'F4A87FA3-F6C6-4A6C-9842-C6BB6686979B'::uuid OR "Name" = 'UI: Accessible Form Distributions';
     ELSE
-        INSERT INTO "${mjSchema}"."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
+        INSERT INTO ${mjSchema}."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
         VALUES ('F4A87FA3-F6C6-4A6C-9842-C6BB6686979B'::uuid, 'UI: Accessible Form Distributions', 'Native RecordAccessGrant read access for MJ_BizApps_Forms: Form Distributions.', '(
     [ID] IN (
         SELECT [rag].[RecordUUID]
@@ -2033,8 +2033,8 @@ END $mj_flt$;
 
 DO $mj_flt$
 BEGIN
-    IF EXISTS (SELECT 1 FROM "${mjSchema}"."RowLevelSecurityFilter" WHERE "ID" = 'E35D3639-52A2-4B62-8F74-2A74E794F7E5'::uuid OR "Name" = 'UI: Accessible Form Distribution Recipients') THEN
-        UPDATE "${mjSchema}"."RowLevelSecurityFilter"
+    IF EXISTS (SELECT 1 FROM ${mjSchema}."RowLevelSecurityFilter" WHERE "ID" = 'E35D3639-52A2-4B62-8F74-2A74E794F7E5'::uuid OR "Name" = 'UI: Accessible Form Distribution Recipients') THEN
+        UPDATE ${mjSchema}."RowLevelSecurityFilter"
         SET "Name" = 'UI: Accessible Form Distribution Recipients',
             "Description" = 'Native RecordAccessGrant read access for MJ_BizApps_Forms: Form Distribution Recipients.',
             "FilterText" = '(
@@ -2158,7 +2158,7 @@ BEGIN
             "PlatformVariants" = '{"FilterText":{"postgresql":"(\n(\n    \"ID\" IN (\n        SELECT rag.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag\n        INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n            ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n           AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n        WHERE rag.\"EntityID\" = (SELECT \"ID\" FROM \"${mjSchema}\".\"Entity\" WHERE \"BaseTable\" = ''FormDistributionRecipient'' AND \"SchemaName\" = ''${flyway:defaultSchema}'' LIMIT 1)\n          AND rag.\"RecordUUID\" IS NOT NULL\n          AND uep.\"UserID\" = ''{{UserID}}''\n          AND rag.\"CanRead\" = TRUE\n          AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n          AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n          AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n    )\n    OR     \"ID\" IN (\n        SELECT rag_b.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n        WHERE rag_b.\"EntityID\" = (SELECT \"ID\" FROM \"${mjSchema}\".\"Entity\" WHERE \"BaseTable\" = ''FormDistributionRecipient'' AND \"SchemaName\" = ''${flyway:defaultSchema}'' LIMIT 1)\n          AND rag_b.\"RecordUUID\" IS NOT NULL\n          AND rag_b.\"CanRead\" = TRUE\n          AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n          AND (\n              rag_b.\"PrincipalType\" = ''Public''\n              OR (\n                  rag_b.\"PrincipalType\" = ''Everyone''\n                  AND EXISTS (\n                      SELECT 1\n                      FROM \"__mj\".\"User\" AS eu\n                      WHERE eu.\"ID\" = ''{{UserID}}''\n                        AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                        AND ''{{IsAnonymous}}'' <> ''1''\n                  )\n              )\n          )\n    )\n    OR     (\n        \"FormDistributionID\" IS NOT NULL\n        AND     \"FormDistributionID\" IN (\n            SELECT rag.\"RecordUUID\"\n            FROM \"__mj\".\"RecordAccessGrant\" AS rag\n            INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n                ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n               AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n            WHERE rag.\"EntityID\" = ''1FC60BDA-25B8-473B-ACE5-1238670D3535''\n              AND rag.\"RecordUUID\" IS NOT NULL\n              AND uep.\"UserID\" = ''{{UserID}}''\n              AND rag.\"CanRead\" = TRUE\n              AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n              AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n              AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n        )\n    )\n    OR     (\n        \"FormDistributionID\" IS NOT NULL\n        AND     \"FormDistributionID\" IN (\n            SELECT rag_b.\"RecordUUID\"\n            FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n            WHERE rag_b.\"EntityID\" = ''1FC60BDA-25B8-473B-ACE5-1238670D3535''\n              AND rag_b.\"RecordUUID\" IS NOT NULL\n              AND rag_b.\"CanRead\" = TRUE\n              AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n              AND (\n                  rag_b.\"PrincipalType\" = ''Public''\n                  OR (\n                      rag_b.\"PrincipalType\" = ''Everyone''\n                      AND EXISTS (\n                          SELECT 1\n                          FROM \"__mj\".\"User\" AS eu\n                          WHERE eu.\"ID\" = ''{{UserID}}''\n                            AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                            AND ''{{IsAnonymous}}'' <> ''1''\n                      )\n                  )\n              )\n        )\n    )\n)\n    OR \"FormDistributionID\" IN (\n    SELECT mp.\"ID\"\n    FROM \"__mj_BizAppsForms\".\"FormDistribution\" AS mp\n    WHERE mp.\"FormID\" IN (\n        SELECT rag.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag\n        INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n            ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n           AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n        WHERE rag.\"EntityID\" = ''C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8''\n          AND rag.\"RecordUUID\" IS NOT NULL\n          AND uep.\"UserID\" = ''{{UserID}}''\n          AND rag.\"CanRead\" = TRUE\n          AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n          AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n          AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n    )\n       OR mp.\"FormID\" IN (\n        SELECT rag_b.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n        WHERE rag_b.\"EntityID\" = ''C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8''\n          AND rag_b.\"RecordUUID\" IS NOT NULL\n          AND rag_b.\"CanRead\" = TRUE\n          AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n          AND (\n              rag_b.\"PrincipalType\" = ''Public''\n              OR (\n                  rag_b.\"PrincipalType\" = ''Everyone''\n                  AND EXISTS (\n                      SELECT 1 FROM \"__mj\".\"User\" AS eu\n                      WHERE eu.\"ID\" = ''{{UserID}}''\n                        AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                        AND ''{{IsAnonymous}}'' <> ''1''\n                  )\n              )\n          )\n    )\n)\n)"},"_meta":{"translatedBy":"generator","sourceDialect":"sqlserver","verified":true}}'
         WHERE "ID" = 'E35D3639-52A2-4B62-8F74-2A74E794F7E5'::uuid OR "Name" = 'UI: Accessible Form Distribution Recipients';
     ELSE
-        INSERT INTO "${mjSchema}"."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
+        INSERT INTO ${mjSchema}."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
         VALUES ('E35D3639-52A2-4B62-8F74-2A74E794F7E5'::uuid, 'UI: Accessible Form Distribution Recipients', 'Native RecordAccessGrant read access for MJ_BizApps_Forms: Form Distribution Recipients.', '(
 (
     [ID] IN (
@@ -2282,8 +2282,8 @@ END $mj_flt$;
 
 DO $mj_flt$
 BEGIN
-    IF EXISTS (SELECT 1 FROM "${mjSchema}"."RowLevelSecurityFilter" WHERE "ID" = 'F6D0744A-BC5D-4A18-B5D6-5BCA95103B9A'::uuid OR "Name" = 'UI: Accessible Form Responses') THEN
-        UPDATE "${mjSchema}"."RowLevelSecurityFilter"
+    IF EXISTS (SELECT 1 FROM ${mjSchema}."RowLevelSecurityFilter" WHERE "ID" = 'F6D0744A-BC5D-4A18-B5D6-5BCA95103B9A'::uuid OR "Name" = 'UI: Accessible Form Responses') THEN
+        UPDATE ${mjSchema}."RowLevelSecurityFilter"
         SET "Name" = 'UI: Accessible Form Responses',
             "Description" = 'Native RecordAccessGrant read access for MJ_BizApps_Forms: Form Responses.',
             "FilterText" = '(
@@ -2367,7 +2367,7 @@ BEGIN
             "PlatformVariants" = '{"FilterText":{"postgresql":"(\n    \"ID\" IN (\n        SELECT rag.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag\n        INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n            ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n           AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n        WHERE rag.\"EntityID\" = ''63600739-7165-4BDC-B7D7-19A1B1951DFA''\n          AND rag.\"RecordUUID\" IS NOT NULL\n          AND uep.\"UserID\" = ''{{UserID}}''\n          AND rag.\"CanRead\" = TRUE\n          AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n          AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n          AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n    )\n    OR     \"ID\" IN (\n        SELECT rag_b.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n        WHERE rag_b.\"EntityID\" = ''63600739-7165-4BDC-B7D7-19A1B1951DFA''\n          AND rag_b.\"RecordUUID\" IS NOT NULL\n          AND rag_b.\"CanRead\" = TRUE\n          AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n          AND (\n              rag_b.\"PrincipalType\" = ''Public''\n              OR (\n                  rag_b.\"PrincipalType\" = ''Everyone''\n                  AND EXISTS (\n                      SELECT 1\n                      FROM \"__mj\".\"User\" AS eu\n                      WHERE eu.\"ID\" = ''{{UserID}}''\n                        AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                        AND ''{{IsAnonymous}}'' <> ''1''\n                  )\n              )\n          )\n    )\n    OR     (\n        \"FormID\" IS NOT NULL\n        AND     \"FormID\" IN (\n            SELECT rag.\"RecordUUID\"\n            FROM \"__mj\".\"RecordAccessGrant\" AS rag\n            INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n                ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n               AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n            WHERE rag.\"EntityID\" = ''C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8''\n              AND rag.\"RecordUUID\" IS NOT NULL\n              AND uep.\"UserID\" = ''{{UserID}}''\n              AND rag.\"CanRead\" = TRUE\n              AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n              AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n              AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n        )\n    )\n    OR     (\n        \"FormID\" IS NOT NULL\n        AND     \"FormID\" IN (\n            SELECT rag_b.\"RecordUUID\"\n            FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n            WHERE rag_b.\"EntityID\" = ''C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8''\n              AND rag_b.\"RecordUUID\" IS NOT NULL\n              AND rag_b.\"CanRead\" = TRUE\n              AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n              AND (\n                  rag_b.\"PrincipalType\" = ''Public''\n                  OR (\n                      rag_b.\"PrincipalType\" = ''Everyone''\n                      AND EXISTS (\n                          SELECT 1\n                          FROM \"__mj\".\"User\" AS eu\n                          WHERE eu.\"ID\" = ''{{UserID}}''\n                            AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                            AND ''{{IsAnonymous}}'' <> ''1''\n                      )\n                  )\n              )\n        )\n    )\n)"},"_meta":{"translatedBy":"generator","sourceDialect":"sqlserver","verified":true}}'
         WHERE "ID" = 'F6D0744A-BC5D-4A18-B5D6-5BCA95103B9A'::uuid OR "Name" = 'UI: Accessible Form Responses';
     ELSE
-        INSERT INTO "${mjSchema}"."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
+        INSERT INTO ${mjSchema}."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
         VALUES ('F6D0744A-BC5D-4A18-B5D6-5BCA95103B9A'::uuid, 'UI: Accessible Form Responses', 'Native RecordAccessGrant read access for MJ_BizApps_Forms: Form Responses.', '(
     [ID] IN (
         SELECT [rag].[RecordUUID]
@@ -2451,8 +2451,8 @@ END $mj_flt$;
 
 DO $mj_flt$
 BEGIN
-    IF EXISTS (SELECT 1 FROM "${mjSchema}"."RowLevelSecurityFilter" WHERE "ID" = '36FF8E56-2BE8-4FDF-B14B-996FC8AB557A'::uuid OR "Name" = 'UI: Accessible Form Response Answers') THEN
-        UPDATE "${mjSchema}"."RowLevelSecurityFilter"
+    IF EXISTS (SELECT 1 FROM ${mjSchema}."RowLevelSecurityFilter" WHERE "ID" = '36FF8E56-2BE8-4FDF-B14B-996FC8AB557A'::uuid OR "Name" = 'UI: Accessible Form Response Answers') THEN
+        UPDATE ${mjSchema}."RowLevelSecurityFilter"
         SET "Name" = 'UI: Accessible Form Response Answers',
             "Description" = 'Native RecordAccessGrant read access for MJ_BizApps_Forms: Form Response Answers.',
             "FilterText" = '(
@@ -2576,7 +2576,7 @@ BEGIN
             "PlatformVariants" = '{"FilterText":{"postgresql":"(\n(\n    \"ID\" IN (\n        SELECT rag.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag\n        INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n            ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n           AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n        WHERE rag.\"EntityID\" = ''D03BCDF5-0B32-4EA8-88E8-F73D70A90810''\n          AND rag.\"RecordUUID\" IS NOT NULL\n          AND uep.\"UserID\" = ''{{UserID}}''\n          AND rag.\"CanRead\" = TRUE\n          AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n          AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n          AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n    )\n    OR     \"ID\" IN (\n        SELECT rag_b.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n        WHERE rag_b.\"EntityID\" = ''D03BCDF5-0B32-4EA8-88E8-F73D70A90810''\n          AND rag_b.\"RecordUUID\" IS NOT NULL\n          AND rag_b.\"CanRead\" = TRUE\n          AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n          AND (\n              rag_b.\"PrincipalType\" = ''Public''\n              OR (\n                  rag_b.\"PrincipalType\" = ''Everyone''\n                  AND EXISTS (\n                      SELECT 1\n                      FROM \"__mj\".\"User\" AS eu\n                      WHERE eu.\"ID\" = ''{{UserID}}''\n                        AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                        AND ''{{IsAnonymous}}'' <> ''1''\n                  )\n              )\n          )\n    )\n    OR     (\n        \"ResponseID\" IS NOT NULL\n        AND     \"ResponseID\" IN (\n            SELECT rag.\"RecordUUID\"\n            FROM \"__mj\".\"RecordAccessGrant\" AS rag\n            INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n                ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n               AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n            WHERE rag.\"EntityID\" = ''63600739-7165-4BDC-B7D7-19A1B1951DFA''\n              AND rag.\"RecordUUID\" IS NOT NULL\n              AND uep.\"UserID\" = ''{{UserID}}''\n              AND rag.\"CanRead\" = TRUE\n              AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n              AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n              AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n        )\n    )\n    OR     (\n        \"ResponseID\" IS NOT NULL\n        AND     \"ResponseID\" IN (\n            SELECT rag_b.\"RecordUUID\"\n            FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n            WHERE rag_b.\"EntityID\" = ''63600739-7165-4BDC-B7D7-19A1B1951DFA''\n              AND rag_b.\"RecordUUID\" IS NOT NULL\n              AND rag_b.\"CanRead\" = TRUE\n              AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n              AND (\n                  rag_b.\"PrincipalType\" = ''Public''\n                  OR (\n                      rag_b.\"PrincipalType\" = ''Everyone''\n                      AND EXISTS (\n                          SELECT 1\n                          FROM \"__mj\".\"User\" AS eu\n                          WHERE eu.\"ID\" = ''{{UserID}}''\n                            AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                            AND ''{{IsAnonymous}}'' <> ''1''\n                      )\n                  )\n              )\n        )\n    )\n)\n    OR \"ResponseID\" IN (\n    SELECT mp.\"ID\"\n    FROM \"__mj_BizAppsForms\".\"FormResponse\" AS mp\n    WHERE mp.\"FormID\" IN (\n        SELECT rag.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag\n        INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n            ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n           AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n        WHERE rag.\"EntityID\" = ''C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8''\n          AND rag.\"RecordUUID\" IS NOT NULL\n          AND uep.\"UserID\" = ''{{UserID}}''\n          AND rag.\"CanRead\" = TRUE\n          AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n          AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n          AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n    )\n       OR mp.\"FormID\" IN (\n        SELECT rag_b.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n        WHERE rag_b.\"EntityID\" = ''C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8''\n          AND rag_b.\"RecordUUID\" IS NOT NULL\n          AND rag_b.\"CanRead\" = TRUE\n          AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n          AND (\n              rag_b.\"PrincipalType\" = ''Public''\n              OR (\n                  rag_b.\"PrincipalType\" = ''Everyone''\n                  AND EXISTS (\n                      SELECT 1 FROM \"__mj\".\"User\" AS eu\n                      WHERE eu.\"ID\" = ''{{UserID}}''\n                        AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                        AND ''{{IsAnonymous}}'' <> ''1''\n                  )\n              )\n          )\n    )\n)\n)"},"_meta":{"translatedBy":"generator","sourceDialect":"sqlserver","verified":true}}'
         WHERE "ID" = '36FF8E56-2BE8-4FDF-B14B-996FC8AB557A'::uuid OR "Name" = 'UI: Accessible Form Response Answers';
     ELSE
-        INSERT INTO "${mjSchema}"."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
+        INSERT INTO ${mjSchema}."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
         VALUES ('36FF8E56-2BE8-4FDF-B14B-996FC8AB557A'::uuid, 'UI: Accessible Form Response Answers', 'Native RecordAccessGrant read access for MJ_BizApps_Forms: Form Response Answers.', '(
 (
     [ID] IN (
@@ -2700,8 +2700,8 @@ END $mj_flt$;
 
 DO $mj_flt$
 BEGIN
-    IF EXISTS (SELECT 1 FROM "${mjSchema}"."RowLevelSecurityFilter" WHERE "ID" = '6660C407-94CC-479E-9BD8-E5B61E418E8E'::uuid OR "Name" = 'UI: Accessible Form Uploads') THEN
-        UPDATE "${mjSchema}"."RowLevelSecurityFilter"
+    IF EXISTS (SELECT 1 FROM ${mjSchema}."RowLevelSecurityFilter" WHERE "ID" = '6660C407-94CC-479E-9BD8-E5B61E418E8E'::uuid OR "Name" = 'UI: Accessible Form Uploads') THEN
+        UPDATE ${mjSchema}."RowLevelSecurityFilter"
         SET "Name" = 'UI: Accessible Form Uploads',
             "Description" = 'Native RecordAccessGrant read access for MJ_BizApps_Forms: Form Uploads.',
             "FilterText" = '(
@@ -2785,7 +2785,7 @@ BEGIN
             "PlatformVariants" = '{"FilterText":{"postgresql":"(\n    \"ID\" IN (\n        SELECT rag.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag\n        INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n            ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n           AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n        WHERE rag.\"EntityID\" = ''890AE739-1A57-4070-9358-D1788CC2C4C0''\n          AND rag.\"RecordUUID\" IS NOT NULL\n          AND uep.\"UserID\" = ''{{UserID}}''\n          AND rag.\"CanRead\" = TRUE\n          AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n          AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n          AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n    )\n    OR     \"ID\" IN (\n        SELECT rag_b.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n        WHERE rag_b.\"EntityID\" = ''890AE739-1A57-4070-9358-D1788CC2C4C0''\n          AND rag_b.\"RecordUUID\" IS NOT NULL\n          AND rag_b.\"CanRead\" = TRUE\n          AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n          AND (\n              rag_b.\"PrincipalType\" = ''Public''\n              OR (\n                  rag_b.\"PrincipalType\" = ''Everyone''\n                  AND EXISTS (\n                      SELECT 1\n                      FROM \"__mj\".\"User\" AS eu\n                      WHERE eu.\"ID\" = ''{{UserID}}''\n                        AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                        AND ''{{IsAnonymous}}'' <> ''1''\n                  )\n              )\n          )\n    )\n    OR     (\n        \"FormID\" IS NOT NULL\n        AND     \"FormID\" IN (\n            SELECT rag.\"RecordUUID\"\n            FROM \"__mj\".\"RecordAccessGrant\" AS rag\n            INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n                ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n               AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n            WHERE rag.\"EntityID\" = ''C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8''\n              AND rag.\"RecordUUID\" IS NOT NULL\n              AND uep.\"UserID\" = ''{{UserID}}''\n              AND rag.\"CanRead\" = TRUE\n              AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n              AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n              AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n        )\n    )\n    OR     (\n        \"FormID\" IS NOT NULL\n        AND     \"FormID\" IN (\n            SELECT rag_b.\"RecordUUID\"\n            FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n            WHERE rag_b.\"EntityID\" = ''C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8''\n              AND rag_b.\"RecordUUID\" IS NOT NULL\n              AND rag_b.\"CanRead\" = TRUE\n              AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n              AND (\n                  rag_b.\"PrincipalType\" = ''Public''\n                  OR (\n                      rag_b.\"PrincipalType\" = ''Everyone''\n                      AND EXISTS (\n                          SELECT 1\n                          FROM \"__mj\".\"User\" AS eu\n                          WHERE eu.\"ID\" = ''{{UserID}}''\n                            AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                            AND ''{{IsAnonymous}}'' <> ''1''\n                      )\n                  )\n              )\n        )\n    )\n)"},"_meta":{"translatedBy":"generator","sourceDialect":"sqlserver","verified":true}}'
         WHERE "ID" = '6660C407-94CC-479E-9BD8-E5B61E418E8E'::uuid OR "Name" = 'UI: Accessible Form Uploads';
     ELSE
-        INSERT INTO "${mjSchema}"."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
+        INSERT INTO ${mjSchema}."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
         VALUES ('6660C407-94CC-479E-9BD8-E5B61E418E8E'::uuid, 'UI: Accessible Form Uploads', 'Native RecordAccessGrant read access for MJ_BizApps_Forms: Form Uploads.', '(
     [ID] IN (
         SELECT [rag].[RecordUUID]
@@ -2869,8 +2869,8 @@ END $mj_flt$;
 
 DO $mj_flt$
 BEGIN
-    IF EXISTS (SELECT 1 FROM "${mjSchema}"."RowLevelSecurityFilter" WHERE "ID" = '1F80C7AD-373C-410B-9C5D-3887EDD76660'::uuid OR "Name" = 'UI: Accessible Form Automations') THEN
-        UPDATE "${mjSchema}"."RowLevelSecurityFilter"
+    IF EXISTS (SELECT 1 FROM ${mjSchema}."RowLevelSecurityFilter" WHERE "ID" = '1F80C7AD-373C-410B-9C5D-3887EDD76660'::uuid OR "Name" = 'UI: Accessible Form Automations') THEN
+        UPDATE ${mjSchema}."RowLevelSecurityFilter"
         SET "Name" = 'UI: Accessible Form Automations',
             "Description" = 'Native RecordAccessGrant read access for MJ_BizApps_Forms: Form Automations.',
             "FilterText" = '(
@@ -2954,7 +2954,7 @@ BEGIN
             "PlatformVariants" = '{"FilterText":{"postgresql":"(\n    \"ID\" IN (\n        SELECT rag.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag\n        INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n            ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n           AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n        WHERE rag.\"EntityID\" = ''B91DEFE0-A2C5-4462-BBC3-D3BFD01D631A''\n          AND rag.\"RecordUUID\" IS NOT NULL\n          AND uep.\"UserID\" = ''{{UserID}}''\n          AND rag.\"CanRead\" = TRUE\n          AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n          AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n          AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n    )\n    OR     \"ID\" IN (\n        SELECT rag_b.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n        WHERE rag_b.\"EntityID\" = ''B91DEFE0-A2C5-4462-BBC3-D3BFD01D631A''\n          AND rag_b.\"RecordUUID\" IS NOT NULL\n          AND rag_b.\"CanRead\" = TRUE\n          AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n          AND (\n              rag_b.\"PrincipalType\" = ''Public''\n              OR (\n                  rag_b.\"PrincipalType\" = ''Everyone''\n                  AND EXISTS (\n                      SELECT 1\n                      FROM \"__mj\".\"User\" AS eu\n                      WHERE eu.\"ID\" = ''{{UserID}}''\n                        AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                        AND ''{{IsAnonymous}}'' <> ''1''\n                  )\n              )\n          )\n    )\n    OR     (\n        \"FormID\" IS NOT NULL\n        AND     \"FormID\" IN (\n            SELECT rag.\"RecordUUID\"\n            FROM \"__mj\".\"RecordAccessGrant\" AS rag\n            INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n                ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n               AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n            WHERE rag.\"EntityID\" = ''C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8''\n              AND rag.\"RecordUUID\" IS NOT NULL\n              AND uep.\"UserID\" = ''{{UserID}}''\n              AND rag.\"CanRead\" = TRUE\n              AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n              AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n              AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n        )\n    )\n    OR     (\n        \"FormID\" IS NOT NULL\n        AND     \"FormID\" IN (\n            SELECT rag_b.\"RecordUUID\"\n            FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n            WHERE rag_b.\"EntityID\" = ''C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8''\n              AND rag_b.\"RecordUUID\" IS NOT NULL\n              AND rag_b.\"CanRead\" = TRUE\n              AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n              AND (\n                  rag_b.\"PrincipalType\" = ''Public''\n                  OR (\n                      rag_b.\"PrincipalType\" = ''Everyone''\n                      AND EXISTS (\n                          SELECT 1\n                          FROM \"__mj\".\"User\" AS eu\n                          WHERE eu.\"ID\" = ''{{UserID}}''\n                            AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                            AND ''{{IsAnonymous}}'' <> ''1''\n                      )\n                  )\n              )\n        )\n    )\n)"},"_meta":{"translatedBy":"generator","sourceDialect":"sqlserver","verified":true}}'
         WHERE "ID" = '1F80C7AD-373C-410B-9C5D-3887EDD76660'::uuid OR "Name" = 'UI: Accessible Form Automations';
     ELSE
-        INSERT INTO "${mjSchema}"."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
+        INSERT INTO ${mjSchema}."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
         VALUES ('1F80C7AD-373C-410B-9C5D-3887EDD76660'::uuid, 'UI: Accessible Form Automations', 'Native RecordAccessGrant read access for MJ_BizApps_Forms: Form Automations.', '(
     [ID] IN (
         SELECT [rag].[RecordUUID]
@@ -3038,8 +3038,8 @@ END $mj_flt$;
 
 DO $mj_flt$
 BEGIN
-    IF EXISTS (SELECT 1 FROM "${mjSchema}"."RowLevelSecurityFilter" WHERE "ID" = 'A0E85854-FA63-417C-9B7E-9828A0D47ACC'::uuid OR "Name" = 'UI: Accessible Form Automation Events') THEN
-        UPDATE "${mjSchema}"."RowLevelSecurityFilter"
+    IF EXISTS (SELECT 1 FROM ${mjSchema}."RowLevelSecurityFilter" WHERE "ID" = 'A0E85854-FA63-417C-9B7E-9828A0D47ACC'::uuid OR "Name" = 'UI: Accessible Form Automation Events') THEN
+        UPDATE ${mjSchema}."RowLevelSecurityFilter"
         SET "Name" = 'UI: Accessible Form Automation Events',
             "Description" = 'Native RecordAccessGrant read access for MJ_BizApps_Forms: Form Automation Events.',
             "FilterText" = '(
@@ -3163,7 +3163,7 @@ BEGIN
             "PlatformVariants" = '{"FilterText":{"postgresql":"(\n(\n    \"ID\" IN (\n        SELECT rag.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag\n        INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n            ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n           AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n        WHERE rag.\"EntityID\" = (SELECT \"ID\" FROM \"${mjSchema}\".\"Entity\" WHERE \"BaseTable\" = ''FormAutomationEvent'' AND \"SchemaName\" = ''${flyway:defaultSchema}'' LIMIT 1)\n          AND rag.\"RecordUUID\" IS NOT NULL\n          AND uep.\"UserID\" = ''{{UserID}}''\n          AND rag.\"CanRead\" = TRUE\n          AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n          AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n          AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n    )\n    OR     \"ID\" IN (\n        SELECT rag_b.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n        WHERE rag_b.\"EntityID\" = (SELECT \"ID\" FROM \"${mjSchema}\".\"Entity\" WHERE \"BaseTable\" = ''FormAutomationEvent'' AND \"SchemaName\" = ''${flyway:defaultSchema}'' LIMIT 1)\n          AND rag_b.\"RecordUUID\" IS NOT NULL\n          AND rag_b.\"CanRead\" = TRUE\n          AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n          AND (\n              rag_b.\"PrincipalType\" = ''Public''\n              OR (\n                  rag_b.\"PrincipalType\" = ''Everyone''\n                  AND EXISTS (\n                      SELECT 1\n                      FROM \"__mj\".\"User\" AS eu\n                      WHERE eu.\"ID\" = ''{{UserID}}''\n                        AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                        AND ''{{IsAnonymous}}'' <> ''1''\n                  )\n              )\n          )\n    )\n    OR     (\n        \"FormResponseID\" IS NOT NULL\n        AND     \"FormResponseID\" IN (\n            SELECT rag.\"RecordUUID\"\n            FROM \"__mj\".\"RecordAccessGrant\" AS rag\n            INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n                ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n               AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n            WHERE rag.\"EntityID\" = ''63600739-7165-4BDC-B7D7-19A1B1951DFA''\n              AND rag.\"RecordUUID\" IS NOT NULL\n              AND uep.\"UserID\" = ''{{UserID}}''\n              AND rag.\"CanRead\" = TRUE\n              AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n              AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n              AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n        )\n    )\n    OR     (\n        \"FormResponseID\" IS NOT NULL\n        AND     \"FormResponseID\" IN (\n            SELECT rag_b.\"RecordUUID\"\n            FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n            WHERE rag_b.\"EntityID\" = ''63600739-7165-4BDC-B7D7-19A1B1951DFA''\n              AND rag_b.\"RecordUUID\" IS NOT NULL\n              AND rag_b.\"CanRead\" = TRUE\n              AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n              AND (\n                  rag_b.\"PrincipalType\" = ''Public''\n                  OR (\n                      rag_b.\"PrincipalType\" = ''Everyone''\n                      AND EXISTS (\n                          SELECT 1\n                          FROM \"__mj\".\"User\" AS eu\n                          WHERE eu.\"ID\" = ''{{UserID}}''\n                            AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                            AND ''{{IsAnonymous}}'' <> ''1''\n                      )\n                  )\n              )\n        )\n    )\n)\n    OR \"FormResponseID\" IN (\n    SELECT mp.\"ID\"\n    FROM \"__mj_BizAppsForms\".\"FormResponse\" AS mp\n    WHERE mp.\"FormID\" IN (\n        SELECT rag.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag\n        INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n            ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n           AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n        WHERE rag.\"EntityID\" = ''C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8''\n          AND rag.\"RecordUUID\" IS NOT NULL\n          AND uep.\"UserID\" = ''{{UserID}}''\n          AND rag.\"CanRead\" = TRUE\n          AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n          AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n          AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n    )\n       OR mp.\"FormID\" IN (\n        SELECT rag_b.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n        WHERE rag_b.\"EntityID\" = ''C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8''\n          AND rag_b.\"RecordUUID\" IS NOT NULL\n          AND rag_b.\"CanRead\" = TRUE\n          AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n          AND (\n              rag_b.\"PrincipalType\" = ''Public''\n              OR (\n                  rag_b.\"PrincipalType\" = ''Everyone''\n                  AND EXISTS (\n                      SELECT 1 FROM \"__mj\".\"User\" AS eu\n                      WHERE eu.\"ID\" = ''{{UserID}}''\n                        AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                        AND ''{{IsAnonymous}}'' <> ''1''\n                  )\n              )\n          )\n    )\n)\n)"},"_meta":{"translatedBy":"generator","sourceDialect":"sqlserver","verified":true}}'
         WHERE "ID" = 'A0E85854-FA63-417C-9B7E-9828A0D47ACC'::uuid OR "Name" = 'UI: Accessible Form Automation Events';
     ELSE
-        INSERT INTO "${mjSchema}"."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
+        INSERT INTO ${mjSchema}."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
         VALUES ('A0E85854-FA63-417C-9B7E-9828A0D47ACC'::uuid, 'UI: Accessible Form Automation Events', 'Native RecordAccessGrant read access for MJ_BizApps_Forms: Form Automation Events.', '(
 (
     [ID] IN (
@@ -3287,8 +3287,8 @@ END $mj_flt$;
 
 DO $mj_flt$
 BEGIN
-    IF EXISTS (SELECT 1 FROM "${mjSchema}"."RowLevelSecurityFilter" WHERE "ID" = '6EE61454-2C28-45EF-9994-60A7EA77CE80'::uuid OR "Name" = 'UI: Accessible Form Automation Runs') THEN
-        UPDATE "${mjSchema}"."RowLevelSecurityFilter"
+    IF EXISTS (SELECT 1 FROM ${mjSchema}."RowLevelSecurityFilter" WHERE "ID" = '6EE61454-2C28-45EF-9994-60A7EA77CE80'::uuid OR "Name" = 'UI: Accessible Form Automation Runs') THEN
+        UPDATE ${mjSchema}."RowLevelSecurityFilter"
         SET "Name" = 'UI: Accessible Form Automation Runs',
             "Description" = 'Native RecordAccessGrant read access for MJ_BizApps_Forms: Form Automation Runs.',
             "FilterText" = '(
@@ -3412,7 +3412,7 @@ BEGIN
             "PlatformVariants" = '{"FilterText":{"postgresql":"(\n(\n    \"ID\" IN (\n        SELECT rag.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag\n        INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n            ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n           AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n        WHERE rag.\"EntityID\" = ''DC399B21-517E-4E71-9571-037AB9E2641E''\n          AND rag.\"RecordUUID\" IS NOT NULL\n          AND uep.\"UserID\" = ''{{UserID}}''\n          AND rag.\"CanRead\" = TRUE\n          AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n          AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n          AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n    )\n    OR     \"ID\" IN (\n        SELECT rag_b.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n        WHERE rag_b.\"EntityID\" = ''DC399B21-517E-4E71-9571-037AB9E2641E''\n          AND rag_b.\"RecordUUID\" IS NOT NULL\n          AND rag_b.\"CanRead\" = TRUE\n          AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n          AND (\n              rag_b.\"PrincipalType\" = ''Public''\n              OR (\n                  rag_b.\"PrincipalType\" = ''Everyone''\n                  AND EXISTS (\n                      SELECT 1\n                      FROM \"__mj\".\"User\" AS eu\n                      WHERE eu.\"ID\" = ''{{UserID}}''\n                        AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                        AND ''{{IsAnonymous}}'' <> ''1''\n                  )\n              )\n          )\n    )\n    OR     (\n        \"FormResponseID\" IS NOT NULL\n        AND     \"FormResponseID\" IN (\n            SELECT rag.\"RecordUUID\"\n            FROM \"__mj\".\"RecordAccessGrant\" AS rag\n            INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n                ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n               AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n            WHERE rag.\"EntityID\" = ''63600739-7165-4BDC-B7D7-19A1B1951DFA''\n              AND rag.\"RecordUUID\" IS NOT NULL\n              AND uep.\"UserID\" = ''{{UserID}}''\n              AND rag.\"CanRead\" = TRUE\n              AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n              AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n              AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n        )\n    )\n    OR     (\n        \"FormResponseID\" IS NOT NULL\n        AND     \"FormResponseID\" IN (\n            SELECT rag_b.\"RecordUUID\"\n            FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n            WHERE rag_b.\"EntityID\" = ''63600739-7165-4BDC-B7D7-19A1B1951DFA''\n              AND rag_b.\"RecordUUID\" IS NOT NULL\n              AND rag_b.\"CanRead\" = TRUE\n              AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n              AND (\n                  rag_b.\"PrincipalType\" = ''Public''\n                  OR (\n                      rag_b.\"PrincipalType\" = ''Everyone''\n                      AND EXISTS (\n                          SELECT 1\n                          FROM \"__mj\".\"User\" AS eu\n                          WHERE eu.\"ID\" = ''{{UserID}}''\n                            AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                            AND ''{{IsAnonymous}}'' <> ''1''\n                      )\n                  )\n              )\n        )\n    )\n)\n    OR \"FormResponseID\" IN (\n    SELECT mp.\"ID\"\n    FROM \"__mj_BizAppsForms\".\"FormResponse\" AS mp\n    WHERE mp.\"FormID\" IN (\n        SELECT rag.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag\n        INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n            ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n           AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n        WHERE rag.\"EntityID\" = ''C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8''\n          AND rag.\"RecordUUID\" IS NOT NULL\n          AND uep.\"UserID\" = ''{{UserID}}''\n          AND rag.\"CanRead\" = TRUE\n          AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n          AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n          AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n    )\n       OR mp.\"FormID\" IN (\n        SELECT rag_b.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n        WHERE rag_b.\"EntityID\" = ''C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8''\n          AND rag_b.\"RecordUUID\" IS NOT NULL\n          AND rag_b.\"CanRead\" = TRUE\n          AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n          AND (\n              rag_b.\"PrincipalType\" = ''Public''\n              OR (\n                  rag_b.\"PrincipalType\" = ''Everyone''\n                  AND EXISTS (\n                      SELECT 1 FROM \"__mj\".\"User\" AS eu\n                      WHERE eu.\"ID\" = ''{{UserID}}''\n                        AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                        AND ''{{IsAnonymous}}'' <> ''1''\n                  )\n              )\n          )\n    )\n)\n)"},"_meta":{"translatedBy":"generator","sourceDialect":"sqlserver","verified":true}}'
         WHERE "ID" = '6EE61454-2C28-45EF-9994-60A7EA77CE80'::uuid OR "Name" = 'UI: Accessible Form Automation Runs';
     ELSE
-        INSERT INTO "${mjSchema}"."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
+        INSERT INTO ${mjSchema}."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
         VALUES ('6EE61454-2C28-45EF-9994-60A7EA77CE80'::uuid, 'UI: Accessible Form Automation Runs', 'Native RecordAccessGrant read access for MJ_BizApps_Forms: Form Automation Runs.', '(
 (
     [ID] IN (
@@ -3536,8 +3536,8 @@ END $mj_flt$;
 
 DO $mj_flt$
 BEGIN
-    IF EXISTS (SELECT 1 FROM "${mjSchema}"."RowLevelSecurityFilter" WHERE "ID" = '08C728E3-0CAC-4F93-9BF8-329C1037C173'::uuid OR "Name" = 'UI: Accessible Form Entity Bindings') THEN
-        UPDATE "${mjSchema}"."RowLevelSecurityFilter"
+    IF EXISTS (SELECT 1 FROM ${mjSchema}."RowLevelSecurityFilter" WHERE "ID" = '08C728E3-0CAC-4F93-9BF8-329C1037C173'::uuid OR "Name" = 'UI: Accessible Form Entity Bindings') THEN
+        UPDATE ${mjSchema}."RowLevelSecurityFilter"
         SET "Name" = 'UI: Accessible Form Entity Bindings',
             "Description" = 'Native RecordAccessGrant read access for MJ_BizApps_Forms: Form Entity Bindings.',
             "FilterText" = '(
@@ -3621,7 +3621,7 @@ BEGIN
             "PlatformVariants" = '{"FilterText":{"postgresql":"(\n    \"ID\" IN (\n        SELECT rag.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag\n        INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n            ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n           AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n        WHERE rag.\"EntityID\" = ''C7F71A7D-FA84-45E8-BDE3-FE1CCC46A778''\n          AND rag.\"RecordUUID\" IS NOT NULL\n          AND uep.\"UserID\" = ''{{UserID}}''\n          AND rag.\"CanRead\" = TRUE\n          AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n          AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n          AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n    )\n    OR     \"ID\" IN (\n        SELECT rag_b.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n        WHERE rag_b.\"EntityID\" = ''C7F71A7D-FA84-45E8-BDE3-FE1CCC46A778''\n          AND rag_b.\"RecordUUID\" IS NOT NULL\n          AND rag_b.\"CanRead\" = TRUE\n          AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n          AND (\n              rag_b.\"PrincipalType\" = ''Public''\n              OR (\n                  rag_b.\"PrincipalType\" = ''Everyone''\n                  AND EXISTS (\n                      SELECT 1\n                      FROM \"__mj\".\"User\" AS eu\n                      WHERE eu.\"ID\" = ''{{UserID}}''\n                        AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                        AND ''{{IsAnonymous}}'' <> ''1''\n                  )\n              )\n          )\n    )\n    OR     (\n        \"FormID\" IS NOT NULL\n        AND     \"FormID\" IN (\n            SELECT rag.\"RecordUUID\"\n            FROM \"__mj\".\"RecordAccessGrant\" AS rag\n            INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n                ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n               AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n            WHERE rag.\"EntityID\" = ''C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8''\n              AND rag.\"RecordUUID\" IS NOT NULL\n              AND uep.\"UserID\" = ''{{UserID}}''\n              AND rag.\"CanRead\" = TRUE\n              AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n              AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n              AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n        )\n    )\n    OR     (\n        \"FormID\" IS NOT NULL\n        AND     \"FormID\" IN (\n            SELECT rag_b.\"RecordUUID\"\n            FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n            WHERE rag_b.\"EntityID\" = ''C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8''\n              AND rag_b.\"RecordUUID\" IS NOT NULL\n              AND rag_b.\"CanRead\" = TRUE\n              AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n              AND (\n                  rag_b.\"PrincipalType\" = ''Public''\n                  OR (\n                      rag_b.\"PrincipalType\" = ''Everyone''\n                      AND EXISTS (\n                          SELECT 1\n                          FROM \"__mj\".\"User\" AS eu\n                          WHERE eu.\"ID\" = ''{{UserID}}''\n                            AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                            AND ''{{IsAnonymous}}'' <> ''1''\n                      )\n                  )\n              )\n        )\n    )\n)"},"_meta":{"translatedBy":"generator","sourceDialect":"sqlserver","verified":true}}'
         WHERE "ID" = '08C728E3-0CAC-4F93-9BF8-329C1037C173'::uuid OR "Name" = 'UI: Accessible Form Entity Bindings';
     ELSE
-        INSERT INTO "${mjSchema}"."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
+        INSERT INTO ${mjSchema}."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
         VALUES ('08C728E3-0CAC-4F93-9BF8-329C1037C173'::uuid, 'UI: Accessible Form Entity Bindings', 'Native RecordAccessGrant read access for MJ_BizApps_Forms: Form Entity Bindings.', '(
     [ID] IN (
         SELECT [rag].[RecordUUID]
@@ -3705,8 +3705,8 @@ END $mj_flt$;
 
 DO $mj_flt$
 BEGIN
-    IF EXISTS (SELECT 1 FROM "${mjSchema}"."RowLevelSecurityFilter" WHERE "ID" = '0FF3CC13-67D8-4764-ADC2-A95E0A77F701'::uuid OR "Name" = 'UI: Accessible Form Entity Binding Records') THEN
-        UPDATE "${mjSchema}"."RowLevelSecurityFilter"
+    IF EXISTS (SELECT 1 FROM ${mjSchema}."RowLevelSecurityFilter" WHERE "ID" = '0FF3CC13-67D8-4764-ADC2-A95E0A77F701'::uuid OR "Name" = 'UI: Accessible Form Entity Binding Records') THEN
+        UPDATE ${mjSchema}."RowLevelSecurityFilter"
         SET "Name" = 'UI: Accessible Form Entity Binding Records',
             "Description" = 'Native RecordAccessGrant read access for MJ_BizApps_Forms: Form Entity Binding Records.',
             "FilterText" = '(
@@ -4005,7 +4005,7 @@ BEGIN
             "PlatformVariants" = '{"FilterText":{"postgresql":"(\n(\n(\n    \"ID\" IN (\n        SELECT rag.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag\n        INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n            ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n           AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n        WHERE rag.\"EntityID\" = ''ED974050-6DA2-40DA-813B-38927002246B''\n          AND rag.\"RecordUUID\" IS NOT NULL\n          AND uep.\"UserID\" = ''{{UserID}}''\n          AND rag.\"CanRead\" = TRUE\n          AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n          AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n          AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n    )\n    OR     \"ID\" IN (\n        SELECT rag_b.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n        WHERE rag_b.\"EntityID\" = ''ED974050-6DA2-40DA-813B-38927002246B''\n          AND rag_b.\"RecordUUID\" IS NOT NULL\n          AND rag_b.\"CanRead\" = TRUE\n          AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n          AND (\n              rag_b.\"PrincipalType\" = ''Public''\n              OR (\n                  rag_b.\"PrincipalType\" = ''Everyone''\n                  AND EXISTS (\n                      SELECT 1\n                      FROM \"__mj\".\"User\" AS eu\n                      WHERE eu.\"ID\" = ''{{UserID}}''\n                        AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                        AND ''{{IsAnonymous}}'' <> ''1''\n                  )\n              )\n          )\n    )\n    OR     (\n        \"FormResponseID\" IS NOT NULL\n        AND     \"FormResponseID\" IN (\n            SELECT rag.\"RecordUUID\"\n            FROM \"__mj\".\"RecordAccessGrant\" AS rag\n            INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n                ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n               AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n            WHERE rag.\"EntityID\" = ''63600739-7165-4BDC-B7D7-19A1B1951DFA''\n              AND rag.\"RecordUUID\" IS NOT NULL\n              AND uep.\"UserID\" = ''{{UserID}}''\n              AND rag.\"CanRead\" = TRUE\n              AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n              AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n              AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n        )\n    )\n    OR     (\n        \"FormResponseID\" IS NOT NULL\n        AND     \"FormResponseID\" IN (\n            SELECT rag_b.\"RecordUUID\"\n            FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n            WHERE rag_b.\"EntityID\" = ''63600739-7165-4BDC-B7D7-19A1B1951DFA''\n              AND rag_b.\"RecordUUID\" IS NOT NULL\n              AND rag_b.\"CanRead\" = TRUE\n              AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n              AND (\n                  rag_b.\"PrincipalType\" = ''Public''\n                  OR (\n                      rag_b.\"PrincipalType\" = ''Everyone''\n                      AND EXISTS (\n                          SELECT 1\n                          FROM \"__mj\".\"User\" AS eu\n                          WHERE eu.\"ID\" = ''{{UserID}}''\n                            AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                            AND ''{{IsAnonymous}}'' <> ''1''\n                      )\n                  )\n              )\n        )\n    )\n)\n    OR \"FormResponseID\" IN (\n    SELECT mp.\"ID\"\n    FROM \"__mj_BizAppsForms\".\"FormResponse\" AS mp\n    WHERE mp.\"FormID\" IN (\n        SELECT rag.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag\n        INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n            ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n           AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n        WHERE rag.\"EntityID\" = ''C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8''\n          AND rag.\"RecordUUID\" IS NOT NULL\n          AND uep.\"UserID\" = ''{{UserID}}''\n          AND rag.\"CanRead\" = TRUE\n          AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n          AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n          AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n    )\n       OR mp.\"FormID\" IN (\n        SELECT rag_b.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n        WHERE rag_b.\"EntityID\" = ''C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8''\n          AND rag_b.\"RecordUUID\" IS NOT NULL\n          AND rag_b.\"CanRead\" = TRUE\n          AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n          AND (\n              rag_b.\"PrincipalType\" = ''Public''\n              OR (\n                  rag_b.\"PrincipalType\" = ''Everyone''\n                  AND EXISTS (\n                      SELECT 1 FROM \"__mj\".\"User\" AS eu\n                      WHERE eu.\"ID\" = ''{{UserID}}''\n                        AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                        AND ''{{IsAnonymous}}'' <> ''1''\n                  )\n              )\n          )\n    )\n)\n)\n    OR (\n    \"ID\" IN (\n        SELECT rag.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag\n        INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n            ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n           AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n        WHERE rag.\"EntityID\" = ''ED974050-6DA2-40DA-813B-38927002246B''\n          AND rag.\"RecordUUID\" IS NOT NULL\n          AND uep.\"UserID\" = ''{{UserID}}''\n          AND rag.\"CanRead\" = TRUE\n          AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n          AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n          AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n    )\n    OR     \"ID\" IN (\n        SELECT rag_b.\"RecordUUID\"\n        FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n        WHERE rag_b.\"EntityID\" = ''ED974050-6DA2-40DA-813B-38927002246B''\n          AND rag_b.\"RecordUUID\" IS NOT NULL\n          AND rag_b.\"CanRead\" = TRUE\n          AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n          AND (\n              rag_b.\"PrincipalType\" = ''Public''\n              OR (\n                  rag_b.\"PrincipalType\" = ''Everyone''\n                  AND EXISTS (\n                      SELECT 1\n                      FROM \"__mj\".\"User\" AS eu\n                      WHERE eu.\"ID\" = ''{{UserID}}''\n                        AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                        AND ''{{IsAnonymous}}'' <> ''1''\n                  )\n              )\n          )\n    )\n    OR     (\n        \"FormEntityBindingRecord\".\"TargetEntityID\" IS NOT NULL\n        AND EXISTS (\n            SELECT 1\n            FROM \"__mj\".\"Entity\" AS te\n            WHERE te.\"ID\" = \"FormEntityBindingRecord\".\"TargetEntityID\"\n              AND (\n                  (\n                      te.\"RecordAccessModel\" = ''RecordGrant''\n                      AND (\n                          EXISTS (\n                              SELECT 1\n                              FROM \"__mj\".\"RecordAccessGrant\" AS rag\n                              INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n                                  ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n                                 AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n                              WHERE rag.\"EntityID\" = te.\"ID\"\n                                AND (\n                                    (\"FormEntityBindingRecord\".\"TargetRecordUUID\" IS NOT NULL AND rag.\"RecordUUID\" = \"FormEntityBindingRecord\".\"TargetRecordUUID\")\n                                    OR (\"FormEntityBindingRecord\".\"TargetRecordUUID\" IS NULL AND rag.\"RecordKey\" = (CASE WHEN btrim((\"FormEntityBindingRecord\".\"TargetRecordID\")::text, E'' \\t\\r\\n\\f\\v\\u00a0'') ~* ''^ID\\|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'' THEN lower(substring(btrim((\"FormEntityBindingRecord\".\"TargetRecordID\")::text, E'' \\t\\r\\n\\f\\v\\u00a0'') FROM 4 FOR 36)) WHEN octet_length(convert_to(lower(btrim((\"FormEntityBindingRecord\".\"TargetRecordID\")::text, E'' \\t\\r\\n\\f\\v\\u00a0'')), ''UTF8'')) <= 350 THEN lower(btrim((\"FormEntityBindingRecord\".\"TargetRecordID\")::text, E'' \\t\\r\\n\\f\\v\\u00a0'')) ELSE ''sha256:'' || encode(sha256(convert_to(lower(btrim((\"FormEntityBindingRecord\".\"TargetRecordID\")::text, E'' \\t\\r\\n\\f\\v\\u00a0'')), ''UTF8'')), ''hex'') END))\n                                )\n                                AND rag.\"PropagatesToLinked\" = TRUE\n                                AND rag.\"CanRead\" = TRUE\n                                AND uep.\"UserID\" = ''{{UserID}}''\n                                AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n                                AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n                                AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n                          )\n                          OR (\n                              te.\"HasContainmentClosure\" = TRUE\n                              AND \"FormEntityBindingRecord\".\"TargetRecordUUID\" IS NOT NULL\n                              AND EXISTS (\n                                  SELECT 1\n                                  FROM \"__mj\".\"RecordHierarchyClosure\" AS rhc_p\n                                  INNER JOIN \"__mj\".\"RecordAccessGrant\" AS rag\n                                      ON rag.\"EntityID\" = rhc_p.\"EntityID\"\n                                     AND rag.\"RecordUUID\" = rhc_p.\"AncestorUUID\"\n                                  INNER JOIN \"__mj\".\"vwUserEffectivePrincipals\" AS uep\n                                      ON uep.\"PrincipalType\" = rag.\"PrincipalType\"\n                                     AND uep.\"PrincipalID\" = rag.\"PrincipalID\"\n                                  WHERE rhc_p.\"EntityID\" = te.\"ID\"\n                                    AND rhc_p.\"InheritanceScope\" = ''Containment''\n                                    AND rhc_p.\"DescendantUUID\" = \"FormEntityBindingRecord\".\"TargetRecordUUID\"\n                                    AND rhc_p.\"Depth\" > 0\n                                    AND rag.\"PropagatesToLinked\" = TRUE\n                                    AND rag.\"CanRead\" = TRUE\n                                    AND uep.\"UserID\" = ''{{UserID}}''\n                                    AND uep.\"MaxVisibilityTier\" <= rag.\"MaxVisibilityTier\"\n                                    AND (rag.\"InheritUpHierarchy\" = TRUE OR uep.\"ViaHierarchy\" = FALSE)\n                                    AND (rag.\"ExpiresAt\" IS NULL OR rag.\"ExpiresAt\" > NOW())\n                              )\n                          )\n                          OR (\n                              te.\"HasContainmentClosure\" = TRUE\n                              AND \"FormEntityBindingRecord\".\"TargetRecordUUID\" IS NOT NULL\n                              AND EXISTS (\n                                  SELECT 1\n                                  FROM \"__mj\".\"RecordHierarchyClosure\" AS rhc_p\n                                  INNER JOIN \"__mj\".\"RecordAccessGrant\" AS rag_b\n                                      ON rag_b.\"EntityID\" = rhc_p.\"EntityID\"\n                                     AND rag_b.\"RecordUUID\" = rhc_p.\"AncestorUUID\"\n                                  WHERE rhc_p.\"EntityID\" = te.\"ID\"\n                                    AND rhc_p.\"InheritanceScope\" = ''Containment''\n                                    AND rhc_p.\"DescendantUUID\" = \"FormEntityBindingRecord\".\"TargetRecordUUID\"\n                                    AND rhc_p.\"Depth\" > 0\n                                    AND rag_b.\"PropagatesToLinked\" = TRUE\n                                    AND rag_b.\"CanRead\" = TRUE\n                                    AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n                                    AND (\n                                        rag_b.\"PrincipalType\" = ''Public''\n                                        OR (\n                                            rag_b.\"PrincipalType\" = ''Everyone''\n                                            AND EXISTS (\n                                                SELECT 1\n                                                FROM \"__mj\".\"User\" AS eu\n                                                WHERE eu.\"ID\" = ''{{UserID}}''\n                                                  AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                                                  AND ''{{IsAnonymous}}'' <> ''1''\n                                            )\n                                        )\n                                    )\n                              )\n                          )\n                          OR EXISTS (\n                              SELECT 1\n                              FROM \"__mj\".\"RecordAccessGrant\" AS rag_b\n                              WHERE rag_b.\"EntityID\" = te.\"ID\"\n                                AND (\n                                    (\"FormEntityBindingRecord\".\"TargetRecordUUID\" IS NOT NULL AND rag_b.\"RecordUUID\" = \"FormEntityBindingRecord\".\"TargetRecordUUID\")\n                                    OR (\"FormEntityBindingRecord\".\"TargetRecordUUID\" IS NULL AND rag_b.\"RecordKey\" = (CASE WHEN btrim((\"FormEntityBindingRecord\".\"TargetRecordID\")::text, E'' \\t\\r\\n\\f\\v\\u00a0'') ~* ''^ID\\|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'' THEN lower(substring(btrim((\"FormEntityBindingRecord\".\"TargetRecordID\")::text, E'' \\t\\r\\n\\f\\v\\u00a0'') FROM 4 FOR 36)) WHEN octet_length(convert_to(lower(btrim((\"FormEntityBindingRecord\".\"TargetRecordID\")::text, E'' \\t\\r\\n\\f\\v\\u00a0'')), ''UTF8'')) <= 350 THEN lower(btrim((\"FormEntityBindingRecord\".\"TargetRecordID\")::text, E'' \\t\\r\\n\\f\\v\\u00a0'')) ELSE ''sha256:'' || encode(sha256(convert_to(lower(btrim((\"FormEntityBindingRecord\".\"TargetRecordID\")::text, E'' \\t\\r\\n\\f\\v\\u00a0'')), ''UTF8'')), ''hex'') END))\n                                )\n                                AND rag_b.\"PropagatesToLinked\" = TRUE\n                                AND rag_b.\"CanRead\" = TRUE\n                                AND (rag_b.\"ExpiresAt\" IS NULL OR rag_b.\"ExpiresAt\" > NOW())\n                                AND (\n                                    rag_b.\"PrincipalType\" = ''Public''\n                                    OR (\n                                        rag_b.\"PrincipalType\" = ''Everyone''\n                                        AND EXISTS (\n                                            SELECT 1\n                                            FROM \"__mj\".\"User\" AS eu\n                                            WHERE eu.\"ID\" = ''{{UserID}}''\n                                              AND eu.\"ID\" <> ''273910DF-28F1-45C1-A8F8-6E9AD8E5F008''\n                                              AND ''{{IsAnonymous}}'' <> ''1''\n                                        )\n                                    )\n                                )\n                          )\n                      )\n                  )\n                  OR     (\n                      te.\"RecordAccessModel\" = ''Catalog''\n                      AND EXISTS (\n                          SELECT 1\n                          FROM \"__mj\".\"EntityPermission\" AS ep\n                          INNER JOIN \"__mj\".\"UserRole\" AS ur\n                              ON ur.\"RoleID\" = ep.\"RoleID\"\n                          WHERE ep.\"EntityID\" = te.\"ID\"\n                            AND ur.\"UserID\" = ''{{UserID}}''\n                            AND ep.\"CanRead\" = TRUE\n                            AND (ep.\"Type\" IS NULL OR ep.\"Type\" <> ''Deny'')\n                      )\n                      AND NOT EXISTS (\n                          SELECT 1\n                          FROM \"__mj\".\"EntityPermission\" AS epd\n                          INNER JOIN \"__mj\".\"UserRole\" AS urd\n                              ON urd.\"RoleID\" = epd.\"RoleID\"\n                          WHERE epd.\"EntityID\" = te.\"ID\"\n                            AND urd.\"UserID\" = ''{{UserID}}''\n                            AND epd.\"CanRead\" = TRUE\n                            AND epd.\"Type\" = ''Deny''\n                      )\n                  )\n              )\n        )\n    )\n)\n)"},"_meta":{"translatedBy":"generator","sourceDialect":"sqlserver","verified":true}}'
         WHERE "ID" = '0FF3CC13-67D8-4764-ADC2-A95E0A77F701'::uuid OR "Name" = 'UI: Accessible Form Entity Binding Records';
     ELSE
-        INSERT INTO "${mjSchema}"."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
+        INSERT INTO ${mjSchema}."RowLevelSecurityFilter" ("ID", "Name", "Description", "FilterText", "PlatformVariants")
         VALUES ('0FF3CC13-67D8-4764-ADC2-A95E0A77F701'::uuid, 'UI: Accessible Form Entity Binding Records', 'Native RecordAccessGrant read access for MJ_BizApps_Forms: Form Entity Binding Records.', '(
 (
 (
@@ -4305,11 +4305,11 @@ END $mj_flt$;
 
 -- 4. Dual-DB Projection & Closure Triggers
 
-CREATE OR REPLACE FUNCTION "${flyway:defaultSchema}"."trgFormCategory_ParentID_HierarchyClosure_func"()
+CREATE OR REPLACE FUNCTION ${flyway:defaultSchema}."trgFormCategory_ParentID_HierarchyClosure_func"()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = pg_catalog, "${mjSchema}", "${flyway:defaultSchema}", pg_temp
+SET search_path = pg_catalog, ${mjSchema}, ${flyway:defaultSchema}, pg_temp
 AS $fn$
 -- @mj-rls-closure-hash: 1f41fcfe22cb60af9adfbd28734e9e328d446cc76be6bca1a829c7c6b14dea66
 DECLARE
@@ -4373,7 +4373,7 @@ BEGIN
         RETURN NULL;
     END IF;
 
-    PERFORM "${mjSchema}"."fn_mj_rls_apply_hierarchy_closure_delta"(
+    PERFORM ${mjSchema}."fn_mj_rls_apply_hierarchy_closure_delta"(
         '43ECBEA3-6CFC-480C-823F-96B5DB201FE7'::uuid,
         'Containment',
         32,
@@ -4389,63 +4389,63 @@ BEGIN
 END;
 $fn$;
 
-COMMENT ON FUNCTION "${flyway:defaultSchema}"."trgFormCategory_ParentID_HierarchyClosure_func"() IS '@mj-rls-closure-hash: 1f41fcfe22cb60af9adfbd28734e9e328d446cc76be6bca1a829c7c6b14dea66';
+COMMENT ON FUNCTION ${flyway:defaultSchema}."trgFormCategory_ParentID_HierarchyClosure_func"() IS '@mj-rls-closure-hash: 1f41fcfe22cb60af9adfbd28734e9e328d446cc76be6bca1a829c7c6b14dea66';
 
-REVOKE ALL ON FUNCTION "${flyway:defaultSchema}"."trgFormCategory_ParentID_HierarchyClosure_func"() FROM PUBLIC;
+REVOKE ALL ON FUNCTION ${flyway:defaultSchema}."trgFormCategory_ParentID_HierarchyClosure_func"() FROM PUBLIC;
 
-DROP TRIGGER IF EXISTS "trgFormCategory_MaintainHierarchyClosure" ON "${flyway:defaultSchema}"."FormCategory";
+DROP TRIGGER IF EXISTS "trgFormCategory_MaintainHierarchyClosure" ON ${flyway:defaultSchema}."FormCategory";
 
-DROP TRIGGER IF EXISTS "trgFormCategory_MaintainHierarchyClosure_ins" ON "${flyway:defaultSchema}"."FormCategory";
+DROP TRIGGER IF EXISTS "trgFormCategory_MaintainHierarchyClosure_ins" ON ${flyway:defaultSchema}."FormCategory";
 
-DROP TRIGGER IF EXISTS "trgFormCategory_MaintainHierarchyClosure_upd" ON "${flyway:defaultSchema}"."FormCategory";
+DROP TRIGGER IF EXISTS "trgFormCategory_MaintainHierarchyClosure_upd" ON ${flyway:defaultSchema}."FormCategory";
 
-DROP TRIGGER IF EXISTS "trgFormCategory_MaintainHierarchyClosure_del" ON "${flyway:defaultSchema}"."FormCategory";
+DROP TRIGGER IF EXISTS "trgFormCategory_MaintainHierarchyClosure_del" ON ${flyway:defaultSchema}."FormCategory";
 
-DROP TRIGGER IF EXISTS "trgFormCategory_ParentID_HierarchyClosure_ins" ON "${flyway:defaultSchema}"."FormCategory";
+DROP TRIGGER IF EXISTS "trgFormCategory_ParentID_HierarchyClosure_ins" ON ${flyway:defaultSchema}."FormCategory";
 
-DROP TRIGGER IF EXISTS "trgFormCategory_ParentID_HierarchyClosure_upd" ON "${flyway:defaultSchema}"."FormCategory";
+DROP TRIGGER IF EXISTS "trgFormCategory_ParentID_HierarchyClosure_upd" ON ${flyway:defaultSchema}."FormCategory";
 
-DROP TRIGGER IF EXISTS "trgFormCategory_ParentID_HierarchyClosure_del" ON "${flyway:defaultSchema}"."FormCategory";
+DROP TRIGGER IF EXISTS "trgFormCategory_ParentID_HierarchyClosure_del" ON ${flyway:defaultSchema}."FormCategory";
 
 CREATE TRIGGER "trgFormCategory_ParentID_HierarchyClosure_ins"
-AFTER INSERT ON "${flyway:defaultSchema}"."FormCategory"
+AFTER INSERT ON ${flyway:defaultSchema}."FormCategory"
 REFERENCING NEW TABLE AS new_tbl
 FOR EACH STATEMENT
-EXECUTE FUNCTION "${flyway:defaultSchema}"."trgFormCategory_ParentID_HierarchyClosure_func"();
+EXECUTE FUNCTION ${flyway:defaultSchema}."trgFormCategory_ParentID_HierarchyClosure_func"();
 
 CREATE TRIGGER "trgFormCategory_ParentID_HierarchyClosure_upd"
-AFTER UPDATE ON "${flyway:defaultSchema}"."FormCategory"
+AFTER UPDATE ON ${flyway:defaultSchema}."FormCategory"
 REFERENCING OLD TABLE AS old_tbl NEW TABLE AS new_tbl
 FOR EACH STATEMENT
-EXECUTE FUNCTION "${flyway:defaultSchema}"."trgFormCategory_ParentID_HierarchyClosure_func"();
+EXECUTE FUNCTION ${flyway:defaultSchema}."trgFormCategory_ParentID_HierarchyClosure_func"();
 
 CREATE TRIGGER "trgFormCategory_ParentID_HierarchyClosure_del"
-AFTER DELETE ON "${flyway:defaultSchema}"."FormCategory"
+AFTER DELETE ON ${flyway:defaultSchema}."FormCategory"
 REFERENCING OLD TABLE AS old_tbl
 FOR EACH STATEMENT
-EXECUTE FUNCTION "${flyway:defaultSchema}"."trgFormCategory_ParentID_HierarchyClosure_func"();
+EXECUTE FUNCTION ${flyway:defaultSchema}."trgFormCategory_ParentID_HierarchyClosure_func"();
 
 DO $mj_rls_priv$
 BEGIN
     IF EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'mj_rls_bypass') THEN
-        GRANT USAGE ON SCHEMA "${flyway:defaultSchema}" TO "mj_rls_bypass";
-        GRANT SELECT ON "${flyway:defaultSchema}"."FormCategory" TO "mj_rls_bypass";
+        GRANT USAGE ON SCHEMA ${flyway:defaultSchema} TO "mj_rls_bypass";
+        GRANT SELECT ON ${flyway:defaultSchema}."FormCategory" TO "mj_rls_bypass";
         IF pg_has_role(current_user, 'mj_rls_bypass', 'MEMBER') THEN
-            ALTER FUNCTION "${flyway:defaultSchema}"."trgFormCategory_ParentID_HierarchyClosure_func"() OWNER TO "mj_rls_bypass";
+            ALTER FUNCTION ${flyway:defaultSchema}."trgFormCategory_ParentID_HierarchyClosure_func"() OWNER TO "mj_rls_bypass";
         END IF;
     END IF;
 END $mj_rls_priv$;
 
-CREATE OR REPLACE FUNCTION "${flyway:defaultSchema}"."trgForm_ProjectEntityAccessPolicy_func"()
+CREATE OR REPLACE FUNCTION ${flyway:defaultSchema}."trgForm_ProjectEntityAccessPolicy_func"()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = pg_catalog, "${mjSchema}", "${flyway:defaultSchema}", pg_temp
+SET search_path = pg_catalog, ${mjSchema}, ${flyway:defaultSchema}, pg_temp
 AS $fn$
 -- @mj-rls-policy-hash: d210c7272e6535ca0fec9e3c07436129d2f5a4c2955a0735892bc810dbd55504
 BEGIN
     IF TG_OP = 'DELETE' THEN
-        DELETE FROM "${mjSchema}"."RecordAccessGrant" AS rag
+        DELETE FROM ${mjSchema}."RecordAccessGrant" AS rag
         WHERE rag."SourceEntityID" = 'C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8'::uuid
           AND rag."SourceKind" IN ('Owner')
           AND rag."SourceRecordKey" IN (SELECT DISTINCT (o."ID")::text FROM old_tbl AS o);
@@ -4458,7 +4458,7 @@ BEGIN
         ) THEN
             RETURN NULL;
         END IF;
-        DELETE FROM "${mjSchema}"."RecordAccessGrant" AS rag
+        DELETE FROM ${mjSchema}."RecordAccessGrant" AS rag
         WHERE rag."SourceEntityID" = 'C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8'::uuid
           AND rag."SourceKind" IN ('Owner')
           AND rag."SourceRecordKey" IN (
@@ -4467,13 +4467,13 @@ BEGIN
               SELECT (n."ID")::text FROM new_tbl AS n
           );
     ELSE
-        DELETE FROM "${mjSchema}"."RecordAccessGrant" AS rag
+        DELETE FROM ${mjSchema}."RecordAccessGrant" AS rag
         WHERE rag."SourceEntityID" = 'C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8'::uuid
           AND rag."SourceKind" IN ('Owner')
           AND rag."SourceRecordKey" IN (SELECT DISTINCT (n."ID")::text FROM new_tbl AS n);
     END IF;
 
-    INSERT INTO "${mjSchema}"."RecordAccessGrant"
+    INSERT INTO ${mjSchema}."RecordAccessGrant"
         ("EntityID", "RecordUUID", "RecordKey", "PrincipalType", "PrincipalID",
          "CanRead", "CanUpdate", "CanDelete", "CanShare",
          "MaxVisibilityTier", "InheritUpHierarchy", "PropagatesToLinked",
@@ -4546,56 +4546,56 @@ BEGIN
 END;
 $fn$;
 
-COMMENT ON FUNCTION "${flyway:defaultSchema}"."trgForm_ProjectEntityAccessPolicy_func"() IS '@mj-rls-policy-hash: d210c7272e6535ca0fec9e3c07436129d2f5a4c2955a0735892bc810dbd55504';
+COMMENT ON FUNCTION ${flyway:defaultSchema}."trgForm_ProjectEntityAccessPolicy_func"() IS '@mj-rls-policy-hash: d210c7272e6535ca0fec9e3c07436129d2f5a4c2955a0735892bc810dbd55504';
 
-REVOKE ALL ON FUNCTION "${flyway:defaultSchema}"."trgForm_ProjectEntityAccessPolicy_func"() FROM PUBLIC;
+REVOKE ALL ON FUNCTION ${flyway:defaultSchema}."trgForm_ProjectEntityAccessPolicy_func"() FROM PUBLIC;
 
-DROP TRIGGER IF EXISTS "trgForm_ProjectEntityAccessPolicy_ins" ON "${flyway:defaultSchema}"."Form";
+DROP TRIGGER IF EXISTS "trgForm_ProjectEntityAccessPolicy_ins" ON ${flyway:defaultSchema}."Form";
 
-DROP TRIGGER IF EXISTS "trgForm_ProjectEntityAccessPolicy_upd" ON "${flyway:defaultSchema}"."Form";
+DROP TRIGGER IF EXISTS "trgForm_ProjectEntityAccessPolicy_upd" ON ${flyway:defaultSchema}."Form";
 
-DROP TRIGGER IF EXISTS "trgForm_ProjectEntityAccessPolicy_del" ON "${flyway:defaultSchema}"."Form";
+DROP TRIGGER IF EXISTS "trgForm_ProjectEntityAccessPolicy_del" ON ${flyway:defaultSchema}."Form";
 
 CREATE TRIGGER "trgForm_ProjectEntityAccessPolicy_ins"
-AFTER INSERT ON "${flyway:defaultSchema}"."Form"
+AFTER INSERT ON ${flyway:defaultSchema}."Form"
 REFERENCING NEW TABLE AS new_tbl
 FOR EACH STATEMENT
-EXECUTE FUNCTION "${flyway:defaultSchema}"."trgForm_ProjectEntityAccessPolicy_func"();
+EXECUTE FUNCTION ${flyway:defaultSchema}."trgForm_ProjectEntityAccessPolicy_func"();
 
 CREATE TRIGGER "trgForm_ProjectEntityAccessPolicy_upd"
-AFTER UPDATE ON "${flyway:defaultSchema}"."Form"
+AFTER UPDATE ON ${flyway:defaultSchema}."Form"
 REFERENCING OLD TABLE AS old_tbl NEW TABLE AS new_tbl
 FOR EACH STATEMENT
-EXECUTE FUNCTION "${flyway:defaultSchema}"."trgForm_ProjectEntityAccessPolicy_func"();
+EXECUTE FUNCTION ${flyway:defaultSchema}."trgForm_ProjectEntityAccessPolicy_func"();
 
 CREATE TRIGGER "trgForm_ProjectEntityAccessPolicy_del"
-AFTER DELETE ON "${flyway:defaultSchema}"."Form"
+AFTER DELETE ON ${flyway:defaultSchema}."Form"
 REFERENCING OLD TABLE AS old_tbl
 FOR EACH STATEMENT
-EXECUTE FUNCTION "${flyway:defaultSchema}"."trgForm_ProjectEntityAccessPolicy_func"();
+EXECUTE FUNCTION ${flyway:defaultSchema}."trgForm_ProjectEntityAccessPolicy_func"();
 
 DO $mj_rls_priv$
 BEGIN
     IF EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'mj_rls_bypass') THEN
-        GRANT USAGE ON SCHEMA "${flyway:defaultSchema}" TO "mj_rls_bypass";
-        GRANT SELECT ON "${flyway:defaultSchema}"."Form" TO "mj_rls_bypass";
+        GRANT USAGE ON SCHEMA ${flyway:defaultSchema} TO "mj_rls_bypass";
+        GRANT SELECT ON ${flyway:defaultSchema}."Form" TO "mj_rls_bypass";
         IF pg_has_role(current_user, 'mj_rls_bypass', 'MEMBER') THEN
-            ALTER FUNCTION "${flyway:defaultSchema}"."trgForm_ProjectEntityAccessPolicy_func"() OWNER TO "mj_rls_bypass";
+            ALTER FUNCTION ${flyway:defaultSchema}."trgForm_ProjectEntityAccessPolicy_func"() OWNER TO "mj_rls_bypass";
         END IF;
     END IF;
 END $mj_rls_priv$;
 
-CREATE OR REPLACE FUNCTION "${flyway:defaultSchema}"."trgFormDistributionRecipient_ProjectEntityAccessPolicy_func"()
+CREATE OR REPLACE FUNCTION ${flyway:defaultSchema}."trgFormDistributionRecipient_ProjectEntityAccessPolicy_func"()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = pg_catalog, "${mjSchema}", "${flyway:defaultSchema}", pg_temp
+SET search_path = pg_catalog, ${mjSchema}, ${flyway:defaultSchema}, pg_temp
 AS $fn$
 -- @mj-rls-policy-hash: 6182eda0bbfc5259a7df1fabf52b58cdb3b0062ce74e950149f2e696e5bf945d
 BEGIN
     IF TG_OP = 'DELETE' THEN
-        DELETE FROM "${mjSchema}"."RecordAccessGrant" AS rag
-        WHERE rag."SourceEntityID" = (SELECT "ID" FROM "${mjSchema}"."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND "SchemaName" = '${flyway:defaultSchema}' LIMIT 1)
+        DELETE FROM ${mjSchema}."RecordAccessGrant" AS rag
+        WHERE rag."SourceEntityID" = (SELECT "ID" FROM ${mjSchema}."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND LOWER("SchemaName") = LOWER('${flyway:defaultSchema}') LIMIT 1)
           AND rag."SourceKind" IN ('Owner', 'Team')
           AND rag."SourceRecordKey" IN (SELECT DISTINCT (o."ID")::text FROM old_tbl AS o);
         RETURN NULL;
@@ -4607,8 +4607,8 @@ BEGIN
         ) THEN
             RETURN NULL;
         END IF;
-        DELETE FROM "${mjSchema}"."RecordAccessGrant" AS rag
-        WHERE rag."SourceEntityID" = (SELECT "ID" FROM "${mjSchema}"."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND "SchemaName" = '${flyway:defaultSchema}' LIMIT 1)
+        DELETE FROM ${mjSchema}."RecordAccessGrant" AS rag
+        WHERE rag."SourceEntityID" = (SELECT "ID" FROM ${mjSchema}."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND LOWER("SchemaName") = LOWER('${flyway:defaultSchema}') LIMIT 1)
           AND rag."SourceKind" IN ('Owner', 'Team')
           AND rag."SourceRecordKey" IN (
               SELECT (o."ID")::text FROM old_tbl AS o
@@ -4616,13 +4616,13 @@ BEGIN
               SELECT (n."ID")::text FROM new_tbl AS n
           );
     ELSE
-        DELETE FROM "${mjSchema}"."RecordAccessGrant" AS rag
-        WHERE rag."SourceEntityID" = (SELECT "ID" FROM "${mjSchema}"."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND "SchemaName" = '${flyway:defaultSchema}' LIMIT 1)
+        DELETE FROM ${mjSchema}."RecordAccessGrant" AS rag
+        WHERE rag."SourceEntityID" = (SELECT "ID" FROM ${mjSchema}."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND LOWER("SchemaName") = LOWER('${flyway:defaultSchema}') LIMIT 1)
           AND rag."SourceKind" IN ('Owner', 'Team')
           AND rag."SourceRecordKey" IN (SELECT DISTINCT (n."ID")::text FROM new_tbl AS n);
     END IF;
 
-    INSERT INTO "${mjSchema}"."RecordAccessGrant"
+    INSERT INTO ${mjSchema}."RecordAccessGrant"
         ("EntityID", "RecordUUID", "RecordKey", "PrincipalType", "PrincipalID",
          "CanRead", "CanUpdate", "CanDelete", "CanShare",
          "MaxVisibilityTier", "InheritUpHierarchy", "PropagatesToLinked",
@@ -4646,7 +4646,7 @@ BEGIN
         MAX(u."ExpiresAt")
     FROM (
         SELECT
-            (SELECT "ID" FROM "${mjSchema}"."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND "SchemaName" = '${flyway:defaultSchema}' LIMIT 1) AS "EntityID",
+            (SELECT "ID" FROM ${mjSchema}."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND LOWER("SchemaName") = LOWER('${flyway:defaultSchema}') LIMIT 1) AS "EntityID",
             i."ID" AS "RecordUUID",
             (i."ID")::text::varchar(350) AS "RecordKey",
             'Person'::varchar(50) AS "PrincipalType",
@@ -4659,7 +4659,7 @@ BEGIN
             FALSE AS "InheritUpHierarchy",
             FALSE AS "PropagatesToLinked",
             'Owner'::varchar(30) AS "SourceKind",
-            (SELECT "ID" FROM "${mjSchema}"."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND "SchemaName" = '${flyway:defaultSchema}' LIMIT 1) AS "SourceEntityID",
+            (SELECT "ID" FROM ${mjSchema}."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND LOWER("SchemaName") = LOWER('${flyway:defaultSchema}') LIMIT 1) AS "SourceEntityID",
             (i."ID")::text::varchar(250) AS "SourceRecordKey",
             NULL::timestamptz AS "ExpiresAt"
         FROM new_tbl AS i
@@ -4682,7 +4682,7 @@ BEGIN
             FALSE AS "InheritUpHierarchy",
             FALSE AS "PropagatesToLinked",
             'Team'::varchar(30) AS "SourceKind",
-            (SELECT "ID" FROM "${mjSchema}"."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND "SchemaName" = '${flyway:defaultSchema}' LIMIT 1) AS "SourceEntityID",
+            (SELECT "ID" FROM ${mjSchema}."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND LOWER("SchemaName") = LOWER('${flyway:defaultSchema}') LIMIT 1) AS "SourceEntityID",
             (i."ID")::text::varchar(250) AS "SourceRecordKey",
             NULL::timestamptz AS "ExpiresAt"
         FROM new_tbl AS i
@@ -4705,7 +4705,7 @@ BEGIN
             FALSE AS "InheritUpHierarchy",
             TRUE AS "PropagatesToLinked",
             'Team'::varchar(30) AS "SourceKind",
-            (SELECT "ID" FROM "${mjSchema}"."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND "SchemaName" = '${flyway:defaultSchema}' LIMIT 1) AS "SourceEntityID",
+            (SELECT "ID" FROM ${mjSchema}."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND LOWER("SchemaName") = LOWER('${flyway:defaultSchema}') LIMIT 1) AS "SourceEntityID",
             (i."ID")::text::varchar(250) AS "SourceRecordKey",
             NULL::timestamptz AS "ExpiresAt"
         FROM new_tbl AS i
@@ -4720,55 +4720,55 @@ BEGIN
 END;
 $fn$;
 
-COMMENT ON FUNCTION "${flyway:defaultSchema}"."trgFormDistributionRecipient_ProjectEntityAccessPolicy_func"() IS '@mj-rls-policy-hash: 6182eda0bbfc5259a7df1fabf52b58cdb3b0062ce74e950149f2e696e5bf945d';
+COMMENT ON FUNCTION ${flyway:defaultSchema}."trgFormDistributionRecipient_ProjectEntityAccessPolicy_func"() IS '@mj-rls-policy-hash: 6182eda0bbfc5259a7df1fabf52b58cdb3b0062ce74e950149f2e696e5bf945d';
 
-REVOKE ALL ON FUNCTION "${flyway:defaultSchema}"."trgFormDistributionRecipient_ProjectEntityAccessPolicy_func"() FROM PUBLIC;
+REVOKE ALL ON FUNCTION ${flyway:defaultSchema}."trgFormDistributionRecipient_ProjectEntityAccessPolicy_func"() FROM PUBLIC;
 
-DROP TRIGGER IF EXISTS "trgFormDistributionRecipient_ProjectEntityAccessPolicy_ins" ON "${flyway:defaultSchema}"."FormDistributionRecipient";
+DROP TRIGGER IF EXISTS "trgFormDistributionRecipient_ProjectEntityAccessPolicy_ins" ON ${flyway:defaultSchema}."FormDistributionRecipient";
 
-DROP TRIGGER IF EXISTS "trgFormDistributionRecipient_ProjectEntityAccessPolicy_upd" ON "${flyway:defaultSchema}"."FormDistributionRecipient";
+DROP TRIGGER IF EXISTS "trgFormDistributionRecipient_ProjectEntityAccessPolicy_upd" ON ${flyway:defaultSchema}."FormDistributionRecipient";
 
-DROP TRIGGER IF EXISTS "trgFormDistributionRecipient_ProjectEntityAccessPolicy_del" ON "${flyway:defaultSchema}"."FormDistributionRecipient";
+DROP TRIGGER IF EXISTS "trgFormDistributionRecipient_ProjectEntityAccessPolicy_del" ON ${flyway:defaultSchema}."FormDistributionRecipient";
 
 CREATE TRIGGER "trgFormDistributionRecipient_ProjectEntityAccessPolicy_ins"
-AFTER INSERT ON "${flyway:defaultSchema}"."FormDistributionRecipient"
+AFTER INSERT ON ${flyway:defaultSchema}."FormDistributionRecipient"
 REFERENCING NEW TABLE AS new_tbl
 FOR EACH STATEMENT
-EXECUTE FUNCTION "${flyway:defaultSchema}"."trgFormDistributionRecipient_ProjectEntityAccessPolicy_func"();
+EXECUTE FUNCTION ${flyway:defaultSchema}."trgFormDistributionRecipient_ProjectEntityAccessPolicy_func"();
 
 CREATE TRIGGER "trgFormDistributionRecipient_ProjectEntityAccessPolicy_upd"
-AFTER UPDATE ON "${flyway:defaultSchema}"."FormDistributionRecipient"
+AFTER UPDATE ON ${flyway:defaultSchema}."FormDistributionRecipient"
 REFERENCING OLD TABLE AS old_tbl NEW TABLE AS new_tbl
 FOR EACH STATEMENT
-EXECUTE FUNCTION "${flyway:defaultSchema}"."trgFormDistributionRecipient_ProjectEntityAccessPolicy_func"();
+EXECUTE FUNCTION ${flyway:defaultSchema}."trgFormDistributionRecipient_ProjectEntityAccessPolicy_func"();
 
 CREATE TRIGGER "trgFormDistributionRecipient_ProjectEntityAccessPolicy_del"
-AFTER DELETE ON "${flyway:defaultSchema}"."FormDistributionRecipient"
+AFTER DELETE ON ${flyway:defaultSchema}."FormDistributionRecipient"
 REFERENCING OLD TABLE AS old_tbl
 FOR EACH STATEMENT
-EXECUTE FUNCTION "${flyway:defaultSchema}"."trgFormDistributionRecipient_ProjectEntityAccessPolicy_func"();
+EXECUTE FUNCTION ${flyway:defaultSchema}."trgFormDistributionRecipient_ProjectEntityAccessPolicy_func"();
 
 DO $mj_rls_priv$
 BEGIN
     IF EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'mj_rls_bypass') THEN
-        GRANT USAGE ON SCHEMA "${flyway:defaultSchema}" TO "mj_rls_bypass";
-        GRANT SELECT ON "${flyway:defaultSchema}"."FormDistributionRecipient" TO "mj_rls_bypass";
+        GRANT USAGE ON SCHEMA ${flyway:defaultSchema} TO "mj_rls_bypass";
+        GRANT SELECT ON ${flyway:defaultSchema}."FormDistributionRecipient" TO "mj_rls_bypass";
         IF pg_has_role(current_user, 'mj_rls_bypass', 'MEMBER') THEN
-            ALTER FUNCTION "${flyway:defaultSchema}"."trgFormDistributionRecipient_ProjectEntityAccessPolicy_func"() OWNER TO "mj_rls_bypass";
+            ALTER FUNCTION ${flyway:defaultSchema}."trgFormDistributionRecipient_ProjectEntityAccessPolicy_func"() OWNER TO "mj_rls_bypass";
         END IF;
     END IF;
 END $mj_rls_priv$;
 
-CREATE OR REPLACE FUNCTION "${flyway:defaultSchema}"."trgFormResponse_ProjectEntityAccessPolicy_func"()
+CREATE OR REPLACE FUNCTION ${flyway:defaultSchema}."trgFormResponse_ProjectEntityAccessPolicy_func"()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = pg_catalog, "${mjSchema}", "${flyway:defaultSchema}", pg_temp
+SET search_path = pg_catalog, ${mjSchema}, ${flyway:defaultSchema}, pg_temp
 AS $fn$
 -- @mj-rls-policy-hash: 6002a7821b1d177c2ff7049b3b22abff89d45229b8fb94bd6104671b2bce5bbb
 BEGIN
     IF TG_OP = 'DELETE' THEN
-        DELETE FROM "${mjSchema}"."RecordAccessGrant" AS rag
+        DELETE FROM ${mjSchema}."RecordAccessGrant" AS rag
         WHERE rag."SourceEntityID" = '63600739-7165-4BDC-B7D7-19A1B1951DFA'::uuid
           AND rag."SourceKind" IN ('Owner')
           AND rag."SourceRecordKey" IN (SELECT DISTINCT (o."ID")::text FROM old_tbl AS o);
@@ -4781,7 +4781,7 @@ BEGIN
         ) THEN
             RETURN NULL;
         END IF;
-        DELETE FROM "${mjSchema}"."RecordAccessGrant" AS rag
+        DELETE FROM ${mjSchema}."RecordAccessGrant" AS rag
         WHERE rag."SourceEntityID" = '63600739-7165-4BDC-B7D7-19A1B1951DFA'::uuid
           AND rag."SourceKind" IN ('Owner')
           AND rag."SourceRecordKey" IN (
@@ -4790,13 +4790,13 @@ BEGIN
               SELECT (n."ID")::text FROM new_tbl AS n
           );
     ELSE
-        DELETE FROM "${mjSchema}"."RecordAccessGrant" AS rag
+        DELETE FROM ${mjSchema}."RecordAccessGrant" AS rag
         WHERE rag."SourceEntityID" = '63600739-7165-4BDC-B7D7-19A1B1951DFA'::uuid
           AND rag."SourceKind" IN ('Owner')
           AND rag."SourceRecordKey" IN (SELECT DISTINCT (n."ID")::text FROM new_tbl AS n);
     END IF;
 
-    INSERT INTO "${mjSchema}"."RecordAccessGrant"
+    INSERT INTO ${mjSchema}."RecordAccessGrant"
         ("EntityID", "RecordUUID", "RecordKey", "PrincipalType", "PrincipalID",
          "CanRead", "CanUpdate", "CanDelete", "CanShare",
          "MaxVisibilityTier", "InheritUpHierarchy", "PropagatesToLinked",
@@ -4847,55 +4847,55 @@ BEGIN
 END;
 $fn$;
 
-COMMENT ON FUNCTION "${flyway:defaultSchema}"."trgFormResponse_ProjectEntityAccessPolicy_func"() IS '@mj-rls-policy-hash: 6002a7821b1d177c2ff7049b3b22abff89d45229b8fb94bd6104671b2bce5bbb';
+COMMENT ON FUNCTION ${flyway:defaultSchema}."trgFormResponse_ProjectEntityAccessPolicy_func"() IS '@mj-rls-policy-hash: 6002a7821b1d177c2ff7049b3b22abff89d45229b8fb94bd6104671b2bce5bbb';
 
-REVOKE ALL ON FUNCTION "${flyway:defaultSchema}"."trgFormResponse_ProjectEntityAccessPolicy_func"() FROM PUBLIC;
+REVOKE ALL ON FUNCTION ${flyway:defaultSchema}."trgFormResponse_ProjectEntityAccessPolicy_func"() FROM PUBLIC;
 
-DROP TRIGGER IF EXISTS "trgFormResponse_ProjectEntityAccessPolicy_ins" ON "${flyway:defaultSchema}"."FormResponse";
+DROP TRIGGER IF EXISTS "trgFormResponse_ProjectEntityAccessPolicy_ins" ON ${flyway:defaultSchema}."FormResponse";
 
-DROP TRIGGER IF EXISTS "trgFormResponse_ProjectEntityAccessPolicy_upd" ON "${flyway:defaultSchema}"."FormResponse";
+DROP TRIGGER IF EXISTS "trgFormResponse_ProjectEntityAccessPolicy_upd" ON ${flyway:defaultSchema}."FormResponse";
 
-DROP TRIGGER IF EXISTS "trgFormResponse_ProjectEntityAccessPolicy_del" ON "${flyway:defaultSchema}"."FormResponse";
+DROP TRIGGER IF EXISTS "trgFormResponse_ProjectEntityAccessPolicy_del" ON ${flyway:defaultSchema}."FormResponse";
 
 CREATE TRIGGER "trgFormResponse_ProjectEntityAccessPolicy_ins"
-AFTER INSERT ON "${flyway:defaultSchema}"."FormResponse"
+AFTER INSERT ON ${flyway:defaultSchema}."FormResponse"
 REFERENCING NEW TABLE AS new_tbl
 FOR EACH STATEMENT
-EXECUTE FUNCTION "${flyway:defaultSchema}"."trgFormResponse_ProjectEntityAccessPolicy_func"();
+EXECUTE FUNCTION ${flyway:defaultSchema}."trgFormResponse_ProjectEntityAccessPolicy_func"();
 
 CREATE TRIGGER "trgFormResponse_ProjectEntityAccessPolicy_upd"
-AFTER UPDATE ON "${flyway:defaultSchema}"."FormResponse"
+AFTER UPDATE ON ${flyway:defaultSchema}."FormResponse"
 REFERENCING OLD TABLE AS old_tbl NEW TABLE AS new_tbl
 FOR EACH STATEMENT
-EXECUTE FUNCTION "${flyway:defaultSchema}"."trgFormResponse_ProjectEntityAccessPolicy_func"();
+EXECUTE FUNCTION ${flyway:defaultSchema}."trgFormResponse_ProjectEntityAccessPolicy_func"();
 
 CREATE TRIGGER "trgFormResponse_ProjectEntityAccessPolicy_del"
-AFTER DELETE ON "${flyway:defaultSchema}"."FormResponse"
+AFTER DELETE ON ${flyway:defaultSchema}."FormResponse"
 REFERENCING OLD TABLE AS old_tbl
 FOR EACH STATEMENT
-EXECUTE FUNCTION "${flyway:defaultSchema}"."trgFormResponse_ProjectEntityAccessPolicy_func"();
+EXECUTE FUNCTION ${flyway:defaultSchema}."trgFormResponse_ProjectEntityAccessPolicy_func"();
 
 DO $mj_rls_priv$
 BEGIN
     IF EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'mj_rls_bypass') THEN
-        GRANT USAGE ON SCHEMA "${flyway:defaultSchema}" TO "mj_rls_bypass";
-        GRANT SELECT ON "${flyway:defaultSchema}"."FormResponse" TO "mj_rls_bypass";
+        GRANT USAGE ON SCHEMA ${flyway:defaultSchema} TO "mj_rls_bypass";
+        GRANT SELECT ON ${flyway:defaultSchema}."FormResponse" TO "mj_rls_bypass";
         IF pg_has_role(current_user, 'mj_rls_bypass', 'MEMBER') THEN
-            ALTER FUNCTION "${flyway:defaultSchema}"."trgFormResponse_ProjectEntityAccessPolicy_func"() OWNER TO "mj_rls_bypass";
+            ALTER FUNCTION ${flyway:defaultSchema}."trgFormResponse_ProjectEntityAccessPolicy_func"() OWNER TO "mj_rls_bypass";
         END IF;
     END IF;
 END $mj_rls_priv$;
 
-CREATE OR REPLACE FUNCTION "${flyway:defaultSchema}"."trgFormUpload_ProjectEntityAccessPolicy_func"()
+CREATE OR REPLACE FUNCTION ${flyway:defaultSchema}."trgFormUpload_ProjectEntityAccessPolicy_func"()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = pg_catalog, "${mjSchema}", "${flyway:defaultSchema}", pg_temp
+SET search_path = pg_catalog, ${mjSchema}, ${flyway:defaultSchema}, pg_temp
 AS $fn$
 -- @mj-rls-policy-hash: 705ef013df7dbbfc54e59da100f43c65389100ea42a526c5e649af7197ac9345
 BEGIN
     IF TG_OP = 'DELETE' THEN
-        DELETE FROM "${mjSchema}"."RecordAccessGrant" AS rag
+        DELETE FROM ${mjSchema}."RecordAccessGrant" AS rag
         WHERE rag."SourceEntityID" = '890AE739-1A57-4070-9358-D1788CC2C4C0'::uuid
           AND rag."SourceKind" IN ('Owner')
           AND rag."SourceRecordKey" IN (SELECT DISTINCT (o."ID")::text FROM old_tbl AS o);
@@ -4908,7 +4908,7 @@ BEGIN
         ) THEN
             RETURN NULL;
         END IF;
-        DELETE FROM "${mjSchema}"."RecordAccessGrant" AS rag
+        DELETE FROM ${mjSchema}."RecordAccessGrant" AS rag
         WHERE rag."SourceEntityID" = '890AE739-1A57-4070-9358-D1788CC2C4C0'::uuid
           AND rag."SourceKind" IN ('Owner')
           AND rag."SourceRecordKey" IN (
@@ -4917,13 +4917,13 @@ BEGIN
               SELECT (n."ID")::text FROM new_tbl AS n
           );
     ELSE
-        DELETE FROM "${mjSchema}"."RecordAccessGrant" AS rag
+        DELETE FROM ${mjSchema}."RecordAccessGrant" AS rag
         WHERE rag."SourceEntityID" = '890AE739-1A57-4070-9358-D1788CC2C4C0'::uuid
           AND rag."SourceKind" IN ('Owner')
           AND rag."SourceRecordKey" IN (SELECT DISTINCT (n."ID")::text FROM new_tbl AS n);
     END IF;
 
-    INSERT INTO "${mjSchema}"."RecordAccessGrant"
+    INSERT INTO ${mjSchema}."RecordAccessGrant"
         ("EntityID", "RecordUUID", "RecordKey", "PrincipalType", "PrincipalID",
          "CanRead", "CanUpdate", "CanDelete", "CanShare",
          "MaxVisibilityTier", "InheritUpHierarchy", "PropagatesToLinked",
@@ -4974,41 +4974,41 @@ BEGIN
 END;
 $fn$;
 
-COMMENT ON FUNCTION "${flyway:defaultSchema}"."trgFormUpload_ProjectEntityAccessPolicy_func"() IS '@mj-rls-policy-hash: 705ef013df7dbbfc54e59da100f43c65389100ea42a526c5e649af7197ac9345';
+COMMENT ON FUNCTION ${flyway:defaultSchema}."trgFormUpload_ProjectEntityAccessPolicy_func"() IS '@mj-rls-policy-hash: 705ef013df7dbbfc54e59da100f43c65389100ea42a526c5e649af7197ac9345';
 
-REVOKE ALL ON FUNCTION "${flyway:defaultSchema}"."trgFormUpload_ProjectEntityAccessPolicy_func"() FROM PUBLIC;
+REVOKE ALL ON FUNCTION ${flyway:defaultSchema}."trgFormUpload_ProjectEntityAccessPolicy_func"() FROM PUBLIC;
 
-DROP TRIGGER IF EXISTS "trgFormUpload_ProjectEntityAccessPolicy_ins" ON "${flyway:defaultSchema}"."FormUpload";
+DROP TRIGGER IF EXISTS "trgFormUpload_ProjectEntityAccessPolicy_ins" ON ${flyway:defaultSchema}."FormUpload";
 
-DROP TRIGGER IF EXISTS "trgFormUpload_ProjectEntityAccessPolicy_upd" ON "${flyway:defaultSchema}"."FormUpload";
+DROP TRIGGER IF EXISTS "trgFormUpload_ProjectEntityAccessPolicy_upd" ON ${flyway:defaultSchema}."FormUpload";
 
-DROP TRIGGER IF EXISTS "trgFormUpload_ProjectEntityAccessPolicy_del" ON "${flyway:defaultSchema}"."FormUpload";
+DROP TRIGGER IF EXISTS "trgFormUpload_ProjectEntityAccessPolicy_del" ON ${flyway:defaultSchema}."FormUpload";
 
 CREATE TRIGGER "trgFormUpload_ProjectEntityAccessPolicy_ins"
-AFTER INSERT ON "${flyway:defaultSchema}"."FormUpload"
+AFTER INSERT ON ${flyway:defaultSchema}."FormUpload"
 REFERENCING NEW TABLE AS new_tbl
 FOR EACH STATEMENT
-EXECUTE FUNCTION "${flyway:defaultSchema}"."trgFormUpload_ProjectEntityAccessPolicy_func"();
+EXECUTE FUNCTION ${flyway:defaultSchema}."trgFormUpload_ProjectEntityAccessPolicy_func"();
 
 CREATE TRIGGER "trgFormUpload_ProjectEntityAccessPolicy_upd"
-AFTER UPDATE ON "${flyway:defaultSchema}"."FormUpload"
+AFTER UPDATE ON ${flyway:defaultSchema}."FormUpload"
 REFERENCING OLD TABLE AS old_tbl NEW TABLE AS new_tbl
 FOR EACH STATEMENT
-EXECUTE FUNCTION "${flyway:defaultSchema}"."trgFormUpload_ProjectEntityAccessPolicy_func"();
+EXECUTE FUNCTION ${flyway:defaultSchema}."trgFormUpload_ProjectEntityAccessPolicy_func"();
 
 CREATE TRIGGER "trgFormUpload_ProjectEntityAccessPolicy_del"
-AFTER DELETE ON "${flyway:defaultSchema}"."FormUpload"
+AFTER DELETE ON ${flyway:defaultSchema}."FormUpload"
 REFERENCING OLD TABLE AS old_tbl
 FOR EACH STATEMENT
-EXECUTE FUNCTION "${flyway:defaultSchema}"."trgFormUpload_ProjectEntityAccessPolicy_func"();
+EXECUTE FUNCTION ${flyway:defaultSchema}."trgFormUpload_ProjectEntityAccessPolicy_func"();
 
 DO $mj_rls_priv$
 BEGIN
     IF EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'mj_rls_bypass') THEN
-        GRANT USAGE ON SCHEMA "${flyway:defaultSchema}" TO "mj_rls_bypass";
-        GRANT SELECT ON "${flyway:defaultSchema}"."FormUpload" TO "mj_rls_bypass";
+        GRANT USAGE ON SCHEMA ${flyway:defaultSchema} TO "mj_rls_bypass";
+        GRANT SELECT ON ${flyway:defaultSchema}."FormUpload" TO "mj_rls_bypass";
         IF pg_has_role(current_user, 'mj_rls_bypass', 'MEMBER') THEN
-            ALTER FUNCTION "${flyway:defaultSchema}"."trgFormUpload_ProjectEntityAccessPolicy_func"() OWNER TO "mj_rls_bypass";
+            ALTER FUNCTION ${flyway:defaultSchema}."trgFormUpload_ProjectEntityAccessPolicy_func"() OWNER TO "mj_rls_bypass";
         END IF;
     END IF;
 END $mj_rls_priv$;
@@ -5020,7 +5020,7 @@ DO $mj_backfill$
 BEGIN
 
 -- Backfill policy: Forms: Owner User
-INSERT INTO "${mjSchema}"."RecordAccessGrant"
+INSERT INTO ${mjSchema}."RecordAccessGrant"
     ("EntityID", "RecordUUID", "RecordKey", "PrincipalType", "PrincipalID",
      "CanRead", "CanUpdate", "CanDelete", "CanShare",
      "MaxVisibilityTier", "InheritUpHierarchy", "PropagatesToLinked",
@@ -5038,11 +5038,11 @@ SELECT
     'C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8'::uuid,
     LOWER(s."ID"::text),
     NULL::timestamptz
-FROM "${flyway:defaultSchema}"."Form" AS s
+FROM ${flyway:defaultSchema}."Form" AS s
 WHERE s."ID" IS NOT NULL
   AND s."OwnerUserID" IS NOT NULL
   AND NOT EXISTS (
-      SELECT 1 FROM "${mjSchema}"."RecordAccessGrant" AS ex
+      SELECT 1 FROM ${mjSchema}."RecordAccessGrant" AS ex
       WHERE ex."EntityID" = 'C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8'::uuid
         AND ex."RecordKey" = LOWER(s."ID"::text)
         AND ex."PrincipalType" = 'User'
@@ -5053,7 +5053,7 @@ WHERE s."ID" IS NOT NULL
   );
 
 -- Backfill policy: Forms: Published Template Public
-INSERT INTO "${mjSchema}"."RecordAccessGrant"
+INSERT INTO ${mjSchema}."RecordAccessGrant"
     ("EntityID", "RecordUUID", "RecordKey", "PrincipalType", "PrincipalID",
      "CanRead", "CanUpdate", "CanDelete", "CanShare",
      "MaxVisibilityTier", "InheritUpHierarchy", "PropagatesToLinked",
@@ -5071,12 +5071,12 @@ SELECT
     'C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8'::uuid,
     LOWER(s."ID"::text),
     NULL::timestamptz
-FROM "${flyway:defaultSchema}"."Form" AS s
+FROM ${flyway:defaultSchema}."Form" AS s
 WHERE s."ID" IS NOT NULL
   AND s."IsTemplate" = TRUE
   AND s."Status" = 'Published'
   AND NOT EXISTS (
-      SELECT 1 FROM "${mjSchema}"."RecordAccessGrant" AS ex
+      SELECT 1 FROM ${mjSchema}."RecordAccessGrant" AS ex
       WHERE ex."EntityID" = 'C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8'::uuid
         AND ex."RecordKey" = LOWER(s."ID"::text)
         AND ex."PrincipalType" = 'Public'
@@ -5087,7 +5087,7 @@ WHERE s."ID" IS NOT NULL
   );
 
 -- Backfill policy: FormDistributions: Active Recipient TeamJoin
-INSERT INTO "${mjSchema}"."RecordAccessGrant"
+INSERT INTO ${mjSchema}."RecordAccessGrant"
     ("EntityID", "RecordUUID", "RecordKey", "PrincipalType", "PrincipalID",
      "CanRead", "CanUpdate", "CanDelete", "CanShare",
      "MaxVisibilityTier", "InheritUpHierarchy", "PropagatesToLinked",
@@ -5102,32 +5102,32 @@ SELECT
     CAST(2 AS SMALLINT),
     FALSE, FALSE,
     'Team',
-    (SELECT "ID" FROM "${mjSchema}"."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND "SchemaName" = '${flyway:defaultSchema}' LIMIT 1),
+    (SELECT "ID" FROM ${mjSchema}."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND LOWER("SchemaName") = LOWER('${flyway:defaultSchema}') LIMIT 1),
     LOWER(s."ID"::text),
     NULL::timestamptz
-FROM "${flyway:defaultSchema}"."FormDistributionRecipient" AS s
+FROM ${flyway:defaultSchema}."FormDistributionRecipient" AS s
 WHERE s."FormDistributionID" IS NOT NULL
   AND s."PersonID" IS NOT NULL
   AND s."Status" <> 'Revoked'
   AND NOT EXISTS (
-      SELECT 1 FROM "${mjSchema}"."RecordAccessGrant" AS ex
+      SELECT 1 FROM ${mjSchema}."RecordAccessGrant" AS ex
       WHERE ex."EntityID" = '1FC60BDA-25B8-473B-ACE5-1238670D3535'::uuid
         AND ex."RecordKey" = LOWER(s."FormDistributionID"::text)
         AND ex."PrincipalType" = 'Person'
         AND ex."PrincipalID" = s."PersonID"
         AND ex."SourceKind" = 'Team'
-        AND ex."SourceEntityID" = (SELECT "ID" FROM "${mjSchema}"."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND "SchemaName" = '${flyway:defaultSchema}' LIMIT 1)
+        AND ex."SourceEntityID" = (SELECT "ID" FROM ${mjSchema}."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND LOWER("SchemaName") = LOWER('${flyway:defaultSchema}') LIMIT 1)
         AND ex."SourceRecordKey" = LOWER(s."ID"::text)
   );
 
 -- Backfill policy: FormDistributionRecipients: Subject Person
-INSERT INTO "${mjSchema}"."RecordAccessGrant"
+INSERT INTO ${mjSchema}."RecordAccessGrant"
     ("EntityID", "RecordUUID", "RecordKey", "PrincipalType", "PrincipalID",
      "CanRead", "CanUpdate", "CanDelete", "CanShare",
      "MaxVisibilityTier", "InheritUpHierarchy", "PropagatesToLinked",
      "SourceKind", "SourceEntityID", "SourceRecordKey", "ExpiresAt")
 SELECT
-    (SELECT "ID" FROM "${mjSchema}"."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND "SchemaName" = '${flyway:defaultSchema}' LIMIT 1),
+    (SELECT "ID" FROM ${mjSchema}."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND LOWER("SchemaName") = LOWER('${flyway:defaultSchema}') LIMIT 1),
     s."ID",
     LOWER(s."ID"::text),
     'Person',
@@ -5136,26 +5136,26 @@ SELECT
     CAST(0 AS SMALLINT),
     FALSE, FALSE,
     'Owner',
-    (SELECT "ID" FROM "${mjSchema}"."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND "SchemaName" = '${flyway:defaultSchema}' LIMIT 1),
+    (SELECT "ID" FROM ${mjSchema}."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND LOWER("SchemaName") = LOWER('${flyway:defaultSchema}') LIMIT 1),
     LOWER(s."ID"::text),
     NULL::timestamptz
-FROM "${flyway:defaultSchema}"."FormDistributionRecipient" AS s
+FROM ${flyway:defaultSchema}."FormDistributionRecipient" AS s
 WHERE s."ID" IS NOT NULL
   AND s."PersonID" IS NOT NULL
   AND s."Status" <> 'Revoked'
   AND NOT EXISTS (
-      SELECT 1 FROM "${mjSchema}"."RecordAccessGrant" AS ex
-      WHERE ex."EntityID" = (SELECT "ID" FROM "${mjSchema}"."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND "SchemaName" = '${flyway:defaultSchema}' LIMIT 1)
+      SELECT 1 FROM ${mjSchema}."RecordAccessGrant" AS ex
+      WHERE ex."EntityID" = (SELECT "ID" FROM ${mjSchema}."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND LOWER("SchemaName") = LOWER('${flyway:defaultSchema}') LIMIT 1)
         AND ex."RecordKey" = LOWER(s."ID"::text)
         AND ex."PrincipalType" = 'Person'
         AND ex."PrincipalID" = s."PersonID"
         AND ex."SourceKind" = 'Owner'
-        AND ex."SourceEntityID" = (SELECT "ID" FROM "${mjSchema}"."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND "SchemaName" = '${flyway:defaultSchema}' LIMIT 1)
+        AND ex."SourceEntityID" = (SELECT "ID" FROM ${mjSchema}."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND LOWER("SchemaName") = LOWER('${flyway:defaultSchema}') LIMIT 1)
         AND ex."SourceRecordKey" = LOWER(s."ID"::text)
   );
 
 -- Backfill policy: FormResponses: Respondent Person Owner
-INSERT INTO "${mjSchema}"."RecordAccessGrant"
+INSERT INTO ${mjSchema}."RecordAccessGrant"
     ("EntityID", "RecordUUID", "RecordKey", "PrincipalType", "PrincipalID",
      "CanRead", "CanUpdate", "CanDelete", "CanShare",
      "MaxVisibilityTier", "InheritUpHierarchy", "PropagatesToLinked",
@@ -5173,11 +5173,11 @@ SELECT
     '63600739-7165-4BDC-B7D7-19A1B1951DFA'::uuid,
     LOWER(s."ID"::text),
     NULL::timestamptz
-FROM "${flyway:defaultSchema}"."FormResponse" AS s
+FROM ${flyway:defaultSchema}."FormResponse" AS s
 WHERE s."ID" IS NOT NULL
   AND s."RespondentPersonID" IS NOT NULL
   AND NOT EXISTS (
-      SELECT 1 FROM "${mjSchema}"."RecordAccessGrant" AS ex
+      SELECT 1 FROM ${mjSchema}."RecordAccessGrant" AS ex
       WHERE ex."EntityID" = '63600739-7165-4BDC-B7D7-19A1B1951DFA'::uuid
         AND ex."RecordKey" = LOWER(s."ID"::text)
         AND ex."PrincipalType" = 'Person'
@@ -5188,7 +5188,7 @@ WHERE s."ID" IS NOT NULL
   );
 
 -- Backfill policy: FormResponses: Recipient Person TeamJoin
-INSERT INTO "${mjSchema}"."RecordAccessGrant"
+INSERT INTO ${mjSchema}."RecordAccessGrant"
     ("EntityID", "RecordUUID", "RecordKey", "PrincipalType", "PrincipalID",
      "CanRead", "CanUpdate", "CanDelete", "CanShare",
      "MaxVisibilityTier", "InheritUpHierarchy", "PropagatesToLinked",
@@ -5203,26 +5203,26 @@ SELECT
     CAST(0 AS SMALLINT),
     FALSE, TRUE,
     'Team',
-    (SELECT "ID" FROM "${mjSchema}"."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND "SchemaName" = '${flyway:defaultSchema}' LIMIT 1),
+    (SELECT "ID" FROM ${mjSchema}."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND LOWER("SchemaName") = LOWER('${flyway:defaultSchema}') LIMIT 1),
     LOWER(s."ID"::text),
     NULL::timestamptz
-FROM "${flyway:defaultSchema}"."FormDistributionRecipient" AS s
+FROM ${flyway:defaultSchema}."FormDistributionRecipient" AS s
 WHERE s."FormResponseID" IS NOT NULL
   AND s."PersonID" IS NOT NULL
   AND s."Status" <> 'Revoked'
   AND NOT EXISTS (
-      SELECT 1 FROM "${mjSchema}"."RecordAccessGrant" AS ex
+      SELECT 1 FROM ${mjSchema}."RecordAccessGrant" AS ex
       WHERE ex."EntityID" = '63600739-7165-4BDC-B7D7-19A1B1951DFA'::uuid
         AND ex."RecordKey" = LOWER(s."FormResponseID"::text)
         AND ex."PrincipalType" = 'Person'
         AND ex."PrincipalID" = s."PersonID"
         AND ex."SourceKind" = 'Team'
-        AND ex."SourceEntityID" = (SELECT "ID" FROM "${mjSchema}"."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND "SchemaName" = '${flyway:defaultSchema}' LIMIT 1)
+        AND ex."SourceEntityID" = (SELECT "ID" FROM ${mjSchema}."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND LOWER("SchemaName") = LOWER('${flyway:defaultSchema}') LIMIT 1)
         AND ex."SourceRecordKey" = LOWER(s."ID"::text)
   );
 
 -- Backfill policy: FormUploads: Uploader User Owner
-INSERT INTO "${mjSchema}"."RecordAccessGrant"
+INSERT INTO ${mjSchema}."RecordAccessGrant"
     ("EntityID", "RecordUUID", "RecordKey", "PrincipalType", "PrincipalID",
      "CanRead", "CanUpdate", "CanDelete", "CanShare",
      "MaxVisibilityTier", "InheritUpHierarchy", "PropagatesToLinked",
@@ -5240,11 +5240,11 @@ SELECT
     '890AE739-1A57-4070-9358-D1788CC2C4C0'::uuid,
     LOWER(s."ID"::text),
     NULL::timestamptz
-FROM "${flyway:defaultSchema}"."FormUpload" AS s
+FROM ${flyway:defaultSchema}."FormUpload" AS s
 WHERE s."ID" IS NOT NULL
   AND s."UploadedByUserID" IS NOT NULL
   AND NOT EXISTS (
-      SELECT 1 FROM "${mjSchema}"."RecordAccessGrant" AS ex
+      SELECT 1 FROM ${mjSchema}."RecordAccessGrant" AS ex
       WHERE ex."EntityID" = '890AE739-1A57-4070-9358-D1788CC2C4C0'::uuid
         AND ex."RecordKey" = LOWER(s."ID"::text)
         AND ex."PrincipalType" = 'User'
@@ -5257,14 +5257,14 @@ WHERE s."ID" IS NOT NULL
 -- Backfill FormCategory Containment closure
 WITH RECURSIVE _fc AS (
     SELECT "ID" AS ancestor_id, "ID" AS descendant_id, 0 AS depth
-    FROM "${flyway:defaultSchema}"."FormCategory"
+    FROM ${flyway:defaultSchema}."FormCategory"
     UNION ALL
     SELECT p.ancestor_id, c."ID" AS descendant_id, p.depth + 1
     FROM _fc AS p
-    INNER JOIN "${flyway:defaultSchema}"."FormCategory" AS c ON c."ParentID" = p.descendant_id
+    INNER JOIN ${flyway:defaultSchema}."FormCategory" AS c ON c."ParentID" = p.descendant_id
     WHERE p.depth < 32
 )
-INSERT INTO "${mjSchema}"."RecordHierarchyClosure"
+INSERT INTO ${mjSchema}."RecordHierarchyClosure"
     ("EntityID", "AncestorUUID", "DescendantUUID", "AncestorKey", "DescendantKey", "Depth", "InheritanceScope")
 SELECT
     '43ECBEA3-6CFC-480C-823F-96B5DB201FE7'::uuid, ancestor_id, descendant_id,
@@ -5274,107 +5274,107 @@ FROM _fc
 GROUP BY ancestor_id, descendant_id
 ON CONFLICT ("EntityID", "AncestorKey", "DescendantKey", "InheritanceScope") DO NOTHING;
 
-UPDATE "${mjSchema}"."EntityPermission"
+UPDATE ${mjSchema}."EntityPermission"
 SET "ReadRLSFilterID" = '79853A4E-A176-4798-ACE6-EBC859B92B89'::uuid
 WHERE "EntityID" = 'C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8'::uuid
   AND "RoleID" = 'E0AFCCEC-6A37-EF11-86D4-000D3A4E707E'::uuid
   AND ("Type" IS NULL OR "Type" = 'Allow');
 
-UPDATE "${mjSchema}"."EntityPermission"
+UPDATE ${mjSchema}."EntityPermission"
 SET "ReadRLSFilterID" = '06C2A59F-09D5-4924-8F00-6B4513CDA010'::uuid
 WHERE "EntityID" = '622E2804-5B6D-4B43-92A4-294ADC538F50'::uuid
   AND "RoleID" = 'E0AFCCEC-6A37-EF11-86D4-000D3A4E707E'::uuid
   AND ("Type" IS NULL OR "Type" = 'Allow');
 
-UPDATE "${mjSchema}"."EntityPermission"
+UPDATE ${mjSchema}."EntityPermission"
 SET "ReadRLSFilterID" = 'DDA723B6-C72A-4EB4-AAF5-31AC4D51DB80'::uuid
 WHERE "EntityID" = 'A3BFAA2D-3158-4EED-9934-76D1E35D20F6'::uuid
   AND "RoleID" = 'E0AFCCEC-6A37-EF11-86D4-000D3A4E707E'::uuid
   AND ("Type" IS NULL OR "Type" = 'Allow');
 
-UPDATE "${mjSchema}"."EntityPermission"
+UPDATE ${mjSchema}."EntityPermission"
 SET "ReadRLSFilterID" = '920894ED-C1B8-46A2-854B-974C8D68CCE2'::uuid
 WHERE "EntityID" = 'C396B99F-0677-47F8-BAEF-BCB08DE5CF97'::uuid
   AND "RoleID" = 'E0AFCCEC-6A37-EF11-86D4-000D3A4E707E'::uuid
   AND ("Type" IS NULL OR "Type" = 'Allow');
 
-UPDATE "${mjSchema}"."EntityPermission"
+UPDATE ${mjSchema}."EntityPermission"
 SET "ReadRLSFilterID" = 'C4B3C2A8-702B-476C-872C-9BDB5AB926C8'::uuid
 WHERE "EntityID" = 'BF3016E2-8BA7-4975-83B6-02C9435C1441'::uuid
   AND "RoleID" = 'E0AFCCEC-6A37-EF11-86D4-000D3A4E707E'::uuid
   AND ("Type" IS NULL OR "Type" = 'Allow');
 
-UPDATE "${mjSchema}"."EntityPermission"
+UPDATE ${mjSchema}."EntityPermission"
 SET "ReadRLSFilterID" = 'CED06902-AE7F-4CCF-A150-BBCBBFC30461'::uuid
-WHERE "EntityID" = (SELECT "ID" FROM "${mjSchema}"."Entity" WHERE "BaseTable" = 'FormScreen' AND "SchemaName" = '${flyway:defaultSchema}' LIMIT 1)
+WHERE "EntityID" = (SELECT "ID" FROM ${mjSchema}."Entity" WHERE "BaseTable" = 'FormScreen' AND LOWER("SchemaName") = LOWER('${flyway:defaultSchema}') LIMIT 1)
   AND "RoleID" = 'E0AFCCEC-6A37-EF11-86D4-000D3A4E707E'::uuid
   AND ("Type" IS NULL OR "Type" = 'Allow');
 
-UPDATE "${mjSchema}"."EntityPermission"
+UPDATE ${mjSchema}."EntityPermission"
 SET "ReadRLSFilterID" = 'F4A87FA3-F6C6-4A6C-9842-C6BB6686979B'::uuid
 WHERE "EntityID" = '1FC60BDA-25B8-473B-ACE5-1238670D3535'::uuid
   AND "RoleID" = 'E0AFCCEC-6A37-EF11-86D4-000D3A4E707E'::uuid
   AND ("Type" IS NULL OR "Type" = 'Allow');
 
-UPDATE "${mjSchema}"."EntityPermission"
+UPDATE ${mjSchema}."EntityPermission"
 SET "ReadRLSFilterID" = 'E35D3639-52A2-4B62-8F74-2A74E794F7E5'::uuid
-WHERE "EntityID" = (SELECT "ID" FROM "${mjSchema}"."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND "SchemaName" = '${flyway:defaultSchema}' LIMIT 1)
+WHERE "EntityID" = (SELECT "ID" FROM ${mjSchema}."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND LOWER("SchemaName") = LOWER('${flyway:defaultSchema}') LIMIT 1)
   AND "RoleID" = 'E0AFCCEC-6A37-EF11-86D4-000D3A4E707E'::uuid
   AND ("Type" IS NULL OR "Type" = 'Allow');
 
-UPDATE "${mjSchema}"."EntityPermission"
+UPDATE ${mjSchema}."EntityPermission"
 SET "ReadRLSFilterID" = 'F6D0744A-BC5D-4A18-B5D6-5BCA95103B9A'::uuid
 WHERE "EntityID" = '63600739-7165-4BDC-B7D7-19A1B1951DFA'::uuid
   AND "RoleID" = 'E0AFCCEC-6A37-EF11-86D4-000D3A4E707E'::uuid
   AND ("Type" IS NULL OR "Type" = 'Allow');
 
-UPDATE "${mjSchema}"."EntityPermission"
+UPDATE ${mjSchema}."EntityPermission"
 SET "ReadRLSFilterID" = '36FF8E56-2BE8-4FDF-B14B-996FC8AB557A'::uuid
 WHERE "EntityID" = 'D03BCDF5-0B32-4EA8-88E8-F73D70A90810'::uuid
   AND "RoleID" = 'E0AFCCEC-6A37-EF11-86D4-000D3A4E707E'::uuid
   AND ("Type" IS NULL OR "Type" = 'Allow');
 
-UPDATE "${mjSchema}"."EntityPermission"
+UPDATE ${mjSchema}."EntityPermission"
 SET "ReadRLSFilterID" = '6660C407-94CC-479E-9BD8-E5B61E418E8E'::uuid
 WHERE "EntityID" = '890AE739-1A57-4070-9358-D1788CC2C4C0'::uuid
   AND "RoleID" = 'E0AFCCEC-6A37-EF11-86D4-000D3A4E707E'::uuid
   AND ("Type" IS NULL OR "Type" = 'Allow');
 
-UPDATE "${mjSchema}"."EntityPermission"
+UPDATE ${mjSchema}."EntityPermission"
 SET "ReadRLSFilterID" = '1F80C7AD-373C-410B-9C5D-3887EDD76660'::uuid
 WHERE "EntityID" = 'B91DEFE0-A2C5-4462-BBC3-D3BFD01D631A'::uuid
   AND "RoleID" = 'E0AFCCEC-6A37-EF11-86D4-000D3A4E707E'::uuid
   AND ("Type" IS NULL OR "Type" = 'Allow');
 
-UPDATE "${mjSchema}"."EntityPermission"
+UPDATE ${mjSchema}."EntityPermission"
 SET "ReadRLSFilterID" = 'A0E85854-FA63-417C-9B7E-9828A0D47ACC'::uuid
-WHERE "EntityID" = (SELECT "ID" FROM "${mjSchema}"."Entity" WHERE "BaseTable" = 'FormAutomationEvent' AND "SchemaName" = '${flyway:defaultSchema}' LIMIT 1)
+WHERE "EntityID" = (SELECT "ID" FROM ${mjSchema}."Entity" WHERE "BaseTable" = 'FormAutomationEvent' AND LOWER("SchemaName") = LOWER('${flyway:defaultSchema}') LIMIT 1)
   AND "RoleID" = 'E0AFCCEC-6A37-EF11-86D4-000D3A4E707E'::uuid
   AND ("Type" IS NULL OR "Type" = 'Allow');
 
-UPDATE "${mjSchema}"."EntityPermission"
+UPDATE ${mjSchema}."EntityPermission"
 SET "ReadRLSFilterID" = '6EE61454-2C28-45EF-9994-60A7EA77CE80'::uuid
 WHERE "EntityID" = 'DC399B21-517E-4E71-9571-037AB9E2641E'::uuid
   AND "RoleID" = 'E0AFCCEC-6A37-EF11-86D4-000D3A4E707E'::uuid
   AND ("Type" IS NULL OR "Type" = 'Allow');
 
-UPDATE "${mjSchema}"."EntityPermission"
+UPDATE ${mjSchema}."EntityPermission"
 SET "ReadRLSFilterID" = '08C728E3-0CAC-4F93-9BF8-329C1037C173'::uuid
 WHERE "EntityID" = 'C7F71A7D-FA84-45E8-BDE3-FE1CCC46A778'::uuid
   AND "RoleID" = 'E0AFCCEC-6A37-EF11-86D4-000D3A4E707E'::uuid
   AND ("Type" IS NULL OR "Type" = 'Allow');
 
-UPDATE "${mjSchema}"."EntityPermission"
+UPDATE ${mjSchema}."EntityPermission"
 SET "ReadRLSFilterID" = '0FF3CC13-67D8-4764-ADC2-A95E0A77F701'::uuid
 WHERE "EntityID" = 'ED974050-6DA2-40DA-813B-38927002246B'::uuid
   AND "RoleID" = 'E0AFCCEC-6A37-EF11-86D4-000D3A4E707E'::uuid
   AND ("Type" IS NULL OR "Type" = 'Allow');
 
-UPDATE "${mjSchema}"."Entity"
+UPDATE ${mjSchema}."Entity"
 SET "RecordAccessModel" = 'RecordGrant'
-WHERE "ID" IN ('C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8'::uuid, '622E2804-5B6D-4B43-92A4-294ADC538F50'::uuid, 'A3BFAA2D-3158-4EED-9934-76D1E35D20F6'::uuid, 'C396B99F-0677-47F8-BAEF-BCB08DE5CF97'::uuid, 'BF3016E2-8BA7-4975-83B6-02C9435C1441'::uuid, (SELECT "ID" FROM "${mjSchema}"."Entity" WHERE "BaseTable" = 'FormScreen' AND "SchemaName" = '${flyway:defaultSchema}' LIMIT 1), '1FC60BDA-25B8-473B-ACE5-1238670D3535'::uuid, (SELECT "ID" FROM "${mjSchema}"."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND "SchemaName" = '${flyway:defaultSchema}' LIMIT 1), '63600739-7165-4BDC-B7D7-19A1B1951DFA'::uuid, 'D03BCDF5-0B32-4EA8-88E8-F73D70A90810'::uuid, '890AE739-1A57-4070-9358-D1788CC2C4C0'::uuid, 'B91DEFE0-A2C5-4462-BBC3-D3BFD01D631A'::uuid, (SELECT "ID" FROM "${mjSchema}"."Entity" WHERE "BaseTable" = 'FormAutomationEvent' AND "SchemaName" = '${flyway:defaultSchema}' LIMIT 1), 'DC399B21-517E-4E71-9571-037AB9E2641E'::uuid, 'C7F71A7D-FA84-45E8-BDE3-FE1CCC46A778'::uuid, 'ED974050-6DA2-40DA-813B-38927002246B'::uuid);
+WHERE "ID" IN ('C6DB9AD8-11EA-451B-B0E1-71D7BFD894B8'::uuid, '622E2804-5B6D-4B43-92A4-294ADC538F50'::uuid, 'A3BFAA2D-3158-4EED-9934-76D1E35D20F6'::uuid, 'C396B99F-0677-47F8-BAEF-BCB08DE5CF97'::uuid, 'BF3016E2-8BA7-4975-83B6-02C9435C1441'::uuid, (SELECT "ID" FROM ${mjSchema}."Entity" WHERE "BaseTable" = 'FormScreen' AND LOWER("SchemaName") = LOWER('${flyway:defaultSchema}') LIMIT 1), '1FC60BDA-25B8-473B-ACE5-1238670D3535'::uuid, (SELECT "ID" FROM ${mjSchema}."Entity" WHERE "BaseTable" = 'FormDistributionRecipient' AND LOWER("SchemaName") = LOWER('${flyway:defaultSchema}') LIMIT 1), '63600739-7165-4BDC-B7D7-19A1B1951DFA'::uuid, 'D03BCDF5-0B32-4EA8-88E8-F73D70A90810'::uuid, '890AE739-1A57-4070-9358-D1788CC2C4C0'::uuid, 'B91DEFE0-A2C5-4462-BBC3-D3BFD01D631A'::uuid, (SELECT "ID" FROM ${mjSchema}."Entity" WHERE "BaseTable" = 'FormAutomationEvent' AND LOWER("SchemaName") = LOWER('${flyway:defaultSchema}') LIMIT 1), 'DC399B21-517E-4E71-9571-037AB9E2641E'::uuid, 'C7F71A7D-FA84-45E8-BDE3-FE1CCC46A778'::uuid, 'ED974050-6DA2-40DA-813B-38927002246B'::uuid);
 
-UPDATE "${mjSchema}"."Entity"
+UPDATE ${mjSchema}."Entity"
 SET "HasContainmentClosure" = TRUE
 WHERE "ID" IN ('43ECBEA3-6CFC-480C-823F-96B5DB201FE7'::uuid);
 
