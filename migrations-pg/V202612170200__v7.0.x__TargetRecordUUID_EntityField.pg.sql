@@ -36,23 +36,9 @@ AS $$
     END;
 $$;
 
-DO $mj_expr$
-BEGIN
-    IF EXISTS (
-        SELECT 1
-        FROM information_schema.columns
-        WHERE LOWER(table_schema) = LOWER('${flyway:defaultSchema}')
-          AND table_name = 'FormEntityBindingRecord'
-          AND column_name = 'TargetRecordUUID'
-          AND is_generated = 'ALWAYS'
-    ) THEN
-        ALTER TABLE ${flyway:defaultSchema}."FormEntityBindingRecord"
-            ALTER COLUMN "TargetRecordUUID"
-            SET EXPRESSION AS (${flyway:defaultSchema}."fnExtractTargetRecordUUID"("TargetRecordID"));
-    END IF;
-END $mj_expr$;
-
 -- Register TargetRecordUUID EntityField on MJ_BizApps_Forms: Form Entity Binding Records
+-- (TargetRecordUUID is already created with the short fnExtractTargetRecordUUID expression
+-- in V202612081500 for full PostgreSQL 16 and 17 compatibility.)
 INSERT INTO "${mjSchema}"."EntityField" (
     "ID",
     "EntityID",

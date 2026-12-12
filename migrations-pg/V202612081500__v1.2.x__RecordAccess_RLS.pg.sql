@@ -10,6 +10,23 @@
 
 
 -- 1. Stored generated RecordUUID columns & partial indexes
+-- Uses an IMMUTABLE helper function so the stored generated expression stays under 255 chars
+-- (compatible with both PostgreSQL 16 and 17 and MJ EntityField.DefaultValue varchar(255)).
+
+CREATE OR REPLACE FUNCTION ${flyway:defaultSchema}."fnExtractTargetRecordUUID"(p_target_record_id TEXT)
+RETURNS UUID
+LANGUAGE sql
+IMMUTABLE
+PARALLEL SAFE
+AS $$
+    SELECT CASE
+        WHEN btrim(p_target_record_id) ~* '^id\|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+            THEN substring(btrim(p_target_record_id) FROM 4 FOR 36)::uuid
+        WHEN btrim(p_target_record_id) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+            THEN btrim(p_target_record_id)::uuid
+        ELSE NULL
+    END;
+$$;
 
 DO $mj_col$
 BEGIN
@@ -21,13 +38,7 @@ BEGIN
     ) THEN
         ALTER TABLE ${flyway:defaultSchema}."FormEntityBindingRecord"
             ADD COLUMN "TargetRecordUUID" uuid GENERATED ALWAYS AS (
-                CASE
-                    WHEN btrim("TargetRecordID") ~* '^id\|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-                        THEN substring(btrim("TargetRecordID") FROM 4 FOR 36)::uuid
-                    WHEN btrim("TargetRecordID") ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-                        THEN btrim("TargetRecordID")::uuid
-                    ELSE NULL
-                END
+                ${flyway:defaultSchema}."fnExtractTargetRecordUUID"("TargetRecordID")
             ) STORED;
     END IF;
 END $mj_col$;
