@@ -170,10 +170,10 @@ importers:
         specifier: '>=6.3.0-edge.4 <6.4.0'
         version: 6.3.0-edge.4
       '@mj-biz-apps/forms-core-entities-server':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../CoreEntitiesServer
       '@mj-biz-apps/forms-entities':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../Entities
       zod:
         specifier: ^3.25.76
@@ -243,7 +243,7 @@ importers:
         specifier: '>=6.3.0-edge.4 <6.4.0'
         version: 6.3.0-edge.4(@angular/core@21.2.22(@angular/compiler@21.2.22)(rxjs@7.8.2))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@mj-biz-apps/forms-entities':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../Entities
     devDependencies:
       '@angular/animations':
@@ -328,7 +328,7 @@ importers:
         specifier: '>=6.3.0-edge.4 <6.4.0'
         version: 6.3.0-edge.4(@aws-sdk/credential-provider-node@3.972.102)(@modelcontextprotocol/sdk@1.30.0(zod@4.6.7))(@smithy/signature-v4@5.7.6)(@types/node@25.9.5)(axios@1.19.0)(chokidar@3.6.0)(encoding@0.1.13)(typescript@5.9.3)(ws@8.22.1)(zod@4.6.7)
       '@mj-biz-apps/forms-entities':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../Entities
     devDependencies:
       '@modelcontextprotocol/sdk':
@@ -393,13 +393,13 @@ importers:
         specifier: '>=6.3.0-edge.4 <6.4.0'
         version: 6.3.0-edge.4(encoding@0.1.13)(typescript@5.9.3)
       '@mj-biz-apps/forms-actions':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../Actions
       '@mj-biz-apps/forms-core-entities-server':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../CoreEntitiesServer
       '@mj-biz-apps/forms-entities':
-        specifier: 7.0.0
+        specifier: 7.1.0
         version: link:../Entities
       class-validator:
         specifier: ^0.14.3
