@@ -22,9 +22,14 @@
 --   * `CreatedByPersonID IS NULL` — no person created it. This runner has no Person, so its own
 --     tasks qualify; a task a person created does not.
 --   * no RecordAccessGrant row on it — the grant table is how bizapps-tasks shares a task (its
---     `Tasks: Visible Tasks` filter reads exactly that table). A task anyone can see has a grant.
--- A followup task has neither, so the runner can read the task it just created and nothing a user
--- has. It can still read OTHER apps' tasks that also have neither (an unassigned task a service
+--     `Tasks: Visible Tasks` filter reads exactly that table).
+--   * `ParentID IS NULL` — no parent task. `Tasks: Visible Tasks` also admits a task whose ANCESTOR
+--     carries a grant (RecordHierarchyClosure, Containment, Depth > 0), and bizapps-tasks maintains
+--     that closure on `Task.ParentID` alone. So a subtask of a shared task is visible to users with
+--     no grant of its own; requiring no parent shuts that out without depending on the closure
+--     table being current. Measured: without this condition the runner read such a subtask.
+-- A followup task has none of the three, so the runner can read the task it just created and none
+-- a user can see. It can still read OTHER apps' tasks that also have neither (an unassigned task a service
 -- created); that is the remaining cost, accepted over an unfiltered read (decided on #402).
 -- `Tasks: Visible Tasks` itself is no use here: it admits only tasks granted to the caller, so the
 -- runner could not see its own followup task through it (measured: refused exactly as with no Read).
@@ -70,8 +75,8 @@ BEGIN
 
     UPDATE [${mjSchema}].[RowLevelSecurityFilter]
     SET Name        = N'MJ Forms: Automation Runner Unshared Tasks',
-        Description = N'Tasks no person created and nobody holds a RecordAccessGrant on. Scopes the Forms Automation Runner''s Read on bizapps-tasks'' Tasks to the followup tasks it creates (bizapps-tasks 7 requires reading the parent task before linking it), and keeps every task a user can see out of reach of the Actions and Agents a form runs as that runner.',
-        FilterText  = N'[CreatedByPersonID] IS NULL AND [ID] NOT IN (SELECT [rag].[RecordUUID] FROM [${mjSchema}].[RecordAccessGrant] AS [rag] WHERE [rag].[EntityID] = '''
+        Description = N'Top-level tasks no person created and nobody holds a RecordAccessGrant on. Scopes the Forms Automation Runner''s Read on bizapps-tasks'' Tasks to the followup tasks it creates (bizapps-tasks 7 requires reading the parent task before linking it), and keeps every task a user can see out of reach of the Actions and Agents a form runs as that runner.',
+        FilterText  = N'[CreatedByPersonID] IS NULL AND [ParentID] IS NULL AND [ID] NOT IN (SELECT [rag].[RecordUUID] FROM [${mjSchema}].[RecordAccessGrant] AS [rag] WHERE [rag].[EntityID] = '''
                       + CAST(@TasksEntityID AS NVARCHAR(36))
                       + N''' AND [rag].[RecordUUID] IS NOT NULL)'
     WHERE ID = '33209843-4953-474D-BA23-697A9ADE6832';
