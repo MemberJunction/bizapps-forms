@@ -219,8 +219,9 @@ const MAX_CELL_TINT = 0.35;
       }
       .qb-headline-caption { font-size: var(--mjf-label); color: var(--mj-text-muted); }
 
-      .qb-agg { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--mjf-gap-sm); margin: 0; }
+      .qb-agg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--mjf-gap-sm); margin: 0; }
       .qb-agg > div {
+        min-width: 0;
         padding: 8px 12px;
         border-radius: var(--mjf-radius-sm);
         background: var(--mj-bg-surface-sunken);
@@ -232,6 +233,11 @@ const MAX_CELL_TINT = 0.35;
         font-weight: 600;
         color: var(--mj-text-primary);
         font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
+      }
+
+      @media (max-width: 520px) {
+        .qb-agg { grid-template-columns: minmax(0, 1fr); }
       }
 
       /* The grid scrolls inside its card rather than widening the page on a phone. */
