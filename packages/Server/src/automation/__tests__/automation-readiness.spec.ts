@@ -84,6 +84,16 @@ describe('assessAutomationReadiness', () => {
     expect(reasons[0]).toContain("lacks Read on 'MJ_BizApps_Tasks: Task Type Status'");
   });
 
+  it("names Read on bizapps-tasks' Tasks when the runner holds the Create-only grant v0.13 shipped — tasks v7 refuses the followup task's link without it (#401)", () => {
+    const perms = grantedLookup();
+    perms.set('MJ_BizApps_Tasks: Tasks', { CanRead: false, CanCreate: true, CanUpdate: false });
+
+    const reasons = assessAutomationReadiness(PRINCIPAL, (name) => perms.get(name));
+
+    expect(reasons).toHaveLength(1);
+    expect(reasons[0]).toContain("lacks Read on 'MJ_BizApps_Tasks: Tasks'");
+  });
+
   it("names Create on bizapps-tasks' Task Activities — the followup task's 'Created' audit row is lost silently without it (#269)", () => {
     const perms = grantedLookup();
     perms.set('MJ_BizApps_Tasks: Task Activities', { CanRead: false, CanCreate: false, CanUpdate: false });
