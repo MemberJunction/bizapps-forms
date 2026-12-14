@@ -406,7 +406,8 @@
       "CanRead": true,
       "CanCreate": true,
       "CanUpdate": false,
-      "CanDelete": false
+      "CanDelete": false,
+      "ReadRLSFilterID": "@lookup:MJ: Row Level Security Filters.Name=MJ Forms: Automation Runner Unshared Tasks"
     },
     "primaryKey": {
       "ID": "354FD02B-55B1-455E-8C56-B8EDDACC307F"
@@ -416,7 +417,8 @@
       "",
       "Create -- the followup task itself. Read -- added by V202612170300__v7.0.x__Automation_Runner_Task_Read.sql under this SAME id (#401).",
       "Read was not needed when measured on bizapps-tasks 1.4.3 (#239). bizapps-tasks 7.0 (TaskAccessGuard, its #271) refuses a Task Link -- and the task server's 'Created' Task Activity -- unless the caller can READ the parent task, so the link was refused on every v7 host.",
-      "Unfiltered on purpose: the followup task has no assignee and no RecordAccessGrant, so 'Tasks: Visible Tasks' hides it from this runner too (measured). The runner is a server-only principal no one signs in as, and every row it reads is chosen by Forms' own actions.",
+      "Filtered by 'MJ Forms: Automation Runner Unshared Tasks' (created by V202612170300; filter records ship only in migrations): tasks no person created and nobody holds a RecordAccessGrant on. The followup task has neither, so the runner can read it; a task any user can see has a grant, so the Actions and Agents a form runs as this runner cannot read it (#402 review).",
+      "Not 'Tasks: Visible Tasks': that filter admits only tasks granted to the caller, and the followup task has no grant, so the runner could not see its own task through it (measured).",
       "bizapps-tasks is a hard dependency, but a database not built by mj app install may lack it; the migration then SKIPS this grant with a PRINT rather than failing, and the boot readiness report names it if the entity appears later."
     ]
   },
