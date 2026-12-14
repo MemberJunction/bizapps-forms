@@ -1,5 +1,54 @@
 # @mj-biz-apps/forms-entities
 
+## 7.1.0
+
+### Minor Changes
+
+- 0a9c6c3: The on-submit "Create Followup Task" automation links its task to the response again on bizapps-tasks 7.0. Tasks 7.0 lets a principal create a Task Link only when it can read the parent task, and Forms gave its automation runner Create on Tasks but not Read, so every followup task was written without its link. A new migration (`V202612170300`) grants the runner Read on `MJ_BizApps_Tasks: Tasks`, limited by a new row-level security filter (`MJ Forms: Automation Runner Unshared Tasks`) to top-level tasks that no person created and nobody holds an access grant on. The runner can read the followup tasks it creates, but no task a user can see, so an Action or Agent a form runs as the runner cannot read other people's tasks. An operator's Deny row for that grant is left alone. The boot-time automation readiness report now names the grant when a host lacks it.
+
+### Patch Changes
+
+- 69dd783: Respondents can load, save and reopen forms again on MJ 6.3 hosts. MJ 6.3 refuses magic-link sessions any remote operation that does not opt in, which blocked every public and personal link. `Forms.GetRespondentForm`, `Forms.SaveResponse` and `Forms.ReopenResponse` now opt in; each already confirms the session is scoped to the link it names before doing anything. No other Forms operation opts in. The supported host range (`>=6.3.0-edge.4 <6.4.0`) does not change: every build in it has the opt-in.
+
+## 7.0.0
+
+### Major Changes
+
+- da35b4e: Release `v7.0.0` for the MemberJunction `6.3` release line (`>=6.3.0-edge.4 <6.4.0`) and BizApps `7.0.0` (`common`, `tasks`), including MJ 6.3 edge migrations, full PostgreSQL migration parity, and metadata sync.
+
+### Minor Changes
+
+- 92e3e53: Fix SQL Server `Msg 10609` filtered-index failure (`WHERE [TargetEntityID] IS NOT NULL`) and 24 unescaped single-quoted Entity lookup subselects inside `FilterText` and `PlatformVariants` (`Msg 102` syntax error) in `V202612081500__v1.2.x__RecordAccess_RLS` and its PostgreSQL twin.
+- ba72be8: Publish approval, per form and off by default. A form with **Requires Publish Approval** on is not published directly: the author requests approval (`Forms.RequestPublishApproval`), which writes the new version **In Review** and starts a task-graph workflow. The workflow asks the form's **Publish Approver Role** through bizapps-tasks, then settles the version (`Forms: Settle Publish Review`). Approved, it goes live with the exact snapshot the approver reviewed. Rejected, or when the review expires, it is **Rejected** with the approver's notes, and the live version keeps serving.
+
+  Migration `V202611201515` adds `Form.RequiresPublishApproval` / `PublishApproverRoleID`, `FormVersion.ApprovalWorkflowTaskID` / `ReviewNotes`, and the `InReview` and `Rejected` statuses. Needs a MemberJunction release with task-graph Human-step providers (MemberJunction/MJ#6763) and bizapps-tasks with its `BizAppsTasks` provider.
+
+- 6e79908: Identified respondents, personal invitation links, version pinning, and edit-after-submit while a distribution is open:
+
+  - **Distribution recipients and personal links (A1, A2):** Adds `FormDistributionRecipient` (`MJ_BizApps_Forms: Form Distribution Recipients`) with forward-only status tracking (`Pending` → `Invited` → `Opened` → `Started` → `Submitted`, plus `Bounced`, `Declined`, `Revoked`), personal magic-link tokens (`GET /f/:slug/i/:token`), cross-device resume scoped to the recipient, and automatic expiry synchronization when `FormDistribution.CloseAt` changes. `Email` distributions never provision a shared public token.
+  - **Version pinning (A3):** Responses remain pinned to the `FormVersion` they started under across partial saves, resumes, and final submissions, even if the form is republished while a respondent is mid-way.
+  - **Edit after submit while open (A4):** Adds `FormResponse.SubmissionRevision` and `EditOpenRevision`, `FormAutomationEvent.SubmissionRevision`, and `Forms.ReopenResponse`. Respondents who own a submitted response (via personal link or owning session) can reopen and resubmit while the distribution window is open without re-counting against quotas, re-firing `OnComplete` automations for each new revision while superseding stale events.
+  - **Invitations, reminders, and builder UI (A5, A6):** Adds `Forms.AddRecipients`, `Forms.SendInvitations`, `Forms.SendReminders`, `Forms.ReissueRecipientLink`, `Forms.RevokeRecipient`, the hourly `FormsRecipientReminderDriver` scheduled job, and personal-invitation (`Email`) distribution management in the Distribute tab of the builder (Revoke and Reissue ask for confirmation first).
+    - Overlapping sends (a second click, a retry, the hourly sweep) never invite, mint or email the same recipient twice; each recipient is handled on its own, so one failure is reported against that recipient and the rest still go out.
+    - Results report `sent` (handed to a configured email provider), `linkOnly` (link minted, no provider configured) and `failed` separately. A reminder that is not delivered is reported as failed and does not use up one of the recipient's reminders.
+    - The first reminder is due `ReminderIntervalDays` after the invitation, not at the next sweep.
+    - `recipientIds` limits `Forms.SendInvitations` to those recipients.
+  - **Revocation:** revoking a recipient ends their access immediately, including a session already opened from their link (load, save, reopen and file upload are refused). Reissuing a link stops the old link from being redeemed; a session already opened from it continues until it expires.
+
+- 6ed7aa3: Adopt MJ Core Record Access & Hierarchy RLS framework (Slice 7B): exit LegacyRowFilter cleanly across FormDistribution, FormResponse, and FormResponseAnswer; upgrade Form Respondent filters to base-table Native/Native SQL Server + PostgreSQL; add declarative EntityAccessPolicy, MaintainClosure on FormCategory.ParentID, persisted TargetRecordUUID, triggers, atomic backfill, and RecordGrant model flip.
+- 0a9f6af: Re-enable `SaveReturnMode: 'datestamps_only'` (and `TrackRecordChanges: false`) on `MJ_BizApps_Forms: Form Automation Runs` and `MJ_BizApps_Forms: Form Response Answers` now that MJ Forms targets MJ 6.2 (`>=6.2.0-edge.8`, pinned to `6.2.1`) which ships `f033cb970b`. Updates the four save stored procedures atomically with `Entity.Configuration` / `TrackRecordChanges` while preserving `@FormAutomationEventID`.
+
+### Patch Changes
+
+- bc42378: An embedded form now tells the page that frames it when a response is submitted (#372). The `/f/:slug` page posts `{ source: 'mj-forms', type: 'mjf-submitted', slug, responseId }` to `window.parent`, only when the share link lists allowed sites, and only to those exact origins. Links with no list post nothing. Host apps can type their `message` listener with `isFormsParentMessage` from `@mj-biz-apps/forms-entities`, and the builder's embed view shows a copyable listener script.
+- 818cffc: Add `FormsEngineBase` (`@mj-biz-apps/forms-entities`) for `BaseEngine`-backed taxonomy caching (`Form Categories`, `Form Styles`) with O(1) indexed lookups, active `ProviderToUse` routing, `CanRead` permission gating, user-switch invalidation, and a bounded per-`FormID` structural definition LRU cache with in-flight deduplication and automatic `BaseEntityEvent` invalidation. Collapse sequential and `Promise.all` `RunView` waterfalls into single batched `RunViews` calls across the builder bootstrap/publish refresh, Forms home listing, design style service, template deletion, response reporting, response context loading, published-link resolution, resume snapshot loading, and `/f/:slug` redeem checks.
+
+## 1.0.1
+
+### Patch Changes
+
+- 025ae1a: An embedded form now tells the page that frames it when a response is submitted (#372). The `/f/:slug` page posts `{ source: 'mj-forms', type: 'mjf-submitted', slug, responseId }` to `window.parent`, only when the share link lists allowed sites, and only to those exact origins. Links with no list post nothing. Host apps can type their `message` listener with `isFormsParentMessage` from `@mj-biz-apps/forms-entities`, and the builder's embed view shows a copyable listener script.
+
 ## 1.0.0
 
 ### Major Changes

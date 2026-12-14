@@ -158,8 +158,10 @@ export const AUTOMATION_RUNNER_GRANTS: readonly RunnerGrant[] = [
   },
   {
     entityName: 'MJ_BizApps_Tasks: Tasks',
-    read: false, create: true, update: false,
-    reason: 'Create Followup Task writes the task',
+    read: true, create: true, update: false,
+    reason:
+      'Create Followup Task writes the task; bizapps-tasks >= 7.0 refuses its Task Link (and the task server\'s ' +
+      "'Created' audit activity) unless this principal can read the parent task",
   },
   {
     entityName: 'MJ_BizApps_Tasks: Task Links',
