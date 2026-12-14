@@ -32,6 +32,11 @@ describe('home-route against the shipped application metadata', () => {
     expect(isFormsHomeUrl(`/app/forms/dashboard/${home?.RecordID}`)).toBe(true);
   });
 
+  it('has exactly one default nav item, as MJ application wiring requires', () => {
+    const defaults = (app?.fields.DefaultNavItems ?? []).filter((n) => n.isDefault === true);
+    expect(defaults.map((n) => n.Label)).toEqual(['Forms']);
+  });
+
   it('does not match the sibling dashboard nav item', () => {
     const others = app?.fields.DefaultNavItems.filter((n) => n.Label !== 'Forms') ?? [];
     expect(others.length).toBeGreaterThan(0);
