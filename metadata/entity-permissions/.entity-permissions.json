@@ -403,7 +403,7 @@
     "fields": {
       "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Tasks: Tasks",
       "RoleID": "@lookup:MJ: Roles.Name=Forms Automation Runner",
-      "CanRead": false,
+      "CanRead": true,
       "CanCreate": true,
       "CanUpdate": false,
       "CanDelete": false
@@ -414,7 +414,9 @@
     "_comments": [
       "Shipped by V202609251200__v0.13.x__Automation_Runner_Followup_And_Activity_Grants.sql under this SAME id, so a regenerated seed reproduces this row rather than minting a duplicate.",
       "",
-      "Create ONLY -- the followup task itself. Read is not needed (measured with CanRead = 0, #239) and is not granted.",
+      "Create -- the followup task itself. Read -- added by V202612170300__v7.0.x__Automation_Runner_Task_Read.sql under this SAME id (#401).",
+      "Read was not needed when measured on bizapps-tasks 1.4.3 (#239). bizapps-tasks 7.0 (TaskAccessGuard, its #271) refuses a Task Link -- and the task server's 'Created' Task Activity -- unless the caller can READ the parent task, so the link was refused on every v7 host.",
+      "Unfiltered on purpose: the followup task has no assignee and no RecordAccessGrant, so 'Tasks: Visible Tasks' hides it from this runner too (measured). The runner is a server-only principal no one signs in as, and every row it reads is chosen by Forms' own actions.",
       "bizapps-tasks is a hard dependency, but a database not built by mj app install may lack it; the migration then SKIPS this grant with a PRINT rather than failing, and the boot readiness report names it if the entity appears later."
     ]
   },
