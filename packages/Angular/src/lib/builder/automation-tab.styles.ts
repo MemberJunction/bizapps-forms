@@ -262,7 +262,13 @@ export const AUTOMATION_STYLES = /* css */ `
   .at-shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .at-rail { border-right: none; border-bottom: 1px solid var(--mjf-rule); overflow-x: auto; }
   .at-rail-list { flex-direction: row; gap: var(--mjf-gap-sm); }
+  .at-rail-list > li { flex: 0 0 auto; }
   .at-rail-list > li::before { display: none; }
   .at-rail-item { width: auto; white-space: nowrap; }
+}
+
+@media (max-width: 600px) {
+  .at-setting { flex-wrap: wrap; row-gap: var(--mjf-gap-sm); }
+  .at-setting-text { flex: 1 1 200px; }
 }
 `;
