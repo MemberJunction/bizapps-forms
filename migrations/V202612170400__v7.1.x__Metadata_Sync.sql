@@ -12,7 +12,9 @@
 -- A generated `spUpdateEntityPermission` for the same row would be worse than nothing: it writes
 -- every column, so it would turn an operator's Deny row back into Allow — the case
 -- V202612170300 deliberately leaves alone. So the edit ships there, and this file only marks the
--- release's seed as generated (`npm run check:seed-cadence`), as v0.13.0's empty seed did.
+-- release's seed as done (`npm run check:seed-cadence`). It is hand-written, not push output:
+-- unlike v0.13.0's seed (V202609262310), which a push generated and which carried one
+-- spUpdateUserView, there is nothing here a push should write.
 --
 -- Verified before writing it: on a host installed at v7.0.0 and then migrated with
 -- V202612170300, record 354FD02B reads Type Allow, CanRead 1, CanCreate 1, CanUpdate 0,
