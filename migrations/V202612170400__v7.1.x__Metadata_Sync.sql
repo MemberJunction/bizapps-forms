@@ -1,0 +1,22 @@
+-- =============================================================================================
+-- MJ Forms v7.1.x — Consolidated Release Metadata Sync (SQL Server, MJ 6.3 line)
+-- =============================================================================================
+-- This release's seed writes nothing, on purpose.
+--
+-- One metadata record changed after v7.0.0: the Forms Automation Runner's permission on
+-- MJ_BizApps_Tasks: Tasks (`metadata/entity-permissions/.entity-permissions.json`, record
+-- 354FD02B), which gained CanRead and a ReadRLSFilterID (#401, PR #402). The feature migration
+-- V202612170300__v7.0.x__Automation_Runner_Task_Read.sql already brings that row to exactly the
+-- state metadata/ declares, and it also creates the RLS filter the record points at.
+--
+-- A generated `spUpdateEntityPermission` for the same row would be worse than nothing: it writes
+-- every column, so it would turn an operator's Deny row back into Allow — the case
+-- V202612170300 deliberately leaves alone. So the edit ships there, and this file only marks the
+-- release's seed as generated (`npm run check:seed-cadence`), as v0.13.0's empty seed did.
+--
+-- Verified before writing it: on a host installed at v7.0.0 and then migrated with
+-- V202612170300, record 354FD02B reads Type Allow, CanRead 1, CanCreate 1, CanUpdate 0,
+-- CanDelete 0, ReadRLSFilterID = 'MJ Forms: Automation Runner Unshared Tasks' — every field
+-- metadata/ declares. No other file under metadata/ changed since the v7.0.0 tag.
+-- =============================================================================================
+PRINT 'MJ Forms v7.1.x Metadata_Sync: no metadata records to write (see header).';
