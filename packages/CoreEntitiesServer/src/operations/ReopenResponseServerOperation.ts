@@ -29,6 +29,13 @@ import { respondentCallerFromRequest } from './respondent-request.js';
 
 @RegisterClass(BaseRemotableOperation, 'Forms.ReopenResponse')
 export class ReopenResponseServerOperation extends FormsReopenResponseOperation {
+  /**
+   * A respondent reaches this through a magic-link session, which MJ 6.3 refuses for any operation
+   * that does not opt in. Safe to opt in because `Authorize` binds the session's scope to the link
+   * (`authorizeRespondent`), which is what MJ asks of an operation that does.
+   */
+  public override readonly AllowScopeLimitedPrincipals = true;
+
   /** The request's provider, for `Authorize` — see `GetRespondentFormServerOperation`. */
   private requestProvider: IMetadataProvider | undefined;
 
