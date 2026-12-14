@@ -13,6 +13,7 @@
  * A new operation lands in neither list by accident: the registry is enumerated, not a list of names.
  */
 import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { BaseRemotableOperation } from '@memberjunction/core';
@@ -21,12 +22,13 @@ import { MJGlobal } from '@memberjunction/global';
 /** The operations the respondent widget calls (`forms-api.graphql.service.ts`), each gated by `authorizeRespondent`. */
 const RESPONDENT_OPERATIONS = ['Forms.GetRespondentForm', 'Forms.ReopenResponse', 'Forms.SaveResponse'];
 
-// Importing every operation module runs its `@RegisterClass`. Discovered from the directory, so a new
-// operation is covered without editing this file.
+// Importing every operation module runs its `@RegisterClass`. A dynamic import because the modules are
+// discovered from the directory at run time (typescript-style.md, category 5), so a new operation is
+// covered without editing this file.
 const operationsDir = fileURLToPath(new URL('..', import.meta.url));
 const operationFiles = readdirSync(operationsDir).filter((file) => file.endsWith('ServerOperation.ts'));
 for (const file of operationFiles) {
-  await import(pathToFileURL(`${operationsDir}/${file}`).href);
+  await import(pathToFileURL(join(operationsDir, file)).href);
 }
 
 function formsOperationKeys(): string[] {
