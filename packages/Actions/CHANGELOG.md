@@ -1,5 +1,33 @@
 # @mj-biz-apps/forms-actions
 
+## 7.0.0
+
+### Major Changes
+
+- da35b4e: Release `v7.0.0` for the MemberJunction `6.3` release line (`>=6.3.0-edge.4 <6.4.0`) and BizApps `7.0.0` (`common`, `tasks`), including MJ 6.3 edge migrations, full PostgreSQL migration parity, and metadata sync.
+
+### Minor Changes
+
+- cf747c8: Add the Forms Chief of Staff skill under `metadata/chief-of-staff-skills/` granted to the `Chief of Staff` agent template, with metadata integrity and two-user RLS/authorization isolation tests.
+- ba72be8: Publish approval, per form and off by default. A form with **Requires Publish Approval** on is not published directly: the author requests approval (`Forms.RequestPublishApproval`), which writes the new version **In Review** and starts a task-graph workflow. The workflow asks the form's **Publish Approver Role** through bizapps-tasks, then settles the version (`Forms: Settle Publish Review`). Approved, it goes live with the exact snapshot the approver reviewed. Rejected, or when the review expires, it is **Rejected** with the approver's notes, and the live version keeps serving.
+
+  Migration `V202611201515` adds `Form.RequiresPublishApproval` / `PublishApproverRoleID`, `FormVersion.ApprovalWorkflowTaskID` / `ReviewNotes`, and the `InReview` and `Rejected` statuses. Needs a MemberJunction release with task-graph Human-step providers (MemberJunction/MJ#6763) and bizapps-tasks with its `BizAppsTasks` provider.
+
+- 6ed7aa3: Adopt MJ Core Record Access & Hierarchy RLS framework (Slice 7B): exit LegacyRowFilter cleanly across FormDistribution, FormResponse, and FormResponseAnswer; upgrade Form Respondent filters to base-table Native/Native SQL Server + PostgreSQL; add declarative EntityAccessPolicy, MaintainClosure on FormCategory.ParentID, persisted TargetRecordUUID, triggers, atomic backfill, and RecordGrant model flip.
+
+### Patch Changes
+
+- Updated dependencies [bc42378]
+- Updated dependencies [92e3e53]
+- Updated dependencies [ba72be8]
+- Updated dependencies [818cffc]
+- Updated dependencies [6e79908]
+- Updated dependencies [da35b4e]
+- Updated dependencies [6ed7aa3]
+- Updated dependencies [0a9f6af]
+  - @mj-biz-apps/forms-entities@7.0.0
+  - @mj-biz-apps/forms-core-entities-server@7.0.0
+
 ## 1.0.1
 
 ### Patch Changes
