@@ -1,5 +1,21 @@
 # @mj-biz-apps/forms-server
 
+## 7.1.0
+
+### Minor Changes
+
+- 0a9c6c3: The on-submit "Create Followup Task" automation links its task to the response again on bizapps-tasks 7.0. Tasks 7.0 lets a principal create a Task Link only when it can read the parent task, and Forms gave its automation runner Create on Tasks but not Read, so every followup task was written without its link. A new migration (`V202612170300`) grants the runner Read on `MJ_BizApps_Tasks: Tasks`, limited by a new row-level security filter (`MJ Forms: Automation Runner Unshared Tasks`) to top-level tasks that no person created and nobody holds an access grant on. The runner can read the followup tasks it creates, but no task a user can see, so an Action or Agent a form runs as the runner cannot read other people's tasks. An operator's Deny row for that grant is left alone. The boot-time automation readiness report now names the grant when a host lacks it.
+- a2c8eac: Ship the release's consolidated `Metadata_Sync` seed. It writes nothing: the only metadata record edited since v7.0.0, the Forms Automation Runner's read permission on bizapps-tasks' Tasks, already ships in the `Automation_Runner_Task_Read` migration, which leaves an operator's Deny row alone.
+
+### Patch Changes
+
+- 69dd783: Respondents can load, save and reopen forms again on MJ 6.3 hosts. MJ 6.3 refuses magic-link sessions any remote operation that does not opt in, which blocked every public and personal link. `Forms.GetRespondentForm`, `Forms.SaveResponse` and `Forms.ReopenResponse` now opt in; each already confirms the session is scoped to the link it names before doing anything. No other Forms operation opts in. The supported host range (`>=6.3.0-edge.4 <6.4.0`) does not change: every build in it has the opt-in.
+- Updated dependencies [0a9c6c3]
+- Updated dependencies [69dd783]
+  - @mj-biz-apps/forms-entities@7.1.0
+  - @mj-biz-apps/forms-core-entities-server@7.1.0
+  - @mj-biz-apps/forms-actions@7.1.0
+
 ## 7.0.0
 
 ### Major Changes
