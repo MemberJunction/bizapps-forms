@@ -220,6 +220,25 @@ export const MUTANTS = [
     suite: 'packages/CoreEntitiesServer',
     killedBy: ['src/magic-link/__tests__/FormDistributionEntityServer.behaviour.spec.ts'],
   },
+  // --- MagicLinkInviteMinter: a resource-share invite is never minted without its resource type ---
+  {
+    name: 'minter/mints-without-a-resource-type',
+    behaviour: 'a form link is refused, not minted, when no MJ: Resource Types row resolves for the scoped entity — MJ 6.3 will not redeem such an invite',
+    file: 'packages/Server/src/magic-link/MagicLinkInviteMinter.ts',
+    find: "    if ('message' in resourceType) {",
+    replace: "    if (false && 'message' in resourceType) {",
+    suite: 'packages/Server',
+    killedBy: ['src/magic-link/__tests__/MagicLinkInviteMinter.spec.ts'],
+  },
+  {
+    name: 'minter/failed-resource-type-read-reported-as-none-registered',
+    behaviour: 'a failed read of MJ: Resource Types is reported as a failed read, not as "run the Forms migrations"',
+    file: 'packages/Server/src/magic-link/MagicLinkInviteMinter.ts',
+    find: '    if (!result.Success) {\n      return {\n        message: `Could not read',
+    replace: '    if (false && !result.Success) {\n      return {\n        message: `Could not read',
+    suite: 'packages/Server',
+    killedBy: ['src/magic-link/__tests__/MagicLinkInviteMinter.spec.ts'],
+  },
   // --- FormDistributionEntityServer: the credential columns are server-owned -----------------
   {
     name: 'hook/client-write-guard-neutralised',
