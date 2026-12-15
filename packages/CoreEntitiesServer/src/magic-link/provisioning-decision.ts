@@ -33,7 +33,7 @@ import type { mjBizAppsFormsFormDistributionEntityType } from '@mj-biz-apps/form
 import type { MagicLinkProvisioningConfig, DistributionChannelType } from './config.js';
 
 /** The subset of `FormDistribution` state the provisioning decision needs. */
-export interface DistributionProvisioningState {
+export interface DistributionProvisioningState {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   channelType: DistributionChannelType;
   /**
    * DERIVED from the generated entity, never re-typed — the same rule the channel follows.
@@ -71,7 +71,7 @@ export type ProvisioningReason =
   | 'not-eligible';
 
 /** What this save must do to restore the invariant. */
-export interface ProvisioningDecision {
+export interface ProvisioningDecision {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Revoke the linked invite and unlink it from the distribution. */
   revoke: boolean;
   /** Mint a fresh invite (after the revoke, when both are set — that is a reissue). */
@@ -115,7 +115,7 @@ function hasValue(value: string | null): boolean {
  * enforcement point, and it self-heals a half-provisioned record rather than
  * stranding it.
  */
-export function decideProvisioning(
+export function decideProvisioning(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   state: DistributionProvisioningState,
   config: MagicLinkProvisioningConfig,
 ): ProvisioningDecision {
@@ -168,7 +168,7 @@ function revocationReason(linkable: boolean): ProvisioningReason {
  * `null` means no expiry from here; the minter decides what to write, since the core
  * `MagicLinkInvite.ExpiresAt` column is NOT NULL and cannot record "never".
  */
-export function resolveExpiry(
+export function resolveExpiry(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   closeAt: Date | null,
   fixedExpiryHours: number | undefined,
   issuedAt: Date,

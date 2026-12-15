@@ -11,7 +11,7 @@ import type { FormsAnswerInput, FormsSaveResponseInput } from '@mj-biz-apps/form
 import type { ClientMeta, FormAnswerInput } from '@mj-biz-apps/forms-entities/contracts';
 
 /** One save, as the widget assembles it — every field `Forms.SaveResponse` takes, in the widget's terms. */
-export interface RespondentSave {
+export interface RespondentSave {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   distributionSlug: string;
   formVersionId: string;
   mode: FormsSaveResponseInput['Mode'];
@@ -37,7 +37,7 @@ export const ANSWER_FIELD_ON_THE_WIRE = {
 } as const satisfies Record<keyof FormAnswerInput, keyof FormsAnswerInput>;
 
 /** Map one save onto the operation's input. */
-export function toSaveResponseInput(save: RespondentSave): FormsSaveResponseInput {
+export function toSaveResponseInput(save: RespondentSave): FormsSaveResponseInput {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const input: FormsSaveResponseInput = {
     Slug: save.distributionSlug,
     FormVersionID: save.formVersionId,
@@ -65,7 +65,7 @@ export function toSaveResponseInput(save: RespondentSave): FormsSaveResponseInpu
  * USES are written: the operation refuses an answer that fills a column its question type does not
  * store (`answerShapeProblem`), and an absent key is the plainest way to say "not this column".
  */
-export function toWireAnswer(answer: FormAnswerInput): FormsAnswerInput {
+export function toWireAnswer(answer: FormAnswerInput): FormsAnswerInput {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const wire: FormsAnswerInput = { QuestionID: answer.questionId };
   if (answer.textValue !== undefined) {
     wire.TextValue = answer.textValue;

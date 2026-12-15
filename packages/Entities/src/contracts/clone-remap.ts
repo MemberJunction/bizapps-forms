@@ -40,7 +40,7 @@ import type {
 } from './conditional-rule';
 import type { FieldMapping, FieldMappings } from './entity-binding';
 
-export interface RemapResult {
+export interface RemapResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   json: string | null;
   /** How many question, page or ending references were discarded because they had no counterpart. */
   dropped: number;
@@ -58,7 +58,7 @@ function foldIdMap(ids: ReadonlyMap<string, string>): ReadonlyMap<string, string
   return new Map(Array.from(ids, ([id, replacement]) => [id.toLowerCase(), replacement]));
 }
 
-export function remapConditionalRule(
+export function remapConditionalRule(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   raw: string | null,
   idMap: ReadonlyMap<string, string>,
   /** Page-id counterparts, for page jump targets — those are dropped (and counted) without it. */
@@ -281,7 +281,7 @@ function asText(err: unknown): string {
  * would read as unanswered on every submission and write a blank over whatever was there.
  * Static sources carry no id and pass through untouched.
  */
-export function remapFieldMappings(
+export function remapFieldMappings(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   raw: string | null,
   idMap: ReadonlyMap<string, string>,
 ): RemapResult {

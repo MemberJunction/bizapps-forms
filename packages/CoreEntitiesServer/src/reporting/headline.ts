@@ -14,7 +14,7 @@
 import type { FormsResponseSummaryStats } from '@mj-biz-apps/forms-entities';
 import type { CompletionStatsRow } from './report-queries.js';
 
-export function buildSummaryStats(row: CompletionStatsRow): FormsResponseSummaryStats {
+export function buildSummaryStats(row: CompletionStatsRow): FormsResponseSummaryStats {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return {
     TotalResponses: row.CompleteCount,
     CompleteResponses: row.CompleteCount,

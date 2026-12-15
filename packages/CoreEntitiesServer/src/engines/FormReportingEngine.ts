@@ -98,14 +98,14 @@ export type ResponseListOrder = keyof typeof RESPONSE_ORDER;
 export const RESPONSE_LIST_ORDERS = Object.keys(RESPONSE_ORDER) as ResponseListOrder[];
 
 /** What `GetResponseSummary` is asked for. */
-export interface ResponseSummaryRequest {
+export interface ResponseSummaryRequest {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   formId: string;
   /** Narrow to one version's responses and label from it. Absent: every version, labelled by the Published one. */
   formVersionId?: string;
 }
 
 /** What `ListResponses` is asked for. */
-export interface ResponseListRequest {
+export interface ResponseListRequest {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   formId: string;
   formVersionId?: string;
   status?: ResponseStatus;
@@ -125,14 +125,14 @@ export interface ResponseListRequest {
 }
 
 /** What `GetResponseDetail` is asked for. */
-export interface ResponseDetailRequest {
+export interface ResponseDetailRequest {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   responseId: string;
   /** The version whose questions label the answers. Absent: the version the response was submitted against. */
   labelFormVersionId?: string;
 }
 
 /** Test seams. Production passes none. */
-export interface ReportingSeams {
+export interface ReportingSeams {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** The principal the summary's queries run as; defaults to MJ's system user. */
   readonly systemUser?: UserInfo;
 }

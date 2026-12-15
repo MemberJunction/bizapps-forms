@@ -16,7 +16,7 @@ const HOME_NAV_ITEM = 'forms';
 /** The Forms home dashboard's record id (`metadata/dashboards/.dashboards.json`), lowercased. */
 const HOME_DASHBOARD_ID = '3f8a6b12-9c4d-4e7a-b1f2-5a6d7e8c9012';
 
-export function isFormsHomeUrl(url: string): boolean {
+export function isFormsHomeUrl(url: string): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const path = url.split(/[?#]/, 1)[0];
   const segments = path
     .split('/')

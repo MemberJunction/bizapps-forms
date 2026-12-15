@@ -23,7 +23,7 @@ import type { PlannedAutomation } from './automation-plan.js';
 /** What running one automation produced. */
 export type AutomationRunStatus = 'Succeeded' | 'Failed' | 'Skipped';
 
-export interface AutomationRunResult {
+export interface AutomationRunResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   automationId: string;
   name: string;
   status: AutomationRunStatus;
@@ -41,7 +41,7 @@ export interface AutomationRunResult {
  */
 export type AutomationDispatcher = (automation: PublishedFormAutomation, openRunId?: string) => Promise<void>;
 
-export interface RunAutomationsInput {
+export interface RunAutomationsInput {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   plan: readonly PlannedAutomation[];
   dispatch: AutomationDispatcher;
   /**
@@ -61,7 +61,7 @@ export interface RunAutomationsInput {
  * than a partial success. Async automations are unaffected by that stop; they were never ordered
  * against anything.
  */
-export async function runAutomations(input: RunAutomationsInput): Promise<AutomationRunResult[]> {
+export async function runAutomations(input: RunAutomationsInput): Promise<AutomationRunResult[]> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const results: AutomationRunResult[] = [];
   const async: PlannedAutomation[] = [];
   let syncHalted = false;

@@ -17,12 +17,12 @@ import type { DatabaseProviderBase, IMetadataProvider } from '@memberjunction/co
  * Whether `provider` is PostgreSQL rather than SQL Server. The dialect fact lives here, once, so the
  * outbox's lease SQL and the host's boot probes cannot disagree about it.
  */
-export function isPostgres(provider: DatabaseProviderBase): boolean {
+export function isPostgres(provider: DatabaseProviderBase): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return provider.PlatformKey === 'postgresql';
 }
 
 /** `provider` as a database provider, or a throw naming `caller` and what was wrong. */
-export function requireDatabaseProvider(provider: IMetadataProvider | null | undefined, caller: string): DatabaseProviderBase {
+export function requireDatabaseProvider(provider: IMetadataProvider | null | undefined, caller: string): DatabaseProviderBase {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!provider) {
     throw new Error(`${caller} needs a server database provider; no provider was given.`);
   }

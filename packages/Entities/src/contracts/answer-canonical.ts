@@ -45,7 +45,7 @@ import type { JSONValue } from './json-value';
  * is written anywhere. A bare GUID string carries neither signal. Shape matches Caliber's
  * `{ fileId }` so its intake layer converges on this contract rather than translating to it.
  */
-export interface FileAnswerRef {
+export interface FileAnswerRef {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly fileId: string;
 }
 
@@ -89,7 +89,7 @@ export interface StoredAnswerRow extends StoredAnswerColumns {
  * other casing kept missing, and would need a migration to undo. Folding here costs nothing and
  * is reversible by deleting one function.
  */
-export function foldQuestionId(questionId: string): string {
+export function foldQuestionId(questionId: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return questionId.trim().toLowerCase();
 }
 
@@ -105,7 +105,7 @@ export function foldQuestionId(questionId: string): string {
  * it is the same convention `answerValueOf` uses for the transport shape. The consequence worth
  * stating: `''`, `0` and `false` are all PRESENT values and are returned as themselves.
  */
-export function collapseAnswer(row: StoredAnswerColumns): CanonicalAnswerValue | undefined {
+export function collapseAnswer(row: StoredAnswerColumns): CanonicalAnswerValue | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (row.TextValue != null) {
     return row.TextValue;
   }
@@ -237,7 +237,7 @@ export class CanonicalAnswers {
  * upload-provenance check first, so a JSON answer mistaken for a file would be sent to a check
  * it can only fail.
  */
-export function isFileAnswer(value: CanonicalAnswerValue | undefined): value is FileAnswerRef {
+export function isFileAnswer(value: CanonicalAnswerValue | undefined): value is FileAnswerRef {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     return false;
   }

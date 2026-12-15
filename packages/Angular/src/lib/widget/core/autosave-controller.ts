@@ -38,7 +38,7 @@ export const NOTHING_TO_SAVE: unique symbol = Symbol('nothing-to-save');
 export type AutosaveFn = () => Promise<string | undefined | typeof NOTHING_TO_SAVE>;
 
 /** Optional hooks into the controller's lifecycle. */
-export interface AutosaveHooks {
+export interface AutosaveHooks {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /**
    * The capped backoff is spent and the last retry failed: nothing will retry until the next edit.
    * Called once per run of failures — the host's cue to tell the respondent.
@@ -53,7 +53,7 @@ export type AutosaveStatus = 'idle' | 'pending' | 'saving' | 'saved' | 'error';
 export type AutosaveStatusListener = (status: AutosaveStatus) => void;
 
 /** Injectable timer seam so tests can drive time deterministically. */
-export interface TimerApi {
+export interface TimerApi {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   setTimeout: (fn: () => void, ms: number) => number;
   clearTimeout: (handle: number) => void;
 }
@@ -106,12 +106,12 @@ export class AutosaveController {
     private readonly hooks: AutosaveHooks = {},
   ) {}
 
-  public get status(): AutosaveStatus {
+  public get status(): AutosaveStatus {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.currentStatus;
   }
 
   /** Register progress worth saving. Restarts the debounce window. */
-  public ping(): void {
+  public ping(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.disposed || !this.enabled) {
       return;
     }
@@ -130,14 +130,14 @@ export class AutosaveController {
    * are held in the widget and sent as one final save tied to the revision being edited, so
    * abandoning the edit changes nothing on the server.
    */
-  public disable(): void {
+  public disable(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.enabled = false;
     this.cancel();
     this.setStatus('idle');
   }
 
   /** Cancel any pending timer (e.g. on final submit, which persists everything). */
-  public cancel(): void {
+  public cancel(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.quiesced = true;
     this.clearTimer();
     this.rearm = false;
@@ -152,7 +152,7 @@ export class AutosaveController {
    * back at the caller (fail-soft), and the backoff retry it schedules is cancelled below — the
    * caller is about to send every answer itself.
    */
-  public async settle(): Promise<void> {
+  public async settle(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.quiesced = true;
     this.clearTimer();
     this.rearm = false;
@@ -183,7 +183,7 @@ export class AutosaveController {
    *
    * Never throws — a checkpoint is background work like any other autosave (fail-soft).
    */
-  public async flushNow(): Promise<void> {
+  public async flushNow(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.disposed || !this.enabled) {
       return;
     }
@@ -208,7 +208,7 @@ export class AutosaveController {
    * fails too it re-enters the capped schedule. A no-op when the last save did not fail (nothing to
    * recover), while quiesced by `settle()`/`cancel()`, or after {@link dispose}.
    */
-  public resume(): void {
+  public resume(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.disposed || !this.enabled || this.quiesced || this.settledStatus !== 'error') {
       return;
     }
@@ -223,7 +223,7 @@ export class AutosaveController {
    * recover a failed autosave. Not `ping()`/`flushNow()`: those would put a partial on the wire
    * right behind the submit that just failed.
    */
-  public reopen(): void {
+  public reopen(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (!this.enabled) {
       return;
     }

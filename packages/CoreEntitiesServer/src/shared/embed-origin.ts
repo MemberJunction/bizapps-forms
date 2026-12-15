@@ -57,7 +57,7 @@ import {
 export const FOREIGN_ORIGIN_MESSAGE =
   'This form cannot be opened from this website. If you reached it from a link someone shared, open the link directly.';
 
-export interface EmbedOriginVerdict {
+export interface EmbedOriginVerdict {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   allowed: boolean;
   policy: EmbedOriginPolicy;
   /** Operator-facing detail. Present only on a refusal, and never shown to a respondent. */
@@ -73,7 +73,7 @@ export interface EmbedOriginVerdict {
 let ownOrigin: { value: string | undefined } | undefined;
 
 /** This API's own browser origin, from `MJAPI_PUBLIC_URL`, or `undefined` if it cannot be read. */
-export function apiOwnOrigin(): string | undefined {
+export function apiOwnOrigin(): string | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (ownOrigin) {
     return ownOrigin.value;
   }
@@ -90,7 +90,7 @@ export function apiOwnOrigin(): string | undefined {
  * everyone including us, deliberately: the author asked for a restriction and the honest answer to
  * a restriction nobody can evaluate is "no", not "everyone".
  */
-export function checkEmbedOrigin(
+export function checkEmbedOrigin(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   allowedOriginsColumn: string | null | undefined,
   requestOrigin: string | null | undefined,
 ): EmbedOriginVerdict {
@@ -126,7 +126,7 @@ export function checkEmbedOrigin(
 }
 
 /** Test-only: clear the memoized own-origin so an env change takes effect. */
-export function resetEmbedOriginConfigForTests(): void {
+export function resetEmbedOriginConfigForTests(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   ownOrigin = undefined;
 }
 

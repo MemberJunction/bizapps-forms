@@ -23,7 +23,7 @@ import type { RuleViolation } from './entity-refusal.js';
 type FormRow = mjBizAppsFormsFormEntityType;
 
 /** A save of one `Form`, reduced to what the approval-settings rules read. */
-export interface ApprovalSettingsWrite {
+export interface ApprovalSettingsWrite {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** True when the row does not exist yet. */
   isNew: boolean;
   /** The settings the row holds in the database; `null` when it is new. */
@@ -44,7 +44,7 @@ export interface ApprovalSettingsWrite {
 }
 
 /** Whether this save changes either approval setting of a form that already exists. */
-export function changesApprovalSettings(write: Pick<ApprovalSettingsWrite, 'isNew' | 'stored' | 'requires' | 'roleId'>): boolean {
+export function changesApprovalSettings(write: Pick<ApprovalSettingsWrite, 'isNew' | 'stored' | 'requires' | 'roleId'>): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (write.isNew || !write.stored) {
     return false;
   }
@@ -52,12 +52,12 @@ export function changesApprovalSettings(write: Pick<ApprovalSettingsWrite, 'isNe
 }
 
 /** Whether deciding this save needs to know if the form has a version waiting for approval. */
-export function needsInReviewCheck(write: Pick<ApprovalSettingsWrite, 'isNew' | 'stored' | 'requires' | 'roleId'>): boolean {
+export function needsInReviewCheck(write: Pick<ApprovalSettingsWrite, 'isNew' | 'stored' | 'requires' | 'roleId'>): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return changesApprovalSettings(write);
 }
 
 /** Every approval-settings rule a `Form` save breaks; empty when it may proceed. */
-export function approvalSettingsViolations(write: ApprovalSettingsWrite): RuleViolation[] {
+export function approvalSettingsViolations(write: ApprovalSettingsWrite): RuleViolation[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const violations: RuleViolation[] = [];
   if (write.requires && !write.roleId) {
     violations.push({

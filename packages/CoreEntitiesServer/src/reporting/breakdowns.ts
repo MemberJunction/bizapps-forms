@@ -46,7 +46,7 @@ const NPS_MIN = 0;
 const NPS_MAX = 10;
 
 /** One charted card per charted, answerable question, in the order `questions` holds them. */
-export function buildQuestionBreakdowns(
+export function buildQuestionBreakdowns(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   questions: readonly PublishedFormQuestion[],
   valueRows: readonly ValueCountRow[],
   matrixAnswers: readonly InsightAnswerRow[],

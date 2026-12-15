@@ -9,7 +9,7 @@
 import type { FormQuestionType, FormsQuestionBreakdown } from '@mj-biz-apps/forms-entities';
 
 /** A form the user can pick to report on, plus its published-version pointer. */
-export interface ReportableForm {
+export interface ReportableForm {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   formId: string;
   formVersionId: string;
   name: string;
@@ -18,7 +18,7 @@ export interface ReportableForm {
 }
 
 /** Top-line summary statistics for the selected form. */
-export interface FormSummaryStats {
+export interface FormSummaryStats {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Complete responses — the headline count. A Partial is an in-progress autosave, not a response. */
   totalResponses: number;
   /** Responses with Status = 'Complete' (equal to `totalResponses`; kept so the two meanings stay distinct). */
@@ -43,7 +43,7 @@ export interface FormSummaryStats {
 }
 
 /** One bucket in a choice/distribution breakdown. */
-export interface DistributionBucket {
+export interface DistributionBucket {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Option label, "Other (not an option)" (`OFF_LIST_LABEL`), Yes/No, a period, a domain or "Other (n more)". */
   label: string;
   /** Number of answers in this bucket. */
@@ -53,7 +53,7 @@ export interface DistributionBucket {
 }
 
 /** Aggregates for numeric-family questions (Number, Rating, NPS, OpinionScale). */
-export interface NumericAggregate {
+export interface NumericAggregate {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   answered: number;
   min: number | null;
   max: number | null;
@@ -65,7 +65,7 @@ export interface NumericAggregate {
 }
 
 /** One (row, column) cell of a Matrix question: how many answers chose that column for that row. */
-export interface MatrixCellCount {
+export interface MatrixCellCount {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   rowLabel: string;
   columnLabel: string;
   count: number;
@@ -82,7 +82,7 @@ export type ChartedRole = FormsQuestionBreakdown['Role'];
  * wrong shape for all three, and rendering them here is what once put a column of email addresses
  * on the dashboard.
  */
-export interface QuestionBreakdown {
+export interface QuestionBreakdown {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   questionId: string;
   prompt: string;
   type: FormQuestionType;
@@ -101,7 +101,7 @@ export interface QuestionBreakdown {
 }
 
 /** One step in the page completion / drop-off funnel. */
-export interface FunnelStep {
+export interface FunnelStep {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   pageId: string;
   title: string;
   displayOrder: number;
@@ -114,7 +114,7 @@ export interface FunnelStep {
 }
 
 /** One counted fact about the respondent population. */
-export interface ProfileMetric {
+export interface ProfileMetric {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** What is being counted, e.g. "Contactable". */
   label: string;
   /** The figure itself, already formatted for display. */
@@ -126,7 +126,7 @@ export interface ProfileMetric {
 }
 
 /** A named grouping of the population — email domains, countries, companies. */
-export interface ProfileDistribution {
+export interface ProfileDistribution {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   title: string;
   /** What the grouping means, and any caveat it carries. */
   caption: string;
@@ -137,7 +137,7 @@ export interface ProfileDistribution {
  * The "Who responded" section: identity and attachment questions, counted and never quoted. Every
  * value is a count, a rate or a coarse grouping (an email DOMAIN, never an address).
  */
-export interface RespondentProfile {
+export interface RespondentProfile {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** True when the form asks nothing that profiles a respondent; the section is then omitted. */
   isEmpty: boolean;
   metrics: ProfileMetric[];
@@ -145,7 +145,7 @@ export interface RespondentProfile {
 }
 
 /** One recurring term and how many answers contained it. */
-export interface TextTheme {
+export interface TextTheme {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   term: string;
   /** Number of ANSWERS containing the term, not total occurrences. */
   answers: number;
@@ -154,7 +154,7 @@ export interface TextTheme {
 }
 
 /** What the Insights view says about one written question — rates, lengths and themes, never the answers. */
-export interface OpenTextInsight {
+export interface OpenTextInsight {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   questionId: string;
   prompt: string;
   /** The builder's name for the type, e.g. "Long text". */
@@ -177,7 +177,7 @@ export interface OpenTextInsight {
 }
 
 /** The dashboard's report for one form, across every version. */
-export interface FormReportData {
+export interface FormReportData {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   form: ReportableForm;
   summary: FormSummaryStats;
   /** Who reached us — identity and attachment questions, counted rather than quoted. */

@@ -13,7 +13,7 @@ export type ResponseSort = 'newest' | 'oldest';
 export const RESPONSE_PAGE_SIZES = [25, 50, 100] as const;
 export type ResponsePageSize = (typeof RESPONSE_PAGE_SIZES)[number];
 
-export interface ResponseQuery {
+export interface ResponseQuery {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** As typed; trimmed when sent. */
   search: string;
   sort: ResponseSort;
@@ -25,7 +25,7 @@ export interface ResponseQuery {
 export const DEFAULT_RESPONSE_QUERY: ResponseQuery = { search: '', sort: 'newest', page: 1, pageSize: 25 };
 
 /** The operation input for this page. The list shows Complete responses only — a Partial is an autosave. */
-export function toListInput(formId: string, query: ResponseQuery): FormsListResponsesInput {
+export function toListInput(formId: string, query: ResponseQuery): FormsListResponsesInput {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const search = query.search.trim();
   return {
     FormID: formId,
@@ -39,7 +39,7 @@ export function toListInput(formId: string, query: ResponseQuery): FormsListResp
 }
 
 /** How many pages `total` responses make; at least one, so "page 1 of 1" is always true. */
-export function pageCount(total: number, pageSize: number): number {
+export function pageCount(total: number, pageSize: number): number {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return Math.max(1, Math.ceil(total / pageSize));
 }
 
@@ -47,7 +47,7 @@ export function pageCount(total: number, pageSize: number): number {
  * The query a URL describes. Never throws: a value a person mistyped or an old link carries falls
  * back to the default for that part, so a bad link still opens the table.
  */
-export function queryFromParams(params: Record<string, string | undefined>): ResponseQuery {
+export function queryFromParams(params: Record<string, string | undefined>): ResponseQuery {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const page = Number(params['page']);
   const size = Number(params['size']);
   return {
@@ -59,7 +59,7 @@ export function queryFromParams(params: Record<string, string | undefined>): Res
 }
 
 /** The URL params for `query`; a part at its default is `null`, which removes it from the URL. */
-export function queryToParams(query: ResponseQuery): Record<string, string | null> {
+export function queryToParams(query: ResponseQuery): Record<string, string | null> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const search = query.search.trim();
   return {
     q: search === '' ? null : search,

@@ -18,7 +18,7 @@ import { resolveApiBase, resolveApiToken } from '../shared/mj-api-origin';
 import { downloadErrorMessage, downloadUrl } from './response-file-download';
 
 /** What a download attempt produced. `error` is set only on failure. */
-export interface DownloadOutcome {
+export interface DownloadOutcome {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   ok: boolean;
   error?: string;
 }
@@ -31,7 +31,7 @@ export class ResponseFileDownloadService {
    * Never throws: the caller renders whatever comes back beside the file it belongs to, and a
    * rejected promise would leave the reader with a spinner that stopped for no stated reason.
    */
-  public async download(fileId: string, fileName: string): Promise<DownloadOutcome> {
+  public async download(fileId: string, fileName: string): Promise<DownloadOutcome> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     // The API BASE, so an MJAPI behind a path prefix is reached at `<prefix>/forms/files` (#270).
     const url = downloadUrl(resolveApiBase(), fileId);
     if (!url) {

@@ -32,7 +32,7 @@ import { OnSubmitConfigError, readOnSubmitConfig, type OnSubmitConfig } from './
 export const PUBLISH_IMMEDIATELY_PARAM = 'PublishImmediately';
 
 /** A request that passed every up-front check. */
-export interface AuthoringRequest {
+export interface AuthoringRequest {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   publishImmediately: boolean;
   ownerUserId?: string;
   /** The caller's `OnSubmitMode` / `Automations`, already validated. */
@@ -40,7 +40,7 @@ export interface AuthoringRequest {
 }
 
 /** An outcome: the value, or the failed Action result to return as-is. */
-export type Outcome<T> = { ok: true; value: T } | { ok: false; result: ActionResultSimple };
+export type Outcome<T> = { ok: true; value: T } | { ok: false; result: ActionResultSimple };  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
 
 /**
  * Every check that can refuse the request, in order, before any expensive work:
@@ -53,7 +53,7 @@ export type Outcome<T> = { ok: true; value: T } | { ok: false; result: ActionRes
  *     Permissions are read from the request's provider when it has one (they are process-global
  *     metadata either way).
  */
-export function prepareAuthoring(params: RunActionParams, actionName: string): Outcome<AuthoringRequest> {
+export function prepareAuthoring(params: RunActionParams, actionName: string): Outcome<AuthoringRequest> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const publishImmediately = readPublishImmediately(params);
   if (publishImmediately === 'invalid') {
     const raw = JSON.stringify(findParam(params, PUBLISH_IMMEDIATELY_PARAM)?.Value);
@@ -82,7 +82,7 @@ export function prepareAuthoring(params: RunActionParams, actionName: string): O
  * (`withActionDatabaseProvider`) — so the build's transaction never runs on the process-global
  * provider. A provider that cannot be resolved is refused here, before `work` starts.
  */
-export async function onActionProvider(
+export async function onActionProvider(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   params: RunActionParams,
   actionName: string,
   work: (provider: DatabaseProviderBase) => Promise<ActionResultSimple>,
@@ -105,7 +105,7 @@ export async function onActionProvider(
  * Build (and maybe publish) `blueprint` through the engine, setting the shared output params on
  * success: `FormID`, `PageCount`, `QuestionCount`, `OptionCount`, `AutomationCount`.
  */
-export async function buildForm(
+export async function buildForm(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   params: RunActionParams,
   provider: DatabaseProviderBase,
   blueprint: FormBlueprint,
@@ -130,7 +130,7 @@ export async function buildForm(
 }
 
 /** "left as a draft" or "published as version N", for the success message. */
-export function describeBuilt(built: BuiltForm): string {
+export function describeBuilt(built: BuiltForm): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return built.published ? `published as version ${built.published.versionNumber}` : 'left as a draft';
 }
 

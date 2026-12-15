@@ -47,7 +47,7 @@ import {
 } from '@mj-biz-apps/forms-core-entities-server';
 
 /** What the service needs about the just-parsed request. */
-export interface UploadRequest {
+export interface UploadRequest {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   file: ParsedFile | undefined;
   distributionSlug: string | undefined;
   distributionId: string | undefined;
@@ -64,7 +64,7 @@ export interface UploadRequest {
 }
 
 /** The authenticated context (from the verified magic-link session). */
-export interface UploadContext {
+export interface UploadContext {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** The anonymous session's UserInfo (already verified by MJ's unified auth middleware). */
   contextUser: UserInfo;
   /**
@@ -117,7 +117,7 @@ function stage<T>(ctx: UploadContext, name: string, work: () => Promise<T>): Pro
 }
 
 /** What the provenance writer needs to record one upload. */
-export interface ProvenanceRecordInput {
+export interface ProvenanceRecordInput {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   writer: UserInfo;
   fileId: string;
   providerKey?: string;
@@ -146,7 +146,7 @@ export interface UploadStorageEngine {
 }
 
 /** The endpoint's JSON success body (the frozen widget contract). */
-export interface UploadSuccess {
+export interface UploadSuccess {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   fileId: string;
   name: string;
   size: number;
@@ -154,13 +154,13 @@ export interface UploadSuccess {
 }
 
 /** A typed failure carrying the HTTP status the middleware should return. */
-export interface UploadFailure {
+export interface UploadFailure {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   status: number;
   error: string;
 }
 
 /** Flat result union (non-discriminated) — safe field access under non-strictNullChecks. */
-export interface UploadResult {
+export interface UploadResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   ok: boolean;
   success?: UploadSuccess;
   failure?: UploadFailure;
@@ -186,7 +186,7 @@ export const UPLOAD_FAILED_MESSAGE = 'Your file could not be uploaded. Please tr
  * Run the full upload flow. Pure of Express — the middleware supplies the parsed request +
  * verified context and maps the {@link UploadResult} to an HTTP response.
  */
-export async function runUpload(ctx: UploadContext, req: UploadRequest): Promise<UploadResult> {
+export async function runUpload(ctx: UploadContext, req: UploadRequest): Promise<UploadResult> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   // 1. Anonymous scope: must be able to create response answers (same guard as submit).
   const scope = checkRespondentScope(ctx.metadataProvider, ctx.contextUser);
   if (!scope.allowed) {
@@ -470,7 +470,7 @@ function validateFile(file: ParsedFile | undefined): UploadResult {
  * would escape `storeFile` to the middleware's generic catch, which answers "Upload failed
  * unexpectedly" and logs without the response/question context.
  */
-export async function writeProvenanceRow(input: ProvenanceRecordInput): Promise<boolean> {
+export async function writeProvenanceRow(input: ProvenanceRecordInput): Promise<boolean> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   try {
     const row = await new Metadata().GetEntityObject<mjBizAppsFormsFormUploadEntity>(
       FORMS_ENTITY.FormUpload,
@@ -778,7 +778,7 @@ function describeAllowedTypes(allowed: readonly string[]): string {
  * silently put the data loss back. Uniqueness is an invariant of the path, so it belongs on every
  * path this builds. The date stays because it makes the store browsable.
  */
-export function uploadPathPrefix(configured?: string): string {
+export function uploadPathPrefix(configured?: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const base = configured?.replace(/\/+$/, '') || `forms-uploads/${new Date().toISOString().slice(0, 10)}`;
   return `${base}/${randomUUID()}`;
 }

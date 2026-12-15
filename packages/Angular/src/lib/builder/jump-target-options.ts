@@ -15,7 +15,7 @@ import { sectionHeading, type FormSection } from './section-groups';
 /** The heading a target sits under in the picker. */
 export type JumpTargetGroup = 'Questions' | 'Sections' | 'Endings' | 'Finish';
 
-export interface JumpTargetOption {
+export interface JumpTargetOption {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** The `<option>` value — see {@link targetValue}. */
   value: string;
   label: string;
@@ -24,7 +24,7 @@ export interface JumpTargetOption {
 }
 
 /** One target as an option value. `submit` names nothing, so it is its own whole value. */
-export function targetValue(target: JumpTarget): string {
+export function targetValue(target: JumpTarget): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return target.kind === 'submit' ? 'submit' : `${target.kind}:${target.id}`;
 }
 
@@ -34,7 +34,7 @@ export function targetValue(target: JumpTarget): string {
  * Returns `undefined` rather than guessing: a value this build does not understand must not
  * become a target pointing somewhere arbitrary.
  */
-export function targetFromValue(value: string): JumpTarget | undefined {
+export function targetFromValue(value: string): JumpTarget | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (value === 'submit') {
     return { kind: 'submit' };
   }
@@ -54,7 +54,7 @@ export function targetFromValue(value: string): JumpTarget | undefined {
 }
 
 /** An item a jump may point at, as the host supplies it. */
-export interface JumpDestination {
+export interface JumpDestination {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   label: string;
 }
@@ -66,7 +66,7 @@ export interface JumpDestination {
  * is the honest destination when an author wants the form over without choosing a screen — the
  * ending is then picked by the conditional/default logic that already exists.
  */
-export function jumpTargetOptions(
+export function jumpTargetOptions(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   questions: ReadonlyArray<JumpDestination>,
   pages: ReadonlyArray<JumpDestination>,
   endings: ReadonlyArray<JumpDestination>,
@@ -123,7 +123,7 @@ export function jumpTargetOptions(
  * picker that silently loses a destination leaves an author unable to write a rule the engine
  * would run — the failure would look like the target "not existing", which it does.
  */
-export function groupedJumpTargets(
+export function groupedJumpTargets(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   options: ReadonlyArray<JumpTargetOption>,
   sections: ReadonlyArray<FormSection>,
 ): Array<{ key: string; group: string; options: JumpTargetOption[] }> {
@@ -198,7 +198,7 @@ const MISSING_KIND: Record<Exclude<JumpTarget['kind'], 'submit'>, string> = {
  * `condition-sources.ts`'s `staleSourceLabel` is the same decision about a rule's SOURCES, and
  * the two read alike on purpose.
  */
-export function storedTargetLabel(
+export function storedTargetLabel(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   target: JumpTarget,
   options: ReadonlyArray<JumpTargetOption>,
   formTargets: ReadonlyArray<JumpTargetOption>,

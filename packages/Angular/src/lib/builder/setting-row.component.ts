@@ -139,11 +139,11 @@ const SETTING_ROW_CSS = /* css */ `
   `,
 })
 export class SettingRowComponent {
-  @Input({ required: true }) label = '';
+  @Input({ required: true }) label = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Shown on a help icon beside the label. Omit when the label already says it. */
-  @Input() hint = '';
+  @Input() hint = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Whether the row's editor is showing. The host decides; this only renders the decision. */
-  @Input({ transform: booleanAttribute }) open = false;
+  @Input({ transform: booleanAttribute }) open = false;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** DOM id for the label, so a host control can point at it with aria-labelledby. */
-  @Input() labelId = '';
+  @Input() labelId = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 }

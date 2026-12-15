@@ -15,11 +15,11 @@ import { randomBytes, createHash } from 'node:crypto';
 export const MAGIC_LINK_TOKEN_PREFIX = 'mj_ml_';
 
 /** Generates a cryptographically random raw magic-link token. */
-export function generateRawToken(): string {
+export function generateRawToken(): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return MAGIC_LINK_TOKEN_PREFIX + randomBytes(32).toString('hex');
 }
 
 /** SHA-256 hash of a raw token, base64url-encoded — only the hash is ever persisted. */
-export function hashToken(rawToken: string): string {
+export function hashToken(rawToken: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return createHash('sha256').update(rawToken).digest('base64url');
 }

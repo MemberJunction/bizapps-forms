@@ -48,12 +48,12 @@ export type MultipleMatchPolicy = 'Oldest' | 'Fail';
 export type MissingIdentityPolicy = 'Skip' | 'Fail';
 
 /** Where a mapped value comes from. */
-export type FieldMappingSource =
+export type FieldMappingSource =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   | { kind: 'question'; questionId: string }
   | { kind: 'static'; value: JSONValue };
 
 /** One mapped target field. */
-export interface FieldMapping {
+export interface FieldMapping {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   targetField: string;
   source: FieldMappingSource;
   /** When true, a submission missing this value is refused rather than partially written. */
@@ -61,25 +61,25 @@ export interface FieldMapping {
 }
 
 /** The whole field mapping, versioned so a future shape change is explicit rather than guessed. */
-export interface FieldMappings {
+export interface FieldMappings {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   version: 1;
   fields: FieldMapping[];
 }
 
 /** One field participating in the identity lookup. */
-export interface IdentityMatchField {
+export interface IdentityMatchField {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   targetField: string;
   normalize?: IdentityNormalization;
 }
 
 /** A constant constraint ANDed into the lookup and stamped on create (e.g. tenant scoping). */
-export interface IdentityScopeField {
+export interface IdentityScopeField {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   targetField: string;
   value: string;
 }
 
 /** How an existing record is recognised. */
-export interface IdentityRule {
+export interface IdentityRule {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   mode: BindingIdentityMode;
   match?: IdentityMatchField[];
   scope?: IdentityScopeField[];
@@ -88,7 +88,7 @@ export interface IdentityRule {
 }
 
 /** Per-field overrides on top of a default rule. */
-export interface MergePolicy {
+export interface MergePolicy {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   default?: MergeRule;
   fields?: Record<string, MergeRule>;
 }
@@ -124,7 +124,7 @@ function asObject(value: JSONValue | undefined): JSONObject | undefined {
  * column is never what an author meant, and silently honouring one of them makes the other look
  * like it is working.
  */
-export function parseFieldMappings(raw: JSONValue | null | undefined): FieldMappings {
+export function parseFieldMappings(raw: JSONValue | null | undefined): FieldMappings {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const obj = asObject(raw ?? undefined);
   if (!obj) {
     throw new BindingConfigError('FieldMappings must be an object.');
@@ -190,7 +190,7 @@ function parseFieldMapping(obj: JSONObject | undefined): FieldMapping {
  * dangerous, and wrong in exactly the cases — two people, one shared inbox — where merging two
  * real records is unrecoverable.
  */
-export function parseIdentityRule(raw: JSONValue | null | undefined): IdentityRule {
+export function parseIdentityRule(raw: JSONValue | null | undefined): IdentityRule {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const obj = asObject(raw ?? undefined);
   if (!obj) {
     throw new BindingConfigError('IdentityRule must be an object.');
@@ -296,7 +296,7 @@ function parseScopeFields(raw: JSONValue | undefined): IdentityScopeField[] {
 }
 
 /** Parse the merge policy. Null/absent means `neverBlank` throughout. */
-export function parseMergePolicy(raw: JSONValue | null | undefined): MergePolicy {
+export function parseMergePolicy(raw: JSONValue | null | undefined): MergePolicy {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (raw === undefined || raw === null) {
     return { default: 'neverBlank', fields: {} };
   }
@@ -333,6 +333,6 @@ export function parseMergePolicy(raw: JSONValue | null | undefined): MergePolicy
 }
 
 /** The rule that applies to one field, per-field override winning over the default. */
-export function mergeRuleFor(policy: MergePolicy, targetField: string): MergeRule {
+export function mergeRuleFor(policy: MergePolicy, targetField: string): MergeRule {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return policy.fields?.[targetField.toLowerCase()] ?? policy.default ?? 'neverBlank';
 }

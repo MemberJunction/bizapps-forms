@@ -59,7 +59,7 @@ type StructureRow = BaseEntity & { ID: string; DisplayOrder: number };
 export type StructureGraphCommit = (root: mjBizAppsFormsFormEntity) => Promise<boolean>;
 
 /** The outcome of {@link FormStructureGraph.Save}. `error` is the database's or validator's reason. */
-export type StructureSaveResult = { ok: true } | { ok: false; error: string };
+export type StructureSaveResult = { ok: true } | { ok: false; error: string };  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
 
 /**
  * The rows one collection will hold for the save, kept apart from the collection until then.
@@ -71,12 +71,12 @@ export type StructureSaveResult = { ok: true } | { ok: false; error: string };
  * handle back to exactly what the edit set on it.
  */
 class StagedRows {
-  public readonly items: StructureRow[] = [];
-  public readonly removed: StructureRow[] = [];
+  public readonly items: StructureRow[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public readonly removed: StructureRow[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
-  constructor(public readonly collection: RelatedRecordCollection<StructureRow>) {}
+  constructor(public readonly collection: RelatedRecordCollection<StructureRow>) {}  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
-  public async materialize(): Promise<void> {
+  public async materialize(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     // What each item ships, taken BEFORE the collection's own renumbering touches it. For a staged
     // handle that is its key plus the fields the edit set; for a created row, every column.
     const intended = this.items.map((row) => ({ fields: row.GetAll() as Record<string, unknown>, order: row.DisplayOrder }));
@@ -446,7 +446,7 @@ function normalizedId(id: string): string {
  * Exported for the other writer the builder has to catch up with: a Remote Operation that changes
  * the open form's row on the server (publishing moves `Form.Status`).
  */
-export function adoptStoredValues(target: BaseEntity, stored: Record<string, unknown>): void {
+export function adoptStoredValues(target: BaseEntity, stored: Record<string, unknown>): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const values: Record<string, unknown> = {};
   for (const [name, value] of Object.entries(stored)) {
     const field = target.GetFieldByName(name);

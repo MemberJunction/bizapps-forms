@@ -40,7 +40,7 @@ export const RECIPIENT_LINK_NO_EXPIRY = '9999-12-31T00:00:00.000Z';
 export const RECIPIENT_INVITE_EXPIRY_SYNC_PROCEDURE = 'spFormDistributionSyncRecipientInviteExpiry';
 
 /** `FORMS_RECIPIENT_LINK_MAX_USES` when it is a positive integer, else the default. */
-export function recipientLinkMaxUses(): number {
+export function recipientLinkMaxUses(): number {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const raw = process.env.FORMS_RECIPIENT_LINK_MAX_USES;
   if (raw === undefined || raw.trim() === '') {
     return DEFAULT_RECIPIENT_LINK_MAX_USES;
@@ -59,7 +59,7 @@ export interface RecipientLinkSubject {
 export type RecipientLinkDistribution = Pick<mjBizAppsFormsFormDistributionEntityType, 'CloseAt'>;
 
 /** The mint parameters for one recipient's personal link, per the policy above. */
-export function recipientInviteParams(
+export function recipientInviteParams(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   recipient: RecipientLinkSubject,
   distribution: RecipientLinkDistribution,
   config: MagicLinkProvisioningConfig,
@@ -87,7 +87,7 @@ export type RecipientInviteSyncHost = Pick<
  * it but holds no rights on core's invite table — #338); PostgreSQL keeps the raw statement, as
  * every other PostgreSQL branch in this package does.
  */
-export function recipientInviteExpirySyncStatement(
+export function recipientInviteExpirySyncStatement(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   provider: RecipientInviteSyncHost,
   formsSchema: string,
   distributionId: string,

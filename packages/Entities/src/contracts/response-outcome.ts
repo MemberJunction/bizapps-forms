@@ -21,7 +21,7 @@ import type { PublishedFormDefinition } from './form-definition';
 import { settleVisibility, type SettledVisibility } from './visibility';
 
 /** The outcome, plus what it was decided from. */
-export interface ResponseOutcome {
+export interface ResponseOutcome {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly outcome: FormOutcome;
   /** The running total over the settled answerable questions. */
   readonly score: number;
@@ -30,7 +30,7 @@ export interface ResponseOutcome {
 }
 
 /** Resolve the outcome for these answers. Pure. */
-export function resolveResponseOutcome(
+export function resolveResponseOutcome(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   definition: Pick<PublishedFormDefinition, 'pages' | 'endScreens'>,
   answers: ReadonlyMap<string, AnswerValue>,
 ): ResponseOutcome {

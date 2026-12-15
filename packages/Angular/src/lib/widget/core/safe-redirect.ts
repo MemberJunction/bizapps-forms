@@ -22,7 +22,7 @@
 const ALLOWED_PROTOCOLS: readonly string[] = ['http:', 'https:'];
 
 /** Why a URL was refused, for the log line. `null` means it is safe to follow. */
-export type RedirectRefusal = { reason: 'unparseable' } | { reason: 'scheme'; protocol: string } | null;
+export type RedirectRefusal = { reason: 'unparseable' } | { reason: 'scheme'; protocol: string } | null;  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
 
 /**
  * Judge `url` as resolved against `baseHref` (the page the widget is running in).
@@ -32,7 +32,7 @@ export type RedirectRefusal = { reason: 'unparseable' } | { reason: 'scheme'; pr
  * it decides anything, so `java<TAB>script:` and `JAVASCRIPT:` both resolve to the `javascript:`
  * protocol here instead of sliding past as "no scheme, must be relative".
  */
-export function judgeRedirect(url: string, baseHref: string): RedirectRefusal {
+export function judgeRedirect(url: string, baseHref: string): RedirectRefusal {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   let parsed: URL;
   try {
     parsed = new URL(url, baseHref);
@@ -43,7 +43,7 @@ export function judgeRedirect(url: string, baseHref: string): RedirectRefusal {
 }
 
 /** The sentence written to the console when a redirect is refused. */
-export function redirectRefusalMessage(url: string, refusal: NonNullable<RedirectRefusal>): string {
+export function redirectRefusalMessage(url: string, refusal: NonNullable<RedirectRefusal>): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return refusal.reason === 'unparseable'
     ? `[mj-form] ignoring an unparseable redirect URL: ${url}`
     : `[mj-form] ignoring a redirect URL with a disallowed scheme (${refusal.protocol}); only http(s) redirects are followed.`;

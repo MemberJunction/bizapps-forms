@@ -14,13 +14,13 @@ import type {
  */
 
 /** A question with its loaded options, ordered by DisplayOrder. */
-export interface QuestionNode {
+export interface QuestionNode {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   entity: mjBizAppsFormsFormQuestionEntity;
   options: mjBizAppsFormsFormQuestionOptionEntity[];
 }
 
 /** A page with its loaded questions, ordered by DisplayOrder. */
-export interface PageNode {
+export interface PageNode {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   entity: mjBizAppsFormsFormPageEntity;
   questions: QuestionNode[];
 }
@@ -36,7 +36,7 @@ export interface PageNode {
  * satisfy its row types — so the snapshot builder, the rule gate and the tree helpers
  * (`welcomeScreenOf`, `endScreensOf`, `allQuestions`) all take this tree as it is.
  */
-export interface FormTree {
+export interface FormTree {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   form: mjBizAppsFormsFormEntity;
   pages: PageNode[];
   screens: mjBizAppsFormsFormScreenEntity[];

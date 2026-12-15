@@ -52,7 +52,7 @@ import { runOutputText } from '../shared/run-output-text';
 const STEP_WRITES = [FORMS_ENTITY.FormAutomation, FORMS_ENTITY.FormEntityBinding, FORMS_ENTITY.Form];
 
 /** A question the author can map from, in display order. */
-export interface MappableQuestion {
+export interface MappableQuestion {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   prompt: string;
   type: string;

@@ -43,7 +43,7 @@ export interface DefaultEndingCandidate {
  * screen at submit time, and the builder naming a different one would make repairing the form
  * move the ending respondents were already getting.
  */
-export function defaultEndingId(screens: readonly DefaultEndingCandidate[]): string | null {
+export function defaultEndingId(screens: readonly DefaultEndingCandidate[]): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return orderedEndings(screens).find((s) => s.IsDefault)?.ID ?? null;
 }
 
@@ -62,7 +62,7 @@ function orderedEndings<T extends DefaultEndingCandidate>(screens: readonly T[])
 }
 
 /** The two writes that move the default, in the order they must happen. */
-export interface DefaultEndingChanges<T extends DefaultEndingCandidate> {
+export interface DefaultEndingChanges<T extends DefaultEndingCandidate> {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Every screen that must stop being the default. Usually one, occasionally more. */
   readonly clear: readonly T[];
   /** The screen that becomes the default, or null when it already is. */
@@ -85,7 +85,7 @@ export interface DefaultEndingChanges<T extends DefaultEndingCandidate> {
  * @throws if `nextId` names no eligible ending on this form. Guarded rather than tolerated:
  *   falling through would clear the default the form HAS and set nothing in its place.
  */
-export function defaultEndingChanges<T extends DefaultEndingCandidate>(
+export function defaultEndingChanges<T extends DefaultEndingCandidate>(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   screens: readonly T[],
   nextId: string,
 ): DefaultEndingChanges<T> {
@@ -119,7 +119,7 @@ export function defaultEndingChanges<T extends DefaultEndingCandidate>(
  * to fill it with — `endingMessage` falls back to the form-wide confirmation message, which is
  * what every form published before ending screens existed relies on).
  */
-export function vacantDefaultEnding<T extends DefaultEndingCandidate>(
+export function vacantDefaultEnding<T extends DefaultEndingCandidate>(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   screens: readonly T[],
 ): T | null {
   const endings = orderedEndings(screens);

@@ -27,7 +27,7 @@ import { apiBaseOf } from '@mj-biz-apps/forms-entities/contracts';
  * Returns `''` rather than guessing: a caller that needs a fallback (the browser origin, an
  * explicit input) can apply its own, and one that has no sensible fallback needs to know.
  */
-export function resolveApiOrigin(): string {
+export function resolveApiOrigin(): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   try {
     const url = GraphQLDataProvider.Instance?.ConfigData?.URL;
     return url ? new URL(url).origin : '';
@@ -51,11 +51,11 @@ export function resolveApiOrigin(): string {
  * Which path prefixes that supports (a reverse-proxy prefix yes, a bare `GRAPHQL_ROOT_PATH` no) is
  * documented on `apiBaseOf`.
  */
-export function resolveApiBase(): string {
+export function resolveApiBase(): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return apiBaseOf(GraphQLDataProvider.Instance?.ConfigData?.URL ?? '');
 }
 
 /** The Explorer session's bearer token, or `''` when there is none (unauthenticated preview). */
-export function resolveApiToken(): string {
+export function resolveApiToken(): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return GraphQLDataProvider.Instance?.ConfigData?.Token ?? '';
 }

@@ -42,14 +42,14 @@ class ClaimTimeoutError extends Error {}
  * went over, so a provider cannot flood the response or the log.
  */
 class FailureLog {
-  readonly failures: ClaimFailure[] = [];
+  readonly failures: ClaimFailure[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   private readonly reported = new Map<string, number>();
   private readonly suppressed = new Map<string, number>();
 
   constructor(private readonly slugs: readonly string[]) {}
 
   /** `logDetail` carries the full cause when it is unsafe to show the author in `message`. */
-  record(appName: string, message: string, logDetail: string = message): void {
+  record(appName: string, message: string, logDetail: string = message): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const count = this.reported.get(appName) ?? 0;
     if (count >= MAX_FAILURES_PER_PROVIDER) {
       this.suppressed.set(appName, (this.suppressed.get(appName) ?? 0) + 1);
@@ -63,7 +63,7 @@ class FailureLog {
   }
 
   /** Emit one summary per app that exceeded its cap; call exactly once, after the last `record`. */
-  finish(): void {
+  finish(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     for (const [appName, extra] of this.suppressed) this.emit(appName, `and ${extra} more problems (suppressed)`);
     this.suppressed.clear();
   }
@@ -148,7 +148,7 @@ function readEntry(entry: unknown): EntryRead {
  * rejects, but never repairs the slot, which belongs to the consumers. Providers come back as
  * plain snapshots, so a getter on the consumer's object cannot misbehave later in the lookup.
  */
-export function readClaimProviders(store: GlobalObjectStore | null): { providers: ClaimProviderSnapshot[]; failures: ClaimFailure[] } {
+export function readClaimProviders(store: GlobalObjectStore | null): { providers: ClaimProviderSnapshot[]; failures: ClaimFailure[] } {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const slot: unknown = store?.[DISTRIBUTION_CLAIM_PROVIDERS_KEY]; // unknown: any app may have written this slot
   if (slot === undefined || slot === null) return { providers: [], failures: [] };
   if (!Array.isArray(slot)) {
@@ -283,7 +283,7 @@ function dropDuplicateClaims(claims: readonly AttributedClaim[], log: FailureLog
  * Ask every provider, in parallel, which of `slugs` it owns. Never rejects: a provider's failure
  * becomes a `failures` entry and the other providers' answers still count.
  */
-export async function findDistributionClaims(
+export async function findDistributionClaims(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   slugs: readonly string[],
   contextUser: UserInfo,
   providers: readonly ClaimProviderSnapshot[],

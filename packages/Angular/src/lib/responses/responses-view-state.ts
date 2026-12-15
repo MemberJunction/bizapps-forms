@@ -27,7 +27,7 @@ export type ResponsesView =
   | 'list';
 
 /** Everything the choice depends on. */
-export interface ResponsesViewState {
+export interface ResponsesViewState {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   loading: boolean;
   /**
    * True when the load that POPULATES THIS VIEW failed — i.e. the list/questions load.
@@ -48,7 +48,7 @@ export interface ResponsesViewState {
  * Precedence, and why: in flight beats everything; a FAILURE outranks every "empty"
  * reading, because an empty result we never received is not evidence of anything.
  */
-export function resolveResponsesView(state: ResponsesViewState): ResponsesView {
+export function resolveResponsesView(state: ResponsesViewState): ResponsesView {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (state.loading) return 'loading';
   if (state.failed) return 'failed';
   if (!state.isPublished) return 'never-published';

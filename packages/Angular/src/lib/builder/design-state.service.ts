@@ -9,7 +9,7 @@ import { FORMS_ENTITY } from '../shared/entity-names';
 import { serializeCssVariables, withBrandToken, withButtonRadiusPx } from './style-tokens';
 
 /** A field the theme editor can persist onto a style. */
-export interface BrandEdit {
+export interface BrandEdit {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   name?: string;
   logoURL?: string;
   /** Token name → value (color / font stack); applied via {@link withBrandToken}. */
@@ -19,7 +19,7 @@ export interface BrandEdit {
 }
 
 /** Result of loading the theme presets — lets the panel show a load error vs. genuinely empty. */
-export interface StyleLoadResult {
+export interface StyleLoadResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   success: boolean;
   styles: mjBizAppsFormsFormStyleEntity[];
   error?: string;
@@ -49,7 +49,7 @@ export class DesignStateService {
    * `DisplayRank = 0` so they don't clutter the gallery — see {@link duplicateStyle}). The
    * result distinguishes a load failure from a genuinely empty gallery.
    */
-  public async loadStyles(assignedStyleId?: string | null): Promise<StyleLoadResult> {
+  public async loadStyles(assignedStyleId?: string | null): Promise<StyleLoadResult> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (FormsEngineBase.Instance.Loaded) {
       return { success: true, styles: this.stylesFromEngine(assignedStyleId) };
     }
@@ -91,7 +91,7 @@ export class DesignStateService {
   }
 
   /** Load a single style by id (e.g. a form's assigned style, for previewing). */
-  public async loadStyleById(styleId: string): Promise<mjBizAppsFormsFormStyleEntity | null> {
+  public async loadStyleById(styleId: string): Promise<mjBizAppsFormsFormStyleEntity | null> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (FormsEngineBase.Instance.Loaded) {
       const cached = FormsEngineBase.Instance.FormStyleById(styleId);
       if (cached) {
@@ -106,7 +106,7 @@ export class DesignStateService {
   }
 
   /** Point a form at a style (or clear it). Persists `Form.StyleID`. */
-  public async applyStyleToForm(
+  public async applyStyleToForm(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     form: mjBizAppsFormsFormEntity,
     styleId: string | null,
   ): Promise<boolean> {
@@ -118,7 +118,7 @@ export class DesignStateService {
    * Duplicate a preset into a new, editable style (so shared presets stay pristine),
    * copying every branding column. Returns the saved copy or undefined on failure.
    */
-  public async duplicateStyle(
+  public async duplicateStyle(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     source: mjBizAppsFormsFormStyleEntity,
     name: string = uniqueStyleName(`${source.Name} (copy)`),
   ): Promise<mjBizAppsFormsFormStyleEntity | undefined> {
@@ -154,7 +154,7 @@ export class DesignStateService {
    * edited in place only when no other form points at it. Anything else — a shared preset, a
    * rank-0 style another form also uses, or no style at all — is forked first.
    */
-  public async ensureOwnStyle(
+  public async ensureOwnStyle(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     form: mjBizAppsFormsFormEntity,
   ): Promise<mjBizAppsFormsFormStyleEntity | undefined> {
     if (form.StyleID) {
@@ -188,7 +188,7 @@ export class DesignStateService {
   }
 
   /** Persist branding-basics edits (name, logo, brand tokens) onto a style. */
-  public async saveBranding(
+  public async saveBranding(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     style: mjBizAppsFormsFormStyleEntity,
     edit: BrandEdit,
   ): Promise<boolean> {

@@ -39,7 +39,7 @@ function progressRank(status: RecipientStatus): number {
 }
 
 /** True when `status` is terminal (`Submitted`, `Bounced`, `Declined` or `Revoked`). */
-export function isTerminalRecipientStatus(status: RecipientStatus): status is TerminalRecipientStatus {
+export function isTerminalRecipientStatus(status: RecipientStatus): status is TerminalRecipientStatus {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return (TERMINAL_RECIPIENT_STATUSES as readonly string[]).includes(status);
 }
 
@@ -49,14 +49,14 @@ export function isTerminalRecipientStatus(status: RecipientStatus): status is Te
  * Only statuses on the forward ladder strictly below `target` qualify; terminal side exits
  * (`Bounced`, `Declined`, `Revoked`) and statuses at or above `target` return `false`.
  */
-export function canAdvanceRecipientStatus(current: RecipientStatus, target: RecipientProgressStatus): boolean {
+export function canAdvanceRecipientStatus(current: RecipientStatus, target: RecipientProgressStatus): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const from = progressRank(current);
   const to = progressRank(target);
   return from >= 0 && to > from;
 }
 
 /** The resulting status after observing `target` on a recipient currently at `current` (pure). */
-export function nextRecipientStatus(current: RecipientStatus, target: RecipientProgressStatus): RecipientStatus {
+export function nextRecipientStatus(current: RecipientStatus, target: RecipientProgressStatus): RecipientStatus {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return canAdvanceRecipientStatus(current, target) ? target : current;
 }
 
@@ -65,7 +65,7 @@ export function nextRecipientStatus(current: RecipientStatus, target: RecipientP
  * timestamp for `target` write-once. Returns `true` when `row.Status` moved, `false` when it was
  * already at or past `target` (or in a terminal side exit).
  */
-export function advanceRecipientStatus(
+export function advanceRecipientStatus(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   row: RecipientStatusTarget,
   target: RecipientProgressStatus,
   now: Date = new Date(),

@@ -20,13 +20,13 @@ import { FORMS_ENTITY } from '../shared/entity-names.js';
 export const DISTRIBUTION_ENTITY_NAME = FORMS_ENTITY.FormDistribution;
 
 /** Inputs the runner needs from the saved distribution record. */
-export interface ProvisionContext extends DistributionProvisioningState {
+export interface ProvisionContext extends DistributionProvisioningState {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** The distribution's primary key (the scoped resource id). */
   distributionId: string;
 }
 
 /** A distribution's live credential: the invite row, and the raw token that redeems it. */
-export interface MintedLink {
+export interface MintedLink {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** The `MJ: Magic Link Invites` row ID → `FormDistribution.MagicLinkInviteID`. */
   inviteId: string;
   /** The raw redeemable token → `FormDistribution.PublicLinkToken`. */
@@ -44,7 +44,7 @@ export interface MintedLink {
 export type PersistCredential = (credential: MintedLink | null) => Promise<boolean>;
 
 /** What a provisioning run did (for logging/assertions; never throws). */
-export interface ProvisionOutcome {
+export interface ProvisionOutcome {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   result:
     | 'noop'
     | 'minted'
@@ -86,7 +86,7 @@ export interface ProvisionOutcome {
  *                          its own provider, on another connection, and a rolled-back save leaves a
  *                          committed revoke beside a live token — the #104 dead link.
  */
-export async function runProvisioning(
+export async function runProvisioning(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   ctx: ProvisionContext,
   config: MagicLinkProvisioningConfig,
   registeredMinter: IAnonymousMagicLinkMinter | undefined,

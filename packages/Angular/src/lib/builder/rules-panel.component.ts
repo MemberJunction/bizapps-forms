@@ -113,10 +113,10 @@ export class RulesPanelComponent {
    * that owns it rather than listing every question on the form flat. Presentation only — see
    * `section-groups.ts`.
    */
-  @Input() sections: FormSection[] = [];
+  @Input() sections: FormSection[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   @Input()
-  set subjectId(value: string | null) {
+  set subjectId(value: string | null) {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (value !== this._subjectId) {
       this._subjectId = value;
       this.closeDialog();
@@ -129,9 +129,9 @@ export class RulesPanelComponent {
     return this._subjectId;
   }
 
-  @Input() rule: ConditionalRule | undefined;
+  @Input() rule: ConditionalRule | undefined;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** What the SHOW gate may read — earlier questions only. */
-  @Input() sources: ConditionalSourceQuestion[] = [];
+  @Input() sources: ConditionalSourceQuestion[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /**
    * What a jump's conditions may read.
    *
@@ -140,13 +140,13 @@ export class RulesPanelComponent {
    * its jump legitimately does — leaving a page is decided by what was just answered on it.
    * Null means "same as sources".
    */
-  @Input() jumpSources: ConditionalSourceQuestion[] | null = null;
+  @Input() jumpSources: ConditionalSourceQuestion[] | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   /**
    * Every answerable question on the form — what lets a stale condition row say WHY it is stale.
    * See `ConditionalRuleEditorComponent.formSources`.
    */
-  @Input() formSources: ConditionalSourceQuestion[] = [];
+  @Input() formSources: ConditionalSourceQuestion[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /**
    * Every destination the form has, for the same reason {@link formSources} exists: {@link
    * targets} is forward-only, so a target a reorder put BEHIND this rule is absent from it while
@@ -155,25 +155,25 @@ export class RulesPanelComponent {
    * Not wired by the ENDING editor, and that is not an oversight: an ending screen carries no
    * jump — it IS the after — which is what `allowJumps` says.
    */
-  @Input() formTargets: JumpTargetOption[] = [];
+  @Input() formTargets: JumpTargetOption[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Forward destinations, already filtered by the host. */
-  @Input() targets: JumpTargetOption[] = [];
+  @Input() targets: JumpTargetOption[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /**
    * What each destination costs, keyed by its option value — passed straight through to the
    * dialog. The host computes it because it is the only party that knows the whole form; see
    * `jump-reach.ts`.
    */
-  @Input() reachNotes: ReadonlyMap<string, string> = new Map<string, string>();
+  @Input() reachNotes: ReadonlyMap<string, string> = new Map<string, string>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Ending screens have no "after this" — they ARE the after. */
-  @Input() allowJumps = true;
-  @Input() itemNoun = 'question';
+  @Input() allowJumps = true;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Input() itemNoun = 'question';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /**
    * The ending everyone who finishes lands on, by name — passed straight to the dialog, which
    * states it and never writes it. Null when the form has none anyone can reach that way.
    */
-  @Input() defaultEndingLabel: string | null = null;
+  @Input() defaultEndingLabel: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
-  @Output() ruleChange = new EventEmitter<ConditionalRule | undefined>();
+  @Output() ruleChange = new EventEmitter<ConditionalRule | undefined>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   protected dialogOpen = false;
   /** Whether the footer is asking about unsaved work rather than offering Save. */

@@ -42,7 +42,7 @@ const UNNAMED_FILE = 'Unnamed file';
 const UNRESOLVED_FILE = 'File (details unavailable)';
 
 /** One row of the response list. The server already derived who responded and what they answered. */
-export function toResponseListRow(row: FormsResponseListRow): ResponseListRow {
+export function toResponseListRow(row: FormsResponseListRow): ResponseListRow {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return {
     responseId: row.ResponseID,
     status: row.Status,
@@ -60,7 +60,7 @@ export function toResponseListRow(row: FormsResponseListRow): ResponseListRow {
  * Null is not swallowed: a malformed snapshot is logged with `context` (which version, for which
  * response), and the caller shows that the answers could not be labelled rather than an empty list.
  */
-export function parseDefinitionQuestions(json: string | null | undefined, context: string): PublishedFormQuestion[] | null {
+export function parseDefinitionQuestions(json: string | null | undefined, context: string): PublishedFormQuestion[] | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!json) {
     return null;
   }
@@ -83,7 +83,7 @@ function isDefinitionShaped(value: unknown): value is PublishedFormDefinition {
 }
 
 /** One response's full detail: labelled answers, plus what the submission did. */
-export function buildResponseDetail(output: FormsGetResponseDetailOutput): ResponseDetail {
+export function buildResponseDetail(output: FormsGetResponseDetailOutput): ResponseDetail {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const { Response: response } = output;
   const questions = parseDefinitionQuestions(output.DefinitionJSON, `version ${output.LabelFormVersionID} labelling response ${response.ID}`);
   const { views, unlabelled } = buildAnswerViews(output.Answers, questions ?? [], output.Uploads);

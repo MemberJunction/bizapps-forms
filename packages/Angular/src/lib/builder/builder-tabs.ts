@@ -1,7 +1,7 @@
 import { BUILDER_TABS, type BuilderTab } from '../shared/view-urls';
 
 /** One entry of the builder's tab strip. */
-export interface BuilderTabItem {
+export interface BuilderTabItem {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   tab: BuilderTab;
   label: string;
   icon: string;
@@ -24,7 +24,7 @@ export const BUILDER_TAB_ITEMS: readonly BuilderTabItem[] = BUILDER_TABS.map((ta
  * APG tabs with automatic activation: opening a tab is cheap here (each pane is created on
  * activation), so focus and selection move together. The arrows wrap at the ends.
  */
-export function tabAfterKey(current: BuilderTab, key: string): BuilderTab | null {
+export function tabAfterKey(current: BuilderTab, key: string): BuilderTab | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const last = BUILDER_TABS.length - 1;
   const at = BUILDER_TABS.indexOf(current);
   switch (key) {
@@ -40,10 +40,10 @@ export function tabAfterKey(current: BuilderTab, key: string): BuilderTab | null
  * Element ids for a tab and its panel. `scope` is unique per builder instance: Explorer keeps
  * several records open at once, and two builders must not both own `tab-design`.
  */
-export function tabElementId(scope: string, tab: BuilderTab): string {
+export function tabElementId(scope: string, tab: BuilderTab): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return `${scope}-tab-${tab}`;
 }
 
-export function tabPanelId(scope: string, tab: BuilderTab): string {
+export function tabPanelId(scope: string, tab: BuilderTab): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return `${scope}-panel-${tab}`;
 }

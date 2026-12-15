@@ -38,7 +38,7 @@ interface LedgerRow {
  * Reads through the caller's `provider` — never `new RunView()` — so a transaction something else
  * opens on the process-global provider cannot capture this read (bizapps-forms#260).
  */
-export async function readPriorBindingOutcome(
+export async function readPriorBindingOutcome(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   bindingId: string,
   responseId: string,
   contextUser: UserInfo,
@@ -81,7 +81,7 @@ export async function readPriorBindingOutcome(
  * Reads and writes through the caller's `provider` — never `new RunView()` / `new Metadata()` —
  * for the same reason (bizapps-forms#260).
  */
-export async function recordBindingLedgerRow(
+export async function recordBindingLedgerRow(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   bindingId: string,
   targetEntityId: string,
   responseId: string,

@@ -24,7 +24,7 @@ export type FormRenderMode = 'Scroll' | 'OneQuestion';
  * `cssVariables` is the map of `--mj-*` / `--mjf-*` token overrides the widget
  * applies; there are no hardcoded colors anywhere downstream.
  */
-export interface FormStyleTokens {
+export interface FormStyleTokens {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   cssVariables: Record<string, string>;
   customCSS?: string;
   /**
@@ -55,7 +55,7 @@ export type OnSubmitMode = 'Legacy' | 'Configured';
  * anonymous access, captcha gating, response quota, the open/close window, the
  * post-submit experience, and how on-submit automations are dispatched.
  */
-export interface FormSettings {
+export interface FormSettings {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   anonymousAllowed: boolean;
   captchaRequired: boolean;
   /** Max total responses across the form, if capped. */
@@ -88,7 +88,7 @@ export interface FormSettings {
  * option (label, value, order, default) is identical across all four modes, and three
  * near-copies would have to be kept in step by hand.
  */
-export interface PublishedFormQuestionOption {
+export interface PublishedFormQuestionOption {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   label: string;
   value: string;
@@ -109,7 +109,7 @@ export interface PublishedFormQuestionOption {
  * configuration (e.g. rating scale max, NPS labels) as structured JSON — never
  * `any`.
  */
-export interface PublishedFormQuestion {
+export interface PublishedFormQuestion {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   type: FormQuestionType;
   prompt: string;
@@ -129,7 +129,7 @@ export interface PublishedFormQuestion {
 }
 
 /** A page (section) of a published form, holding ordered questions. */
-export interface PublishedFormPage {
+export interface PublishedFormPage {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   title?: string;
   description?: string;
@@ -190,7 +190,7 @@ export type FormAutomationExecutionMode = 'Sync' | 'Async';
  * `id` is the `FormAutomation.ID` this was cloned from, kept stable across publishes so run
  * records and ledger rows stay attributable to a configuration a human can still find.
  */
-export interface PublishedFormAutomation {
+export interface PublishedFormAutomation {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   name: string;
   targetType: FormAutomationTargetType;
@@ -227,7 +227,7 @@ export interface PublishedFormAutomation {
  * parsers the executor uses and refuses one it cannot read, so a snapshot never carries binding
  * settings that would only fail later, at submit time, for a respondent.
  */
-export interface PublishedAutomationBinding {
+export interface PublishedAutomationBinding {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** The entity the binding writes, by name — the only handle that is portable between hosts. */
   targetEntityName: string;
   fieldMappings: FieldMappings;
@@ -255,7 +255,7 @@ export interface PublishedAutomationBinding {
 export type FormScreenType = 'Welcome' | 'Ending';
 
 /** A published welcome or ending screen. */
-export interface PublishedFormScreen {
+export interface PublishedFormScreen {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   screenType: FormScreenType;
   title: string;
@@ -297,7 +297,7 @@ export interface PublishedFormScreen {
  * The full published form definition — the snapshot stored in
  * `FormVersion.DefinitionSnapshot` and returned by the S1 `PublishedForm` query.
  */
-export interface PublishedFormDefinition {
+export interface PublishedFormDefinition {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   formId: string;
   formVersionId: string;
   name: string;

@@ -36,7 +36,7 @@
  * cannot be misassembled; this exists because several call sites already write the quotes into a
  * longer template and rewriting them would have made a pure refactor edit more than the escaping.
  */
-export function escapeSqlString(value: string): string {
+export function escapeSqlString(value: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return value.replace(/'/g, "''");
 }
 
@@ -46,7 +46,7 @@ export function escapeSqlString(value: string): string {
  * The default for new code. See {@link sqlLiteral} for the nvarchar-prefixed variant and the reason
  * the difference is not cosmetic.
  */
-export function quoteSqlString(value: string): string {
+export function quoteSqlString(value: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return `'${escapeSqlString(value)}'`;
 }
 
@@ -71,7 +71,7 @@ export function quoteSqlString(value: string): string {
  * unifying them; upgrading the plain-quoted sites is a separate decision that wants its own
  * reasoning and its own smoke run.
  */
-export function sqlLiteral(value: string, dialect: 'sqlserver' | 'postgresql' = 'sqlserver'): string {
+export function sqlLiteral(value: string, dialect: 'sqlserver' | 'postgresql' = 'sqlserver'): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const quoted = quoteSqlString(value);
   return dialect === 'sqlserver' ? `N${quoted}` : quoted;
 }

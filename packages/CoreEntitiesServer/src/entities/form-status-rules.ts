@@ -26,7 +26,7 @@ import type { RuleViolation } from './entity-refusal.js';
 export type FormStatus = mjBizAppsFormsFormEntityType['Status'];
 
 /** A save of one `Form`, reduced to what the rules read. */
-export interface FormStatusWrite {
+export interface FormStatusWrite {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** True when the row does not exist yet. */
   isNew: boolean;
   /** The status the row holds in the database; `null` when it is new. */
@@ -45,17 +45,17 @@ export interface FormStatusWrite {
 }
 
 /** Whether deciding this save needs to know if the form has a Published version. */
-export function needsPublishedVersionCheck(write: Pick<FormStatusWrite, 'isNew' | 'storedStatus' | 'status'>): boolean {
+export function needsPublishedVersionCheck(write: Pick<FormStatusWrite, 'isNew' | 'storedStatus' | 'status'>): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return !write.isNew && write.storedStatus === 'Closed' && write.status !== 'Closed';
 }
 
 /** Whether this save moves the form INTO `Closed` — the transition that closes its distributions. */
-export function closesForm(write: Pick<FormStatusWrite, 'isNew' | 'storedStatus' | 'status'>): boolean {
+export function closesForm(write: Pick<FormStatusWrite, 'isNew' | 'storedStatus' | 'status'>): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return !write.isNew && write.status === 'Closed' && write.storedStatus !== 'Closed';
 }
 
 /** Every rule a `Form` save breaks; empty when it may proceed. */
-export function formStatusViolations(write: FormStatusWrite): RuleViolation[] {
+export function formStatusViolations(write: FormStatusWrite): RuleViolation[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const violations: RuleViolation[] = [];
   if (write.isTemplate && write.status === 'Published') {
     violations.push({

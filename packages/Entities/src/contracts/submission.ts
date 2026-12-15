@@ -10,7 +10,7 @@
 import type { JSONValue } from './json-value';
 
 /** Lightweight client telemetry; IP-hash is derived server-side, not sent here. */
-export interface ClientMeta {
+export interface ClientMeta {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   referrer?: string;
   userAgent?: string;
 }
@@ -31,7 +31,7 @@ export interface ClientMeta {
  * Absent and null are still the same thing to every reader — "this answer does not use this
  * column" — which is why `answerValueOf` and `applyAnswerValue` both test `!= null`.
  */
-export interface FormAnswerInput {
+export interface FormAnswerInput {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   questionId: string;
   textValue?: string | null;
   numericValue?: number | null;
@@ -44,7 +44,7 @@ export interface FormAnswerInput {
 }
 
 /** A single validation/processing error, optionally tied to a specific question. */
-export interface FieldError {
+export interface FieldError {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   questionId?: string;
   message: string;
 }

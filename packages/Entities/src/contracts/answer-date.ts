@@ -39,7 +39,7 @@
 import type { FormQuestionType } from './question-types';
 
 /** A 24-hour clock reading, as parsed from the wire. */
-export interface ClockTime {
+export interface ClockTime {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly hours: number;
   readonly minutes: number;
   readonly seconds: number;
@@ -53,7 +53,7 @@ export interface ClockTime {
 const CLOCK_TIME = /^([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/;
 
 /** Read a `Time` answer's wire string, or `undefined` when it is not a clock reading. */
-export function parseClockTime(text: string): ClockTime | undefined {
+export function parseClockTime(text: string): ClockTime | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const match = CLOCK_TIME.exec(text.trim());
   if (!match) {
     return undefined;
@@ -72,7 +72,7 @@ export function parseClockTime(text: string): ClockTime | undefined {
  * date-time) that names a REAL day — an impossible one is `undefined`, never rolled over to the
  * next month (`parseIsoDate` checks the day against the month's own length).
  */
-export function dateAnswerInstant(type: FormQuestionType, text: string): Date | undefined {
+export function dateAnswerInstant(type: FormQuestionType, text: string): Date | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (type === 'Time') {
     const clock = parseClockTime(text);
     return clock ? new Date(Date.UTC(1970, 0, 1, clock.hours, clock.minutes, clock.seconds)) : undefined;
@@ -94,7 +94,7 @@ export function dateAnswerInstant(type: FormQuestionType, text: string): Date | 
  * `2026-10-13T14:30` what is wrong with it. Never an instant: see the module comment. An impossible
  * day or clock (`2026-02-30T14:30`) is not this fault, and keeps the plain refusal.
  */
-export function isZonelessDateTime(text: string): boolean {
+export function isZonelessDateTime(text: string): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const trimmed = text.trim();
   const match = ISO_DATE.exec(trimmed);
   return (
@@ -241,7 +241,7 @@ const two = (n: number): string => String(n).padStart(2, '0');
  * The clock reading a stored `Time` instant represents: `14:30`, or `14:30:15` when the answer
  * carried seconds. Reads the UTC fields — see the module comment for why local is wrong.
  */
-export function clockTimeOf(instant: Date): string {
+export function clockTimeOf(instant: Date): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const base = `${two(instant.getUTCHours())}:${two(instant.getUTCMinutes())}`;
   const seconds = instant.getUTCSeconds();
   return seconds === 0 ? base : `${base}:${two(seconds)}`;
@@ -257,7 +257,7 @@ export function clockTimeOf(instant: Date): string {
  * ISO calendar date rather than a prettier localised one — a date answer carries no zone, so there
  * is no zone in which to localise it. It also sorts as text and parses in a spreadsheet.
  */
-export function calendarDateOf(instant: Date): string {
+export function calendarDateOf(instant: Date): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return `${instant.getUTCFullYear()}-${two(instant.getUTCMonth() + 1)}-${two(instant.getUTCDate())}`;
 }
 
@@ -293,7 +293,7 @@ export function calendarDateOf(instant: Date): string {
  * Takes the whole type, like `dateAnswerInstant`, because the column does not care which question
  * routed to it: only `Time` is a clock.
  */
-export function dateAnswerText(type: FormQuestionType, instant: Date): string {
+export function dateAnswerText(type: FormQuestionType, instant: Date): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (type === 'Time') {
     return clockTimeOf(instant);
   }

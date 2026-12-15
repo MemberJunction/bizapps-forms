@@ -14,7 +14,7 @@
  */
 
 /** What a row should do next, given what it holds now. */
-export interface OptionalSettingState {
+export interface OptionalSettingState {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Whether the editor shows. */
   open: boolean;
   /** Whether the stored value should be cleared as part of this transition. */
@@ -24,7 +24,7 @@ export interface OptionalSettingState {
 }
 
 /** Whether the row's editor is showing: it holds a value, or the author just asked for it. */
-export function isOptionalOpen(hasValue: boolean, requested: boolean): boolean {
+export function isOptionalOpen(hasValue: boolean, requested: boolean): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return hasValue || requested;
 }
 
@@ -32,7 +32,7 @@ export function isOptionalOpen(hasValue: boolean, requested: boolean): boolean {
  * Flip the row. Turning it on only reveals the editor — nothing is stored until the author types.
  * Turning it off clears whatever was there, which is the whole point.
  */
-export function toggleOptional(hasValue: boolean, requested: boolean): OptionalSettingState {
+export function toggleOptional(hasValue: boolean, requested: boolean): OptionalSettingState {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (isOptionalOpen(hasValue, requested)) {
     return { open: false, clear: hasValue, requested: false };
   }

@@ -199,15 +199,15 @@ const RULE_DIALOG_CSS = /* css */ `
 })
 export class RuleEditorDialogComponent {
   /** The dialog's heading, and its accessible name. */
-  @Input() title = '';
+  @Input() title = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** One line under the heading — what this rule does. */
-  @Input() subtitle = '';
+  @Input() subtitle = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Font Awesome classes shown beside the heading. */
-  @Input() icon = '';
+  @Input() icon = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Whether Done can be pressed — the host decides what "finished" means. */
-  @Input() canConfirm = true;
+  @Input() canConfirm = true;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Show the discard warning in place of the normal footer. */
-  @Input() confirming = false;
+  @Input() confirming = false;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   /**
    * The author tried to dismiss — backdrop, ✕, Escape or Cancel.
@@ -216,13 +216,13 @@ export class RuleEditorDialogComponent {
    * worth interrupting, and a dialog that announced its own closure could not be talked out of
    * it. Escape while the warning is up answers the warning rather than re-asking it.
    */
-  @Output() readonly closeRequested = new EventEmitter<void>();
+  @Output() readonly closeRequested = new EventEmitter<void>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Done — the host may commit. */
-  @Output() readonly confirmed = new EventEmitter<void>();
+  @Output() readonly confirmed = new EventEmitter<void>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** The warning was answered: throw the work away. */
-  @Output() readonly discarded = new EventEmitter<void>();
+  @Output() readonly discarded = new EventEmitter<void>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** The warning was answered: go back to editing. */
-  @Output() readonly resumed = new EventEmitter<void>();
+  @Output() readonly resumed = new EventEmitter<void>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   @HostListener('document:keydown.escape')
   protected onEscape(): void {

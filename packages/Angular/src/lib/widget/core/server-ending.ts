@@ -27,7 +27,7 @@ import {
  * the result's own `RedirectURL` (the ending's, else the form-wide fallback) is the one the widget
  * follows.
  */
-export function endingScreenFrom(ending: FormsRespondentEnding, graphqlUrl: string): PublishedFormScreen {
+export function endingScreenFrom(ending: FormsRespondentEnding, graphqlUrl: string): PublishedFormScreen {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const screen: PublishedFormScreen = {
     id: ending.ID,
     screenType: 'Ending',

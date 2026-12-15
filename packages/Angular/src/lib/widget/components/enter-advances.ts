@@ -2,7 +2,7 @@
  * The slice of an element `advancesOnEnter` reads. A real `Element` satisfies it; specs pass a
  * plain object, since this suite has no DOM.
  */
-export interface EnterTarget {
+export interface EnterTarget {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   tagName: string;
   getAttribute(name: string): string | null;
 }
@@ -29,7 +29,7 @@ const SINGLE_LINE_TYPES = new Set([
 ]);
 
 /** True when Enter in `target` should move a one-question respondent forward. */
-export function advancesOnEnter(target: EnterTarget | null): boolean {
+export function advancesOnEnter(target: EnterTarget | null): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (target?.tagName.toUpperCase() !== 'INPUT') {
     return false;
   }

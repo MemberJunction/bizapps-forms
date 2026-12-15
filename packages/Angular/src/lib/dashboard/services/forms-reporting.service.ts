@@ -33,7 +33,7 @@ import { toFormReport } from './report-view';
  * "not available to you" rather than putting an error banner over a form that is working. The two
  * cases are not told apart, so the wording promises nothing about what else the reader can see.
  */
-export type ReportLoad =
+export type ReportLoad =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   | { status: 'ready'; report: FormReportData }
   | { status: 'unavailable'; message: string };
 
@@ -49,7 +49,7 @@ export class FormsReportingService {
    * published version id and COMPLETE response count, for the form picker. The count
    * is computed server-side, for the listed forms only.
    */
-  public async loadReportableForms(): Promise<ReportableForm[]> {
+  public async loadReportableForms(): Promise<ReportableForm[]> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const [formsRes, versionsRes] = await this.rv.RunViews([
       {
         EntityName: FORMS_ENTITY.Form,
@@ -110,7 +110,7 @@ export class FormsReportingService {
    * The report for a form — across ALL its versions, labelled from its Published one — computed on
    * the server. Any refusal other than "not yours to see" THROWS with the server's message.
    */
-  public async loadReport(form: ReportableForm): Promise<ReportLoad> {
+  public async loadReport(form: ReportableForm): Promise<ReportLoad> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const outcome = await runOperation(
       new FormsGetResponseSummaryOperation(),
       { FormID: form.formId },

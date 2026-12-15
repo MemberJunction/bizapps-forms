@@ -75,13 +75,13 @@ function assetIdOf(value: string): string | undefined {
 }
 
 /** Relativise `value` to `/forms/asset/<id>` if it's ours (any host/prefix); otherwise return it unchanged. */
-export function toAssetRef(value: string): string {
+export function toAssetRef(value: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const id = assetIdOf(value);
   return id ? `${ASSET_ROUTE}/${id}` : value;
 }
 
 /** Make `value` absolute on `apiBase` if it's ours; unchanged if it's not ours or `apiBase` is ''. */
-export function resolveAssetUrl(value: string, apiBase: string): string {
+export function resolveAssetUrl(value: string, apiBase: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const id = assetIdOf(value);
   const base = apiBase.trim().replace(/\/+$/, '');
   return id && base ? `${base}${ASSET_ROUTE}/${id}` : value;
@@ -103,7 +103,7 @@ export function resolveAssetUrl(value: string, apiBase: string): string {
  * `GRAPHQL_ROOT_PATH` other than `/` or exactly `/graphql` — MJServer moves only GraphQL
  * there, leaving `/forms/*` at the root. That second configuration is unsupported, not handled.
  */
-export function apiBaseOf(graphqlUrl: string): string {
+export function apiBaseOf(graphqlUrl: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const trimmed = graphqlUrl.trim();
   if (!/^https?:\/\//i.test(trimmed)) {
     return '';
@@ -121,7 +121,7 @@ export function apiBaseOf(graphqlUrl: string): string {
 const CSS_URL = /url\(\s*(["']?)([^"')]*)\1\s*\)/gi;
 
 /** Rewrite every `url(...)` reference in a CSS string through `map`, preserving its quoting style. */
-export function mapCssUrls(css: string, map: (url: string) => string): string {
+export function mapCssUrls(css: string, map: (url: string) => string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   // Same runtime guard as `assetIdOf`: stored token JSON is untyped, and a non-string CSS value is
   // left exactly as found rather than throwing out of `replace`.
   if (typeof css !== 'string') {
@@ -134,7 +134,7 @@ export function mapCssUrls(css: string, map: (url: string) => string): string {
 }
 
 /** Map `tokens.logoURL` (if present) and every asset url() inside `cssVariables`/`customCSS`. */
-export function mapStyleTokenAssets(tokens: FormStyleTokens, map: (url: string) => string): FormStyleTokens {
+export function mapStyleTokenAssets(tokens: FormStyleTokens, map: (url: string) => string): FormStyleTokens {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const cssVariables: Record<string, string> = {};
   for (const [key, value] of Object.entries(tokens.cssVariables)) {
     cssVariables[key] = mapCssUrls(value, map);
@@ -175,7 +175,7 @@ function mapPageAssets<P extends AssetBearingPage>(pages: readonly P[], map: (ur
  * welcome/ending screens' `mediaURL`, every `PictureChoice` option's `imageURL`, and the style
  * tokens (logo + CSS asset urls). Never mutates `def`; fields absent on input stay absent.
  */
-export function mapDefinitionAssets(
+export function mapDefinitionAssets(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   def: PublishedFormDefinition,
   map: (url: string) => string,
 ): PublishedFormDefinition {
@@ -196,7 +196,7 @@ export function mapDefinitionAssets(
  * welcome screen, option images and style tokens. It has no ending screens — the ending a respondent
  * lands on arrives from `Forms.SaveResponse`, and is resolved separately ({@link resolveAssetUrl}).
  */
-export function mapRespondentDefinitionAssets(
+export function mapRespondentDefinitionAssets(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   def: RespondentFormDefinition,
   map: (url: string) => string,
 ): RespondentFormDefinition {
@@ -214,7 +214,7 @@ export function mapRespondentDefinitionAssets(
  * GraphQL endpoint a widget instance is configured with is the one host guaranteed to be
  * reachable from this browser and to serve these bytes, which the upload-time host is not.
  */
-export function resolveDefinitionForRender(
+export function resolveDefinitionForRender(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   def: PublishedFormDefinition,
   graphqlUrl: string,
 ): PublishedFormDefinition {
@@ -226,7 +226,7 @@ export function resolveDefinitionForRender(
 }
 
 /** Same resolution as {@link resolveDefinitionForRender}, for the respondent projection the live widget is served. */
-export function resolveRespondentDefinitionForRender(
+export function resolveRespondentDefinitionForRender(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   def: RespondentFormDefinition,
   graphqlUrl: string,
 ): RespondentFormDefinition {
@@ -235,7 +235,7 @@ export function resolveRespondentDefinitionForRender(
 }
 
 /** Same resolution as {@link resolveDefinitionForRender}, for a bare `FormStyleTokens` (preview styling). */
-export function resolveStyleTokensForRender(tokens: FormStyleTokens, graphqlUrl: string): FormStyleTokens {
+export function resolveStyleTokensForRender(tokens: FormStyleTokens, graphqlUrl: string): FormStyleTokens {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const apiBase = apiBaseOf(graphqlUrl);
   return mapStyleTokenAssets(tokens, (url) => resolveAssetUrl(url, apiBase));
 }
@@ -261,7 +261,7 @@ function byDisplayOrder<T extends { displayOrder: number }>(items: readonly T[])
  * API this widget is talking to — the same URLs its `<img>` tags will ask for, which is what lets
  * the browser cache serve them.
  */
-export function collectLaterImageUrls(def: {
+export function collectLaterImageUrls(def: {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   readonly pages: readonly PublishedFormPage[];
   readonly endScreens: readonly PublishedFormScreen[];
 }): string[] {

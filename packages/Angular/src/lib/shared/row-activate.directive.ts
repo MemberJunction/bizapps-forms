@@ -21,7 +21,7 @@ import { rowClickActivates } from './row-activate';
   },
 })
 export class RowActivateDirective {
-  public readonly mjfRowActivate = output<MouseEvent>();
+  public readonly mjfRowActivate = output<MouseEvent>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private pressedAt: { x: number; y: number } | null = null;

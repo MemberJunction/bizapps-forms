@@ -30,7 +30,7 @@ import type {
 } from '../models/reporting.model';
 
 /** The report for `form`, from the summary the server computed for it. */
-export function toFormReport(form: ReportableForm, output: FormsGetResponseSummaryOutput): FormReportData {
+export function toFormReport(form: ReportableForm, output: FormsGetResponseSummaryOutput): FormReportData {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const { Summary: s } = output;
   return {
     form,

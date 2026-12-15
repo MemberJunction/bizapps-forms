@@ -58,10 +58,10 @@ svg {
 })
 export class IconComponent {
   /** Which glyph to draw. A name outside the catalogue is a compile error under strictTemplates. */
-  public readonly name = input.required<WidgetIconName>();
+  public readonly name = input.required<WidgetIconName>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   /** Rotate continuously — the in-flight marker on the upload and drawing-save status lines. */
-  public readonly spin = input(false, { transform: booleanAttribute });
+  public readonly spin = input(false, { transform: booleanAttribute });  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   protected readonly glyph = computed(() => WIDGET_ICON_GLYPHS[this.name()]);
 }

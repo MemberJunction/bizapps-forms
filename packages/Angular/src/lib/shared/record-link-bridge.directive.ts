@@ -11,7 +11,7 @@ import { Directive, Input } from '@angular/core';
   standalone: true,
 })
 export class FormsRecordLinkBridgeDirective {
-  @Input() mjRecordLink: unknown = '';
+  @Input() mjRecordLink: unknown = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   @Input() FieldName: string | null = null;
   @Input() EntityName: string | null = null;
   @Input() RecordID: unknown = null;

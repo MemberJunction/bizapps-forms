@@ -43,7 +43,7 @@ export const SUBMIT_WHEN_ONLINE_MESSAGE =
   "You appear to be offline. Your answers are still here, and they will be sent as soon as you're back online.";
 
 /** The line to show under the spinner, given how long the submit has been running. */
-export function submitWaitMessage(elapsedMs: number): string {
+export function submitWaitMessage(elapsedMs: number): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return elapsedMs >= STILL_WORKING_AFTER_MS
     ? 'Still sending — please keep this page open.'
     : 'Sending your response…';

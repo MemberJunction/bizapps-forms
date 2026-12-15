@@ -125,7 +125,7 @@ import { progressPercent } from '../core/progress';
 })
 export class FormProgressComponent {
   /** Completion fraction 0–1. */
-  public readonly value = input.required<number>();
+  public readonly value = input.required<number>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   /**
    * True when the respondent can submit from where they are standing — everything visible
@@ -135,7 +135,7 @@ export class FormProgressComponent {
    * a valid form on section one of four is not submittable yet, and saying so there would be a
    * promise the Next button does not keep.
    */
-  public readonly ready = input<boolean>(false);
+  public readonly ready = input<boolean>(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Clamped and floored by `progress.ts`, which owns why 100 must not be reachable by rounding. */
   protected readonly percent = computed(() => progressPercent(this.value()));
 

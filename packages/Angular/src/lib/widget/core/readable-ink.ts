@@ -26,7 +26,7 @@ const AA_BODY = 4.5;
  * anything that passed through `color-mix()` — which is now most of the widget's palette —
  * resolves to `color(srgb ...)` with 0–1 floats.
  */
-export function parseCssColor(value: string): Rgb | undefined {
+export function parseCssColor(value: string): Rgb | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const text = value.trim();
   // Hex first, and not as an afterthought: it is what the Design tab stores, and the numeric
   // path below silently mis-reads it: a six-digit hex yields only two runs of digits, not
@@ -60,7 +60,7 @@ function luminance([r, g, b]: Rgb): number {
 }
 
 /** WCAG contrast ratio, 1 (identical) to 21 (black on white). */
-export function contrastRatio(a: Rgb, b: Rgb): number {
+export function contrastRatio(a: Rgb, b: Rgb): number {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const la = luminance(a);
   const lb = luminance(b);
   const [hi, lo] = la > lb ? [la, lb] : [lb, la];
@@ -75,7 +75,7 @@ export function contrastRatio(a: Rgb, b: Rgb): number {
  * against a saturated brand colour, but the same off-black and off-white the widget's own
  * defaults use.
  */
-export function readableInk(background: Rgb, preferred: Rgb): Rgb {
+export function readableInk(background: Rgb, preferred: Rgb): Rgb {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (contrastRatio(background, preferred) >= AA_BODY) {
     return preferred;
   }
@@ -99,7 +99,7 @@ export function readableInk(background: Rgb, preferred: Rgb): Rgb {
  * the ink at the widget default, and the pair collides. Nobody chose that, so repairing it
  * overrides no one.
  */
-export function inkRepair(background: Rgb, ink: Rgb, authored: boolean): Rgb | null {
+export function inkRepair(background: Rgb, ink: Rgb, authored: boolean): Rgb | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (authored) {
     return null;
   }
@@ -108,6 +108,6 @@ export function inkRepair(background: Rgb, ink: Rgb, authored: boolean): Rgb | n
 }
 
 /** Format for assignment to a CSS custom property. */
-export function toCssRgb([r, g, b]: Rgb): string {
+export function toCssRgb([r, g, b]: Rgb): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return `rgb(${r}, ${g}, ${b})`;
 }

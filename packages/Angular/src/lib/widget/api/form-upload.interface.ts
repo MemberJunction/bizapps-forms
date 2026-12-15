@@ -14,7 +14,7 @@
 import { InjectionToken } from '@angular/core';
 
 /** Metadata for a stored upload. `fileId` is what the widget keeps as the answer value. */
-export interface UploadedFile {
+export interface UploadedFile {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   fileId: string;
   name: string;
   size: number;
@@ -59,7 +59,7 @@ export type UploadFailureKind = 'refused' | 'transient';
 export class UploadError extends Error {
   constructor(
     message: string,
-    public readonly kind: UploadFailureKind,
+    public readonly kind: UploadFailureKind,  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   ) {
     super(message);
     this.name = 'UploadError';
@@ -67,7 +67,7 @@ export class UploadError extends Error {
 }
 
 /** The upload contract. `distributionSlug` + `responseId` scope the file to one submission. */
-export interface IFormsUploadService {
+export interface IFormsUploadService {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   upload(
     file: File,
     distributionSlug: string,

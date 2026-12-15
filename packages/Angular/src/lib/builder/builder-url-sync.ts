@@ -18,7 +18,7 @@
 import { builderViewFromParams, builderViewToParams, urlNamesRecord, type BuilderView } from '../shared/view-urls';
 
 /** What the adapter needs from the host: the address bar, its changes, and the active-tab write. */
-export interface BuilderUrlPorts {
+export interface BuilderUrlPorts {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   path(): string;
   onUrlChange(fn: (url: string) => void): () => void;
   writeActiveTab(params: Record<string, string | null>): void;

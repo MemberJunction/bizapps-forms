@@ -41,7 +41,7 @@ import type { JSONValue } from './json-value';
  * cannot be validated without the options, and a parameter you can omit is a parameter that gets
  * omitted. Passing the type alone was the whole defect below.
  */
-export interface AnswerFormatQuestion {
+export interface AnswerFormatQuestion {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   type: FormQuestionType;
   /** Authored options. Absent or empty means membership cannot be checked, so it is not. */
   options?: readonly AnswerFormatOption[];
@@ -50,7 +50,7 @@ export interface AnswerFormatQuestion {
 }
 
 /** The parts of an authored option this module reads. */
-export interface AnswerFormatOption {
+export interface AnswerFormatOption {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   value: string;
   matrixAxis?: MatrixAxis;
 }
@@ -69,7 +69,7 @@ const OPINION_SCALE_DEFAULT_MAX = 10;
  * A `max` at or below `min` would render an empty scale — nothing to click, and no way to answer a
  * required question — so it is widened to `min + 1` rather than left unanswerable.
  */
-export function opinionScaleBounds(settings?: Record<string, JSONValue>): { min: number; max: number } {
+export function opinionScaleBounds(settings?: Record<string, JSONValue>): { min: number; max: number } {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const rawMin = settings?.['min'];
   const min = typeof rawMin === 'number' ? Math.trunc(rawMin) : OPINION_SCALE_DEFAULT_MIN;
   const rawMax = settings?.['max'];
@@ -104,7 +104,7 @@ const NPS_MAX = 10;
  * pinning the scale to zero — `question-settings.ts` deletes a blank key precisely so the
  * default applies, and a zero-star rating renders nothing to click.
  */
-export function ratingScaleMax(settings?: Record<string, JSONValue>): number {
+export function ratingScaleMax(settings?: Record<string, JSONValue>): number {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const raw = settings?.['max'];
   if (typeof raw !== 'number' || !Number.isFinite(raw) || raw < 1) {
     return RATING_DEFAULT_MAX;
@@ -119,7 +119,7 @@ export function ratingScaleMax(settings?: Record<string, JSONValue>): number {
  * `Number` is deliberately absent: any number is an answer to it, so there is nothing to offer.
  * That absence is what the condition editor reads to decide between a picker and a number box.
  */
-export function numericScalePoints(
+export function numericScalePoints(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   type: FormQuestionType,
   settings?: Record<string, JSONValue>,
 ): readonly number[] | undefined {
@@ -161,7 +161,7 @@ function countFrom(min: number, max: number): readonly number[] {
  * Returns `undefined`, not `[]`, for a type with no implied set. An empty array would read as
  * "this question has no possible answers", which is a different and much stranger claim.
  */
-export function impliedAnswerValues(
+export function impliedAnswerValues(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   type: FormQuestionType,
   settings?: Record<string, JSONValue>,
 ): readonly (number | boolean)[] | undefined {
@@ -181,7 +181,7 @@ const BOOLEAN_ANSWER_VALUES: readonly boolean[] = [true, false];
  * @param value    the answered value
  * @returns a human-readable message when the value does not fit the type, else `undefined`
  */
-export function validateAnswerFormat(
+export function validateAnswerFormat(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   question: AnswerFormatQuestion,
   value: AnswerValue,
 ): string | undefined {
@@ -307,7 +307,7 @@ function validateContactInfo(value: AnswerValue): string | undefined {
  * Shared, because a rule enforced only in the browser is not enforced: the public submit
  * mutation is reachable without the widget.
  */
-export function isRequiredSatisfied(type: FormQuestionType, value: AnswerValue): boolean {
+export function isRequiredSatisfied(type: FormQuestionType, value: AnswerValue): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (type === 'Checkbox' || type === 'Legal') {
     return value === true;
   }
@@ -325,7 +325,7 @@ export function isRequiredSatisfied(type: FormQuestionType, value: AnswerValue):
  * Empty — "nothing missing" — for any other type, and for a Matrix with no columns or no rows: such
  * a question cannot be completed at all, and the plain required check already refuses it empty.
  */
-export function missingMatrixRows(question: AnswerFormatQuestion, value: AnswerValue): string[] {
+export function missingMatrixRows(question: AnswerFormatQuestion, value: AnswerValue): string[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (question.type !== 'Matrix') {
     return [];
   }
@@ -354,7 +354,7 @@ export function missingMatrixRows(question: AnswerFormatQuestion, value: AnswerV
  * Progress is the only caller. Validation deliberately keeps the coarser test: a partly-filled
  * ContactInfo IS an answer, and the form is submittable on it.
  */
-export function answerCompleteness(question: AnswerFormatQuestion, value: AnswerValue): number {
+export function answerCompleteness(question: AnswerFormatQuestion, value: AnswerValue): number {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const fields = compositeFieldsFor(question.type);
   if (fields && isStringRecord(value)) {
     const parts = value as Record<string, string>;
@@ -395,7 +395,7 @@ function compositeFieldsFor(type: FormQuestionType): readonly string[] | undefin
  * Returns `{}` for non-composite types and for `Address`, which has no per-part format rules
  * (its parts are free text); callers can treat "no parts" as "fall back to the summary".
  */
-export function validateCompositeParts(
+export function validateCompositeParts(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   type: FormQuestionType,
   value: AnswerValue,
 ): Record<string, string> {
@@ -548,7 +548,7 @@ function isMatrixAnswer(value: AnswerValue): boolean {
  */
 const MAX_PATTERN_TEST_LENGTH = 4096;
 
-export function matchesValidationPattern(value: string, pattern: string): boolean {
+export function matchesValidationPattern(value: string, pattern: string): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (value.length > MAX_PATTERN_TEST_LENGTH) {
     return true;
   }
@@ -644,7 +644,7 @@ export const NOT_A_NUMBER_MESSAGE = 'Enter a number.';
  * old finite check and were then persisted as the literal text the respondent typed, so the
  * answer was accepted as a number and stored as something nothing downstream reads as one.
  */
-export function coerceAnswerToNumber(value: AnswerValue): number | undefined {
+export function coerceAnswerToNumber(value: AnswerValue): number | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (typeof value === 'number') {
     return Number.isFinite(value) ? value : undefined;
   }

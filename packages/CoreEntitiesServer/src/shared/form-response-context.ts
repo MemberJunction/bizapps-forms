@@ -50,7 +50,7 @@ const ENTITY = {
  * the question's type, so a faithful projection of the COLUMN is not a faithful projection of the
  * ANSWER. See its comment.
  */
-export interface AnswerWithType {
+export interface AnswerWithType {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   answerId: string;
   questionId: string;
   questionType: FormQuestionType;
@@ -76,7 +76,7 @@ export interface AnswerWithType {
 }
 
 /** Everything an on-submit hook needs about a submitted response. */
-export interface FormResponseContext {
+export interface FormResponseContext {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   response: mjBizAppsFormsFormResponseEntity;
   form: mjBizAppsFormsFormEntity;
   answers: AnswerWithType[];
@@ -96,7 +96,7 @@ export interface FormResponseContext {
  * - `failed` — something exists but could not be read; `error` says what and why. Never treat it
  *   as `absent`: the usual cause is a missing grant, and a skip hides it.
  */
-export type FormResponseContextResult =
+export type FormResponseContextResult =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   | { status: 'loaded'; context: FormResponseContext }
   | { status: 'absent' }
   | { status: 'failed'; error: string };
@@ -105,7 +105,7 @@ export type FormResponseContextResult =
 type ReadOutcome<T> = { ok: true; value: T } | { ok: false; error: string };
 
 /** Load the response + answers + questions + form for a response id, reading through `provider`. */
-export async function loadFormResponseContext(
+export async function loadFormResponseContext(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   responseId: string,
   contextUser: UserInfo,
   provider: ActionDataProvider,

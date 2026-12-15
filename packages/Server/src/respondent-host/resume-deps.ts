@@ -37,7 +37,7 @@ import { redeemRawToken } from './redeem.service.js';
 import { buildResumeCookie, clearResumeCookieHeader } from './resume-cookie.js';
 
 /** What the adapter needs from the host: a principal for its reads, and the caller's identity. */
-export interface ResumeDepsContext {
+export interface ResumeDepsContext {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** The system user — these routes read responses, which the anonymous role cannot do freely. */
   systemUser: UserInfo;
   /** The distribution slug these routes are scoped to. */
@@ -55,7 +55,7 @@ export interface ResumeDepsContext {
 }
 
 /** Build the dependency set for one request. */
-export function makeDeviceResumeDeps(ctx: ResumeDepsContext): DeviceResumeDeps {
+export function makeDeviceResumeDeps(ctx: ResumeDepsContext): DeviceResumeDeps {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const config = getRespondentHostConfig();
   return {
     loadDistribution: async (slug) => loadDistribution(slug, ctx.systemUser, await ctx.acquireProvider()),

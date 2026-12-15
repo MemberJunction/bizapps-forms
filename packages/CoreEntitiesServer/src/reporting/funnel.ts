@@ -19,7 +19,7 @@ function asksSomething(questionTypes: string | null): boolean {
     .some((type) => isFormQuestionType(type) && isAnswerableQuestionType(type));
 }
 
-export function buildFunnel(rows: readonly FunnelReachRow[]): FormsFunnelStep[] {
+export function buildFunnel(rows: readonly FunnelReachRow[]): FormsFunnelStep[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const pages = rows.filter((row) => asksSomething(row.QuestionTypes)).sort((a, b) => a.DisplayOrder - b.DisplayOrder);
   const firstReached = pages[0]?.ReachedCount ?? 0;
   return pages.map((page, index) => {

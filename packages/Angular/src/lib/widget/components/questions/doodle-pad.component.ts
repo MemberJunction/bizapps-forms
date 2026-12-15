@@ -289,14 +289,14 @@ const DOODLE_PAD_CSS = /* css */ `
 })
 export class DoodlePadComponent {
   /** Accessible name for the canvas. */
-  public readonly label = input<string>('Doodle');
+  public readonly label = input<string>('Doodle');  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /**
    * The drawing already held for {@link subject}, or `null` for an unanswered question.
    *
    * The same `File` this pad last emitted for it, handed back by whoever is holding the answer.
    * Painted onto the canvas whenever the pad is bound to a subject — see the constructor.
    */
-  public readonly drawing = input<File | null>(null);
+  public readonly drawing = input<File | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /**
    * WHAT this pad is currently signing — the question id, in the widget.
    *
@@ -305,7 +305,7 @@ export class DoodlePadComponent {
    * need the same response. A value it has never seen means the canvas belongs to something else
    * now and must be redrawn from {@link image}.
    */
-  public readonly subject = input<string>('');
+  public readonly subject = input<string>('');  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /**
    * Whether an answer is on record for {@link subject}, whether or not it can be shown.
    *
@@ -315,7 +315,7 @@ export class DoodlePadComponent {
    * over an answer that stands, and "Draw here." invites the respondent to redo work that is
    * already done — or worse, reads as the drawing having been lost again.
    */
-  public readonly recorded = input<boolean>(false);
+  public readonly recorded = input<boolean>(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /**
    * Where each export reports its life: when it starts, and how it ends.
    *
@@ -332,9 +332,9 @@ export class DoodlePadComponent {
    * respondent who advances mid-encode had the first question's drawing stored as the SECOND
    * question's answer. Naming the subject here is what makes that impossible to express.
    */
-  public readonly exportSink = input.required<DoodleExportSink<unknown>>();
+  public readonly exportSink = input.required<DoodleExportSink<unknown>>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Emitted when the respondent clears the pad, or undoes back to an empty one. */
-  public readonly cleared = output<void>();
+  public readonly cleared = output<void>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /**
    * The pen this question draws with, and which controls the respondent gets.
    *
@@ -343,7 +343,7 @@ export class DoodlePadComponent {
    * so everything reaching this component is already a value the pad can render. That is what
    * keeps "an unknown colour must not break the pad" out of the pad entirely.
    */
-  public readonly pen = input<DoodlePen>(DOODLE_PEN_DEFAULTS);
+  public readonly pen = input<DoodlePen>(DOODLE_PEN_DEFAULTS);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   protected readonly padWidth = PAD_WIDTH;
   protected readonly padHeight = PAD_HEIGHT;
@@ -545,7 +545,7 @@ export class DoodlePadComponent {
    * answer Clear withdrew is stored again. Clear was otherwise the one control on the form that
    * destroyed work with no way back (UI audit F07).
    */
-  public undo(): void {
+  public undo(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const next = undoPad(this.history());
     if (!next) {
       return;
@@ -720,7 +720,7 @@ export class DoodlePadComponent {
    * the export sink, which uploads only while its reservation is current. Superseding also stops a
    * repaint still decoding from painting the stored image back over the empty pad.
    */
-  public clear(): void {
+  public clear(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.captures.supersede();
     // Keeps what it wiped, so the next Undo can restore it — see `doodle-history.ts`.
     this.applyHistory(clearPad(this.history()));
@@ -893,7 +893,7 @@ export class DoodlePadComponent {
  * back what `started` gave it. Method syntax on purpose: method parameters are checked
  * bivariantly, so a `DoodleExportSink<UploadToken>` binds to the pad's `DoodleExportSink<unknown>`.
  */
-export interface DoodleExportSink<R> {
+export interface DoodleExportSink<R> {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** An export began for `subject`. Called synchronously, before the export awaits anything. */
   started(subject: string): R;
   /**
@@ -907,7 +907,7 @@ export interface DoodleExportSink<R> {
 }
 
 /** One finished capture: the drawing, and the subject it was made for. */
-export interface DoodleCapture {
+export interface DoodleCapture {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly subject: string;
   readonly file: File;
 }

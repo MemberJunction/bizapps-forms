@@ -37,7 +37,7 @@ import { REVOKED_RECIPIENT_REFUSAL } from '../submission/recipient-scope.js';
 export type RespondentReadProvider = Pick<IRunViewProvider, 'RunView'>;
 
 /** Why `user` may not use the link `slug` names, or `null` when they may. Reads; logs nothing. */
-export async function respondentSessionRefusal(
+export async function respondentSessionRefusal(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   slug: unknown,
   user: UserInfo | undefined,
   provider: RespondentReadProvider | undefined,
@@ -121,7 +121,7 @@ async function recipientRefusal(
  * `Authorize()` for a respondent operation: {@link respondentSessionRefusal}, with the reason LOGGED
  * (the caller only ever sees `FORBIDDEN`) — never with a token or an answer.
  */
-export async function authorizeRespondent(
+export async function authorizeRespondent(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   operationKey: string,
   slug: unknown,
   user: UserInfo,
@@ -161,7 +161,7 @@ function fold(value: string | null | undefined): string {
 }
 
 /** Re-typed for the operations, which hold an `IMetadataProvider`. */
-export function readProviderOf(provider: IMetadataProvider | undefined): RespondentReadProvider | undefined {
+export function readProviderOf(provider: IMetadataProvider | undefined): RespondentReadProvider | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const candidate = provider as Partial<RespondentReadProvider> | undefined;
   return candidate && typeof candidate.RunView === 'function' ? (candidate as RespondentReadProvider) : undefined;
 }

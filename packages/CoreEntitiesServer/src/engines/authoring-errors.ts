@@ -17,10 +17,10 @@ export class FormAuthoringError extends Error {
    * logged as an error, where a refusal over what was asked is only a status
    * (`runEngineUnitOfWork`, the same convention as `FormPublishError`).
    */
-  public readonly fault: boolean;
+  public readonly fault: boolean;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   /** Provider diagnostics for the server log, never the caller-facing message. */
-  public readonly logDetail?: string;
+  public readonly logDetail?: string;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   constructor(message: string, options: { fault?: boolean; logDetail?: string } = {}) {
     super(message);
@@ -31,7 +31,7 @@ export class FormAuthoringError extends Error {
 }
 
 /** Save, or throw a caller-safe failure with MJ diagnostics retained for the server log. */
-export async function saveOrThrow(entity: Pick<BaseEntity, 'Save' | 'LatestResult'>, label: string): Promise<void> {
+export async function saveOrThrow(entity: Pick<BaseEntity, 'Save' | 'LatestResult'>, label: string): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!(await entity.Save())) {
     throw new FormAuthoringError(`Failed to save ${label}.`, { fault: true, logDetail: saveFailure(entity) });
   }

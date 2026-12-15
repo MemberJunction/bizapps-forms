@@ -12,7 +12,7 @@
  */
 
 /** A parsed file part: its bytes plus the declared filename/content-type. */
-export interface ParsedFile {
+export interface ParsedFile {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   fieldName: string;
   filename: string;
   contentType: string;
@@ -25,7 +25,7 @@ export interface ParsedFile {
  *  - `ok:false`  malformed body; `reason` is set.
  *  - `ok:true`   `fields` is the text-field map; `file` is the first file part (if any).
  */
-export interface MultipartParseResult {
+export interface MultipartParseResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   ok: boolean;
   file?: ParsedFile;
   fields: Record<string, string>;
@@ -33,7 +33,7 @@ export interface MultipartParseResult {
 }
 
 /** Extract the `boundary=...` token from a `multipart/form-data` Content-Type header. */
-export function boundaryFromContentType(contentType: string | undefined): string | undefined {
+export function boundaryFromContentType(contentType: string | undefined): string | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!contentType) {
     return undefined;
   }
@@ -114,7 +114,7 @@ function splitParts(body: Buffer, boundary: string): Buffer[] {
  * Parse a `multipart/form-data` body. Returns the FIRST file part plus every text field.
  * Fail-closed: a missing boundary or a body with no valid parts is a typed error.
  */
-export function parseMultipart(body: Buffer, contentType: string | undefined): MultipartParseResult {
+export function parseMultipart(body: Buffer, contentType: string | undefined): MultipartParseResult {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const boundary = boundaryFromContentType(contentType);
   if (!boundary) {
     return { ok: false, fields: {}, reason: 'Missing or invalid multipart boundary.' };

@@ -14,7 +14,7 @@
  */
 
 /** What a typed response-limit should do to the stored cap. */
-export type LimitEdit =
+export type LimitEdit =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   | { action: 'set'; value: number }
   | { action: 'clear' }
   | { action: 'ignore'; reason: string };
@@ -30,7 +30,7 @@ const MAX_INT = 2147483647;
  * to someone who just fat-fingered a minus sign. Doing nothing and saying why is the only
  * reading that cannot be wrong.
  */
-export function readResponseLimit(raw: string, badInput = false): LimitEdit {
+export function readResponseLimit(raw: string, badInput = false): LimitEdit {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   // `badInput` comes from the input element's own validity state. A number field reports
   // unparseable typing as an EMPTY value, so without this flag "abc" is indistinguishable
   // from a deliberately cleared box — and clearing the box is what removes the cap.

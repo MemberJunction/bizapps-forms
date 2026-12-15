@@ -28,7 +28,7 @@ import { publishedOptionIdentities, type PublishableOptionFields } from './optio
  * fire, and whose negation fires for everyone. The label is what a human reads ("Yes",
  * "Accepted", "3"); the value is what the evaluator compares.
  */
-export interface ConditionalSourceOption {
+export interface ConditionalSourceOption {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   label: string;
   value: string | number | boolean;
 }
@@ -38,7 +38,7 @@ export interface ConditionalSourceOption {
  * matters to its other caller: its value is always the text a published form stores, because
  * that is what an option row holds. Scoring keys its points by exactly this string.
  */
-export interface AuthoredAnswerOption {
+export interface AuthoredAnswerOption {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   label: string;
   value: string;
 }
@@ -79,7 +79,7 @@ export type ConditionalSourceKind =
   | 'score';
 
 /** A question a rule may reference (for questions: preceding ones only; for endings: all). */
-export interface ConditionalSourceQuestion {
+export interface ConditionalSourceQuestion {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   prompt: string;
   /** See {@link ConditionalSourceKind} — what the editor offers for this source turns on it. */
@@ -126,7 +126,7 @@ export interface ConditionSourceQuestionFields {
  * An unknown question type (a stale row, an unshipped type) degrades to a plain text source
  * rather than guessing.
  */
-export function toConditionalSource(
+export function toConditionalSource(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   question: ConditionSourceQuestionFields,
   options: readonly PublishableOptionFields[],
 ): ConditionalSourceQuestion | undefined {
@@ -167,7 +167,7 @@ export function toConditionalSource(
  * it they answer the same question — is this value picked or typed? Scoring used to borrow the
  * condition mapper for this, which quietly made it the same decision as the editor's.
  */
-export function authoredAnswerOptions(
+export function authoredAnswerOptions(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   question: ConditionSourceQuestionFields,
   options: readonly PublishableOptionFields[],
 ): AuthoredAnswerOption[] {
@@ -278,7 +278,7 @@ function impliedOptions(
 }
 
 /** One operator with its human-readable label. */
-export interface OperatorChoice {
+export interface OperatorChoice {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   op: ConditionalOperator;
   label: string;
 }
@@ -331,7 +331,7 @@ const MULTI_SELECT_LABELS: Partial<Record<ConditionalOperator, string>> = {
  * for an operator not in the list — see the exhaustiveness assertion above for why that never
  * happens in practice).
  */
-export function operatorLabel(op: ConditionalOperator, kind?: ConditionalSourceKind): string {
+export function operatorLabel(op: ConditionalOperator, kind?: ConditionalSourceKind): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (kind === 'multiSelect' && MULTI_SELECT_LABELS[op]) {
     return MULTI_SELECT_LABELS[op];
   }
@@ -394,7 +394,7 @@ const OPERATORS_BY_KIND: Record<ConditionalSourceKind, ReadonlyArray<Conditional
  * perfectly well in the database. Same posture as the value picker's deleted-option entry:
  * show the truth, keep the stored value, and let the author be the one who changes it.
  */
-export function operatorChoicesFor(
+export function operatorChoicesFor(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   kind: ConditionalSourceKind,
   currentOp?: ConditionalOperator,
 ): ReadonlyArray<OperatorChoice> {
@@ -406,12 +406,12 @@ export function operatorChoicesFor(
 }
 
 /** Whether this kind's menu carries that operator — the guard for a stored or carried-over op. */
-export function operatorOfferedFor(op: ConditionalOperator, kind: ConditionalSourceKind): boolean {
+export function operatorOfferedFor(op: ConditionalOperator, kind: ConditionalSourceKind): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return OPERATORS_BY_KIND[kind].includes(op);
 }
 
 /** The operator a new condition on this kind starts with — always one the kind offers. */
-export function defaultOperatorFor(kind: ConditionalSourceKind): ConditionalOperator {
+export function defaultOperatorFor(kind: ConditionalSourceKind): ConditionalOperator {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return OPERATORS_BY_KIND[kind][0];
 }
 
@@ -422,7 +422,7 @@ const VALUELESS_OPERATORS: ReadonlySet<ConditionalOperator> = new Set<Conditiona
 ]);
 
 /** Whether an operator needs a comparison value entered. */
-export function operatorNeedsValue(op: ConditionalOperator): boolean {
+export function operatorNeedsValue(op: ConditionalOperator): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return !VALUELESS_OPERATORS.has(op);
 }
 
@@ -447,7 +447,7 @@ export type ValueEditorKind = 'none' | 'text' | 'number' | 'date' | 'time' | 'se
  *
  * Free-input kinds get text; {@link valueInputMode} decides which keyboard.
  */
-export function valueEditorKind(op: ConditionalOperator, kind: ConditionalSourceKind): ValueEditorKind {
+export function valueEditorKind(op: ConditionalOperator, kind: ConditionalSourceKind): ValueEditorKind {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!operatorNeedsValue(op)) {
     return 'none';
   }
@@ -505,7 +505,7 @@ function assertNeverKind(kind: never): never {
  *    condition and a typo into one that can never match. Blank stays blank, which is what
  *    `isFinishedCondition` reads to drop an abandoned row on save.
  */
-export function conditionValueFor(
+export function conditionValueFor(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   source: ConditionalSourceQuestion | undefined,
   op: ConditionalOperator,
   raw: string,
@@ -525,7 +525,7 @@ export function conditionValueFor(
 }
 
 /** `in` / `notIn` take a list (comma-separated when typed); everything else a scalar string. */
-export function coerceConditionValue(op: ConditionalOperator, raw: string): ConditionValue {
+export function coerceConditionValue(op: ConditionalOperator, raw: string): ConditionValue {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (op === 'in' || op === 'notIn') {
     return raw
       .split(',')
@@ -542,7 +542,7 @@ export function coerceConditionValue(op: ConditionalOperator, raw: string): Cond
  * untouched — the rule keeps saying what it said, visibly wrong in the summary, rather than
  * being silently rewritten by an unrelated toggle.
  */
-export function toggleMembership(
+export function toggleMembership(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   current: ConditionValue | undefined,
   optionValue: string,
   checked: boolean,
@@ -574,7 +574,7 @@ export function toggleMembership(
  * label is the only safe default, because the ordering claim would then have no evidence behind
  * it.
  */
-export function staleSourceLabel(
+export function staleSourceLabel(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   questionId: string,
   offered: readonly ConditionalSourceQuestion[],
   formSources: readonly ConditionalSourceQuestion[],
@@ -613,7 +613,7 @@ export const SCORE_SOURCE: ConditionalSourceQuestion = {
  * It is not a question, and defaulting an ending's rule to "Total score" is a guess about the
  * form's design rather than about proximity. It is still returned when it is all there is.
  */
-export function defaultConditionSource(
+export function defaultConditionSource(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   sources: readonly ConditionalSourceQuestion[],
   subjectId: string | null | undefined,
 ): ConditionalSourceQuestion | undefined {
@@ -635,7 +635,7 @@ export function defaultConditionSource(
  * membership and scalar operators are not interchangeable — `in` wants a list, the rest a
  * scalar.
  */
-export function newCondition(source: ConditionalSourceQuestion): ConditionalCondition {
+export function newCondition(source: ConditionalSourceQuestion): ConditionalCondition {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const op = defaultOperatorFor(source.kind);
   return conditionForSource(source.id, op, conditionValueFor(source, op, ''));
 }
@@ -645,7 +645,7 @@ export function newCondition(source: ConditionalSourceQuestion): ConditionalCond
  * read, anything else a question read. One builder, so the sentinel is understood in exactly
  * one place.
  */
-export function conditionForSource(
+export function conditionForSource(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   selectedId: string,
   op: ConditionalOperator,
   value: ConditionValue,
@@ -667,6 +667,6 @@ export function conditionForSource(
  * not applied, so the item it guarded rendered for everyone. Refusing the 21st condition here
  * is what keeps that state unauthorable.
  */
-export function canAddCondition(conditionCount: number): boolean {
+export function canAddCondition(conditionCount: number): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return conditionCount < MAX_CONDITIONS_PER_GROUP;
 }

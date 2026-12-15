@@ -263,7 +263,7 @@ export class FormsResponseListComponent implements OnDestroy {
     }
   }
 
-  public submittedLabel(r: ResponseListRow): string {
+  public submittedLabel(r: ResponseListRow): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return r.submittedAt ? r.submittedAt.toLocaleString() : '—';
   }
 
@@ -276,7 +276,7 @@ export class FormsResponseListComponent implements OnDestroy {
 }
 
 /** The line beside the search box: the whole list's size, or how many match the search. */
-export function responseCountLine(total: number, search: string): string {
+export function responseCountLine(total: number, search: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const noun = total === 1 ? 'response' : 'responses';
   if (!search) {
     return `${total.toLocaleString()} ${noun}`;

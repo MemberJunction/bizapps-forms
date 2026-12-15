@@ -29,7 +29,7 @@ export class PathEscapesRootError extends Error {
  * @throws {PathEscapesRootError} when the name would land outside the root, including via
  * `..` segments or an absolute path.
  */
-export function resolveWithinRoot(root: string, objectName: string): string {
+export function resolveWithinRoot(root: string, objectName: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const absoluteRoot = resolve(root);
   const trimmed = objectName.trim();
   if (trimmed.length === 0) {

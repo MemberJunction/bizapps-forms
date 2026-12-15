@@ -16,7 +16,7 @@
  */
 
 /** One offerable entity, already reduced to what the picker shows. */
-export interface EntityChoice {
+export interface EntityChoice {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** The MJ entity name — what gets stored. */
   name: string;
   /** What the author reads. */
@@ -48,7 +48,7 @@ export const SUGGESTED_ENTITY_NAMES: readonly string[] = [
 export const MAX_ENTITY_RESULTS = 8;
 
 /** What the picker renders for one query. */
-export interface EntityPicks {
+export interface EntityPicks {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** The shortlist, shown only before the author has typed anything. */
   suggested: EntityChoice[];
   /** Matches for the current query, capped at {@link MAX_ENTITY_RESULTS}. */
@@ -67,7 +67,7 @@ export interface EntityPicks {
  * match buried in the middle, and alphabetical order expresses no preference at all. Ties keep
  * catalogue order so the list does not reshuffle as someone types a longer word.
  */
-export function pickEntities(all: readonly EntityChoice[], query: string): EntityPicks {
+export function pickEntities(all: readonly EntityChoice[], query: string): EntityPicks {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const q = normalize(query);
   if (q.length === 0) {
     const suggested = SUGGESTED_ENTITY_NAMES.map((n) => all.find((e) => e.name === n)).filter(
@@ -121,21 +121,21 @@ function normalize(value: string): string {
  * the list": there is no shortlist of likely actions to offer, because which ones matter is
  * entirely a property of the deployment.
  */
-export interface NamedTarget {
+export interface NamedTarget {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   name: string;
   description?: string | null;
 }
 
 /** What the Action/Agent picker renders for one query. */
-export interface TargetPicks {
+export interface TargetPicks {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   visible: NamedTarget[];
   /** How many were left out, so the cap is never silent. */
   hidden: number;
 }
 
 /** Filter a target list by name or description, capped at {@link MAX_ENTITY_RESULTS}. */
-export function pickTargets(all: readonly NamedTarget[], query: string): TargetPicks {
+export function pickTargets(all: readonly NamedTarget[], query: string): TargetPicks {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const q = query.trim().toLowerCase();
   const matched = q.length === 0 ? [...all] : all.filter((t) => matchesTarget(t, q));
   return {

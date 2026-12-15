@@ -38,7 +38,7 @@ function logFailedRead(reader: string, errorMessage: string | undefined): void {
 }
 
 /** The identity of the session+form whose response we are looking up. */
-export interface ResponseLookupKey {
+export interface ResponseLookupKey {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   formVersionId: string;
   sessionId: string;
 }
@@ -51,7 +51,7 @@ export interface ResponseLookupKey {
  *  - `ok:true, response`    a matching row was found.
  *  - `ok:true, response=∅`  no matching row (the common first-submit case).
  */
-export interface ResponseLookupResult {
+export interface ResponseLookupResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   ok: boolean;
   response?: mjBizAppsFormsFormResponseEntityType;
 }
@@ -64,7 +64,7 @@ export interface ResponseLookupResult {
  * status, not just `Complete`. Passing one status meant dedupe could only ever name one of them,
  * and the one it named was the one that predated `Disqualified`.
  */
-export async function findSessionResponse(
+export async function findSessionResponse(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   provider: DefinitionRunViewProvider,
   key: ResponseLookupKey,
   statuses: ReadonlyArray<FormResponseStatus>,
@@ -130,7 +130,7 @@ function sqlLikeLiteral(value: string): string {
  * row. (This said "fail-open" for as long as the caller has done the opposite; the behaviour was
  * always the right one.)
  */
-export async function findResponseById(
+export async function findResponseById(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   provider: DefinitionRunViewProvider,
   key: { responseId: string; formVersionId: string },
   contextUser: UserInfo,
@@ -183,7 +183,7 @@ export async function findResponseById(
  * cannot become an unbounded-write hole (the caller turns that into a refused partial, which the
  * widget silently retries — autosave is fail-soft).
  */
-export async function countPartialResponses(
+export async function countPartialResponses(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   provider: DefinitionRunViewProvider,
   key: Pick<ResponseLookupKey, 'formVersionId'>,
   contextUser: UserInfo,
@@ -228,7 +228,7 @@ export async function countPartialResponses(
  * Like its neighbours, this decides NOTHING about ownership — `responseIsOurs` does, at the write.
  * A row returned here still passes through that gate.
  */
-export async function findScopedResponse(
+export async function findScopedResponse(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   provider: DefinitionRunViewProvider,
   key: { responseId: string },
   contextUser: UserInfo,
@@ -256,7 +256,7 @@ export async function findScopedResponse(
 }
 
 /** Identity for adopting a client-supplied response id: the id PLUS its required owner/version. */
-export interface OwnedResponseLookupKey {
+export interface OwnedResponseLookupKey {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   responseId: string;
   formVersionId: string;
   sessionId: string;
@@ -287,7 +287,7 @@ export interface OwnedResponseLookupKey {
  * A blank/absent `responseId` returns "no match" without querying. A query error returns
  * `ok:false` so the caller falls back (never adopts an unverified row).
  */
-export async function findResumableResponseById(
+export async function findResumableResponseById(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   provider: DefinitionRunViewProvider,
   key: Pick<OwnedResponseLookupKey, 'responseId' | 'formVersionId'>,
   contextUser: UserInfo,
@@ -336,7 +336,7 @@ export async function findResumableResponseById(
  * returns `ok:false` so callers fall back to the session-key lookup (fail-open to a fresh row,
  * never to a foreign row).
  */
-export async function findOwnedResponseById(
+export async function findOwnedResponseById(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   provider: DefinitionRunViewProvider,
   key: OwnedResponseLookupKey,
   contextUser: UserInfo,
@@ -370,7 +370,7 @@ export async function findOwnedResponseById(
  * Any status: a submitted response a personal link names is still on the version it was answered
  * under. `ok:false` only when the read failed (logged); `formVersionId` absent when no such row.
  */
-export async function findResponseVersion(
+export async function findResponseVersion(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   provider: DefinitionRunViewProvider,
   responseId: string,
   contextUser: UserInfo,

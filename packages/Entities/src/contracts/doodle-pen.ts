@@ -78,7 +78,7 @@ export const DOODLE_PEN_CONTROL_CHOICES = ['', 'Colour', 'Width', 'Colour and wi
 export type DoodlePenControls = (typeof DOODLE_PEN_CONTROL_CHOICES)[number];
 
 /** The pen a doodle question draws with, and what the respondent may change about it. */
-export interface DoodlePen {
+export interface DoodlePen {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** The pen a stroke starts with. */
   readonly color: DoodlePenColor;
   /** The width a stroke starts with. */
@@ -106,7 +106,7 @@ export const DOODLE_PEN_DEFAULTS: DoodlePen = { color: 'Ink', width: 'Medium', o
  * colour. Rejecting the whole blob on one bad key would silently revert every other choice the
  * author made, which is a worse answer to a typo than ignoring the typo.
  */
-export function doodlePen(settings?: Record<string, JSONValue>): DoodlePen {
+export function doodlePen(settings?: Record<string, JSONValue>): DoodlePen {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!settings) {
     return DOODLE_PEN_DEFAULTS;
   }

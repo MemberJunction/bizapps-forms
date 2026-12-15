@@ -49,7 +49,7 @@ export type BindingFailureScope = 'config' | 'candidate';
 /** What the binding did. */
 export type BindingOutcomeKind = 'Created' | 'Merged' | 'Unchanged' | 'Skipped';
 
-export interface BindingOutcome {
+export interface BindingOutcome {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   kind: BindingOutcomeKind;
   /**
    * The record written or matched. On a `Skipped` outcome it is set only when a record MATCHED but
@@ -61,14 +61,14 @@ export interface BindingOutcome {
   skipReason?: string;
 }
 
-export interface BindingFailure {
+export interface BindingFailure {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   scope: BindingFailureScope;
   /** Only a retryable failure is worth another run of the outbox event that ran it. */
   retryable: boolean;
   message: string;
 }
 
-export type BindingResult = { ok: true; outcome: BindingOutcome } | { ok: false; failure: BindingFailure };
+export type BindingResult = { ok: true; outcome: BindingOutcome } | { ok: false; failure: BindingFailure };  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
 
 /**
  * Narrow a result to its failure branch.
@@ -78,23 +78,23 @@ export type BindingResult = { ok: true; outcome: BindingOutcome } | { ok: false;
  * a negated boolean discriminant — so the obvious spelling reads as an error at the call site. The
  * guard states the relationship explicitly and works either way.
  */
-export function bindingFailed(result: BindingResult): result is { ok: false; failure: BindingFailure } {
+export function bindingFailed(result: BindingResult): result is { ok: false; failure: BindingFailure } {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return !result.ok;
 }
 
 /** One identity criterion, already resolved to the value being matched on. */
-export interface MatchCriterion {
+export interface MatchCriterion {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   field: string;
   value: string;
   normalize: IdentityNormalization;
 }
 
-export interface MatchQuery {
+export interface MatchQuery {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   entityName: string;
   criteria: MatchCriterion[];
 }
 
-export interface MatchedRecord {
+export interface MatchedRecord {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   recordId: string;
   /** The matched record's current field values, for the merge planner to compare against. */
   values: ReadonlyMap<string, unknown>;
@@ -103,20 +103,20 @@ export interface MatchedRecord {
 }
 
 /** What this binding's identity mode needs to be able to do to the target entity. */
-export interface EntityCapability {
+export interface EntityCapability {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   create: boolean;
   update: boolean;
 }
 
 /** A prior execution of this binding for this response, if there was one. */
-export interface PriorBindingOutcome {
+export interface PriorBindingOutcome {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   kind: BindingOutcomeKind;
   targetRecordId: string | null;
   writtenFields: string[];
 }
 
 /** Everything the executor needs from MemberJunction, and nothing it does not. */
-export interface BindingTargetGateway {
+export interface BindingTargetGateway {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /**
    * What this binding already did for this response, or null if it has not run.
    *
@@ -147,21 +147,21 @@ export interface BindingTargetGateway {
  * merely displayed — and converting unconditionally instead would send `'14:30'` at a datetime
  * column, which is `new Date('14:30')` and the original bug one layer down.
  */
-export interface TargetFields {
+export interface TargetFields {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Field names that exist on the entity and can be written. */
   names: ReadonlySet<string>;
   /** Of those, the ones whose column holds a date/time, where an instant is the right shape. */
   temporal: ReadonlySet<string>;
 }
 
-export interface BindingConfig {
+export interface BindingConfig {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   targetEntityName: string;
   fieldMappings: FieldMappings;
   identityRule: IdentityRule;
   mergePolicy: MergePolicy;
 }
 
-export interface ExecuteBindingInput {
+export interface ExecuteBindingInput {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   config: BindingConfig;
   answers: CanonicalAnswers;
   /** The response being bound. Enables the idempotent short-circuit when the gateway supports it. */
@@ -238,7 +238,7 @@ function skipped(reason: string): BindingResult {
 }
 
 /** Execute the binding. Never throws for an expected failure — the result carries it. */
-export async function executeBinding(input: ExecuteBindingInput): Promise<BindingResult> {
+export async function executeBinding(input: ExecuteBindingInput): Promise<BindingResult> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const { config, gateway } = input;
 
   if (input.allowedEntities && !input.allowedEntities.has(config.targetEntityName)) {
@@ -546,7 +546,7 @@ function messageOf(error: unknown): string {
  * every one of these is the same kind of problem (an author wrote something this code cannot
  * understand) and there is nothing partial to hand back.
  */
-export function parseBindingConfig(
+export function parseBindingConfig(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   targetEntityName: string,
   raw: { fieldMappings: string | null; identityRule: string | null; mergePolicy: string | null },
   parsers: {

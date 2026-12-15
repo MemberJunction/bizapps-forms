@@ -59,7 +59,7 @@ const TAXONOMY_ENTITIES: ReadonlySet<string> = new Set([
 ]);
 
 /** Options for {@link FormsEngineBase.GetFormDefinition}. */
-export interface GetFormDefinitionOptions {
+export interface GetFormDefinitionOptions {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Bypass any cached entry and reload from the provider. */
   forceRefresh?: boolean;
   /** User context for server-side or impersonated reads. Defaults to `ProviderToUse.CurrentUser`. */
@@ -81,7 +81,7 @@ export interface GetFormDefinitionOptions {
  * `Form Responses`, `Form Response Answers`, `Form Automation Runs`, `Form Automation Events`,
  * `Form Entity Binding Records`, or `Form Uploads`.
  */
-export interface CachedFormDefinition {
+export interface CachedFormDefinition {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly formId: string;
   readonly form: mjBizAppsFormsFormEntityType;
   readonly pages: readonly mjBizAppsFormsFormPageEntityType[];

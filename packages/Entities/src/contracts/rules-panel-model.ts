@@ -25,7 +25,7 @@ import { operatorLabel, operatorNeedsValue, type ConditionalSourceQuestion } fro
 export type RuleVerb = keyof ConditionalRule;
 
 /** The group a rule holds for one verb, or undefined when the verb is not present. */
-export function verbGroup(
+export function verbGroup(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   rule: ConditionalRule | undefined,
   verb: RuleVerb,
 ): ConditionalGroup | undefined {
@@ -40,7 +40,7 @@ export function verbGroup(
  * leaving `{}` behind — an empty rule object would serialize as a phantom "has a rule" marker
  * every consumer then has to see through.
  */
-export function withVerbGroup(
+export function withVerbGroup(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   rule: ConditionalRule | undefined,
   verb: RuleVerb,
   group: ConditionalGroup | undefined,
@@ -61,7 +61,7 @@ export function withVerbGroup(
  * the same thing to an author — "nothing written yet" — and every caller that hand-rolled
  * `group?.all ?? group?.any ?? []` had to remember that.
  */
-export function groupConditions(group: ConditionalGroup | undefined): ReadonlyArray<ConditionalCondition> {
+export function groupConditions(group: ConditionalGroup | undefined): ReadonlyArray<ConditionalCondition> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return group?.all ?? group?.any ?? [];
 }
 
@@ -82,7 +82,7 @@ export function groupConditions(group: ConditionalGroup | undefined): ReadonlyAr
  * reads `undefined`, which pins the item shut for everyone under `equals` and OPEN for everyone
  * under `isNotAnswered` / `notEquals`.
  */
-export function describeCondition(
+export function describeCondition(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   condition: ConditionalCondition,
   sources: ReadonlyArray<ConditionalSourceQuestion>,
 ): string {

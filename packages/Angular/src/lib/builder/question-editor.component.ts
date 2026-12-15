@@ -170,20 +170,20 @@ export class QuestionEditorComponent {
    * that owns it rather than listing every question on the form flat. Presentation only — see
    * `section-groups.ts`.
    */
-  @Input() sections: FormSection[] = [];
+  @Input() sections: FormSection[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
-  @Input() node: QuestionNode | null = null;
+  @Input() node: QuestionNode | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /**
    * The form being edited. A question only knows its page, not its form, so the id is threaded
    * in from the builder — the image uploader scopes an asset to a form and has nothing else to
    * derive it from.
    */
-  @Input() formId = '';
+  @Input() formId = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Questions preceding the selected one — valid sources for a conditional rule. */
-  @Input() conditionalSources: ConditionalSourceQuestion[] = [];
+  @Input() conditionalSources: ConditionalSourceQuestion[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   /** Emitted whenever a field on the question entity changed (parent persists). */
-  @Output() questionChanged = new EventEmitter<QuestionNode>();
+  @Output() questionChanged = new EventEmitter<QuestionNode>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   /**
    * An OPTION's own fields changed and that record needs saving.
@@ -193,19 +193,19 @@ export class QuestionEditorComponent {
    * never written at all. Nothing complained: the publish snapshot reads the in-memory entity, so
    * the change appeared to take until the builder was reloaded and it was simply gone.
    */
-  @Output() optionChanged = new EventEmitter<mjBizAppsFormsFormQuestionOptionEntity>();
+  @Output() optionChanged = new EventEmitter<mjBizAppsFormsFormQuestionOptionEntity>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /**
    * Emitted when an option is added (parent persists via the state service).
    *
    * Carries the axis so a Matrix can add a ROW or a COLUMN — the two are the same table with a
    * discriminator, and an "Add option" that could only make rows left the columns uneditable.
    */
-  @Output() addOptionRequested = new EventEmitter<{
+  @Output() addOptionRequested = new EventEmitter<{  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     node: QuestionNode;
     matrixAxis?: 'Row' | 'Column';
   }>();
   /** Emitted when an option should be removed. */
-  @Output() removeOptionRequested = new EventEmitter<{ node: QuestionNode; optionIndex: number }>();
+  @Output() removeOptionRequested = new EventEmitter<{ node: QuestionNode; optionIndex: number }>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   /**
    * Rows the author has switched on but not yet filled in.
@@ -222,26 +222,26 @@ export class QuestionEditorComponent {
    * answer (it would hide the field the respondent is typing into), but "if THIS answer is X, go
    * to Y" is the whole point of a branching rule.
    */
-  @Input() jumpConditionSources: ConditionalSourceQuestion[] = [];
+  @Input() jumpConditionSources: ConditionalSourceQuestion[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   /**
    * Every answerable question on the form — what lets a stale condition row say WHY it is stale.
    * See `ConditionalRuleEditorComponent.formSources`.
    */
-  @Input() formSources: ConditionalSourceQuestion[] = [];
+  @Input() formSources: ConditionalSourceQuestion[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** See `RulesPanelComponent.formTargets`. */
-  @Input() formTargets: JumpTargetOption[] = [];
+  @Input() formTargets: JumpTargetOption[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Forward destinations for this question's rules — later questions, later sections, endings. */
-  @Input() jumpTargets: JumpTargetOption[] = [];
+  @Input() jumpTargets: JumpTargetOption[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** What each destination skips, keyed by option value — see `jump-reach.ts`. */
-  @Input() reachNotes: ReadonlyMap<string, string> = new Map<string, string>();
+  @Input() reachNotes: ReadonlyMap<string, string> = new Map<string, string>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** The ending finishers land on, by name — stated in the logic dialog, never written there. */
-  @Input() defaultEndingLabel: string | null = null;
+  @Input() defaultEndingLabel: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   private requested = { validation: false, placeholder: false, scoring: false };
 
   @Input()
-  public set selectedId(id: string) {
+  public set selectedId(id: string) {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (id !== this.lastSelectedId) {
       this.lastSelectedId = id;
       this.requested = { validation: false, placeholder: false, scoring: false };

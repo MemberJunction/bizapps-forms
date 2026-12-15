@@ -57,7 +57,7 @@ const JWT_EXPIRED_CODE = 'JWT_EXPIRED';
  * token, and those are not a session that ran out — a preview embed with no token would otherwise
  * be told its "session timed out" when it never had one.
  */
-export function isSessionExpired(body: GraphQLEnvelope<unknown> | undefined): boolean {
+export function isSessionExpired(body: GraphQLEnvelope<unknown> | undefined): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return body?.errors?.some((e) => e.extensions?.code === JWT_EXPIRED_CODE) ?? false;
 }
 
@@ -99,7 +99,7 @@ export interface RespondentOperations {
  * One operation's outcome as the wire reports it, before anyone interprets it: the op ran and
  * answered (its `outputJSON`, still to be checked), or the call itself was refused.
  */
-export type RemoteOperationOutcome =
+export type RemoteOperationOutcome =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   | { readonly ran: true; readonly output: unknown }
   | { readonly ran: false; readonly resultCode: string; readonly errorMessage: string };
 
@@ -167,7 +167,7 @@ export class FormsGraphQLApiService implements IFormsApiService {
    * server refused before or while running it (`FORBIDDEN`, `EXECUTION_ERROR`, an unknown key) returns
    * its result code and message. Transport failures and an expired session throw, as before.
    */
-  public async executeRemoteOperation<K extends keyof RespondentOperations>(
+  public async executeRemoteOperation<K extends keyof RespondentOperations>(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     operationKey: K,
     input: RespondentOperations[K]['input'],
   ): Promise<RemoteOperationOutcome> {
@@ -255,7 +255,7 @@ function parseOutputJSON(operationKey: string, outputJSON: string | null | undef
  * with the one fixed sentence — a half-understood form rendered anyway would ask questions the server
  * does not, or validate answers against rules it does not apply.
  */
-export function respondentFormLoadFrom(output: unknown, distributionSlug: string): RespondentFormLoad {
+export function respondentFormLoadFrom(output: unknown, distributionSlug: string): RespondentFormLoad {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const refuse = (why: string): never => {
     throw new FormUnavailableError(`Forms.GetRespondentForm for '${distributionSlug}': ${why}`);
   };
@@ -293,7 +293,7 @@ export function respondentFormLoadFrom(output: unknown, distributionSlug: string
  * "no Outcome, so continue" past a knockout — is worse than reporting the save as failed. An `Ending`
  * the widget cannot render is dropped (and logged) instead: the save itself landed.
  */
-export function saveResponseOutputFrom(output: unknown, input: Pick<FormsSaveResponseInput, 'Mode' | 'ClientResponseID'>): FormsSaveResponseOutput {
+export function saveResponseOutputFrom(output: unknown, input: Pick<FormsSaveResponseInput, 'Mode' | 'ClientResponseID'>): FormsSaveResponseOutput {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const ok =
     isRecord(output) &&
     typeof output['Success'] === 'boolean' &&
@@ -321,7 +321,7 @@ export function saveResponseOutputFrom(output: unknown, input: Pick<FormsSaveRes
 }
 
 /** The checked `Forms.ReopenResponse` output. */
-export function reopenResponseOutputFrom(output: unknown, input: FormsReopenResponseInput): FormsReopenResponseOutput {
+export function reopenResponseOutputFrom(output: unknown, input: FormsReopenResponseInput): FormsReopenResponseOutput {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const ok =
     isRecord(output) &&
     typeof output['Success'] === 'boolean' &&

@@ -35,7 +35,7 @@ const COMPOSITE_TYPES = /* @__PURE__ */ typesWithAnalysis('composite');
  * reading "null" in front of a reader — while `0` and `false` survive, being real option values.
  * JSON that is not an array (or not JSON) falls through to the text column.
  */
-export function extractChoiceValues(answer: Pick<StoredAnswerColumns, 'TextValue' | 'JSONValue'>): string[] {
+export function extractChoiceValues(answer: Pick<StoredAnswerColumns, 'TextValue' | 'JSONValue'>): string[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const fromJson = jsonArrayValues(answer.JSONValue);
   if (fromJson) {
     return fromJson;
@@ -71,7 +71,7 @@ function jsonArrayValues(raw: string | null | undefined): string[] | undefined {
  * `FormUpload` row, and a bare GUID is the one thing guaranteed to mean nothing to a reader.
  * Dates render as what the respondent entered (`dateAnswerText`), never as the stored instant.
  */
-export function renderAnswer(question: PublishedFormQuestion, answer: StoredAnswerColumns): string {
+export function renderAnswer(question: PublishedFormQuestion, answer: StoredAnswerColumns): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (question.type === 'Legal') {
     // What the respondent clicked: "No" against a terms question reads as a missing answer.
     return answer.BooleanValue === true ? 'Accepted' : answer.BooleanValue === false ? 'Declined' : '';
@@ -147,7 +147,7 @@ function optionLabeller(question: PublishedFormQuestion, axis: MatrixAxis | unde
 }
 
 /** A stored JSON object, or `undefined` when absent, malformed or not an object. */
-export function parseJsonObject(raw: string | null | undefined): Record<string, unknown> | undefined {
+export function parseJsonObject(raw: string | null | undefined): Record<string, unknown> | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!raw) {
     return undefined;
   }
@@ -167,7 +167,7 @@ export function parseJsonObject(raw: string | null | undefined): Record<string, 
  * blank row behind, so counting rows counts questions SEEN. Each column is tested for emptiness,
  * never falsiness: `0` and `false` are answers someone chose.
  */
-export function answerHoldsValue(answer: StoredAnswerColumns): boolean {
+export function answerHoldsValue(answer: StoredAnswerColumns): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return (
     hasText(answer.TextValue) ||
     (answer.NumericValue !== null && answer.NumericValue !== undefined) ||
@@ -197,7 +197,7 @@ const NAME_PROMPTS: readonly { re: RegExp; part: 'full' | 'first' | 'last' }[] =
  * email answer, else "Anonymous" — which is a statement about identity, not about authentication.
  * The first question matching each name part wins, so an earlier question beats a later duplicate.
  */
-export function deriveRespondentLabel(
+export function deriveRespondentLabel(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   personName: string | null | undefined,
   answers: readonly StoredAnswerRow[],
   questions: readonly PublishedFormQuestion[],

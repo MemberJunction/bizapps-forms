@@ -39,7 +39,7 @@ export const UPLOAD_STALL_MS = 30_000;
  * scope an upload to a distribution, which on a public form is no scope at all. Omitted when the
  * caller has no id yet; the server's lenient mode exists for exactly that window.
  */
-export function buildUploadFormData(
+export function buildUploadFormData(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   file: File,
   distributionSlug: string,
   questionId: string,
@@ -70,7 +70,7 @@ export function buildUploadFormData(
  * two situations that matter: something wrong with the file (pick another) and something
  * wrong at the moment (try again).
  */
-export function uploadErrorMessage(status: number, body: unknown): string {
+export function uploadErrorMessage(status: number, body: unknown): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const fromServer = serverErrorText(body);
   if (fromServer) {
     return fromServer;
@@ -103,7 +103,7 @@ function isVerdictOnFile(status: number): boolean {
  * different file" and the store's decision not to retry cannot disagree. Everything else,
  * including a 5xx and the status 0 a dropped connection reports, is `transient`.
  */
-export function uploadFailure(status: number, body: unknown): UploadError {
+export function uploadFailure(status: number, body: unknown): UploadError {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return new UploadError(uploadErrorMessage(status, body), isVerdictOnFile(status) ? 'refused' : 'transient');
 }
 
@@ -111,7 +111,7 @@ export function uploadFailure(status: number, body: unknown): UploadError {
  * Parse the raw `POST /forms/upload` JSON response into an {@link UploadedFile},
  * throwing a respondent-friendly error when the shape is wrong. Pure + testable.
  */
-export function parseUploadResponse(raw: unknown): UploadedFile {
+export function parseUploadResponse(raw: unknown): UploadedFile {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (typeof raw !== 'object' || raw === null) {
     throw new Error('Upload failed: unexpected server response.');
   }

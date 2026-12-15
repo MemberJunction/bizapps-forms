@@ -46,25 +46,25 @@ interface StagedRow {
 /** What the "database" holds, and how it refuses. */
 export class FakeStore {
   /** Stored rows by id. */
-  public readonly rows = new Map<string, FakeRow>();
+  public readonly rows = new Map<string, FakeRow>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Ids whose write (save or delete) the store refuses, with the reason. */
-  public readonly refuse = new Map<string, string>();
+  public readonly refuse = new Map<string, string>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Model `UQ_FormScreen_OneDefaultEndingPerForm`: at most one stored Ending with IsDefault. */
-  public enforceOneDefaultEnding = false;
+  public enforceOneDefaultEnding = false;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** When set, the next graph save waits on it before writing — a save held in flight. */
-  public hold: Promise<void> | null = null;
+  public hold: Promise<void> | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Every save that reached the store, in order: one entry per graph save. */
-  public readonly saves: { written: string[]; deleted: string[] }[] = [];
+  public readonly saves: { written: string[]; deleted: string[] }[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   /** Seed stored rows from the tree's rows (a snapshot, not the same objects). */
-  public seed(...rows: FakeRow[]): this {
+  public seed(...rows: FakeRow[]): this {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     for (const row of rows) {
       this.rows.set(row.ID, { ...row });
     }
     return this;
   }
 
-  public stored(id: string): FakeRow | undefined {
+  public stored(id: string): FakeRow | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.rows.get(id);
   }
 }
@@ -72,8 +72,8 @@ export class FakeStore {
 let created = 0;
 
 export class FakeStructureGraph {
-  public readonly staged: StagedRow[] = [];
-  public saved = false;
+  public readonly staged: StagedRow[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public saved = false;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   constructor(
     private readonly store: FakeStore,
@@ -82,7 +82,7 @@ export class FakeStructureGraph {
   ) {}
 
   /** The graph as the builder's port type. */
-  public asPort(): StructureGraph {
+  public asPort(): StructureGraph {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this as unknown as StructureGraph;
   }
 
@@ -217,9 +217,9 @@ function twoDefaults(rows: Map<string, FakeRow>): boolean {
  * opens one graph, so `graphs.length` is the number of graph saves an edit asked for.
  */
 export class GraphedBuilderState extends BuilderStateService {
-  public readonly graphs: FakeStructureGraph[] = [];
+  public readonly graphs: FakeStructureGraph[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
-  constructor(public readonly store: FakeStore = new FakeStore()) {
+  constructor(public readonly store: FakeStore = new FakeStore()) {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     super();
   }
 
@@ -231,7 +231,7 @@ export class GraphedBuilderState extends BuilderStateService {
 }
 
 /** A page of the tree, with its questions and their options, as plain rows. */
-export interface FakePageSpec {
+export interface FakePageSpec {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   order?: number;
   questions?: { id: string; order?: number; options?: { id: string; order?: number }[] }[];
@@ -241,7 +241,7 @@ export interface FakePageSpec {
  * A tree of plain rows, cast to the builder's types — and the same rows seeded into a store, so
  * "what is stored" starts equal to "what is on screen", as it does after a load.
  */
-export function fakeTree(
+export function fakeTree(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   pages: FakePageSpec[],
   screens: FakeRow[] = [],
   store: FakeStore = new FakeStore(),

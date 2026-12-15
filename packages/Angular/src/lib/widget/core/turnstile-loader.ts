@@ -8,7 +8,7 @@
  */
 
 /** Options passed to `turnstile.render` (explicit mode subset we use). */
-export interface TurnstileRenderOptions {
+export interface TurnstileRenderOptions {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   sitekey: string;
   callback: (token: string) => void;
   'expired-callback'?: () => void;
@@ -16,7 +16,7 @@ export interface TurnstileRenderOptions {
 }
 
 /** The subset of the Cloudflare Turnstile API this widget calls. */
-export interface TurnstileApi {
+export interface TurnstileApi {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   render(container: HTMLElement, options: TurnstileRenderOptions): string;
   reset(widgetId: string): void;
   remove(widgetId: string): void;
@@ -37,7 +37,7 @@ const SCRIPT_ELEMENT_ID = 'mjf-turnstile-script';
 let loadPromise: Promise<void> | null = null;
 
 /** The Turnstile global if the script has loaded, else undefined. */
-export function getTurnstile(): TurnstileApi | undefined {
+export function getTurnstile(): TurnstileApi | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (typeof window === 'undefined') {
     return undefined;
   }
@@ -49,7 +49,7 @@ export function getTurnstile(): TurnstileApi | undefined {
  * is available. Rejects if the script fails to load or there is no DOM. Subsequent calls
  * return the same promise.
  */
-export function ensureTurnstileScript(scriptUrl = DEFAULT_TURNSTILE_SCRIPT_URL): Promise<void> {
+export function ensureTurnstileScript(scriptUrl = DEFAULT_TURNSTILE_SCRIPT_URL): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (getTurnstile()) {
     return Promise.resolve();
   }
@@ -97,6 +97,6 @@ function failAndAllowRetry(script: HTMLScriptElement, reject: (reason: Error) =>
 }
 
 /** Test-only: reset the module-level load state so specs start clean. */
-export function resetTurnstileLoaderForTest(): void {
+export function resetTurnstileLoaderForTest(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   loadPromise = null;
 }

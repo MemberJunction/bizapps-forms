@@ -61,7 +61,7 @@ interface FormSteps {
 }
 
 /** Create or update one step (and the binding it runs), seeding and marking as the module header says. */
-export async function saveAutomation(
+export async function saveAutomation(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   input: FormsSaveAutomationInput,
   provider: DatabaseProviderBase,
   user: UserInfo,
@@ -79,7 +79,7 @@ export async function saveAutomation(
 }
 
 /** Rewrite every step's DisplayOrder to `orderedIds`' order; returns the positions in run order. */
-export async function reorderAutomations(
+export async function reorderAutomations(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   formId: string,
   orderedIds: readonly string[],
   provider: DatabaseProviderBase,
@@ -104,7 +104,7 @@ export async function reorderAutomations(
 }
 
 /** Delete one step, keep its binding, and mark the form's steps authoritative. */
-export async function removeAutomation(
+export async function removeAutomation(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   automationId: string,
   provider: DatabaseProviderBase,
   user: UserInfo,

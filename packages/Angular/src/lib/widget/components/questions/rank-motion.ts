@@ -26,7 +26,7 @@
  * Rows that did not move, and rows with no `before` position (they were not on screen yet),
  * are omitted: animating those means starting something from nowhere.
  */
-export function flipDeltas(
+export function flipDeltas(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   before: ReadonlyMap<string, number>,
   after: ReadonlyMap<string, number>,
 ): Map<string, number> {
@@ -46,6 +46,6 @@ export function flipDeltas(
  * Position is stated 1-based and WITH the total, because "moved to position 1" alone leaves the
  * listener to work out whether that is the top — the one fact they cannot see.
  */
-export function rankAnnouncement(label: string, index: number, total: number): string {
+export function rankAnnouncement(label: string, index: number, total: number): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return `${label} moved to position ${index + 1} of ${total}.`;
 }

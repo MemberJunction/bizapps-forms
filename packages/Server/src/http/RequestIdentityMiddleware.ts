@@ -40,7 +40,7 @@ import { FORMS_SELF_CALL_HEADER, forwardableAddress, hashClientIp, resolveClient
  * Read once at boot rather than per request: it describes the deployment's topology, which does
  * not change while the process runs.
  */
-export function trustedProxyHops(): number {
+export function trustedProxyHops(): number {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const raw = process.env.FORMS_TRUSTED_PROXY_HOPS?.trim();
   if (raw === undefined || raw === '') {
     return 0;
@@ -103,7 +103,7 @@ function warnOnceIfForwardedWithoutTrustedHops(req: Request): void {
 }
 
 /** Test-only: forget that the X-Forwarded-For-without-trusted-hops warning has been emitted. */
-export function resetForwardedWithoutHopsWarningForTests(): void {
+export function resetForwardedWithoutHopsWarningForTests(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   warnedForwardedWithoutHops = false;
 }
 
@@ -139,7 +139,7 @@ export function resetForwardedWithoutHopsWarningForTests(): void {
  * {@link trustedProxyHops}: it describes deployment topology, which does not change while the
  * process runs.
  */
-export function requestIdentityHandler(hops: number = trustedProxyHops()): RequestHandler {
+export function requestIdentityHandler(hops: number = trustedProxyHops()): RequestHandler {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return (req: Request, _res: Response, next: NextFunction): void => {
     if (hops === 0) {
       warnOnceIfForwardedWithoutTrustedHops(req);

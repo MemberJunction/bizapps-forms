@@ -2,7 +2,7 @@
  * The slice of an element the row decision reads. A real `Element` satisfies it; specs pass plain
  * objects, since this suite has no DOM.
  */
-export interface RowNode {
+export interface RowNode {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   tagName: string;
   parentElement: RowNode | null;
   getAttribute(name: string): string | null;
@@ -27,14 +27,14 @@ function isControl(n: RowNode): boolean {
 }
 
 /** Whether `target`, or an ancestor below `host`, is a control. The walk never climbs past the host. */
-export function startsInsideControl(target: RowNode | null, host: RowNode): boolean {
+export function startsInsideControl(target: RowNode | null, host: RowNode): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   for (let n = target; n && n !== host; n = n.parentElement) {
     if (isControl(n)) return true;
   }
   return false;
 }
 
-export interface RowClick {
+export interface RowClick {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   target: RowNode | null;
   host: RowNode;
   /** The click ends a text selection inside the row: the reader was copying, not opening. */
@@ -44,7 +44,7 @@ export interface RowClick {
 }
 
 /** Whether a click on a row should activate it. */
-export function rowClickActivates(c: RowClick): boolean {
+export function rowClickActivates(c: RowClick): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!c.target) return false;
   if (c.selectionInsideHost) return false;
   if (c.pointerTravelPx > DRAG_THRESHOLD_PX) return false;

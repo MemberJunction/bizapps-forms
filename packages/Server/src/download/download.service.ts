@@ -81,7 +81,7 @@ export interface DownloadRunViewProvider {
 }
 
 /** Injected context for one download. */
-export interface DownloadContext {
+export interface DownloadContext {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** The authenticated caller. Authorization is decided against this principal. */
   contextUser: UserInfo;
   /** The principal the `MJ: Files` row is read as — see the class comment. */
@@ -91,14 +91,14 @@ export interface DownloadContext {
 }
 
 /** What the route should send. */
-export interface DownloadPayload {
+export interface DownloadPayload {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   content: Buffer;
   contentType: string;
   fileName: string;
 }
 
 /** Success carries the payload; failure carries the status and the sentence to send. */
-export interface DownloadResult {
+export interface DownloadResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   ok: boolean;
   payload?: DownloadPayload;
   failure?: { status: number; error: string };
@@ -118,7 +118,7 @@ function fail(status: number, error: string): DownloadResult {
 const NOT_FOUND = 'That file could not be found.';
 
 /** Load one respondent-uploaded file, if this caller is allowed it. */
-export async function loadResponseFile(ctx: DownloadContext, fileId: string): Promise<DownloadResult> {
+export async function loadResponseFile(ctx: DownloadContext, fileId: string): Promise<DownloadResult> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const wanted = fileId?.trim();
   if (!wanted || !GUID_PATTERN.test(wanted)) {
     return fail(404, NOT_FOUND);

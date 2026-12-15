@@ -43,7 +43,7 @@ function canCreateIndependentInstance(p: IMetadataProvider | null | undefined): 
   return !!p && typeof (p as Partial<DatabaseProviderBase>).CreateIndependentInstance === 'function';
 }
 
-export async function withLazyIsolatedProvider<T>(
+export async function withLazyIsolatedProvider<T>(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   purpose: string,
   work: (acquire: AcquireIsolatedProvider) => Promise<T>,
   source: IMetadataProvider | null = Metadata.Provider,
@@ -72,7 +72,7 @@ export async function withLazyIsolatedProvider<T>(
   }
 }
 
-export async function withIsolatedProvider<T>(
+export async function withIsolatedProvider<T>(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   purpose: string,
   work: (provider: DatabaseProviderBase) => Promise<T>,
   source: IMetadataProvider | null = Metadata.Provider,
@@ -129,7 +129,7 @@ async function releaseInstance(purpose: string, instance: DatabaseProviderBase):
  * static import would make every consumer of this library (the actions, their specs) fail to load
  * outside a configured MJAPI.
  */
-export async function withActionDatabaseProvider<T>(
+export async function withActionDatabaseProvider<T>(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   params: { Provider?: IMetadataProvider },
   caller: string,
   work: (provider: DatabaseProviderBase) => Promise<T>,

@@ -19,7 +19,7 @@
  */
 
 /** One glyph: the coordinate space it was drawn in, and its single filled path. */
-export interface WidgetIconGlyph {
+export interface WidgetIconGlyph {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** `0 0 <width> <height>`, always positive — the spec asserts it. */
   readonly viewBox: string;
   /** SVG path data, filled with `currentColor`. */

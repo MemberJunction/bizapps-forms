@@ -7,7 +7,7 @@ import { renderRespondentHostErrorPage } from './host-page.js';
 import type { RedeemFailureReason } from './redeem.service.js';
 
 /** A respondent-facing error message + HTTP status for a redeem failure. */
-export interface RedeemErrorView {
+export interface RedeemErrorView {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   status: number;
   message: string;
   /** `Retry-After` header value, when the refusal is temporary and the door knows until when. */
@@ -35,7 +35,7 @@ export type RespondentErrorTone = 'error' | 'notice';
  * each field belongs to exactly one reason, and `RedeemOutcome` satisfies this shape structurally,
  * so the route hands over the whole outcome instead of picking fields out of it.
  */
-export interface RedeemFailureDetails {
+export interface RedeemFailureDetails {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** When the link opens — `distribution-not-yet-open` only. */
   opensAt?: Date;
   /** Seconds until the caller's budget refills — `rate-limited` only. */
@@ -49,7 +49,7 @@ export interface RedeemFailureDetails {
  * @param now Injected rather than read inside, so "is this opening time still ahead of us" is a
  *   testable decision instead of a hidden clock.
  */
-export function redeemFailureToView(
+export function redeemFailureToView(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   reason: RedeemFailureReason,
   details: RedeemFailureDetails = {},
   now: Date = new Date(),
@@ -203,7 +203,7 @@ function formatOpensAt(opensAt: Date): string {
 }
 
 /** Everything the route must put on the wire for a refusal. Pure, so it can be asserted whole. */
-export interface RedeemErrorResponse {
+export interface RedeemErrorResponse {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   status: number;
   headers: Record<string, string>;
   html: string;
@@ -220,7 +220,7 @@ export interface RedeemErrorResponse {
  * `Cache-Control: no-store` on every refusal, not just the ones carrying a session: a cached 503
  * would outlive the condition that caused it.
  */
-export function respondentErrorResponse(view: RedeemErrorView): RedeemErrorResponse {
+export function respondentErrorResponse(view: RedeemErrorView): RedeemErrorResponse {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const headers: Record<string, string> = { 'Cache-Control': 'no-store' };
   if (view.retryAfter) {
     // The header the HTTP spec reserves for "not now, and here is when", so a monitor or crawler

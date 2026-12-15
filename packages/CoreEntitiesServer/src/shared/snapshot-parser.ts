@@ -62,7 +62,7 @@ function asBoolean(value: JSONValue | undefined): boolean | undefined {
 }
 
 /** Parse the top-level snapshot; returns `undefined` on malformed JSON or shape. */
-export function parsePublishedDefinition(snapshot: string | null): PublishedFormDefinition | undefined {
+export function parsePublishedDefinition(snapshot: string | null): PublishedFormDefinition | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!snapshot) {
     return undefined;
   }

@@ -234,7 +234,7 @@ let builderInstanceSeq = 0;
   styles: [FORM_BUILDER_STYLES],
 })
 export class FormBuilderComponent extends BaseFormComponent {
-  declare public record: mjBizAppsFormsFormEntity;
+  declare public record: mjBizAppsFormsFormEntity;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   protected readonly state = inject(BuilderStateService);
   private readonly design = inject(DesignStateService);

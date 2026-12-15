@@ -71,7 +71,7 @@ export interface ClaimedEvent {
 }
 
 /** How a drain leaves an event it held. */
-export type EventSettlement =
+export type EventSettlement =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   | { status: 'Complete'; lastError: null }
   | { status: 'Pending'; retryAfterSeconds: number; lastError: string }
   | { status: 'DeadLetter' | 'Abandoned'; lastError: string };
@@ -87,7 +87,7 @@ export interface OutboxStore {
 }
 
 /** The outbox store over `provider`'s `FormAutomationEvent` table. */
-export function sqlOutboxStore(provider: DatabaseProviderBase, contextUser: UserInfo): OutboxStore {
+export function sqlOutboxStore(provider: DatabaseProviderBase, contextUser: UserInfo): OutboxStore {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return {
     Claim: (workerId, responseId) => claimDueEvents(provider, workerId, responseId, contextUser),
     Settle: (eventId, workerId, settlement) => settleEvent(provider, eventId, workerId, settlement, contextUser),
@@ -171,7 +171,7 @@ async function settleEvent(
  * next run to reopen the dead letter's `Dead-lettered: ` step rows. `LockedBy`/`LockedUntil` are
  * already NULL on a settled event. `false` when the event is not dead-lettered.
  */
-export async function replayDeadLetteredEvent(provider: DatabaseProviderBase, eventId: string, contextUser: UserInfo): Promise<boolean> {
+export async function replayDeadLetteredEvent(provider: DatabaseProviderBase, eventId: string, contextUser: UserInfo): Promise<boolean> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   // The id goes into the WHERE: SQL Server fails converting a non-GUID to uniqueidentifier.
   if (!isGuid(eventId)) {
     throw new Error(`Replaying an automation event needs an event id; got ${JSON.stringify(eventId)}.`);

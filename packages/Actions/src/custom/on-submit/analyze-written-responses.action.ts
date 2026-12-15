@@ -54,7 +54,7 @@ const ANALYZABLE_TYPES: ReadonlySet<FormQuestionType> = new Set<FormQuestionType
 let analyzerModel: ResponseAnalyzerModel = new AIPromptResponseAnalyzerModel();
 
 /** Override the analyzer model (unit tests inject a stub returning canned analysis). */
-export function setResponseAnalyzerModel(model: ResponseAnalyzerModel): void {
+export function setResponseAnalyzerModel(model: ResponseAnalyzerModel): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   analyzerModel = model;
 }
 

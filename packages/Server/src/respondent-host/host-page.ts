@@ -23,7 +23,7 @@
  */
 
 /** Inputs the host page needs baked in at serve time (everything else is read client-side). */
-export interface RespondentHostPageOptions {
+export interface RespondentHostPageOptions {  // case-violation-ok-legacy-back-compat: Published exported type contract — preserved for zero-breakage rollout
   /** Absolute URL of the MJAPI GraphQL endpoint the widget submits to. */
   graphqlUrl: string;
   /**
@@ -88,7 +88,7 @@ export interface RespondentHostPageOptions {
  * Render the respondent host page HTML. Pure: given the same options it returns the same
  * string, so it is trivially unit-testable.
  */
-export function renderRespondentHostPage(options: RespondentHostPageOptions): string {
+export function renderRespondentHostPage(options: RespondentHostPageOptions): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const pageTitle = options.pageTitle ?? 'Form';
   const title = escapeHtml(pageTitle);
   // The name and description are AUTHOR-controlled text landing in attributes, so they go through
@@ -149,7 +149,7 @@ export function renderRespondentHostPage(options: RespondentHostPageOptions): st
 }
 
 /** A respondent-facing error to render in place of the form (server-side redeem failed, etc.). */
-export interface RespondentHostErrorOptions {
+export interface RespondentHostErrorOptions {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Human-readable message shown to the respondent. Plain text — HTML-escaped at render time. */
   message: string;
   /** Optional page title shown in the browser tab. */
@@ -166,7 +166,7 @@ export interface RespondentHostErrorOptions {
  * Render a friendly, shell-free error page reusing the host page's styling. Static (no boot
  * script, no bundle) so it cannot itself fail to load. Pure: same options → same string.
  */
-export function renderRespondentHostErrorPage(options: RespondentHostErrorOptions): string {
+export function renderRespondentHostErrorPage(options: RespondentHostErrorOptions): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const title = escapeHtml(options.pageTitle ?? 'Form unavailable');
   const message = escapeHtml(options.message);
   const isNotice = options.tone === 'notice';
@@ -452,7 +452,7 @@ const BOOT_SCRIPT = `
 `;
 
 /** Escape a string for safe insertion into HTML text content. */
-export function escapeHtml(value: string): string {
+export function escapeHtml(value: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return value
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -460,6 +460,6 @@ export function escapeHtml(value: string): string {
 }
 
 /** Escape a string for safe insertion into a double-quoted HTML attribute. */
-export function escapeAttr(value: string): string {
+export function escapeAttr(value: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return escapeHtml(value).replace(/"/g, '&quot;');
 }

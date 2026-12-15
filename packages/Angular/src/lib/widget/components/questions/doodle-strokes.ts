@@ -15,13 +15,13 @@
  */
 
 /** One sampled pointer position, in BITMAP coordinates (see the pad's `toBitmapPoint`). */
-export interface DoodlePoint {
+export interface DoodlePoint {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly x: number;
   readonly y: number;
 }
 
 /** One finished pen stroke: where it went, and what it was drawn with. */
-export interface DoodleStroke {
+export interface DoodleStroke {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** A resolved CSS colour, as `getComputedStyle` handed it back. Never a `var()`. */
   readonly color: string;
   /** Canvas `lineWidth`, in bitmap pixels. */
@@ -45,7 +45,7 @@ export interface DoodleStroke {
 export const MAX_RETAINED_STROKES = 200;
 
 /** The retained strokes after an addition, plus whatever fell out of undo range doing it. */
-export interface StrokeAddition {
+export interface StrokeAddition {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly strokes: readonly DoodleStroke[];
   /**
    * Strokes no longer reachable by undo, oldest first.
@@ -63,7 +63,7 @@ export interface StrokeAddition {
  * changes the value without telling the signal, so the Undo button's disabled state and the
  * repaint would read a list the framework thinks has not changed.
  */
-export function addStroke(strokes: readonly DoodleStroke[], stroke: DoodleStroke): StrokeAddition {
+export function addStroke(strokes: readonly DoodleStroke[], stroke: DoodleStroke): StrokeAddition {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const next = [...strokes, stroke];
   // `splice` rather than a shift-loop so an over-long input (which one stroke at a time cannot
   // produce, but a future caller could) is trimmed in one step instead of iterating.
@@ -79,7 +79,7 @@ export function addStroke(strokes: readonly DoodleStroke[], stroke: DoodleStroke
  * for baking an evicted stroke into the base image — so a stroke cannot look different depending
  * on which of those put it there.
  */
-export function drawStroke(ctx: CanvasRenderingContext2D, stroke: DoodleStroke): void {
+export function drawStroke(ctx: CanvasRenderingContext2D, stroke: DoodleStroke): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (stroke.points.length === 0) {
     return;
   }

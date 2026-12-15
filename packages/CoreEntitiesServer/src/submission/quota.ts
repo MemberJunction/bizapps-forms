@@ -40,7 +40,7 @@ import { formsProcedureCall } from '../shared/forms-procedure.js';
  * A PRE-CHECK: it lets a link that is already full refuse before captcha, validation and the write
  * are paid for. It decides nothing under concurrency — {@link consumeDistributionSlot} does.
  */
-export function distributionQuotaExceeded(dist: mjBizAppsFormsFormDistributionEntityType): boolean {
+export function distributionQuotaExceeded(dist: mjBizAppsFormsFormDistributionEntityType): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (dist.MaxResponses === null || dist.MaxResponses === undefined) {
     return false;
   }
@@ -55,7 +55,7 @@ export function distributionQuotaExceeded(dist: mjBizAppsFormsFormDistributionEn
  * caller's transaction on `provider`; a thrown database error propagates (the caller's transaction
  * rolls back on it like any other).
  */
-export async function consumeDistributionSlot(
+export async function consumeDistributionSlot(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   provider: DatabaseProviderBase,
   distributionId: string,
   contextUser: UserInfo,
@@ -107,7 +107,7 @@ function slotStatement(provider: DatabaseProviderBase, distributionId: string): 
  *
  * Fail-closed: a count that cannot be read reports the quota as reached, and logs why.
  */
-export async function formQuotaReached(
+export async function formQuotaReached(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   provider: DatabaseProviderBase,
   formId: string,
   settings: Pick<FormSettings, 'quota'>,

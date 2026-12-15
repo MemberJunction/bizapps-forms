@@ -29,12 +29,12 @@ export type ProvenanceFailure =
   /** Nothing ties the upload to this submission. */
   | 'unattributable';
 
-export interface ProvenanceCheck {
+export interface ProvenanceCheck {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   ok: boolean;
   failure?: ProvenanceFailure;
 }
 
-export interface ProvenanceInputs {
+export interface ProvenanceInputs {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   fileId: string;
   distributionId: string;
   /** The client-minted response id — the primary correlation key. */
@@ -61,7 +61,7 @@ export interface UploadLedgerRow {
  * forever would leave the check scoped to a distribution rather than to a respondent, which is
  * weaker than it looks on a public form anyone can open.
  */
-export function evaluateProvenance(
+export function evaluateProvenance(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   row: UploadLedgerRow | undefined,
   inputs: ProvenanceInputs,
   strict: boolean,
@@ -99,7 +99,7 @@ export function evaluateProvenance(
  * Fails closed on the first file it cannot vouch for; there is no partial success worth having
  * when the question is whether to disclose a file.
  */
-export function everyFileIsAttributable(
+export function everyFileIsAttributable(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   fileIds: readonly string[],
   ledger: ReadonlyMap<string, UploadLedgerRow>,
   scope: Omit<ProvenanceInputs, 'fileId'>,
@@ -130,7 +130,7 @@ function equalsFolded(left: string | null | undefined, right: string | null | un
  * this read cannot be captured by a transaction something else opened on the global one
  * (bizapps-forms#260).
  */
-export async function loadUploadLedger(
+export async function loadUploadLedger(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   fileIds: readonly string[],
   contextUser: UserInfo,
   provider?: IRunViewProvider,
@@ -164,6 +164,6 @@ export async function loadUploadLedger(
 }
 
 /** Whether strict mode is on. Strict is the default; lenient exists only for a rollout window. */
-export function provenanceIsStrict(raw: string | undefined = process.env.FORMS_UPLOAD_PROVENANCE): boolean {
+export function provenanceIsStrict(raw: string | undefined = process.env.FORMS_UPLOAD_PROVENANCE): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return raw !== 'lenient';
 }

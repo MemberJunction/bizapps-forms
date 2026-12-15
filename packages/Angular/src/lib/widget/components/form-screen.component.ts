@@ -279,9 +279,9 @@ const FORM_SCREEN_CSS = /* css */ `
 })
 export class FormScreenComponent {
   /** The screen to render. */
-  public readonly screen = input.required<PublishedFormScreen>();
+  public readonly screen = input.required<PublishedFormScreen>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** The button was pressed. Only a Welcome screen normally emits this. */
-  public readonly activated = output<void>();
+  public readonly activated = output<void>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   protected readonly isWelcome = computed(() => this.screen().screenType === 'Welcome');
 

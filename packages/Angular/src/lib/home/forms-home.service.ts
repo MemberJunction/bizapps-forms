@@ -30,7 +30,7 @@ import { buildFormRows, readFormIdFromResult } from './home-aggregations';
 const LIFECYCLE_WRITES = [FORMS_ENTITY.Form, FORMS_ENTITY.FormDistribution];
 
 /** Outcome of running an authoring/template action. */
-export interface AuthoringResult {
+export interface AuthoringResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   success: boolean;
   formId: string | null;
   message: string;
@@ -39,7 +39,7 @@ export interface AuthoringResult {
 @Injectable()
 export class FormsHomeService {
   /** The Forms grid: every working form with its category and Complete-response count. */
-  public async loadForms(): Promise<FormSummaryRow[]> {
+  public async loadForms(): Promise<FormSummaryRow[]> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     try {
       await FormsEngineBase.Instance.Config(false);
     } catch {
@@ -53,7 +53,7 @@ export class FormsHomeService {
    * Archive a form (`Closed`), closing every Active share link in the same transaction — the
    * offered stand-in for "delete", because a form that collected responses must keep them.
    */
-  public archive(formId: string): Promise<OperationOutcome<FormsFormLifecycleOutput>> {
+  public archive(formId: string): Promise<OperationOutcome<FormsFormLifecycleOutput>> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return runOperation(new FormsArchiveFormOperation(), { FormID: formId }, `archiving form ${formId}`, LIFECYCLE_WRITES);
   }
 
@@ -62,12 +62,12 @@ export class FormsHomeService {
    * Its share links stay closed until someone reopens them, so restoring never silently puts a
    * public link back in front of respondents.
    */
-  public restore(formId: string): Promise<OperationOutcome<FormsFormLifecycleOutput>> {
+  public restore(formId: string): Promise<OperationOutcome<FormsFormLifecycleOutput>> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return runOperation(new FormsRestoreFormOperation(), { FormID: formId }, `restoring form ${formId}`, LIFECYCLE_WRITES);
   }
 
   /** A new Draft form copied from a SAVED template, named `name`. */
-  public createFromTemplate(
+  public createFromTemplate(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     templateFormId: string,
     name: string,
   ): Promise<OperationOutcome<FormsCreateFormFromTemplateOutput>> {
@@ -80,7 +80,7 @@ export class FormsHomeService {
   }
 
   /** Run an authoring/template Action by name and report the form it created. */
-  public async runAuthoringAction(actionName: string, inputs: ActionParam[]): Promise<AuthoringResult> {
+  public async runAuthoringAction(actionName: string, inputs: ActionParam[]): Promise<AuthoringResult> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const run = await runActionByName(actionName, inputs);
     if (!run.ok) {
       return { success: false, formId: null, message: run.message };

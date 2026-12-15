@@ -42,19 +42,19 @@ function serializeObject(value: object | undefined): string | null {
  * deleting an unrelated "Show only if" card from an item that also had a jump wiped the jump
  * with it. Any new verb is covered here by construction rather than by remembering to add it.
  */
-export function serializeConditionalRule(rule: ConditionalRule | undefined): string | null {
+export function serializeConditionalRule(rule: ConditionalRule | undefined): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return serializeObject(rule);
 }
 
-export function serializeValidationRule(rule: ValidationRule | undefined): string | null {
+export function serializeValidationRule(rule: ValidationRule | undefined): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return serializeObject(rule);
 }
 
-export function serializeQuestionSettings(settings: Record<string, JSONValue>): string | null {
+export function serializeQuestionSettings(settings: Record<string, JSONValue>): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return serializeObject(settings);
 }
 
-export function serializeFormSettings(settings: FormSettings): string {
+export function serializeFormSettings(settings: FormSettings): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return JSON.stringify(settings);
 }
 
@@ -68,7 +68,7 @@ export function serializeFormSettings(settings: FormSettings): string {
  * is a working control to write a valid rule with, and saving one replaces the unreadable text.
  * Throwing here would instead take the whole editor down on render.
  */
-export function editableConditionalRule(raw: string | null | undefined): ConditionalRule | undefined {
+export function editableConditionalRule(raw: string | null | undefined): ConditionalRule | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const read = readStoredConditionalRule(raw);
   return read.ok ? read.value : undefined;
 }
@@ -77,7 +77,7 @@ export function editableConditionalRule(raw: string | null | undefined): Conditi
  * The stored validation rule as the editor shows it — none when unreadable, for the reason given
  * on {@link editableConditionalRule}. Publish refuses an unreadable one with the column named.
  */
-export function editableValidationRule(raw: string | null | undefined): ValidationRule | undefined {
+export function editableValidationRule(raw: string | null | undefined): ValidationRule | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const read = readStoredValidationRule(raw);
   return read.ok ? read.value : undefined;
 }

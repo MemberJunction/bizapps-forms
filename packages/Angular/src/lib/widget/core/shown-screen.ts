@@ -22,13 +22,13 @@ import type { WidgetPhase } from './submit-phase';
  * they are one moment in the respondent's path and one phase in the widget; the id is the only
  * thing that differs, which is precisely what {@link sameScreen} compares.
  */
-export type ShownScreen =
+export type ShownScreen =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   | { kind: 'welcome' }
   | { kind: 'questions' }
   | { kind: 'ending'; screenId?: string };
 
 /** The phase, and the ending to display in it, that a selection resolves to. */
-export interface ScreenTarget {
+export interface ScreenTarget {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   phase: WidgetPhase;
   ending: PublishedFormScreen | undefined;
 }
@@ -39,7 +39,7 @@ export interface ScreenTarget {
  * The order is the point: the list is a map of the respondent's path, not a menu of features,
  * which is what lets a host render it as a strip an author reads left to right.
  */
-export function availableScreens(definition: PublishedFormDefinition | null): ShownScreen[] {
+export function availableScreens(definition: PublishedFormDefinition | null): ShownScreen[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!definition) {
     return [];
   }
@@ -67,7 +67,7 @@ export function availableScreens(definition: PublishedFormDefinition | null): Sh
  * a welcome phase on a form with no welcome screen, so an unsatisfiable selection honoured
  * literally would blank the preview — a silent wrong answer in place of a refused one.
  */
-export function resolveShownScreen(
+export function resolveShownScreen(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   definition: { readonly welcomeScreen?: PublishedFormScreen; readonly endScreens: readonly PublishedFormScreen[] },
   selection: ShownScreen,
 ): ScreenTarget | null {
@@ -94,7 +94,7 @@ export function resolveShownScreen(
  * a strip that blanked for the duration would flicker on every send. `expired` reports them for
  * the same reason: the expiry notice is an overlay, and the form is still there beneath it.
  */
-export function shownScreenFor(
+export function shownScreenFor(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   phase: WidgetPhase,
   ending: PublishedFormScreen | undefined,
 ): ShownScreen | null {
@@ -114,7 +114,7 @@ export function shownScreenFor(
 }
 
 /** Whether two selections name the same surface. `null` matches nothing, including itself. */
-export function sameScreen(a: ShownScreen | null, b: ShownScreen | null): boolean {
+export function sameScreen(a: ShownScreen | null, b: ShownScreen | null): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!a || !b) {
     return false;
   }

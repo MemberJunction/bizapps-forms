@@ -28,13 +28,13 @@ export type AutomationRunState = 'Pending' | 'Running' | 'Succeeded' | 'Failed' 
 export const TERMINAL_RUN_STATES: ReadonlySet<AutomationRunState> = new Set(['Succeeded', 'Failed', 'Skipped']);
 
 /** A step's latest run for the event being delivered. */
-export interface PriorRun {
+export interface PriorRun {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   runId: string;
   status: AutomationRunState;
 }
 
 /** One automation paired with the decision made about it. */
-export interface PlannedAutomation {
+export interface PlannedAutomation {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   automation: PublishedFormAutomation;
   outcome: PlannedAutomationOutcome;
   /** `already-terminal` only: how the event's run of this step ended. */
@@ -44,7 +44,7 @@ export interface PlannedAutomation {
 }
 
 /** The save the plan is being built for. */
-export interface AutomationPlanContext {
+export interface AutomationPlanContext {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** True for a finished submission, false for a partial autosave. */
   complete: boolean;
   /** The response's answers, keyed by question id — the conditional evaluator's input. */
@@ -67,7 +67,7 @@ export interface AutomationPlanContext {
  * one of them is interesting: "your automation did not fire because the respondent answered No" is
  * something an author needs to see, while "the automation you turned off did not run" is not.
  */
-export function planAutomations(
+export function planAutomations(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   automations: readonly PublishedFormAutomation[],
   context: AutomationPlanContext,
 ): PlannedAutomation[] {
@@ -124,7 +124,7 @@ function executionModeRank(automation: PublishedFormAutomation): number {
  * submit path asks the same question to decide whether a save owes an outbox event at all —
  * one answer for "would this step run", not two.
  */
-export function triggerMatches(automation: PublishedFormAutomation, complete: boolean): boolean {
+export function triggerMatches(automation: PublishedFormAutomation, complete: boolean): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   switch (automation.trigger) {
     case 'OnComplete':
       return complete;

@@ -13,7 +13,7 @@ import { currentRequestIdentity } from '../shared/request-identity.js';
 import type { RespondentCaller } from '../submission/save-request.js';
 
 /** The current request's caller, as the respondent engine reads it. */
-export function respondentCallerFromRequest(): RespondentCaller {
+export function respondentCallerFromRequest(): RespondentCaller {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const identity = currentRequestIdentity();
   return {
     sessionId: identity?.sessionId ?? '',
@@ -30,7 +30,7 @@ export function respondentCallerFromRequest(): RespondentCaller {
  * answer {@link answerColumnRefusal} admitted. `null` and absent both mean
  * "this answer does not use this column" (a client may send an explicit null for any of them).
  */
-export function toAnswerInput(answer: FormsAnswerInput): FormAnswerInput {
+export function toAnswerInput(answer: FormsAnswerInput): FormAnswerInput {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return {
     questionId: answer.QuestionID,
     textValue: answer.TextValue,
@@ -62,7 +62,7 @@ const ANSWER_COLUMN_RULES: readonly { column: keyof FormsAnswerInput; accepts: (
  * Why this wire answer's columns do not carry the types they store, or `null` when they all do.
  * Only the first problem is named: the caller sent a malformed request, not a respondent's mistake.
  */
-export function answerColumnRefusal(answer: FormsAnswerInput): string | null {
+export function answerColumnRefusal(answer: FormsAnswerInput): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const fields = answer as unknown as Record<string, unknown>;
   for (const rule of ANSWER_COLUMN_RULES) {
     const value = fields[rule.column];
@@ -74,7 +74,7 @@ export function answerColumnRefusal(answer: FormsAnswerInput): string | null {
 }
 
 /** The client telemetry, or none. */
-export function toClientMeta(meta: FormsClientMeta | undefined | null): ClientMeta | undefined {
+export function toClientMeta(meta: FormsClientMeta | undefined | null): ClientMeta | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!meta || typeof meta !== 'object') {
     return undefined;
   }

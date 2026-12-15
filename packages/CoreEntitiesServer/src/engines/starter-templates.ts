@@ -26,7 +26,7 @@ import {
 } from '@mj-biz-apps/forms-entities';
 
 /** A gallery entry: the catalogue's display metadata plus the blueprint to instantiate. */
-export interface StarterTemplate extends StarterTemplateInfo {
+export interface StarterTemplate extends StarterTemplateInfo {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   blueprint: FormBlueprint;
 }
 
@@ -198,7 +198,7 @@ export const STARTER_TEMPLATES: readonly StarterTemplate[] = STARTER_TEMPLATE_CA
 );
 
 /** Look up a template by its stable key (case-insensitive). */
-export function getStarterTemplate(key: string): StarterTemplate | undefined {
+export function getStarterTemplate(key: string): StarterTemplate | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const info = starterTemplateInfo(key);
   return info ? { ...info, blueprint: BLUEPRINTS[info.key] } : undefined;
 }

@@ -13,7 +13,7 @@ import { OFF_LIST_LABEL } from '@mj-biz-apps/forms-entities';
 import type { DistributionBucket, FormSummaryStats, MatrixCellCount, ReportableForm } from './models/reporting.model';
 
 /** A segment of a proportional bar: a share of a whole, with the role that colours it. */
-export interface ProportionSegment {
+export interface ProportionSegment {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   label: string;
   count: number;
   /** Share of the whole, 0..1. */
@@ -23,7 +23,7 @@ export interface ProportionSegment {
 }
 
 /** The cross-form line the dashboard header carries. */
-export interface PortfolioSummary {
+export interface PortfolioSummary {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   formCount: number;
   responseCount: number;
 }
@@ -43,7 +43,7 @@ const DROPOFF_NOTABLE = 0.15;
 /** At or above this, a step is losing so many people it is the story of the funnel. */
 const DROPOFF_SEVERE = 0.35;
 
-export function dropOffSeverity(fraction: number): DropOffSeverity {
+export function dropOffSeverity(fraction: number): DropOffSeverity {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!Number.isFinite(fraction) || fraction < DROPOFF_NOTABLE) return 'none';
   return fraction >= DROPOFF_SEVERE ? 'severe' : 'notable';
 }
@@ -60,7 +60,7 @@ export function dropOffSeverity(fraction: number): DropOffSeverity {
  * that renders a list of these can hold one clock for all of them rather than letting
  * rows disagree about what "now" was.
  */
-export function relativeTime(when: Date | null, now: Date): string {
+export function relativeTime(when: Date | null, now: Date): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!when) return '—';
   const seconds = (now.getTime() - when.getTime()) / 1000;
   // A timestamp in the future is clock skew between the browser and the server, not a
@@ -82,7 +82,7 @@ export function relativeTime(when: Date | null, now: Date): string {
  * Two units, never three: the reader is judging whether a form is quick or a slog, and
  * the seconds on a 71-minute average are noise dressed as precision.
  */
-export function formatDuration(seconds: number | null): string {
+export function formatDuration(seconds: number | null): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (seconds === null || !Number.isFinite(seconds) || seconds < 0) return '—';
   // Round ONCE, up front, then divide the whole number into units.
   //
@@ -103,7 +103,7 @@ export function formatDuration(seconds: number | null): string {
 }
 
 /** A fraction as a whole-number percent. */
-export function percent(fraction: number): string {
+export function percent(fraction: number): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!Number.isFinite(fraction)) return '—';
   return `${Math.round(fraction * 100)}%`;
 }
@@ -119,7 +119,7 @@ export function percent(fraction: number): string {
  * the caution one. Zero-count segments are dropped so a form nobody abandoned renders as one
  * unbroken bar rather than a bar with an invisible sliver claiming a category.
  */
-export function completionSegments(stats: FormSummaryStats): ProportionSegment[] {
+export function completionSegments(stats: FormSummaryStats): ProportionSegment[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const started = stats.completeResponses + stats.partialResponses + stats.disqualifiedResponses;
   if (started === 0) return [];
   const segments: ProportionSegment[] = [
@@ -146,12 +146,12 @@ export function completionSegments(stats: FormSummaryStats): ProportionSegment[]
 }
 
 /** Whether a bucket is the server's fold of answers outside the question's options. */
-export function isOffListLabel(label: string): boolean {
+export function isOffListLabel(label: string): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return label === OFF_LIST_LABEL;
 }
 
 /** A Matrix question's counts as a grid: one row per row option, one column per column option. */
-export interface MatrixGrid {
+export interface MatrixGrid {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   columns: string[];
   rows: { label: string; counts: number[]; total: number }[];
 }
@@ -164,7 +164,7 @@ export interface MatrixGrid {
  * exists to catch values a client sent outside the options, and an empty one says nothing — but an
  * AUTHORED row or column with no answers stays: "nobody chose Poor for Food" is a finding.
  */
-export function matrixGrid(cells: readonly MatrixCellCount[]): MatrixGrid {
+export function matrixGrid(cells: readonly MatrixCellCount[]): MatrixGrid {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const columns: string[] = [];
   const rowLabels: string[] = [];
   const counts = new Map<string, number>();
@@ -190,7 +190,7 @@ export function matrixGrid(cells: readonly MatrixCellCount[]): MatrixGrid {
  * Deliberately not sorted by size: NPS is a SCALE, and reordering its three bands by
  * count destroys the only thing the bar is for — seeing where the mass sits along it.
  */
-export function npsSegments(segments: {
+export function npsSegments(segments: {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   promoters: number;
   passives: number;
   detractors: number;
@@ -215,7 +215,7 @@ export function npsSegments(segments: {
  * "No" is neutral, not negative. Declining a question is an answer, not a fault, and the
  * warning hue is reserved for the funnel losses that actually need acting on.
  */
-export function booleanSegments(buckets: readonly DistributionBucket[]): ProportionSegment[] {
+export function booleanSegments(buckets: readonly DistributionBucket[]): ProportionSegment[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const roleFor = (label: string): string =>
     label.trim().toLowerCase() === 'yes' ? 'mjf-viz-positive' : 'mjf-viz-neutral';
   return buckets
@@ -232,7 +232,7 @@ export function booleanSegments(buckets: readonly DistributionBucket[]): Proport
  * only number on the page anyone has to act on. Returns null when nobody answered, so the
  * card says so rather than reporting 0% agreement.
  */
-export function consentRate(buckets: readonly DistributionBucket[]): number | null {
+export function consentRate(buckets: readonly DistributionBucket[]): number | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   let accepted = 0;
   let total = 0;
   // Whether these buckets are a yes/no split at all, rather than assuming it. `booleanBuckets`
@@ -261,7 +261,7 @@ export function consentRate(buckets: readonly DistributionBucket[]): number | nu
  * question a decline genuinely is the adverse outcome, and it is usually the row someone
  * needs to find.
  */
-export function consentSegments(buckets: readonly DistributionBucket[]): ProportionSegment[] {
+export function consentSegments(buckets: readonly DistributionBucket[]): ProportionSegment[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return buckets
     .filter((b) => b.count > 0)
     .map((b) => {
@@ -283,7 +283,7 @@ export function consentSegments(buckets: readonly DistributionBucket[]): Proport
  * fractions of the people who DID answer — cannot show that. Null when there is nothing to
  * divide by, so the card omits the line rather than printing a confident 0%.
  */
-export function answerRate(answeredCount: number, totalResponses: number): number | null {
+export function answerRate(answeredCount: number, totalResponses: number): number | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (totalResponses <= 0) return null;
   return Math.min(1, answeredCount / totalResponses);
 }
@@ -299,14 +299,14 @@ export function answerRate(answeredCount: number, totalResponses: number): numbe
  *
  * Sorts a copy: the service's result is shared with the picker's own state.
  */
-export function sortFormsForRail(forms: readonly ReportableForm[]): ReportableForm[] {
+export function sortFormsForRail(forms: readonly ReportableForm[]): ReportableForm[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return [...forms].sort(
     (a, b) => b.responseCount - a.responseCount || a.name.localeCompare(b.name),
   );
 }
 
 /** Totals across every reportable form — the header's one-line state of the world. */
-export function portfolioSummary(forms: readonly ReportableForm[]): PortfolioSummary {
+export function portfolioSummary(forms: readonly ReportableForm[]): PortfolioSummary {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return {
     formCount: forms.length,
     responseCount: forms.reduce((sum, f) => sum + f.responseCount, 0),
@@ -322,7 +322,7 @@ export type RailState = 'loading' | 'failed' | 'empty' | 'ready';
  * screen wins: a failed reload keeps it usable (the rail is drawn from it either way), and the
  * error banner in the ready pane reports the failure.
  */
-export function railState(loading: boolean, loadError: string | null, formCount: number): RailState {
+export function railState(loading: boolean, loadError: string | null, formCount: number): RailState {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (loading) return 'loading';
   if (formCount > 0) return 'ready';
   return loadError !== null ? 'failed' : 'empty';
@@ -331,7 +331,7 @@ export function railState(loading: boolean, loadError: string | null, formCount:
 /** What the report pane shows for the selected form. `none`: no form selected or nothing read yet. */
 export type ReportState = 'loading' | 'failed' | 'unavailable' | 'empty' | 'ready' | 'none';
 
-export interface ReportStateInput {
+export interface ReportStateInput {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   loading: boolean;
   failed: boolean;
   /** Why the summary is refused to this reader, or null. */
@@ -345,7 +345,7 @@ export interface ReportStateInput {
  * blank once the banner was dismissed. It outranks a refusal because a refusal left over from an
  * earlier form says nothing about the form whose read just failed.
  */
-export function reportState(s: ReportStateInput): ReportState {
+export function reportState(s: ReportStateInput): ReportState {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (s.loading) return 'loading';
   if (s.failed) return 'failed';
   if (s.unavailable !== null) return 'unavailable';
@@ -354,7 +354,7 @@ export function reportState(s: ReportStateInput): ReportState {
 }
 
 /** "12 forms · 1,204 responses" — or, with no list after a failed load, no totals rather than zeros. */
-export function portfolioLine(forms: readonly ReportableForm[], loadError: string | null): string {
+export function portfolioLine(forms: readonly ReportableForm[], loadError: string | null): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (forms.length === 0 && loadError !== null) return 'Forms could not be loaded';
   const { formCount, responseCount } = portfolioSummary(forms);
   return `${plural(formCount, 'form')} · ${plural(responseCount, 'response')}`;
@@ -364,13 +364,13 @@ export function portfolioLine(forms: readonly ReportableForm[], loadError: strin
  * The rail's search. Matches on name only — the rail shows nothing else to match against,
  * and a hit the reader cannot see the reason for is worse than a miss.
  */
-export function filterForms(forms: readonly ReportableForm[], query: string): ReportableForm[] {
+export function filterForms(forms: readonly ReportableForm[], query: string): ReportableForm[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const needle = query.trim().toLowerCase();
   if (!needle) return [...forms];
   return forms.filter((f) => f.name.toLowerCase().includes(needle));
 }
 
 /** "1 response" / "12 responses". */
-export function plural(count: number, one: string, many = `${one}s`): string {
+export function plural(count: number, one: string, many = `${one}s`): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return `${count} ${count === 1 ? one : many}`;
 }

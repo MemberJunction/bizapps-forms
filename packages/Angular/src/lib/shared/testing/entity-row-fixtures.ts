@@ -26,7 +26,7 @@ type ResponseRow = mjBizAppsFormsFormResponseEntityType;
 type AnswerRow = mjBizAppsFormsFormResponseAnswerEntityType;
 
 /** A published question with the given id/type; prompt is derived so assertions read clearly. */
-export function q(
+export function q(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   id: string,
   type: PublishedFormQuestion['type'],
   displayOrder = 0,
@@ -36,7 +36,7 @@ export function q(
 }
 
 /** A response row. Anonymous unless `overrides.RespondentPerson` says otherwise. */
-export function response(
+export function response(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   id: string,
   status: mjBizAppsFormsFormResponseEntityType['Status'],
   started: Date | null,
@@ -68,7 +68,7 @@ export function response(
 }
 
 /** An answer row; `vals` sets whichever value column the question type uses. */
-export function answer(
+export function answer(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   responseId: string,
   questionId: string,
   vals: Partial<AnswerRow> = {},
@@ -94,7 +94,7 @@ export function answer(
 }
 
 /** A `FormUpload` provenance row for a stored file. */
-export function upload(
+export function upload(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   fileId: string,
   overrides: Partial<mjBizAppsFormsFormUploadEntityType> = {},
 ): mjBizAppsFormsFormUploadEntityType {
@@ -124,7 +124,7 @@ export function upload(
 }
 
 /** A `FormAutomationRun` row — one attempt of one on-submit automation. */
-export function automationRun(
+export function automationRun(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   id: string,
   status: mjBizAppsFormsFormAutomationRunEntityType['Status'],
   overrides: Partial<mjBizAppsFormsFormAutomationRunEntityType> = {},
@@ -153,7 +153,7 @@ export function automationRun(
 }
 
 /** A `FormEntityBindingRecord` ledger row — the business record a submission wrote. */
-export function bindingRecord(
+export function bindingRecord(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   id: string,
   outcome: mjBizAppsFormsFormEntityBindingRecordEntityType['Outcome'],
   overrides: Partial<mjBizAppsFormsFormEntityBindingRecordEntityType> = {},

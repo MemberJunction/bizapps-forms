@@ -22,7 +22,7 @@ import type { PublishedFormPage } from '@mj-biz-apps/forms-entities/contracts';
  * Pages are read in the order given — the published snapshot is already densely ordered by
  * `displayOrder`, so re-sorting here would just be a second opinion about the same thing.
  */
-export function passedSubmitPoints(
+export function passedSubmitPoints(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   pages: readonly PublishedFormPage[],
   answeredQuestionIds: ReadonlySet<string>,
 ): string[] {

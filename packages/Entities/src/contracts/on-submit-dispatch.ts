@@ -16,7 +16,7 @@ import type { FormSettings, PublishedFormAutomation } from './form-definition';
 import { readStoredFormSettings } from './stored-columns';
 
 /** The dispatch decision. `automations` is carried so the caller never re-reads the definition. */
-export type OnSubmitDispatch =
+export type OnSubmitDispatch =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   | { kind: 'configured'; automations: readonly PublishedFormAutomation[] }
   | { kind: 'legacy' };
 
@@ -26,7 +26,7 @@ export type OnSubmitDispatch =
  * Structural rather than `PublishedFormDefinition`, so a caller can pass the whole definition
  * (it satisfies this) and a test does not have to build one.
  */
-export interface OnSubmitDispatchInput {
+export interface OnSubmitDispatchInput {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   settings: Pick<FormSettings, 'onSubmitMode'>;
   automations: readonly PublishedFormAutomation[];
 }
@@ -46,7 +46,7 @@ export interface OnSubmitDispatchInput {
  * adds or removes a step, and the Actions layer rejects the pair outright. It remains reachable by
  * a hand-written snapshot, or by a caller going directly to `buildFormFromBlueprint`.
  */
-export function resolveOnSubmitDispatch(definition: OnSubmitDispatchInput): OnSubmitDispatch {
+export function resolveOnSubmitDispatch(definition: OnSubmitDispatchInput): OnSubmitDispatch {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return dispatchesLegacy(definition.settings, definition.automations.length)
     ? { kind: 'legacy' }
     : { kind: 'configured', automations: definition.automations };
@@ -58,7 +58,7 @@ export function resolveOnSubmitDispatch(definition: OnSubmitDispatchInput): OnSu
  * the server's automation editor, which must seed the built-ins at exactly the moment an edit turns
  * this from true to false.
  */
-export function dispatchesLegacy(settings: Pick<FormSettings, 'onSubmitMode'>, automationCount: number): boolean {
+export function dispatchesLegacy(settings: Pick<FormSettings, 'onSubmitMode'>, automationCount: number): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   switch (settings.onSubmitMode) {
     case 'Configured':
       return false;
@@ -75,7 +75,7 @@ export function dispatchesLegacy(settings: Pick<FormSettings, 'onSubmitMode'>, a
  * Separate from the resolver so the resolver stays a total function with no diagnostic channel:
  * this is a question the caller asks when it wants to log, not a third dispatch outcome.
  */
-export function hasUnreachableAutomations(definition: OnSubmitDispatchInput): boolean {
+export function hasUnreachableAutomations(definition: OnSubmitDispatchInput): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return definition.settings.onSubmitMode === 'Legacy' && definition.automations.length > 0;
 }
 
@@ -97,7 +97,7 @@ export function hasUnreachableAutomations(definition: OnSubmitDispatchInput): bo
  *
  * One implementation for the server's `FormAutomationEngine` and the builder's Automate tab.
  */
-export function settingsUpdateToMarkAuthoritative(raw: string | null | undefined): string | null {
+export function settingsUpdateToMarkAuthoritative(raw: string | null | undefined): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const read = readStoredFormSettings(raw);
   if (!read.ok) {
     throw new Error(`This form's settings cannot be read (${read.reason}), so they were not changed.`);

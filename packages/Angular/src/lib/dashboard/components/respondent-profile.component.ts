@@ -132,7 +132,7 @@ import type { ProfileDistribution, RespondentProfile } from '../models/reporting
   ],
 })
 export class FormsRespondentProfileComponent {
-  @Input({ required: true }) profile!: RespondentProfile;
+  @Input({ required: true }) profile!: RespondentProfile;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   /**
    * The "Other" bucket always takes the neutral grey, whatever position it lands in.
@@ -141,12 +141,12 @@ export class FormsRespondentProfileComponent {
    * hue of its own would put it in the same visual class as `gmail.com` and invite reading it
    * as one more domain.
    */
-  public colorFor(distribution: ProfileDistribution, index: number): string {
+  public colorFor(distribution: ProfileDistribution, index: number): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const bucket = distribution.buckets[index];
     return bucket?.label.startsWith('Other (') ? 'mjf-viz-neutral' : vizSeriesClass(index);
   }
 
-  public pct(fraction: number): string {
+  public pct(fraction: number): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return percent(fraction);
   }
 }

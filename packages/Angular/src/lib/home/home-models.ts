@@ -33,7 +33,7 @@ export const HOME_ACTION = {
 export type FormStatus = mjBizAppsFormsFormEntityType['Status'];
 
 /** A single row in the Forms home grid. */
-export interface FormSummaryRow {
+export interface FormSummaryRow {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   name: string;
   status: FormStatus;

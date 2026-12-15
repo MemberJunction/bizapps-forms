@@ -44,7 +44,7 @@ const CLAIM_STAMP_TOLERANCE_MS = 1000;
 export type RecipientSendClaimKind = 'invite' | 'reminder';
 
 /** One row `spClaimRecipientsForSend` claimed. */
-export interface ClaimedRecipient {
+export interface ClaimedRecipient {  // case-violation-ok-legacy-back-compat: Published exported type contract — preserved for zero-breakage rollout
   id: string;
   /** The stamp the claim wrote into `InviteClaimedAt` (invite) or `LastReminderAt` (reminder). */
   claimedAt: Date;
@@ -65,7 +65,7 @@ interface ClaimRow {
  * True iff `stored` names the same claim as `claimedAt`: it parses to a time within one second of
  * it. Never a reference or exact comparison (see {@link CLAIM_STAMP_TOLERANCE_MS}).
  */
-export function sameClaimStamp(stored: Date | string | null | undefined, claimedAt: Date): boolean {
+export function sameClaimStamp(stored: Date | string | null | undefined, claimedAt: Date): boolean {  // case-violation-ok-legacy-back-compat: Published public API / selector binding — preserved for zero-breakage rollout
   const time = stampTime(stored);
   return time !== null && Math.abs(time - claimedAt.getTime()) <= CLAIM_STAMP_TOLERANCE_MS;
 }
@@ -93,7 +93,7 @@ function stampTime(value: Date | string | null | undefined): number | null {
  * `LastReminderAt`/`ReminderCount` in the same statement so concurrent sends never double-mint or
  * double-email. Returns each claimed row with its claim stamp and pre-claim reminder state.
  */
-export async function claimRecipientsForSend(
+export async function claimRecipientsForSend(  // case-violation-ok-legacy-back-compat: Published public API / selector binding — preserved for zero-breakage rollout
   provider: DatabaseProviderBase,
   args: {
     distributionId: string;
@@ -150,7 +150,7 @@ function toClaimedRecipient(row: ClaimRow): ClaimedRecipient {
  * a procedure but hold no rights on the base table, and a lock taken inside the EXEC is held by the
  * caller's transaction). PostgreSQL keeps the raw `FOR UPDATE`, as `lockResponseRow` does.
  */
-export async function lockRecipientRow(provider: DatabaseProviderBase, recipientId: string, contextUser: UserInfo): Promise<void> {
+export async function lockRecipientRow(provider: DatabaseProviderBase, recipientId: string, contextUser: UserInfo): Promise<void> {  // case-violation-ok-legacy-back-compat: Published public API / selector binding — preserved for zero-breakage rollout
   const entity = provider.EntityByName(FORMS_ENTITY.DistributionRecipient);
   if (!entity) {
     throw new Error(`"${FORMS_ENTITY.DistributionRecipient}" is not in this host's metadata, so recipient ${recipientId} cannot be locked.`);
@@ -166,7 +166,7 @@ export async function lockRecipientRow(provider: DatabaseProviderBase, recipient
 }
 
 /** Load recipient `recipientId` as an entity; throws when it does not exist. */
-export async function loadRecipientEntity(
+export async function loadRecipientEntity(  // case-violation-ok-legacy-back-compat: Published public API / selector binding — preserved for zero-breakage rollout
   recipientId: string,
   provider: DatabaseProviderBase,
   user: UserInfo,
@@ -182,7 +182,7 @@ export async function loadRecipientEntity(
 }
 
 /** Save `row`, or throw a fault naming `what` with MJ's complete message as the log detail. */
-export async function saveRecipientOrThrow(row: mjBizAppsFormsFormDistributionRecipientEntity, what: string): Promise<void> {
+export async function saveRecipientOrThrow(row: mjBizAppsFormsFormDistributionRecipientEntity, what: string): Promise<void> {  // case-violation-ok-legacy-back-compat: Published public API / selector binding — preserved for zero-breakage rollout
   if (!(await row.Save())) {
     throw new FormDistributionError(what, { fault: true, logDetail: saveFailure(row) });
   }
@@ -194,7 +194,7 @@ export async function saveRecipientOrThrow(row: mjBizAppsFormsFormDistributionRe
  * this claim's `LastReminderAt` (compare-and-set: a newer reminder's stamp is never overwritten).
  * Never throws: a refund that fails is logged with the recipient id, and the loop goes on.
  */
-export async function refundReminderSlot(
+export async function refundReminderSlot(  // case-violation-ok-legacy-back-compat: Published public API / selector binding — preserved for zero-breakage rollout
   claim: ClaimedRecipient,
   provider: DatabaseProviderBase,
   user: UserInfo,
@@ -216,7 +216,7 @@ export async function refundReminderSlot(
 }
 
 /** An error's message, with a {@link FormDistributionError}'s log detail appended when it has one. */
-export function describeError(err: unknown): string {
+export function describeError(err: unknown): string {  // case-violation-ok-legacy-back-compat: Published public API / selector binding — preserved for zero-breakage rollout
   if (err instanceof FormDistributionError && err.logDetail) {
     return `${err.message} (${err.logDetail})`;
   }

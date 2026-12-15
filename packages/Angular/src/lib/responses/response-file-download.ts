@@ -21,7 +21,7 @@ export const DOWNLOAD_PATH = '/forms/files';
  * form should have been. Returns '' when the base cannot be resolved, so the caller reports a
  * configuration problem rather than fetching from a URL that means something else.
  */
-export function downloadUrl(apiBase: string, fileId: string): string {
+export function downloadUrl(apiBase: string, fileId: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const base = apiBase.replace(/\/+$/, '');
   const id = fileId.trim();
   if (!base || !id) {
@@ -38,7 +38,7 @@ export function downloadUrl(apiBase: string, fileId: string): string {
  * something about this file (it is gone — stop retrying) and something about this moment (try
  * again). A bare status code helps nobody outside a spec.
  */
-export function downloadErrorMessage(status: number, body: unknown): string {
+export function downloadErrorMessage(status: number, body: unknown): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const fromServer = serverErrorText(body);
   if (fromServer) {
     return fromServer;

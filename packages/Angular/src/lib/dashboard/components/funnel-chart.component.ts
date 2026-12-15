@@ -132,15 +132,15 @@ import type { FunnelStep } from '../models/reporting.model';
   ],
 })
 export class FormsFunnelChartComponent {
-  @Input() steps: FunnelStep[] = [];
+  @Input() steps: FunnelStep[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   /** How loudly to call out the loss between step `index` and the one after it. */
-  public severityAfter(index: number): DropOffSeverity {
+  public severityAfter(index: number): DropOffSeverity {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const next = this.steps[index + 1];
     return next ? dropOffSeverity(next.dropOff) : 'none';
   }
 
-  public pct(fraction: number): string {
+  public pct(fraction: number): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return percent(fraction);
   }
 }

@@ -10,7 +10,7 @@ export class PadCaptures {
   private generation = 0;
 
   /** A claim on the pad as it stands right now, for the subject it is standing for. */
-  public claim(subject: string): CaptureClaim {
+  public claim(subject: string): CaptureClaim {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return { subject, generation: this.generation };
   }
 
@@ -22,7 +22,7 @@ export class PadCaptures {
    * means exactly as adding one does, so a repaint or an export still in flight is describing a
    * drawing that no longer exists.
    */
-  public supersede(): void {
+  public supersede(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.generation++;
   }
 
@@ -33,18 +33,18 @@ export class PadCaptures {
    * repaint acts on the pad the respondent is looking at, so it needs that pad to still be the
    * one it was started for. An export acts on nothing; it carries its subject away with it.
    */
-  public mayPaint(claim: CaptureClaim, subject: string): boolean {
+  public mayPaint(claim: CaptureClaim, subject: string): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.mayEmit(claim) && claim.subject === subject;
   }
 
   /** Whether a claim's captured output may still be emitted. */
-  public mayEmit(claim: CaptureClaim): boolean {
+  public mayEmit(claim: CaptureClaim): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return claim.generation === this.generation;
   }
 }
 
 /** Permission to finish one async job on the pad. */
-export interface CaptureClaim {
+export interface CaptureClaim {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly subject: string;
   readonly generation: number;
 }

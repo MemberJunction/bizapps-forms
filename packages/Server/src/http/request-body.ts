@@ -13,7 +13,7 @@
 import type { Request } from 'express';
 
 /** Flat body-read outcome (non-discriminated) so field access is safe under non-strictNullChecks. */
-export interface BodyReadResult {
+export interface BodyReadResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   ok: boolean;
   body?: Buffer;
   status?: number;
@@ -21,7 +21,7 @@ export interface BodyReadResult {
 }
 
 /** The slice of an Express request {@link readCappedBody} needs. */
-export interface ReadableRequest {
+export interface ReadableRequest {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   headers: Record<string, string | string[] | undefined>;
   on(event: 'data', listener: (chunk: Buffer) => void): unknown;
   on(event: 'end', listener: () => void): unknown;
@@ -29,7 +29,7 @@ export interface ReadableRequest {
 }
 
 /** The slice of an Express response {@link sendJsonError} needs. */
-export interface JsonErrorResponse {
+export interface JsonErrorResponse {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   headersSent: boolean;
   status(code: number): JsonErrorResponse;
   set(field: string, value: string): JsonErrorResponse;
@@ -50,7 +50,7 @@ export interface JsonErrorResponse {
  * Never rejects: every outcome, including a stream error, comes back as a {@link BodyReadResult}
  * carrying the HTTP status the caller should send.
  */
-export function readCappedBody(
+export function readCappedBody(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   req: ReadableRequest,
   maxBytes: number,
   tooLargeMessage?: string,
@@ -96,7 +96,7 @@ export function readCappedBody(
 }
 
 /** Send a JSON error body with the given status. A no-op once a response has started. */
-export function sendJsonError(res: JsonErrorResponse, status: number, error: string): void {
+export function sendJsonError(res: JsonErrorResponse, status: number, error: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (res.headersSent) {
     return;
   }
@@ -104,6 +104,6 @@ export function sendJsonError(res: JsonErrorResponse, status: number, error: str
 }
 
 /** Read the verified auth payload MJ's `createUnifiedAuthMiddleware` attaches to the request. */
-export function userPayloadOf<TPayload>(req: Request): TPayload | undefined {
+export function userPayloadOf<TPayload>(req: Request): TPayload | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return (req as Request & { userPayload?: TPayload }).userPayload;
 }

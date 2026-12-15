@@ -26,7 +26,7 @@
  * configured with `responseType = 'json'` yields an already-parsed object, while `fetch` callers
  * and tests pass the raw text.
  */
-export function serverErrorText(body: unknown): string | null {
+export function serverErrorText(body: unknown): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const parsed = typeof body === 'string' ? tryParse(body) : body;
   if (typeof parsed === 'object' && parsed !== null) {
     const error = (parsed as Record<string, unknown>)['error'];

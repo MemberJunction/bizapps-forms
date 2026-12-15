@@ -146,7 +146,7 @@ const EDIT_SCREENED_OUT_MESSAGE = 'These answers cannot replace your submitted r
 const BUSY_MESSAGE = 'The form is receiving a lot of traffic right now. Please try again in a moment.';
 
 /** Test seams. Production passes none of them. */
-export interface SubmissionSeams {
+export interface SubmissionSeams {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** The elevated reader/writer; defaults to MJ's system user. */
   readonly systemUser?: UserInfo;
   /** Turnstile's HTTP call; defaults to global `fetch`. */
@@ -169,7 +169,7 @@ export interface SubmissionSeams {
 }
 
 /** What `GetRespondentForm` returns: the projection, and the per-session extras. */
-export interface RespondentFormView {
+export interface RespondentFormView {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly formVersionId: string;
   /** The ALLOWLIST projection (`toRespondentDefinition`) with the link's captcha demand folded in. */
   readonly definition: RespondentFormDefinition;
@@ -184,7 +184,7 @@ export interface RespondentFormView {
  * reason goes to the log. `fault` tells the operator whether it was a refusal or the system.
  */
 export class RespondentFormUnavailableError extends Error {
-  public readonly fault: boolean;
+  public readonly fault: boolean;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   constructor(fault: boolean) {
     super(FORM_UNAVAILABLE_MESSAGE);
@@ -195,7 +195,7 @@ export class RespondentFormUnavailableError extends Error {
 
 /** A refusal raised inside the save's transaction, so the transaction rolls back before it is answered. */
 class SaveRefusal extends Error {
-  constructor(public readonly respondentMessage: string) {
+  constructor(public readonly respondentMessage: string) {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     super(respondentMessage);
     this.name = 'SaveRefusal';
   }

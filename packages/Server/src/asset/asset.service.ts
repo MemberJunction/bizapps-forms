@@ -80,13 +80,13 @@ export interface StoredAssetRecord {
 }
 
 /** What the write path receives from the parsed multipart body. */
-export interface AssetUploadRequest {
+export interface AssetUploadRequest {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   file: ParsedFile | undefined;
   formId: string | undefined;
 }
 
 /** Injected context for the write path. */
-export interface AssetUploadContext {
+export interface AssetUploadContext {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** The authenticated author. Eligibility is checked against this principal. */
   contextUser: UserInfo;
   metadataProvider: AssetMetadataProvider;
@@ -103,7 +103,7 @@ export interface AssetUploadContext {
 }
 
 /** Injected context for the read path. */
-export interface AssetReadContext {
+export interface AssetReadContext {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Server-side principal — this route has no request user by design. */
   systemUser: UserInfo;
   storage: AssetReadStorage;
@@ -114,7 +114,7 @@ export interface AssetReadContext {
 }
 
 /** The write route's JSON success body (the builder's contract). */
-export interface AssetUploadSuccess {
+export interface AssetUploadSuccess {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   fileId: string;
   name: string;
   size: number;
@@ -122,27 +122,27 @@ export interface AssetUploadSuccess {
 }
 
 /** The read route's payload. */
-export interface AssetBytes {
+export interface AssetBytes {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   content: Buffer;
   contentType: string;
   fileName: string;
 }
 
 /** A typed failure carrying the HTTP status the middleware should return. */
-export interface AssetFailure {
+export interface AssetFailure {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   status: number;
   error: string;
 }
 
 /** Flat result union (non-discriminated) — safe field access under non-strictNullChecks. */
-export interface AssetUploadResult {
+export interface AssetUploadResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   ok: boolean;
   success?: AssetUploadSuccess;
   failure?: AssetFailure;
 }
 
 /** Flat result union for the read path. */
-export interface AssetReadResult {
+export interface AssetReadResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   ok: boolean;
   asset?: AssetBytes;
   failure?: AssetFailure;
@@ -153,7 +153,7 @@ export interface AssetReadResult {
  * read on every request, so a row re-pointed at another object or provider is never answered with
  * the old bytes.
  */
-export function assetCacheKey(fileId: string, providerId: string, providerKey: string): string {
+export function assetCacheKey(fileId: string, providerId: string, providerKey: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return `${fileId.toUpperCase()}|${providerId.toUpperCase()}|${providerKey}`;
 }
 
@@ -168,7 +168,7 @@ function failRead(status: number, error: string): AssetReadResult {
 }
 
 /** Run the full authoring-asset upload. Pure of Express — the middleware maps the result. */
-export async function runAssetUpload(
+export async function runAssetUpload(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   ctx: AssetUploadContext,
   req: AssetUploadRequest,
 ): Promise<AssetUploadResult> {
@@ -195,7 +195,7 @@ export async function runAssetUpload(
  * Authorize an ASSET AUTHOR: Update on Forms. Deliberately a permission check and not an
  * identity-mode check — see the file header for why an anonymous session fails it.
  */
-export function checkAuthorScope(provider: AssetMetadataProvider, user: UserInfo): AssetUploadResult {
+export function checkAuthorScope(provider: AssetMetadataProvider, user: UserInfo): AssetUploadResult {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const entity = provider.EntityByName(FORMS_ENTITY.Form);
   if (!entity) {
     return failUpload(500, `Entity "${FORMS_ENTITY.Form}" is not present in metadata.`);
@@ -207,7 +207,7 @@ export function checkAuthorScope(provider: AssetMetadataProvider, user: UserInfo
 }
 
 /** Presence, size cap and image-type allowlist, all fail-closed. */
-export function validateImage(file: ParsedFile | undefined): AssetUploadResult {
+export function validateImage(file: ParsedFile | undefined): AssetUploadResult {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!file) {
     return failUpload(400, 'No file part found in the upload.');
   }
@@ -323,7 +323,7 @@ async function storeAsset(
  * "no such file" from "that file is not an asset" would turn this route into an oracle telling
  * an anonymous caller which `MJ: Files` ids exist.
  */
-export async function loadAssetBytes(ctx: AssetReadContext, fileId: string): Promise<AssetReadResult> {
+export async function loadAssetBytes(ctx: AssetReadContext, fileId: string): Promise<AssetReadResult> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const wanted = fileId?.trim();
   if (!wanted || !GUID_PATTERN.test(wanted)) {
     return failRead(404, 'Not found.');

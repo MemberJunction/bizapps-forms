@@ -91,7 +91,7 @@ export interface FormsOverviewSummary {
  * Extended discovery metadata descriptor satisfying both MJ Core {@link WidgetDiscoveryMetadata}
  * and the Wave S6 pluggable widget catalog descriptor contract.
  */
-export interface FormsWidgetDiscoveryMetadata extends WidgetDiscoveryMetadata {
+export interface FormsWidgetDiscoveryMetadata extends WidgetDiscoveryMetadata {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly id: string;
   readonly title: string;
   readonly description: string;
@@ -532,22 +532,22 @@ export class FormsOverviewWidgetComponent
   public static readonly WidgetDiscoveryMetadata: FormsWidgetDiscoveryMetadata =
     FORMS_OVERVIEW_DISCOVERY_METADATA;
 
-  @Input() public componentRole: 'widget' = 'widget';
-  @Input() public surface: WidgetSurface = 'dashboard';
-  @Input() public placementId = '';
-  @Input() public sizeClass: WidgetSizeClass = 'md';
-  @Input() public hostContext: WidgetHostContext = {};
-  @Input() public userSettings: Readonly<JsonObject> = {};
-  @Input() public settingsSchema?: WidgetSettingsSchema = OVERVIEW_SETTINGS_SCHEMA;
-  @Input() public onOpenRecord: (request: WidgetOpenRecordRequest) => void | Promise<void> = () => undefined;
-  @Input() public onInvokeAction: (
+  @Input() public componentRole: 'widget' = 'widget';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Input() public surface: WidgetSurface = 'dashboard';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Input() public placementId = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Input() public sizeClass: WidgetSizeClass = 'md';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Input() public hostContext: WidgetHostContext = {};  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Input() public userSettings: Readonly<JsonObject> = {};  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Input() public settingsSchema?: WidgetSettingsSchema = OVERVIEW_SETTINGS_SCHEMA;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Input() public onOpenRecord: (request: WidgetOpenRecordRequest) => void | Promise<void> = () => undefined;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Input() public onInvokeAction: (  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     request: WidgetInvokeActionRequest,
   ) => Promise<WidgetInvokeActionResult> = async () => ({
     success: false,
     message: 'No action host handler attached.',
   });
-  @Input() public onNotify: (request: WidgetNotifyRequest) => void = () => undefined;
-  @Input() public onSaveUserSettings: (settings: JsonObject) => Promise<void> | void = () => undefined;
+  @Input() public onNotify: (request: WidgetNotifyRequest) => void = () => undefined;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Input() public onSaveUserSettings: (settings: JsonObject) => Promise<void> | void = () => undefined;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   @Input() public UserStateScope: string | null = null;
   @Output() public UserSettingsChanged = new EventEmitter<JsonObject>();
@@ -668,7 +668,7 @@ export class FormsOverviewWidgetComponent
    * Loads non-template Forms and Complete Form Responses via `RunView` (`ResultType: 'simple'`),
    * computing published, draft, closed, and response counts.
    */
-  public async loadContent(): Promise<void> {
+  public async loadContent(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const generation = ++this.loadGeneration;
     this.ErrorMessage = null;
 

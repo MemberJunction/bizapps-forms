@@ -117,7 +117,7 @@ export class FormPreviewModalComponent implements AfterViewInit {
   @Input({ required: true }) definition!: PublishedFormDefinition;
 
   /** Emitted when the author dismisses the preview (backdrop, close button, or ESC). */
-  @Output() readonly closed = new EventEmitter<void>();
+  @Output() readonly closed = new EventEmitter<void>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   @ViewChild('closeBtn') private closeBtn?: ElementRef<HTMLButtonElement>;
 

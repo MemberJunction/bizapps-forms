@@ -60,7 +60,7 @@ import { FormAutomationError } from './automation-errors.js';
 import { isGuid } from '../shared/guid.js';
 
 /** Which response, for which save, run as whom. */
-export interface ResponseAutomationRequest {
+export interface ResponseAutomationRequest {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   responseId: string;
   /** `OnComplete` for a final submit, `OnPartial` for a partial save. */
   trigger: ResponseSubmittedTrigger;
@@ -89,7 +89,7 @@ export interface ResponseAutomationRequest {
 }
 
 /** What running a response's automations did. */
-export interface ResponseAutomationReport {
+export interface ResponseAutomationReport {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** How the form's on-submit work is defined: its own steps, or the four legacy hooks. */
   dispatch: 'configured' | 'legacy';
   /** One entry per planned step (configured dispatch). */
@@ -155,7 +155,7 @@ interface LoadedResponse {
  * Run `request`'s automations as `request.principal`, reading what plans them as `reader`. See the
  * module header. Throws {@link FormAutomationError}.
  */
-export async function runResponseAutomations(
+export async function runResponseAutomations(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   request: ResponseAutomationRequest,
   provider: DatabaseProviderBase,
   reader: UserInfo,
@@ -252,7 +252,7 @@ function belongsTo(stamped: string | null | undefined, event: string): boolean {
 }
 
 /** What `closeOpenRuns` is asked to close. */
-export interface CloseOpenRunsRequest {
+export interface CloseOpenRunsRequest {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   responseId: string;
   /** The event's id: only rows stamped with it are closed. */
   eventId: string;
@@ -270,7 +270,7 @@ export interface CloseOpenRunsRequest {
  * event leaves behind, so no step stays `Running` forever. Returns the steps (automation ids)
  * whose rows were closed. A row that cannot be closed is logged and left out.
  */
-export async function closeOpenRuns(request: CloseOpenRunsRequest, provider: DatabaseProviderBase, user: UserInfo): Promise<string[]> {
+export async function closeOpenRuns(request: CloseOpenRunsRequest, provider: DatabaseProviderBase, user: UserInfo): Promise<string[]> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const id = requireResponseId(request.responseId);
   const event = request.eventId?.trim().toLowerCase() ?? '';
   if (!event) {

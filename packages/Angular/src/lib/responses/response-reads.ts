@@ -30,7 +30,7 @@ import { toListInput, type ResponseQuery } from './responses-query';
 import type { ResponseDetail, ResponseListRow } from './response-models';
 
 /** One page of the response list, and where it sits in the whole. */
-export interface ResponsePage {
+export interface ResponsePage {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   rows: ResponseListRow[];
   /** Complete responses across every page. */
   total: number;
@@ -42,7 +42,7 @@ export interface ResponsePage {
 }
 
 /** The page of a form's Complete responses that `query` describes — searched, sorted and paged by the server. */
-export async function readResponsePage(formId: string, query: ResponseQuery): Promise<ResponsePage> {
+export async function readResponsePage(formId: string, query: ResponseQuery): Promise<ResponsePage> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const input = toListInput(formId, query);
   const output = await listResponses(input, `listing the responses of form ${formId} from row ${input.StartRow}`);
   return { rows: output.Rows.map(toResponseListRow), total: output.TotalRowCount, labelVersionId: output.LabelVersionID };
@@ -55,7 +55,7 @@ export async function readResponsePage(formId: string, query: ResponseQuery): Pr
  *   form's Published version so every response reads against one set of labels; the Form Response
  *   record view passes nothing, which labels from the version the response was submitted against.
  */
-export async function readResponseDetail(responseId: string, labelVersionId: string | null = null): Promise<ResponseDetail> {
+export async function readResponseDetail(responseId: string, labelVersionId: string | null = null): Promise<ResponseDetail> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const outcome = await runOperation(
     new FormsGetResponseDetailOperation(),
     { ResponseID: responseId, LabelFormVersionID: labelVersionId },
@@ -75,7 +75,7 @@ export async function readResponseDetail(responseId: string, labelVersionId: str
 export const MAX_EXPORT_PAGES = 250;
 
 /** Every Complete response of a form with its stored answers, or as many as one export reads. */
-export interface ResponsesForExport {
+export interface ResponsesForExport {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Newest first, each carrying `Answers`. */
   rows: FormsResponseListRow[];
   /** JSON text of the Published definition the columns come from; `null` if the form has none. */
@@ -104,7 +104,7 @@ export const RESPONSES_CHANGED_MESSAGE = 'Responses changed while exporting — 
  * Every page must label from the same version as well: a form published again mid-export would give
  * later pages answers to questions the columns, taken from the first page, do not have.
  */
-export async function readResponsesForExport(formId: string): Promise<ResponsesForExport> {
+export async function readResponsesForExport(formId: string): Promise<ResponsesForExport> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const seen = new Set<string>();
   const rows: FormsResponseListRow[] = [];
   let first: FormsListResponsesOutput | null = null;

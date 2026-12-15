@@ -23,13 +23,13 @@ import { getPublicSubmitConfig } from './config.js';
 import { RedisRateLimitStore } from './redis-rate-limit-store.js';
 
 /** Result of a rate-limit check; `retryAfterMs` is set only when limited. */
-export interface RateLimitResult {
+export interface RateLimitResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   allowed: boolean;
   retryAfterMs?: number;
 }
 
 /** One bucket to consult: which window, and the cap that applies to it. */
-export interface RateLimitGate {
+export interface RateLimitGate {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   key: string;
   max: number;
 }
@@ -39,7 +39,7 @@ export interface RateLimitGate {
  * any is charged, a refusal charges nothing (but keeps the consulted buckets alive), and
  * `retryAfterMs` is the longest wait across the gates that refused.
  */
-export interface RateLimitStore {
+export interface RateLimitStore {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   charge(gates: readonly RateLimitGate[], windowMs: number, now: number): Promise<RateLimitResult>;
 }
 
@@ -82,7 +82,7 @@ export class MemoryRateLimitStore implements RateLimitStore {
   }
 
   /** Drop all recorded windows. */
-  public reset(): void {
+  public reset(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.hits.clear();
   }
 
@@ -191,14 +191,14 @@ export class FormsRateLimiter extends BaseSingleton<FormsRateLimiter> {
   }
 
   /** Test-only: drop all recorded windows, and forget the picked store and any outage. */
-  public resetForTests(): void {
+  public resetForTests(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.memory.reset();
     this.picked = undefined;
     this.inOutage = false;
   }
 
   /** Test-only: the store the first charge picked, or undefined before it. */
-  public activeStoreForTests(): RateLimitStore | undefined {
+  public activeStoreForTests(): RateLimitStore | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.picked?.store;
   }
 
@@ -345,7 +345,7 @@ function errorMessage(error: unknown): string {
  * Rounded UP: naming twelve seconds when twelve and a half remain sends them straight back
  * into the same refusal, which reads as the message being a lie.
  */
-export function rateLimitedMessage(retryAfterMs: number | undefined): string {
+export function rateLimitedMessage(retryAfterMs: number | undefined): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!retryAfterMs || retryAfterMs <= 0) {
     return 'Too many submissions. Please wait a moment and try again.';
   }

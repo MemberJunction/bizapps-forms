@@ -8,7 +8,7 @@
  */
 
 /** Coerces a possibly-string datetime into a Date, or null when absent/unparseable. */
-export function toDate(value: Date | string | null | undefined): Date | null {
+export function toDate(value: Date | string | null | undefined): Date | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (value === null || value === undefined) return null;
   const d = value instanceof Date ? value : new Date(value);
   return Number.isNaN(d.getTime()) ? null : d;

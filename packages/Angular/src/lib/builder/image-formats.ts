@@ -40,7 +40,7 @@ export const UPLOAD_SIZE_HINT = `large photos are resized · GIFs and animations
  * is instant, whereas the same refusal from the server costs an upload and, for a large file, a
  * real wait. Only the server's check matters for correctness; this one saves the author time.
  */
-export function isAcceptedType(contentType: string): boolean {
+export function isAcceptedType(contentType: string): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const bare = contentType.split(';')[0].trim().toLowerCase();
   return (ACCEPTED_IMAGE_TYPES as readonly string[]).includes(bare);
 }

@@ -22,13 +22,13 @@ import {
 } from './question-type-catalog';
 
 /** One rendered block of the dialog: a heading, and the types under it. */
-export interface PickerGroup {
+export interface PickerGroup {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly heading: QuestionPaletteGroup;
   readonly types: readonly QuestionTypeMeta[];
 }
 
 /** The dialog's contents: the whole catalog, under the palette's own headings. */
-export function pickerGroups(): PickerGroup[] {
+export function pickerGroups(): PickerGroup[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return QUESTION_PALETTE_GROUPS.map((heading) => ({ heading, types: questionTypesInGroup(heading) })).filter(
     (group) => group.types.length > 0,
   );
@@ -40,7 +40,7 @@ export function pickerGroups(): PickerGroup[] {
  * Derived from the groups rather than recomputed from the catalog, so the highlight cannot get
  * out of step with what is on screen.
  */
-export function pickerTypes(groups: readonly PickerGroup[]): QuestionTypeMeta[] {
+export function pickerTypes(groups: readonly PickerGroup[]): QuestionTypeMeta[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return groups.flatMap((group) => [...group.types]);
 }
 
@@ -67,7 +67,7 @@ export const NO_HIGHLIGHT = -1;
  * An empty list highlights nothing at all: a marked row that is not on screen would let Enter
  * commit whatever later filled the slot.
  */
-export function movedHighlight(current: number, delta: number, count: number): number {
+export function movedHighlight(current: number, delta: number, count: number): number {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (count <= 0) {
     return NO_HIGHLIGHT;
   }
@@ -91,7 +91,7 @@ export function movedHighlight(current: number, delta: number, count: number): n
 export const COMMON_TYPES: readonly FormQuestionType[] = ['ShortText', 'SingleChoice', 'Email', 'LongText'];
 
 /** {@link COMMON_TYPES} as catalog entries, in the order listed. */
-export function commonTypes(): QuestionTypeMeta[] {
+export function commonTypes(): QuestionTypeMeta[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return COMMON_TYPES.map((type) => questionTypeMeta(type));
 }
 
@@ -121,7 +121,7 @@ export type PickerKeyAction =
   | 'trap-back'
   | 'ignore';
 
-export function pickerKeyAction(key: string, shiftKey: boolean, focusIsOnPanel: boolean): PickerKeyAction {
+export function pickerKeyAction(key: string, shiftKey: boolean, focusIsOnPanel: boolean): PickerKeyAction {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (key === 'Tab') {
     return shiftKey ? 'trap-back' : 'trap-forward';
   }

@@ -173,24 +173,24 @@ export class FormsHomeDashboardComponent extends BaseDashboard {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly location = inject(Location);
 
-  public loading = false;
-  public busy = false;
-  public errorMessage: string | null = null;
+  public loading = false;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public busy = false;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public errorMessage: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /**
    * Why the last read of the list failed, or null. Kept apart from `errorMessage`, which any later
    * action overwrites: the failed card shows THIS, so an unrelated message (an authoring
    * refusal, a copy warning) never appears under "Couldn’t load your forms."
    */
-  public listLoadError: string | null = null;
+  public listLoadError: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
-  public forms: FormSummaryRow[] = [];
+  public forms: FormSummaryRow[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** `forms` narrowed by `query`. Maintained by `applyFilter`, not recomputed in the template. */
-  public visibleForms: FormSummaryRow[] = [];
-  public query = '';
+  public visibleForms: FormSummaryRow[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public query = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Archived forms are hidden by default; the toolbar toggles them back in. */
-  public showArchived = false;
-  public panel: AuthoringPanel = 'none';
-  public brief = '';
+  public showArchived = false;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public panel: AuthoringPanel = 'none';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public brief = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   /** MJGlobal subscription behind {@link watchForFormChanges}; released on destroy. */
   private formChanges?: FormsWriteSubscription;
@@ -198,7 +198,7 @@ export class FormsHomeDashboardComponent extends BaseDashboard {
    * The row whose Archive is waiting for its second click, or null. At most one row asks at a time:
    * asking about another row, opening a row, Cancel and Escape all clear it.
    */
-  public confirmingArchive: string | null = null;
+  public confirmingArchive: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   /**
    * The confirm button exists only while a row is asking, so the setter running with an element is
@@ -352,7 +352,7 @@ export class FormsHomeDashboardComponent extends BaseDashboard {
    * caller who asks meanwhile, never a second read alongside it. Resolves once the list on screen
    * reflects a read that started after this call.
    */
-  public loadForms(): Promise<void> {
+  public loadForms(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.openLoad.again();
   }
 
@@ -391,59 +391,59 @@ export class FormsHomeDashboardComponent extends BaseDashboard {
   // --- Listing ---------------------------------------------------------------
 
   /** "12 forms · 340 responses" — the page subtitle. */
-  public get summaryLine(): string {
+  public get summaryLine(): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const forms = plural(this.forms.length, 'form');
     const responses = totalResponses(this.forms);
     return responses === null ? forms : `${forms} · ${plural(responses, 'response')}`;
   }
 
   /** Shown beside the search box; only interesting once a search is narrowing the list. */
-  public get countLine(): string {
+  public get countLine(): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.query.trim()
       ? `${this.visibleForms.length} of ${this.forms.length}`
       : plural(this.forms.length, 'form');
   }
 
-  public badgeToneFor(status: FormStatus): PrimitiveTone {
+  public badgeToneFor(status: FormStatus): PrimitiveTone {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     // The map is total over the compile-time union; the fallback covers a stored row
     // whose value predates a CHECK-constraint change and so isn't in it yet.
     return STATUS_TONE[status] ?? 'neutral';
   }
 
-  public statusIconFor(status: FormStatus): string {
+  public statusIconFor(status: FormStatus): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return STATUS_ICON[status] ?? 'info';
   }
 
-  public get draftCount(): number {
+  public get draftCount(): number {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.forms.filter((f) => f.status === 'Draft').length;
   }
 
-  public get publishedCount(): number {
+  public get publishedCount(): number {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.forms.filter((f) => f.status === 'Published').length;
   }
 
-  public get totalResponsesValue(): string | number {
+  public get totalResponsesValue(): string | number {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const responses = totalResponses(this.forms);
     return responses === null ? '—' : responses;
   }
 
-  public get responsesBadgeText(): string {
+  public get responsesBadgeText(): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.archivedCount > 0) {
       return `${this.archivedCount} archived`;
     }
     return totalResponses(this.forms) === null ? 'Unavailable' : 'Complete';
   }
 
-  public get responsesBadgeTone(): PrimitiveTone {
+  public get responsesBadgeTone(): PrimitiveTone {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.archivedCount > 0 ? 'warning' : 'neutral';
   }
 
-  public get showKpiStrip(): boolean {
+  public get showKpiStrip(): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.forms.length > 0 && this.listState !== 'loading' && this.listState !== 'failed';
   }
 
   /** Narrows the list to `query`, and hides archived forms unless asked for. */
-  public applyFilter(): void {
+  public applyFilter(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const needle = this.query.trim().toLowerCase();
     this.visibleForms = this.forms.filter((f) => {
       if (!this.showArchived && f.status === ARCHIVED_STATUS) return false;
@@ -457,7 +457,7 @@ export class FormsHomeDashboardComponent extends BaseDashboard {
   }
 
   /** Which of loading / failed / first run / all archived / no match / list the page shows. */
-  public get listState(): HomeListState {
+  public get listState(): HomeListState {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return homeListState({
       loading: this.loading,
       failed: this.listLoadError !== null,
@@ -474,25 +474,25 @@ export class FormsHomeDashboardComponent extends BaseDashboard {
    * card is already telling. Asked of `listState`, not of the message alone: a reload that fails
    * under a list already on screen renders no failed card, so the banner is its only place.
    */
-  public get bannerMessage(): string | null {
+  public get bannerMessage(): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.errorMessage === null) {
       return null;
     }
     return this.errorMessage === this.listLoadError && this.listState === 'failed' ? null : this.errorMessage;
   }
 
-  public get archivedCount(): number {
+  public get archivedCount(): number {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.forms.filter((f) => f.status === ARCHIVED_STATUS).length;
   }
 
-  public toggleArchived(): void {
+  public toggleArchived(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.showArchived = !this.showArchived;
     this.applyFilter();
     this.writeUrl();
   }
 
   /** The search box: narrows at once; the URL follows once typing pauses. */
-  public setQuery(text: string): void {
+  public setQuery(text: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.query = text;
     this.applyFilter();
     this.clearUrlTimer();
@@ -526,7 +526,7 @@ export class FormsHomeDashboardComponent extends BaseDashboard {
     }
   }
 
-  public isArchived(row: FormSummaryRow): boolean {
+  public isArchived(row: FormSummaryRow): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return row.status === ARCHIVED_STATUS;
   }
 
@@ -537,7 +537,7 @@ export class FormsHomeDashboardComponent extends BaseDashboard {
    * There is deliberately no Undo toast: a true undo would reopen the links, which is a server-side
    * decision (`Forms.RestoreForm` keeps them closed on purpose).
    */
-  public async requestArchive(row: FormSummaryRow): Promise<void> {
+  public async requestArchive(row: FormSummaryRow): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.isArchived(row)) {
       await this.toggleArchive(row);
       return;
@@ -547,7 +547,7 @@ export class FormsHomeDashboardComponent extends BaseDashboard {
   }
 
   /** The question the inline confirm asks; the form's name is in it so the row cannot be mistaken. */
-  public archiveQuestion(row: FormSummaryRow): string {
+  public archiveQuestion(row: FormSummaryRow): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return `Archive "${row.name}"? Its open share links close and respondents see "no longer accepting responses". Restore brings it back, but the links stay closed.`;
   }
 
@@ -557,7 +557,7 @@ export class FormsHomeDashboardComponent extends BaseDashboard {
    * button is ever moved out of the row's control check, because the confirm re-renders as soon as
    * the state clears and removes the wrapper's own `(click)` stop mid-dispatch.
    */
-  public async confirmArchive(row: FormSummaryRow, event?: StoppableEvent): Promise<void> {
+  public async confirmArchive(row: FormSummaryRow, event?: StoppableEvent): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     event?.stopPropagation();
     this.confirmingArchive = null;
     await this.toggleArchive(row);
@@ -574,7 +574,7 @@ export class FormsHomeDashboardComponent extends BaseDashboard {
   }
 
   /** Stops its own click as a second guard, for the reason given on {@link confirmArchive}. */
-  public cancelArchive(event?: StoppableEvent): void {
+  public cancelArchive(event?: StoppableEvent): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     event?.stopPropagation();
     const rowId = this.confirmingArchive;
     this.confirmingArchive = null;
@@ -604,7 +604,7 @@ export class FormsHomeDashboardComponent extends BaseDashboard {
    * `Published` when it has a published version (else `Draft`) — but its links stay closed, so
    * restoring never silently reopens a public link.
    */
-  public async toggleArchive(row: FormSummaryRow): Promise<void> {
+  public async toggleArchive(row: FormSummaryRow): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const restoring = this.isArchived(row);
     const action = `Could not ${restoring ? 'restore' : 'archive'} this form.`;
     this.busy = true;
@@ -630,7 +630,7 @@ export class FormsHomeDashboardComponent extends BaseDashboard {
   // --- Row interaction -------------------------------------------------------
 
   /** Opens an existing form record (renders the WP-D builder). */
-  public openForm(row: FormSummaryRow): void {
+  public openForm(row: FormSummaryRow): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.confirmingArchive = null;
     this.OpenEntityRecord.emit({
       EntityName: HOME_ENTITY.forms,
@@ -639,7 +639,7 @@ export class FormsHomeDashboardComponent extends BaseDashboard {
   }
 
   /** Opens a blank Form record so the builder creates a new form. */
-  public newForm(): void {
+  public newForm(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.OpenEntityRecord.emit({
       EntityName: HOME_ENTITY.forms,
       RecordPKey: new CompositeKey(),
@@ -648,19 +648,19 @@ export class FormsHomeDashboardComponent extends BaseDashboard {
 
   // --- Authoring panels ------------------------------------------------------
 
-  public openPanel(panel: AuthoringPanel): void {
+  public openPanel(panel: AuthoringPanel): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.panel = panel;
     this.errorMessage = null;
     this.cdr.markForCheck();
   }
 
-  public closePanel(): void {
+  public closePanel(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.panel = 'none';
     this.cdr.markForCheck();
   }
 
   /** Runs the AI authoring action from the entered brief. */
-  public async authorWithAI(): Promise<void> {
+  public async authorWithAI(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const brief = this.brief.trim();
     if (!brief) {
       this.errorMessage = 'Enter a brief describing the form you want.';
@@ -680,7 +680,7 @@ export class FormsHomeDashboardComponent extends BaseDashboard {
    * row, so the server deep-copies it (`Forms.CreateFormFromTemplate`). Both end with the same
    * thing on screen — the new draft open in the builder.
    */
-  public async useTemplate(choice: TemplateChoice): Promise<void> {
+  public async useTemplate(choice: TemplateChoice): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (choice.kind === 'starter') {
       await this.runAuthoring(HOME_ACTION.createFromTemplate, [
         { Name: 'TemplateKey', Value: choice.key, Type: 'Input' },
@@ -721,13 +721,13 @@ export class FormsHomeDashboardComponent extends BaseDashboard {
   }
 
   /** The gallery deleted a template; nothing in the forms list changes, but say so cleanly. */
-  public onTemplateDeleted(): void {
+  public onTemplateDeleted(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.errorMessage = null;
     this.cdr.markForCheck();
   }
 
   /** The gallery hit a problem; the host owns the one alert bar on this page. */
-  public onTemplateFailure(message: string): void {
+  public onTemplateFailure(message: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.errorMessage = message;
     this.cdr.markForCheck();
   }

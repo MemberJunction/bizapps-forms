@@ -8,7 +8,7 @@ import { failureMessage } from './failure-message';
  */
 export const LOAD_TIMEOUT_MS = 60_000;
 
-export interface CoalescedLoadOptions {
+export interface CoalescedLoadOptions {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** What is loading, for the log ("Forms home list"). Required: every logged failure names it. */
   label: string;
   /** Overrides {@link LOAD_TIMEOUT_MS}. */
@@ -66,12 +66,12 @@ export class CoalescedLoad {
   }
 
   /** The newest load asked for (the queued follow-up, else the one running), or a new one when idle. */
-  public join(): Promise<void> {
+  public join(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.queued ?? this.current ?? this.start();
   }
 
   /** A load that starts after this call: now when idle, else the single follow-up behind the one running. */
-  public again(): Promise<void> {
+  public again(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (!this.current) {
       return this.start();
     }

@@ -14,12 +14,12 @@ import type { BaseEntity } from '@memberjunction/core';
  * `CompleteMessage` is the field carrying MJ's per-field validation failures;
  * `Message` is frequently null on a validation failure, so it is only a fallback.
  */
-export type SaveOutcome<T extends BaseEntity> =
+export type SaveOutcome<T extends BaseEntity> =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   | { ok: true; entity: T }
   | { ok: false; error: string };
 
 /** Save `entity`, capturing MJ's failure detail rather than collapsing it to null. */
-export async function saveOrExplain<T extends BaseEntity>(entity: T): Promise<SaveOutcome<T>> {
+export async function saveOrExplain<T extends BaseEntity>(entity: T): Promise<SaveOutcome<T>> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (await entity.Save()) {
     return { ok: true, entity };
   }

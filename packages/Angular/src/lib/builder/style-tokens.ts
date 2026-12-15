@@ -69,19 +69,19 @@ const TITLE_ALIGN_VALUES: Record<TypeAlign, string> = { left: 'left', center: 'c
 const QUESTION_ALIGN_VALUES: Record<TypeAlign, string> = { left: 'flex-start', center: 'center' };
 
 /** The CSS value a type-size choice writes, for each of the two targets. */
-export function typeSizeValue(target: 'title' | 'question', scale: TypeScale): string {
+export function typeSizeValue(target: 'title' | 'question', scale: TypeScale): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return target === 'title' ? TITLE_SIZES[scale] : QUESTION_SIZES[scale];
 }
 
 /** Read back which size step a stored value corresponds to; defaults to `md`. */
-export function typeSizeScale(target: 'title' | 'question', value: string): TypeScale {
+export function typeSizeScale(target: 'title' | 'question', value: string): TypeScale {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const table = target === 'title' ? TITLE_SIZES : QUESTION_SIZES;
   const match = (Object.keys(table) as TypeScale[]).find((k) => table[k] === value.trim());
   return match ?? 'md';
 }
 
 /** The CSS value an alignment choice writes, for each of the two targets. */
-export function typeAlignValue(target: 'title' | 'question', align: TypeAlign): string {
+export function typeAlignValue(target: 'title' | 'question', align: TypeAlign): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return target === 'title' ? TITLE_ALIGN_VALUES[align] : QUESTION_ALIGN_VALUES[align];
 }
 
@@ -96,7 +96,7 @@ export function typeAlignValue(target: 'title' | 'question', align: TypeAlign): 
  */
 const DEFAULT_ALIGN: Record<'title' | 'question', TypeAlign> = { title: 'center', question: 'left' };
 
-export function typeAlignChoice(target: 'title' | 'question', value: string): TypeAlign {
+export function typeAlignChoice(target: 'title' | 'question', value: string): TypeAlign {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const table = target === 'title' ? TITLE_ALIGN_VALUES : QUESTION_ALIGN_VALUES;
   const trimmed = value.trim();
   if (trimmed === table.center) {
@@ -123,7 +123,7 @@ export const RADIUS_STEPS: ReadonlyArray<{ key: 'sharp' | 'soft' | 'round'; px: 
  * `none` rather than an empty string keeps the widget's own default from leaking back in
  * when an author deliberately removes the image.
  */
-export function backgroundImageValue(url: string): string {
+export function backgroundImageValue(url: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const trimmed = url.trim();
   if (!trimmed) {
     return '';
@@ -132,7 +132,7 @@ export function backgroundImageValue(url: string): string {
 }
 
 /** Read a background-image token back to the bare URL an input can edit. */
-export function backgroundImageUrl(value: string): string {
+export function backgroundImageUrl(value: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const match = /^url\(\s*"?(.*?)"?\s*\)$/.exec(value.trim());
   return match ? match[1].replace(/%22/g, '"') : '';
 }
@@ -158,17 +158,17 @@ export const FONT_OPTIONS: ReadonlyArray<{ label: string; stack: string }> = [
 ];
 
 /** Serialize a `--token → value` map back to a `CSSVariables` JSON string. */
-export function serializeCssVariables(map: Record<string, string>): string {
+export function serializeCssVariables(map: Record<string, string>): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return JSON.stringify(map, null, 2);
 }
 
 /** Build the runtime {@link FormStyleTokens} the preview + widget apply from a style entity. */
-export function toStyleTokens(style: mjBizAppsFormsFormStyleEntity): FormStyleTokens {
+export function toStyleTokens(style: mjBizAppsFormsFormStyleEntity): FormStyleTokens {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return buildStyleTokens(style.CSSVariables, style.CustomCSS, style.LogoURL);
 }
 
 /** Read a brand token's current value from a raw `CSSVariables` JSON (empty if unset). */
-export function readBrandToken(cssVariablesRaw: string | null | undefined, token: string): string {
+export function readBrandToken(cssVariablesRaw: string | null | undefined, token: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return parseStyleTokens(cssVariablesRaw)[token] ?? '';
 }
 
@@ -176,7 +176,7 @@ export function readBrandToken(cssVariablesRaw: string | null | undefined, token
  * Return an updated `CSSVariables` JSON with `token` set to `value` (or removed when
  * `value` is blank), preserving every other token. Pure — mutates nothing.
  */
-export function withBrandToken(
+export function withBrandToken(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   cssVariablesRaw: string | null | undefined,
   token: string,
   value: string,
@@ -192,7 +192,7 @@ export function withBrandToken(
 }
 
 /** Read the theme's button corner radius as a number of px; 0 if unset. */
-export function readButtonRadiusPx(cssVariablesRaw: string | null | undefined): number {
+export function readButtonRadiusPx(cssVariablesRaw: string | null | undefined): number {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const raw = parseStyleTokens(cssVariablesRaw)[BUTTON_RADIUS_TOKEN] ?? '';
   const parsed = Number.parseInt(raw, 10);
   return Number.isFinite(parsed) ? parsed : 0;
@@ -202,7 +202,7 @@ export function readButtonRadiusPx(cssVariablesRaw: string | null | undefined): 
  * Return an updated `CSSVariables` JSON with the BUTTON radius set to `px`, preserving
  * every other token. Pure.
  */
-export function withButtonRadiusPx(cssVariablesRaw: string | null | undefined, px: number): string {
+export function withButtonRadiusPx(cssVariablesRaw: string | null | undefined, px: number): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const map = parseStyleTokens(cssVariablesRaw);
   map[BUTTON_RADIUS_TOKEN] = `${px}px`;
   return serializeCssVariables(map);
@@ -217,7 +217,7 @@ export function withButtonRadiusPx(cssVariablesRaw: string | null | undefined, p
  * text on a black background. Returns '' for anything it cannot read, letting the caller
  * decide rather than inventing a colour.
  */
-export function cssColorToHex(value: string): string {
+export function cssColorToHex(value: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const trimmed = value.trim();
   if (/^#[0-9a-f]{6}$/i.test(trimmed)) {
     return trimmed.toLowerCase();

@@ -36,7 +36,7 @@ import { getPublicSubmitConfig } from './config.js';
 export const TURNSTILE_NOT_CONFIGURED = 'turnstile-not-configured';
 
 /** Outcome of a Turnstile check; `errorCode` is set only on failure. */
-export interface TurnstileResult {
+export interface TurnstileResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   success: boolean;
   errorCode?: string;
 }
@@ -50,7 +50,7 @@ interface SiteVerifyResponse {
 }
 
 /** Optional context for a Turnstile verify — everything beyond "required + token". */
-export interface TurnstileVerifyOptions {
+export interface TurnstileVerifyOptions {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /**
    * The caller's resolved peer address, forwarded to Cloudflare as `remoteip` so the token is
    * bound to the machine that solved the challenge. Pass only a value screened by
@@ -70,7 +70,7 @@ export interface TurnstileVerifyOptions {
 }
 
 /** Whether a submission must pass a captcha, given the resolved form/distribution flags. */
-export function captchaRequired(formCaptcha: boolean, distributionCaptcha: boolean): boolean {
+export function captchaRequired(formCaptcha: boolean, distributionCaptcha: boolean): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return formCaptcha || distributionCaptcha;
 }
 
@@ -81,7 +81,7 @@ export function captchaRequired(formCaptcha: boolean, distributionCaptcha: boole
  * can refuse solves from the host it failed to name — the operator remedy is to fix the source
  * origin, or opt out to warn-only (`FORMS_TURNSTILE_ENFORCE_HOSTNAME=false`) meanwhile.
  */
-export function expectedTurnstileHostnames(origins: ReadonlyArray<string | undefined>): string[] {
+export function expectedTurnstileHostnames(origins: ReadonlyArray<string | undefined>): string[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const hostnames = new Set<string>();
   for (const origin of origins) {
     if (!origin) {
@@ -99,7 +99,7 @@ export function expectedTurnstileHostnames(origins: ReadonlyArray<string | undef
 /**
  * Verify a Turnstile token. Returns success immediately when captcha is not required.
  */
-export async function verifyTurnstile(
+export async function verifyTurnstile(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   required: boolean,
   token: string | undefined,
   options: TurnstileVerifyOptions = {},

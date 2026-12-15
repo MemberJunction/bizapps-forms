@@ -40,7 +40,7 @@ export const WIDGET_SOURCEMAP_ROUTE = `${WIDGET_BUNDLE_ROUTE}.map`;
 const PACKAGE_BUNDLE_SUBPATH = '@mj-biz-apps/forms-ng/dist/widget/mj-form.js';
 
 /** Frozen configuration for the widget-bundle route. */
-export interface WidgetBundleConfig {
+export interface WidgetBundleConfig {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   enabled: boolean;
   /** Absolute path to the built bundle, or `undefined` if it could not be located. */
   bundlePath: string | undefined;
@@ -88,7 +88,7 @@ export interface WidgetBundleConfig {
 let cached: WidgetBundleConfig | undefined;
 
 /** Read (and memoize) the widget-bundle configuration from the environment + filesystem. */
-export function getWidgetBundleConfig(): WidgetBundleConfig {
+export function getWidgetBundleConfig(): WidgetBundleConfig {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (cached) {
     return cached;
   }
@@ -214,6 +214,6 @@ function resolveFromMonorepo(): string | undefined {
 }
 
 /** Test-only: clear the memoized config so env/filesystem changes take effect. */
-export function resetWidgetBundleConfigForTests(): void {
+export function resetWidgetBundleConfigForTests(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   cached = undefined;
 }

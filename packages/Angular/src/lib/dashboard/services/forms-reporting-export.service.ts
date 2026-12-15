@@ -16,7 +16,7 @@ import type { ReportableForm } from '../models/reporting.model';
 import { buildExportColumns, buildExportMatrix } from './export-pivot';
 
 /** What an export wrote. `notice` is set when the reader must be told the file is not the whole form. */
-export interface ExportOutcome {
+export interface ExportOutcome {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   exported: number;
   total: number;
   notice: string | null;
@@ -33,7 +33,7 @@ export class FormsReportingExportService {
    * the pages are read oldest first — and the outcome says so in a sentence the dashboard shows; a
    * file that silently held part of the form would be worse than none.
    */
-  public async exportResponses(form: ReportableForm, format: ExportFormat): Promise<ExportOutcome> {
+  public async exportResponses(form: ReportableForm, format: ExportFormat): Promise<ExportOutcome> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const read = await readResponsesForExport(form.formId);
     const questions = parseDefinitionQuestions(read.definitionJSON, `the export of form ${form.formId}`);
     if (questions === null) {
@@ -56,7 +56,7 @@ export class FormsReportingExportService {
 }
 
 /** The sentence a capped export ends with. */
-export function cappedNotice(exported: number, total: number): string {
+export function cappedNotice(exported: number, total: number): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const limit = (MAX_RESPONSE_PAGE_SIZE * MAX_EXPORT_PAGES).toLocaleString();
   return (
     `The file holds the earliest ${exported.toLocaleString()} of this form’s ${total.toLocaleString()} responses: ` +

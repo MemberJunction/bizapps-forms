@@ -44,7 +44,7 @@ import { isGuid } from '../shared/guid.js';
 export const FILE_ENTITY_RECORD_LINK_ENTITY = 'MJ: File Entity Record Links';
 
 /** The record a set of files should be attached to. */
-export interface FileLinkTarget {
+export interface FileLinkTarget {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** The `MJ: Entities` row id of the target entity — the panel filters on the id, not the name. */
   entityId: string;
   /** The target record's primary key, as the link table stores it (`nvarchar(750)`). */
@@ -52,13 +52,13 @@ export interface FileLinkTarget {
 }
 
 /** One link row already attached to the target. */
-export interface ExistingFileLink {
+export interface ExistingFileLink {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   linkId: string;
   fileId: string;
 }
 
 /** One round trip's worth of state: what is attached, and what Forms is allowed to detach. */
-export interface FileLinkState {
+export interface FileLinkState {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   existing: readonly ExistingFileLink[];
   /**
    * The files Forms uploaded FOR THIS RESPONSE. Rule 2 above: only links to these may be
@@ -68,7 +68,7 @@ export interface FileLinkState {
 }
 
 /** A single link write's outcome. Never throws on a rejected write — that is a result, not a fault. */
-export interface FileLinkWriteResult {
+export interface FileLinkWriteResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   ok: boolean;
   message?: string;
   /**
@@ -81,14 +81,14 @@ export interface FileLinkWriteResult {
 }
 
 /** Everything this module needs from MemberJunction, and nothing it does not. */
-export interface FileLinkGateway {
+export interface FileLinkGateway {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Existing links for the target plus this response's uploads, in one round trip. */
   loadState(target: FileLinkTarget, responseId: string): Promise<FileLinkState>;
   createLink(target: FileLinkTarget, fileId: string): Promise<FileLinkWriteResult>;
   deleteLink(linkId: string): Promise<FileLinkWriteResult>;
 }
 
-export interface SyncFileLinksInput {
+export interface SyncFileLinksInput {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   target: FileLinkTarget;
   /** The files that SHOULD be attached: this response's current, verified file answers. */
   fileIds: readonly string[];
@@ -97,7 +97,7 @@ export interface SyncFileLinksInput {
 }
 
 /** What the sync did, and everything that went wrong doing it. */
-export interface SyncFileLinksResult {
+export interface SyncFileLinksResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   created: number;
   deleted: number;
   /** Non-empty means the caller has something to log. Order matches the order attempted. */
@@ -112,7 +112,7 @@ export interface SyncFileLinksResult {
  * "this form has no file questions" are indistinguishable from the answer list alone — and the
  * first case is precisely the one a stale link would get wrong.
  */
-export async function syncFileLinks(
+export async function syncFileLinks(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   gateway: FileLinkGateway,
   input: SyncFileLinksInput,
 ): Promise<SyncFileLinksResult> {

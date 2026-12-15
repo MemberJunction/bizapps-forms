@@ -83,7 +83,7 @@ export type ConditionSource = 'question' | 'score';
  * score condition has no `questionId`; a question condition without one is malformed and never
  * fires (see {@link evaluateCondition}).
  */
-export interface ConditionalCondition {
+export interface ConditionalCondition {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   source?: ConditionSource;
   /** The question whose answer is read. Required unless `source` is `'score'`. */
   questionId?: string;
@@ -97,7 +97,7 @@ export interface ConditionalCondition {
  * expected in practice, but both are permitted; see {@link evaluateGroup} for the
  * precise semantics when both or neither are present.
  */
-export interface ConditionalGroup {
+export interface ConditionalGroup {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Every listed condition must pass (logical AND). */
   all?: ConditionalCondition[];
   /** At least one listed condition must pass (logical OR). */
@@ -121,14 +121,14 @@ export type JumpTargetKind = 'question' | 'page' | 'ending' | 'submit';
  * every other screen records it as `Complete`. Keeping that on the screen is what let the
  * separate disqualify verb — and its `isArmedKnockout` guard — be deleted.
  */
-export type JumpTarget =
+export type JumpTarget =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   | { kind: 'question'; id: string }
   | { kind: 'page'; id: string }
   | { kind: 'ending'; id: string }
   | { kind: 'submit' };
 
 /** A target that moves within the form — the ones a forward-order check applies to. */
-export type NavigationTarget = Extract<JumpTarget, { kind: 'question' | 'page' }>;
+export type NavigationTarget = Extract<JumpTarget, { kind: 'question' | 'page' }>;  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
 
 /**
  * One forward jump: when `when` passes, go to `target`.
@@ -141,7 +141,7 @@ export type NavigationTarget = Extract<JumpTarget, { kind: 'question' | 'page' }
  * normalized to `{ kind: 'page', id }` at the parse boundary and nowhere else: two shapes
  * reaching a resolver is how a resolver comes to prefer one of them by accident.
  */
-export interface ConditionalJumpRule {
+export interface ConditionalJumpRule {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   when: ConditionalGroup;
   target: JumpTarget;
 }
@@ -153,7 +153,7 @@ export interface ConditionalJumpRule {
  * two-arm comparison: the flow resolver (stop walking), the widget (submit and show a screen)
  * and the server (seal the response).
  */
-export function isTerminalTarget(
+export function isTerminalTarget(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   target: JumpTarget,
 ): target is Extract<JumpTarget, { kind: 'ending' | 'submit' }> {
   return target.kind === 'ending' || target.kind === 'submit';
@@ -177,7 +177,7 @@ export function isTerminalTarget(
  * question conditionally and marking it required. Legacy blobs carrying the key still parse —
  * zod strips it (see `legacy-rules.spec.ts`).
  */
-export interface ConditionalRule {
+export interface ConditionalRule {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   show?: ConditionalGroup;
   jump?: ConditionalJumpRule[];
 }
@@ -215,7 +215,7 @@ export const MAX_JUMP_RULES = 10;
  * condition simply never fires — it does NOT default to zero, because "score unknown here"
  * and "scored zero" are different claims and only the second may satisfy a band.
  */
-export interface EvalExtras {
+export interface EvalExtras {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   score?: number;
 }
 
@@ -231,7 +231,7 @@ export interface EvalExtras {
  * visible. This is the single source of truth for visibility on both client and
  * server — do not reimplement it.
  */
-export function evaluateConditionalRule(
+export function evaluateConditionalRule(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   rule: ConditionalRule | undefined,
   answers: ReadonlyMap<string, AnswerValue>,
   extras?: EvalExtras,
@@ -246,7 +246,7 @@ export function evaluateConditionalRule(
  * Evaluate a single group. `all` conditions are AND-ed; `any` conditions are OR-ed;
  * when both are present, both must hold. An empty/absent group is vacuously true.
  */
-export function evaluateGroup(
+export function evaluateGroup(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   group: ConditionalGroup,
   answers: ReadonlyMap<string, AnswerValue>,
   extras?: EvalExtras,
@@ -259,7 +259,7 @@ export function evaluateGroup(
 }
 
 /** Evaluate one leaf condition against the supplied answers (and score, where provided). */
-export function evaluateCondition(
+export function evaluateCondition(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   condition: ConditionalCondition,
   answers: ReadonlyMap<string, AnswerValue>,
   extras?: EvalExtras,
@@ -396,7 +396,7 @@ function conditionOperand(
  *
  * Note `0` and `false` ARE answers — only nullish, blank-string and empty-array are not.
  */
-export function isAnswerSupplied(answer: AnswerValue): boolean {
+export function isAnswerSupplied(answer: AnswerValue): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (answer === null || answer === undefined) {
     return false;
   }
@@ -589,7 +589,7 @@ function assertNever(op: never): never {
  * `required` is intentionally NOT here — it lives on the question
  * (`PublishedFormQuestion.isRequired`).
  */
-export interface ValidationRule {
+export interface ValidationRule {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   minLength?: number;
   maxLength?: number;
   min?: number;

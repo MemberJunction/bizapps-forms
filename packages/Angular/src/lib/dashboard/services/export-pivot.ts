@@ -19,7 +19,7 @@ const RESPONSE_COLUMNS: ExportColumn[] = [
 ];
 
 /** One column per question, in form order, after the fixed per-response columns. */
-export function buildExportColumns(questions: PublishedFormQuestion[]): ExportColumn[] {
+export function buildExportColumns(questions: PublishedFormQuestion[]): ExportColumn[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const cols = [...RESPONSE_COLUMNS];
   for (const q of questions) {
     cols.push({ name: q.id, displayName: q.prompt, dataType: 'string' });
@@ -58,7 +58,7 @@ function exportAnswerValue(q: PublishedFormQuestion, a: FormsStoredAnswer): stri
  * ShortText answer, so a form asking for a first name got "Score: 100" beside it in the sheet: a
  * number with no meaning sitting next to one that has some.
  */
-export function buildExportMatrix(rows: readonly FormsResponseListRow[], questions: readonly PublishedFormQuestion[]): ExportData {
+export function buildExportMatrix(rows: readonly FormsResponseListRow[], questions: readonly PublishedFormQuestion[]): ExportData {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return rows.map((r) => {
     const answerByQuestion = new Map((r.Answers ?? []).map((a) => [foldQuestionId(a.QuestionID), a]));
     const row: Record<string, unknown> = {

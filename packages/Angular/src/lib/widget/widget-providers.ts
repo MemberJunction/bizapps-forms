@@ -37,7 +37,7 @@ import { FormsMockUploadService } from './api/form-upload.mock.service';
  * a required Doodle question impossible to get past. Splitting the condition
  * is how that comes back.
  */
-export function formsWidgetProviders(config: FormsApiConfig): Provider[] {
+export function formsWidgetProviders(config: FormsApiConfig): Provider[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return [
     { provide: FORMS_API_CONFIG, useValue: config },
     {

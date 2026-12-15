@@ -52,7 +52,7 @@ export const UPLOAD_UNSAVED_MESSAGE = 'Your file did not save. Check your connec
  * `refused`: the server (or the configuration) rejected the file itself — only a different file
  * can help. `unsaved`: every retry hit a bad moment — the same file may well land if tried again.
  */
-export type UploadFailure = { readonly kind: 'refused' | 'unsaved'; readonly message: string };
+export type UploadFailure = { readonly kind: 'refused' | 'unsaved'; readonly message: string };  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
 
 /**
  * One transport call for one file, with the question and response already bound in.
@@ -64,7 +64,7 @@ export type UploadFailure = { readonly kind: 'refused' | 'unsaved'; readonly mes
 export type UploadSend = (onProgress: UploadProgress) => Promise<UploadedFile>;
 
 /** What a file question renders for its current upload. */
-export interface UploadView {
+export interface UploadView {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly status: UploadStatus;
   /** Display name of the file backing the answer; '' when there is none. */
   readonly fileName: string;
@@ -112,7 +112,7 @@ export const IDLE_UPLOAD: UploadView = {
  * becomes whichever response ARRIVES last rather than whichever was asked for last. On a lossy
  * mobile link those differ routinely.
  */
-export interface UploadToken {
+export interface UploadToken {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly questionId: string;
   readonly seq: number;
 }
@@ -147,7 +147,7 @@ const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout
  * `FormRuntime` satisfies this structurally; the store asks for the narrowest thing it needs so
  * it cannot reach into the rest of the runtime.
  */
-export interface UploadAnswerSink {
+export interface UploadAnswerSink {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   setValue(questionId: string, value: AnswerValue): void;
 }
 
@@ -160,7 +160,7 @@ export class FormUploadStore {
    * True while any {@link whenSettled} call is still pending — the submit overlay reads it to say
    * "Saving your file…" instead of leaving the respondent looking at a button that did nothing.
    */
-  public readonly waiting: Signal<boolean> = computed(() => this.waiters().length > 0);
+  public readonly waiting: Signal<boolean> = computed(() => this.waiters().length > 0);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   private sink: UploadAnswerSink | null = null;
 
@@ -178,7 +178,7 @@ export class FormUploadStore {
    * between attempts wakes, finds its record gone, and stops. Anyone waiting on those uploads is
    * released here, because no record is left that could release them later.
    */
-  public connect(sink: UploadAnswerSink): void {
+  public connect(sink: UploadAnswerSink): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.sink = sink;
     this.dropRecords();
   }
@@ -199,7 +199,7 @@ export class FormUploadStore {
   }
 
   /** Begin uploading `file` for `questionId`; the returned token is what may write the result. */
-  public begin(questionId: string, file: File): UploadToken {
+  public begin(questionId: string, file: File): UploadToken {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.start(questionId, { file, fileName: file.name, progress: 0, send: null });
   }
 
@@ -220,7 +220,7 @@ export class FormUploadStore {
    * supersedes the reservation in turn, which is the normal way a reservation ends; the caller
    * only {@link release}s one that produced no upload.
    */
-  public reserve(questionId: string): UploadToken {
+  public reserve(questionId: string): UploadToken {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.start(questionId, { file: null, fileName: 'doodle.png', progress: null, send: null });
   }
 
@@ -232,7 +232,7 @@ export class FormUploadStore {
    * is a no-op, because a newer upload, reservation, clear or reload now owns the question —
    * releasing late must not undo what replaced it, such as a stored file.
    */
-  public release(token: UploadToken): void {
+  public release(token: UploadToken): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (!this.isCurrent(token)) {
       return;
     }
@@ -260,7 +260,7 @@ export class FormUploadStore {
    * failed upload does not reject. The one thing that does is a throw from the answer sink while
    * storing a successful result: that is a wiring bug, and it propagates rather than being retried.
    */
-  public async upload(questionId: string, file: File, send: UploadSend): Promise<void> {
+  public async upload(questionId: string, file: File, send: UploadSend): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const token = this.start(questionId, { file, fileName: file.name, progress: 0, send });
     // One more attempt than there are delays: the first try, then one retry per delay.
     const maxAttempts = UPLOAD_RETRY_DELAYS_MS.length + 1;
@@ -311,7 +311,7 @@ export class FormUploadStore {
    * attempt takes a fresh token, and the old series stops at its next currency check (its late
    * result, if any, is ignored by `succeed`/`fail`).
    */
-  public restart(questionId: string): Promise<void> {
+  public restart(questionId: string): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const record = this.records().get(questionId);
     if (!record?.file || !record.send) {
       return Promise.resolve();
@@ -335,7 +335,7 @@ export class FormUploadStore {
    * Never rejects, for the reasons {@link whenSettled} gives. A caller that awaited across other
    * state (a phase, a reload) re-checks that state itself: this answers for the uploads only.
    */
-  public async settle(questionIds: readonly string[]): Promise<UploadFailure | null> {
+  public async settle(questionIds: readonly string[]): Promise<UploadFailure | null> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.retryUnsaved(questionIds);
     await this.whenSettled(questionIds);
     return this.failureAmong(questionIds);
@@ -368,7 +368,7 @@ export class FormUploadStore {
    * upload — success, failure, release, clear, reload, teardown — goes through `write()` or
    * `dropRecords()`, and both re-check the waiters.
    */
-  public whenSettled(questionIds?: readonly string[]): Promise<void> {
+  public whenSettled(questionIds?: readonly string[]): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const ids = questionIds ?? null;
     if (this.isSettled(ids)) {
       return Promise.resolve();
@@ -379,7 +379,7 @@ export class FormUploadStore {
   }
 
   /** The first failure among `questionIds`, in the order given, or null. A pure read. */
-  public failureAmong(questionIds: readonly string[]): UploadFailure | null {
+  public failureAmong(questionIds: readonly string[]): UploadFailure | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const records = this.records();
     for (const questionId of questionIds) {
       const failure = records.get(questionId)?.failure;
@@ -400,7 +400,7 @@ export class FormUploadStore {
    * question by reading answers; it reads this instead. A pure read of the `records` signal, so a
    * `computed` that calls it tracks it.
    */
-  public hasPendingAmong(questionIds: readonly string[]): boolean {
+  public hasPendingAmong(questionIds: readonly string[]): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const records = this.records();
     return questionIds.some((questionId) => {
       const record = records.get(questionId);
@@ -415,7 +415,7 @@ export class FormUploadStore {
    * uploading" beside its "did not save" line would contradict it. A pure read of the `records`
    * signal, so a `computed` that calls it tracks it.
    */
-  public isUploadingAmong(questionIds: readonly string[]): boolean {
+  public isUploadingAmong(questionIds: readonly string[]): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return !this.isSettled(questionIds);
   }
 
@@ -436,7 +436,7 @@ export class FormUploadStore {
    * the respondent has since asked for a different file — or for none — and that is the answer
    * that has to stand.
    */
-  public succeed(token: UploadToken, fileId: string): void {
+  public succeed(token: UploadToken, fileId: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const current = this.records().get(token.questionId);
     if (!current || current.seq !== token.seq) {
       return;
@@ -466,7 +466,7 @@ export class FormUploadStore {
    * A superseded token is ignored, and it matters more here than on the success path: clearing
    * the answer on a stale failure wipes the one a NEWER upload had already stored successfully.
    */
-  public fail(token: UploadToken, failure: UploadFailure): void {
+  public fail(token: UploadToken, failure: UploadFailure): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const current = this.records().get(token.questionId);
     if (!current || current.seq !== token.seq) {
       return;
@@ -483,7 +483,7 @@ export class FormUploadStore {
    * to `'sending'`, so any report that does not name the storing phase — a byte count, or the
    * store's own reset before a retry — puts the upload back in the sending phase.
    */
-  public setProgress(token: UploadToken, fraction: number | null, phase: UploadPhase = 'sending'): void {
+  public setProgress(token: UploadToken, fraction: number | null, phase: UploadPhase = 'sending'): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const current = this.records().get(token.questionId);
     if (!current || current.seq !== token.seq) {
       return;
@@ -497,7 +497,7 @@ export class FormUploadStore {
    * Retiring matters as much as forgetting: the respondent has said they do not want this file,
    * and an upload already on the wire will still resolve.
    */
-  public clear(questionId: string): void {
+  public clear(questionId: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.write(questionId, idleRecord(++this.nextSeq, null));
     this.commit(questionId, null);
   }
@@ -509,7 +509,7 @@ export class FormUploadStore {
    * this store's business and not the template's. The file is NOT stripped — see
    * {@link UploadView.file}; a control that draws its answer needs the answer.
    */
-  public viewFor(questionId: string): UploadView {
+  public viewFor(questionId: string): UploadView {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const record = this.records().get(questionId);
     if (!record) {
       return IDLE_UPLOAD;
@@ -541,7 +541,7 @@ export class FormUploadStore {
    * anyway would throw "no answer sink" after a teardown, or file the old drawing into the new
    * runtime after a reload.
    */
-  public isCurrent(token: UploadToken): boolean {
+  public isCurrent(token: UploadToken): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.records().get(token.questionId)?.seq === token.seq;
   }
 

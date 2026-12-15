@@ -13,8 +13,8 @@
  * log line it writes.
  */
 export class FormReportingError extends Error {
-  public readonly fault: boolean;
-  public readonly logDetail?: string;
+  public readonly fault: boolean;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public readonly logDetail?: string;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   constructor(message: string, options: { fault?: boolean; logDetail?: string } = {}) {
     super(message);

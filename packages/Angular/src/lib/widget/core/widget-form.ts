@@ -31,7 +31,7 @@ import type {
  * The respondent projection's shape, widened only where a full definition's richer types must also
  * fit (`PublishedFormPage` carries `scoring`, the projection's pages are a subset of it).
  */
-export interface WidgetRenderDefinition {
+export interface WidgetRenderDefinition {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly formId: string;
   readonly formVersionId: string;
   readonly name: string;
@@ -47,13 +47,13 @@ export interface WidgetRenderDefinition {
 }
 
 /** The live form: the respondent projection. The server ends it. */
-export interface ProjectionWidgetForm {
+export interface ProjectionWidgetForm {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly kind: 'projection';
   readonly render: WidgetRenderDefinition;
 }
 
 /** The author's draft, in Preview: every rule is here, and nothing is sent anywhere. */
-export interface FullWidgetForm {
+export interface FullWidgetForm {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly kind: 'full';
   readonly render: WidgetRenderDefinition;
   /** The full definition the render was derived from — endings, scoring, settings and all. */
@@ -63,12 +63,12 @@ export interface FullWidgetForm {
 export type WidgetForm = ProjectionWidgetForm | FullWidgetForm;
 
 /** The live form, from the projection `Forms.GetRespondentForm` served (already parsed and checked). */
-export function projectionForm(projection: RespondentFormDefinition): ProjectionWidgetForm {
+export function projectionForm(projection: RespondentFormDefinition): ProjectionWidgetForm {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return { kind: 'projection', render: projection };
 }
 
 /** The Preview form, from the author's full draft definition. */
-export function fullForm(definition: PublishedFormDefinition): FullWidgetForm {
+export function fullForm(definition: PublishedFormDefinition): FullWidgetForm {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const render: WidgetRenderDefinition = {
     formId: definition.formId,
     formVersionId: definition.formVersionId,

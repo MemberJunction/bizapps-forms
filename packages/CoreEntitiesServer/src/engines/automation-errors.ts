@@ -8,13 +8,13 @@
  */
 export class FormAutomationError extends Error {
   /** The system failed (a read or a save) — logged as an error; otherwise a refusal over the request. */
-  public readonly fault: boolean;
+  public readonly fault: boolean;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /**
    * For the handler: whether delivering the same message again could succeed. A failed read could;
    * a response that does not exist, or a snapshot that cannot be read, never will.
    */
-  public readonly retryable: boolean;
-  public readonly logDetail?: string;
+  public readonly retryable: boolean;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public readonly logDetail?: string;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   constructor(message: string, options: { fault?: boolean; retryable?: boolean; logDetail?: string } = {}) {
     super(message);

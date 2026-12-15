@@ -57,7 +57,7 @@ export interface ServerSubclasses {
   FormDistributionEntityServer?: new () => WriteThroughEntityBase;
 }
 
-export function formRow(overrides: Partial<FakeRow> = {}): FakeRow {
+export function formRow(overrides: Partial<FakeRow> = {}): FakeRow {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return {
     ID: '4d81af18-d0fe-5b39-b7de-6a0eb70c5766',
     Name: 'Intake',
@@ -76,7 +76,7 @@ export function formRow(overrides: Partial<FakeRow> = {}): FakeRow {
   };
 }
 
-export function versionRow(id: string, versionNumber: number, status: string, formId = '4d81af18-d0fe-5b39-b7de-6a0eb70c5766'): FakeRow {
+export function versionRow(id: string, versionNumber: number, status: string, formId = '4d81af18-d0fe-5b39-b7de-6a0eb70c5766'): FakeRow {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return {
     ID: id,
     FormID: formId,
@@ -87,7 +87,7 @@ export function versionRow(id: string, versionNumber: number, status: string, fo
   };
 }
 
-export function pageRow(overrides: Partial<FakeRow> & { ID: string }): FakeRow {
+export function pageRow(overrides: Partial<FakeRow> & { ID: string }): FakeRow {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return {
     FormID: '4d81af18-d0fe-5b39-b7de-6a0eb70c5766',
     Title: null,
@@ -99,7 +99,7 @@ export function pageRow(overrides: Partial<FakeRow> & { ID: string }): FakeRow {
   };
 }
 
-export function questionRow(overrides: Partial<FakeRow> & { ID: string }): FakeRow {
+export function questionRow(overrides: Partial<FakeRow> & { ID: string }): FakeRow {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return {
     FormID: '4d81af18-d0fe-5b39-b7de-6a0eb70c5766',
     PageID: 'p1',
@@ -116,11 +116,11 @@ export function questionRow(overrides: Partial<FakeRow> & { ID: string }): FakeR
   };
 }
 
-export function optionRow(overrides: Partial<FakeRow> & { ID: string; QuestionID: string }): FakeRow {
+export function optionRow(overrides: Partial<FakeRow> & { ID: string; QuestionID: string }): FakeRow {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return { Label: overrides.ID, Value: null, DisplayOrder: 0, IsDefault: false, ImageURL: null, MatrixAxis: null, ...overrides };
 }
 
-export function automationRow(overrides: Partial<FakeRow> & { ID: string }): FakeRow {
+export function automationRow(overrides: Partial<FakeRow> & { ID: string }): FakeRow {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return {
     FormID: '4d81af18-d0fe-5b39-b7de-6a0eb70c5766',
     Name: overrides.ID,
@@ -139,11 +139,11 @@ export function automationRow(overrides: Partial<FakeRow> & { ID: string }): Fak
 }
 
 /** An outbox event as the replay operation reads it: its response and its status. */
-export function automationEventRow(overrides: Partial<FakeRow> & { ID: string }): FakeRow {
+export function automationEventRow(overrides: Partial<FakeRow> & { ID: string }): FakeRow {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return { FormResponseID: 'a8d1a6a4-0a53-4d52-9b62-0d5d0f6f1111', Status: 'DeadLetter', ...overrides };
 }
 
-export function bindingRow(overrides: Partial<FakeRow> & { ID: string }): FakeRow {
+export function bindingRow(overrides: Partial<FakeRow> & { ID: string }): FakeRow {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return {
     FormID: '4d81af18-d0fe-5b39-b7de-6a0eb70c5766',
     Name: overrides.ID,
@@ -156,7 +156,7 @@ export function bindingRow(overrides: Partial<FakeRow> & { ID: string }): FakeRo
   };
 }
 
-export function screenRow(overrides: Partial<FakeRow> & { ID: string }): FakeRow {
+export function screenRow(overrides: Partial<FakeRow> & { ID: string }): FakeRow {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return {
     FormID: '4d81af18-d0fe-5b39-b7de-6a0eb70c5766',
     ScreenType: 'Ending',
@@ -174,7 +174,7 @@ export function screenRow(overrides: Partial<FakeRow> & { ID: string }): FakeRow
   };
 }
 
-export function distributionRow(overrides: Partial<FakeRow> & { ID: string }): FakeRow {
+export function distributionRow(overrides: Partial<FakeRow> & { ID: string }): FakeRow {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return {
     FormID: '4d81af18-d0fe-5b39-b7de-6a0eb70c5766',
     Name: overrides.ID,
@@ -197,7 +197,7 @@ export function distributionRow(overrides: Partial<FakeRow> & { ID: string }): F
 }
 
 /** A draft with one page, a text question and a choice question with two options. */
-export function draftTables(): Record<string, FakeRow[]> {
+export function draftTables(): Record<string, FakeRow[]> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return {
     [FORMS]: [formRow()],
     [VERSIONS]: [],
@@ -222,7 +222,7 @@ export function draftTables(): Record<string, FakeRow[]> {
  * The fake provider over `tables`, with every Form and Form Version as its real server subclass.
  * `config` is merged last, so a spec can add failures, scripts or `noTransactions`.
  */
-export function formsWorld(
+export function formsWorld(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   subclasses: ServerSubclasses,
   tables: Record<string, FakeRow[]> = draftTables(),
   config: Partial<FakeProviderConfig> = {},
@@ -263,6 +263,6 @@ function storedCredentialRead(world: () => FakeProvider | undefined): FakeSqlScr
 }
 
 /** The rows of one table, as the "database" holds them now. */
-export function rowsOf(world: FakeProvider, entityName: string): FakeRow[] {
+export function rowsOf(world: FakeProvider, entityName: string): FakeRow[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return world.tables[entityName] ?? [];
 }

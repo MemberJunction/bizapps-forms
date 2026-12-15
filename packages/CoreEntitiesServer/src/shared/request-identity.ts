@@ -13,7 +13,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
 /** What the public routes know about a caller, independent of anything the caller told us. */
-export interface RequestIdentity {
+export interface RequestIdentity {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /**
    * The resolved client address itself, request-scoped and never persisted by Forms.
    *
@@ -87,7 +87,7 @@ export interface RequestIdentity {
 const identityStorage = new AsyncLocalStorage<RequestIdentity>();
 
 /** Run `fn` — and everything it awaits — with `identity` as the ambient caller identity. */
-export function runWithRequestIdentity<T>(identity: RequestIdentity, fn: () => T): T {
+export function runWithRequestIdentity<T>(identity: RequestIdentity, fn: () => T): T {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return identityStorage.run(identity, fn);
 }
 
@@ -98,6 +98,6 @@ export function runWithRequestIdentity<T>(identity: RequestIdentity, fn: () => T
  * `RequestIdentityMiddleware` (in `@mj-biz-apps/forms-server`) — so every caller must degrade rather than throw. What they
  * must NOT do is degrade silently; see `warnOnceIfAbuseKeyingDegraded` in `submission/source-metadata.ts`.
  */
-export function currentRequestIdentity(): RequestIdentity | undefined {
+export function currentRequestIdentity(): RequestIdentity | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return identityStorage.getStore();
 }

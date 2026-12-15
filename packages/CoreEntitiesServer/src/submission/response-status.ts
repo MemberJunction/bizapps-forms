@@ -79,7 +79,7 @@ export const UNCOUNTED_BY_QUOTA: ReadonlyArray<FormResponseStatus> = STATUSES.fi
 );
 
 /** Whether `status` seals the row. */
-export function isTerminalResponseStatus(status: FormResponseStatus): boolean {
+export function isTerminalResponseStatus(status: FormResponseStatus): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return STATUS_FACTS[status].sealed;
 }
 

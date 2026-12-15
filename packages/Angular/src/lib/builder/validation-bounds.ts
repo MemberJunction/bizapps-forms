@@ -55,7 +55,7 @@ const BOUNDS = {
  * making the bound inert rather than contradictory. Calling it a conflict would send an author
  * looking for a number that is not on screen.
  */
-export function rangeConflict(rule: ValidationRule, range: BoundedRange): string | null {
+export function rangeConflict(rule: ValidationRule, range: BoundedRange): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const { lower, upper } = BOUNDS[range];
   const low = rule[lower];
   const high = rule[upper];

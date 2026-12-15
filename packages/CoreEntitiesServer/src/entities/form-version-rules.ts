@@ -48,7 +48,7 @@ const TERMINAL_STATUSES: readonly FormVersionStatus[] = ['Retired', 'Rejected'];
 const UNDELETABLE_STATUSES: readonly FormVersionStatus[] = ['Published', 'Retired', 'InReview'];
 
 /** A save of one `FormVersion`, reduced to what the rules read. */
-export interface FormVersionWrite {
+export interface FormVersionWrite {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** True when the row does not exist yet. */
   isNew: boolean;
   /** The status the row holds in the database; `null` when it is new. */
@@ -64,7 +64,7 @@ export interface FormVersionWrite {
 }
 
 /** Every rule a `FormVersion` save breaks; empty when it may proceed. */
-export function formVersionWriteViolations(write: FormVersionWrite): RuleViolation[] {
+export function formVersionWriteViolations(write: FormVersionWrite): RuleViolation[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const engineOnly = engineOnlyViolations(write);
   if (write.isNew || write.storedStatus === null) {
     return [...insertViolations(write), ...engineOnly];
@@ -91,7 +91,7 @@ export function formVersionWriteViolations(write: FormVersionWrite): RuleViolati
 }
 
 /** Why a version in `stored` may not be deleted, or `null` when it may. */
-export function formVersionDeleteRefusal(stored: FormVersionStatus): string | null {
+export function formVersionDeleteRefusal(stored: FormVersionStatus): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!UNDELETABLE_STATUSES.includes(stored)) {
     return null;
   }

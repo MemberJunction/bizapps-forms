@@ -29,7 +29,7 @@ import { captchaRequired } from './turnstile.js';
  * NEVER WRITES THROUGH: when the flag changes it returns a fresh object; when it does not, it returns
  * the argument itself — so do not mutate what this returns.
  */
-export function withDistributionCaptcha(
+export function withDistributionCaptcha(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   definition: PublishedFormDefinition,
   distributionCaptchaRequired: boolean,
 ): PublishedFormDefinition {
@@ -47,7 +47,7 @@ export function withDistributionCaptcha(
  * distribution in hand, and an optional flag would let a future call site reintroduce the half
  * answer this parameter exists to remove.
  */
-export function respondentDefinitionFor(
+export function respondentDefinitionFor(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   definition: PublishedFormDefinition,
   distributionCaptchaRequired: boolean,
 ): RespondentFormDefinition {

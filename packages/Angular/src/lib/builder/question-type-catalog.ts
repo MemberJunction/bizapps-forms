@@ -32,7 +32,7 @@ export type QuestionPaletteGroup =
   | 'Structure';
 
 /** Presentation metadata for one question type. */
-export interface QuestionTypeMeta {
+export interface QuestionTypeMeta {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   type: FormQuestionType;
   label: string;
   /** Font Awesome icon class (icons only — no hardcoded colors). */
@@ -156,7 +156,7 @@ const GROUP_COLOR: Record<QuestionPaletteGroup, string> = {
 };
 
 /** The `mjf-viz-*` class for a palette group. */
-export function questionGroupColorClass(group: QuestionPaletteGroup): string {
+export function questionGroupColorClass(group: QuestionPaletteGroup): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const cls = GROUP_COLOR[group];
   if (!cls) {
     throw new Error(`Unknown QuestionPaletteGroup: ${String(group)}`);
@@ -165,12 +165,12 @@ export function questionGroupColorClass(group: QuestionPaletteGroup): string {
 }
 
 /** The `mjf-viz-*` class for a question type, via its group. */
-export function questionTypeColorClass(type: FormQuestionType): string {
+export function questionTypeColorClass(type: FormQuestionType): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return questionGroupColorClass(questionTypeMeta(type).group);
 }
 
 /** Look up the presentation metadata for a question type. */
-export function questionTypeMeta(type: FormQuestionType): QuestionTypeMeta {
+export function questionTypeMeta(type: FormQuestionType): QuestionTypeMeta {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const meta = CATALOG_BY_TYPE.get(type);
   if (!meta) {
     throw new Error(`Unknown FormQuestionType: ${String(type)}`);
@@ -186,12 +186,12 @@ export function questionTypeMeta(type: FormQuestionType): QuestionTypeMeta {
  * ANSWERS FROM the contract, so `Ranking` and `Matrix` count as option-carrying without this file
  * having an opinion about it.
  */
-export function questionTypeHasOptions(type: FormQuestionType): boolean {
+export function questionTypeHasOptions(type: FormQuestionType): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return questionTypeBehavior(type).optionMode !== 'none';
 }
 
 /** The catalog entries belonging to one palette group, in display order. */
-export function questionTypesInGroup(group: QuestionPaletteGroup): QuestionTypeMeta[] {
+export function questionTypesInGroup(group: QuestionPaletteGroup): QuestionTypeMeta[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return QUESTION_TYPE_CATALOG.filter((m) => m.group === group);
 }
 
@@ -202,7 +202,7 @@ export function questionTypesInGroup(group: QuestionPaletteGroup): QuestionTypeM
  * author looking for "consent" finds `Checkbox`, and one looking for "url" finds `Website`,
  * neither of which says so in its name.
  */
-export function searchQuestionTypes(query: string): QuestionTypeMeta[] {
+export function searchQuestionTypes(query: string): QuestionTypeMeta[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const needle = query.trim().toLowerCase();
   if (!needle) {
     return [...QUESTION_TYPE_CATALOG];

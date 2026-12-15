@@ -14,7 +14,7 @@ export type QuestionShape = 'control' | 'group' | 'grid' | 'fieldset' | 'none';
  * The shape of `type`. No `default`: a type added to the catalog fails to compile here until it is
  * classified, instead of silently getting a `<label for>` that points at nothing (UI audit F11).
  */
-export function questionShape(type: FormQuestionType): QuestionShape {
+export function questionShape(type: FormQuestionType): QuestionShape {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   switch (type) {
     case 'ShortText':
     case 'LongText':

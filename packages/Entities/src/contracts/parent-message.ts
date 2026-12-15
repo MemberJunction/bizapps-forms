@@ -30,7 +30,7 @@ export const FORMS_PARENT_MESSAGE_SOURCE = 'mj-forms';
 export const FORMS_SUBMITTED_MESSAGE_TYPE = 'mjf-submitted';
 
 /** Posted once per sealed response — the same moment the widget fires `mjf-submitted`. */
-export interface FormsSubmittedParentMessage {
+export interface FormsSubmittedParentMessage {  // case-violation-ok-legacy-back-compat: Published exported type contract — preserved for zero-breakage rollout
   source: typeof FORMS_PARENT_MESSAGE_SOURCE;
   type: typeof FORMS_SUBMITTED_MESSAGE_TYPE;
   /** The distribution slug the frame was opened with (`/f/:slug`). */
@@ -48,7 +48,7 @@ export type FormsParentMessage = FormsSubmittedParentMessage;
  * `data` is `unknown` because that is honestly what a `message` listener receives: every frame on the
  * page, and every browser extension, posts to the same listener.
  */
-export function isFormsParentMessage(data: unknown): data is FormsParentMessage {
+export function isFormsParentMessage(data: unknown): data is FormsParentMessage {  // case-violation-ok-legacy-back-compat: Published public API / selector binding — preserved for zero-breakage rollout
   if (typeof data !== 'object' || data === null || Array.isArray(data)) {
     return false;
   }

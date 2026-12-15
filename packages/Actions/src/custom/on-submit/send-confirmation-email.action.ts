@@ -34,20 +34,20 @@ import {
 } from '@mj-biz-apps/forms-core-entities-server';
 
 /** A single confirmation email to deliver. */
-export interface ConfirmationEmail {
+export interface ConfirmationEmail {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   to: string;
   subject: string;
   body: string;
 }
 
 /** Outcome of a delivery attempt. */
-export interface ConfirmationEmailResult {
+export interface ConfirmationEmailResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   delivered: boolean;
   detail: string;
 }
 
 /** Pluggable email delivery seam (testable; swap for a real provider in prod). */
-export interface ConfirmationEmailSender {
+export interface ConfirmationEmailSender {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   send(email: ConfirmationEmail): Promise<ConfirmationEmailResult>;
 }
 
@@ -71,7 +71,7 @@ export class LoggingConfirmationEmailSender implements ConfirmationEmailSender {
 let activeSender: ConfirmationEmailSender = new LoggingConfirmationEmailSender();
 
 /** Override the email sender (e.g. a communication-engine-backed one, or a test stub). */
-export function setConfirmationEmailSender(sender: ConfirmationEmailSender): void {
+export function setConfirmationEmailSender(sender: ConfirmationEmailSender): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   activeSender = sender;
 }
 

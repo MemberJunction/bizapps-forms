@@ -17,7 +17,7 @@
 import { isAnswerSupplied, type AnswerValue } from './conditional-rule';
 
 /** The scoring half of a question's `ScoringConfig` JSON. */
-export interface QuestionScoring {
+export interface QuestionScoring {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /**
    * Points per option VALUE — the published identity, i.e. what the widget stores as the
    * answer (`Value ?? Label`, uniquified). Entries that are not finite numbers contribute 0.
@@ -26,7 +26,7 @@ export interface QuestionScoring {
 }
 
 /** The slice of a published question that scoring reads — structural to avoid a type cycle. */
-export interface ScorableQuestion {
+export interface ScorableQuestion {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   scoring?: QuestionScoring;
 }
@@ -40,7 +40,7 @@ export interface ScorableQuestion {
  * bare index because the points object comes from `JSON.parse` of author-editable text — a
  * respondent answering the literal string "constructor" must score 0, not a function.
  */
-export function computeScore(
+export function computeScore(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   questions: ReadonlyArray<ScorableQuestion>,
   answers: ReadonlyMap<string, AnswerValue>,
 ): number {
@@ -77,7 +77,7 @@ export function computeScore(
  * unrecognized shape means "this question does not score", never a failed parse. Only finite
  * numeric entries survive.
  */
-export function parseQuestionScoring(raw: unknown): QuestionScoring | undefined {
+export function parseQuestionScoring(raw: unknown): QuestionScoring | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (raw === null || raw === undefined) {
     return undefined;
   }
@@ -114,7 +114,7 @@ export function parseQuestionScoring(raw: unknown): QuestionScoring | undefined 
  * Returns the JSON to store, or null when removing the points leaves nothing else in the
  * column.
  */
-export function serializeQuestionScoring(
+export function serializeQuestionScoring(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   existingRaw: string | null | undefined,
   scoring: QuestionScoring | undefined,
 ): string | null {

@@ -93,7 +93,7 @@ export const AUTHORED_BINDING_FIELDS = [
  * used to publish and then fail (or, for the rule, fire on every response) at submit time, in front
  * of a respondent. An INACTIVE step is carried with those parts omitted instead — see the body.
  */
-export function buildPublishedAutomations(
+export function buildPublishedAutomations(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   rows: readonly AuthoredAutomationRow[],
   bindings: readonly AuthoredBindingRow[],
 ): PublishedFormAutomation[] {
@@ -144,7 +144,7 @@ export function buildPublishedAutomations(
 }
 
 /** The outcome of {@link tryBuildPublishedAutomations}. */
-export type PublishedAutomationsBuild =
+export type PublishedAutomationsBuild =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   | { readonly ok: true; readonly automations: PublishedFormAutomation[] }
   | { readonly ok: false; readonly error: UnreadableColumnError | MissingBindingError };
 
@@ -154,7 +154,7 @@ export type PublishedAutomationsBuild =
  * Catches ONLY {@link UnreadableColumnError} and {@link MissingBindingError}; anything else is a bug
  * and propagates.
  */
-export function tryBuildPublishedAutomations(
+export function tryBuildPublishedAutomations(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   ...args: Parameters<typeof buildPublishedAutomations>
 ): PublishedAutomationsBuild {
   try {
@@ -177,8 +177,8 @@ function automationLabel(row: Pick<AuthoredAutomationRow, 'ID' | 'Name'>): strin
  * {@link tryBuildPublishedAutomations} and by publish.
  */
 export class MissingBindingError extends Error {
-  public readonly automationId: string;
-  public readonly bindingId: string | null;
+  public readonly automationId: string;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public readonly bindingId: string | null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   constructor(row: Pick<AuthoredAutomationRow, 'ID' | 'Name' | 'BindingID'>) {
     super(

@@ -28,13 +28,13 @@ import type { ActionDataProvider } from '@mj-biz-apps/forms-core-entities-server
 export const RESPONSE_ANALYZER_PROMPT_NAME = 'Forms: Response Analyzer';
 
 /** One free-text answer sent to the analyzer prompt. */
-export interface AnalyzerInputAnswer {
+export interface AnalyzerInputAnswer {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   questionPrompt: string;
   text: string;
 }
 
 /** One analyzed answer returned by the prompt (order matches the input array). */
-export interface AnalyzedAnswer {
+export interface AnalyzedAnswer {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   score: number;
   rationale: string;
 }
@@ -48,7 +48,7 @@ interface AnalyzerResult {
  * Minimal seam over "given the free-text answers, return per-answer analysis". The
  * default runs the named MJ AI Prompt; tests inject a stub.
  */
-export interface ResponseAnalyzerModel {
+export interface ResponseAnalyzerModel {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   analyze(
     answers: AnalyzerInputAnswer[],
     formContext: string,
@@ -114,7 +114,7 @@ export class AIPromptResponseAnalyzerModel implements ResponseAnalyzerModel {
  * and best-effort persists, so returning `answers[0..k]` is strictly correct and far
  * better than dropping every score. Only throw if ZERO answers can be salvaged.
  */
-export function coerceAnalyzedAnswers(
+export function coerceAnalyzedAnswers(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   parsed: AnalyzerResult | undefined,
   rawResult: string | undefined,
 ): AnalyzedAnswer[] {

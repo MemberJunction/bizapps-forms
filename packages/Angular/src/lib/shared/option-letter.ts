@@ -14,7 +14,7 @@
  * Spreadsheet-style, so the badge never repeats however many options an author adds. Stopping at
  * Z, or falling back to numbers, would undo the only thing the badge is for.
  */
-export function optionLetter(index: number): string {
+export function optionLetter(index: number): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (index < 0) {
     return '';
   }

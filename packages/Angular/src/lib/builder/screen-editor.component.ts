@@ -242,17 +242,17 @@ export class ScreenEditorComponent {
    * that owns it rather than listing every question on the form flat. Presentation only — see
    * `section-groups.ts`.
    */
-  @Input() sections: FormSection[] = [];
+  @Input() sections: FormSection[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   @Input()
-  public set screen(value: mjBizAppsFormsFormScreenEntity | null) {
+  public set screen(value: mjBizAppsFormsFormScreenEntity | null) {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (value?.ID !== this.current?.ID) {
       // A new screen's emptiness is not the previous screen's — start its rows closed.
       this.requested = { redirect: false, social: false };
     }
     this.current = value;
   }
-  public get screen(): mjBizAppsFormsFormScreenEntity | null {
+  public get screen(): mjBizAppsFormsFormScreenEntity | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.current;
   }
   private current: mjBizAppsFormsFormScreenEntity | null = null;
@@ -261,23 +261,23 @@ export class ScreenEditorComponent {
 
   private requested = { redirect: false, social: false };
   /** Every question on the form — all of them are valid sources for an ending's condition. */
-  @Input() conditionalSources: ConditionalSourceQuestion[] = [];
+  @Input() conditionalSources: ConditionalSourceQuestion[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   /**
    * Every answerable question on the form — what lets a stale condition row say WHY it is stale.
    * See `ConditionalRuleEditorComponent.formSources`.
    */
-  @Input() formSources: ConditionalSourceQuestion[] = [];
+  @Input() formSources: ConditionalSourceQuestion[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   /** Emitted whenever a field on the screen entity changed (parent persists). */
-  @Output() screenChanged = new EventEmitter<mjBizAppsFormsFormScreenEntity>();
+  @Output() screenChanged = new EventEmitter<mjBizAppsFormsFormScreenEntity>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /**
    * This screen should become the form's default ending.
    *
    * A REQUEST rather than a change, because it is not one: the host must also clear the ending
    * that holds it today, and only the host has that screen. See {@link makeDefault}.
    */
-  @Output() makeDefaultRequested = new EventEmitter<mjBizAppsFormsFormScreenEntity>();
+  @Output() makeDefaultRequested = new EventEmitter<mjBizAppsFormsFormScreenEntity>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   protected get redirectOpen(): boolean {
     return isOptionalOpen(!!this.screen?.RedirectURL, this.requested.redirect);

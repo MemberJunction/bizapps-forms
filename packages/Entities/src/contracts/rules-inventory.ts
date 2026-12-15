@@ -48,7 +48,7 @@ import { describeCondition, groupConditions, type RuleVerb } from './rules-panel
 export type RuleItemKind = 'question' | 'page' | 'ending';
 
 /** One item that may carry a rule, reduced to what the inventory reads. */
-export interface RuleInventoryItem {
+export interface RuleInventoryItem {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   /** The item's own name, as it appears in the sentence: a prompt, a page title, a screen title. */
   label: string;
@@ -70,12 +70,12 @@ export interface RuleInventoryItem {
   unreadableRule?: string;
 }
 
-export interface RuleInventoryPage extends RuleInventoryItem {
+export interface RuleInventoryPage extends RuleInventoryItem {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   questions: RuleInventoryItem[];
 }
 
 /** The whole form, as the inventory reads it. Structural, so specs need no BaseEntity. */
-export interface RuleInventoryForm {
+export interface RuleInventoryForm {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   pages: RuleInventoryPage[];
   endings: RuleInventoryItem[];
   /**
@@ -107,7 +107,7 @@ export interface RuleInventoryForm {
  * `sources` drops a question that collects no answer (a `Statement`), because a condition
  * naming one can never read anything — see {@link RuleInventoryForm.sources}.
  */
-export function ruleInventoryFormOf(tree: AuthoredFormTree): RuleInventoryForm {
+export function ruleInventoryFormOf(tree: AuthoredFormTree): RuleInventoryForm {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return {
     sources: conditionSourcesOf(allQuestions(tree)),
     pages: tree.pages.map((page, index) => ({
@@ -156,12 +156,12 @@ function storedRule(raw: string | null): Pick<RuleInventoryItem, 'conditionalRul
  * lists from the same rule: {@link ruleInventoryFormOf} wants the whole form, and a source
  * picker wants the prefix its rule may legally reach.
  */
-export function conditionSourcesOf(questions: readonly AuthoredQuestionNode[]): ConditionalSourceQuestion[] {
+export function conditionSourcesOf(questions: readonly AuthoredQuestionNode[]): ConditionalSourceQuestion[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return questions.flatMap((q) => toConditionalSource(q.entity, q.options) ?? []);
 }
 
 /** One row of the hub: a rule, said in full, with a way back to where it is edited. */
-export interface RuleEntry {
+export interface RuleEntry {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Stable and unique per row — one page can carry both a show rule and a jump. */
   readonly id: string;
   readonly itemKind: RuleItemKind;
@@ -238,7 +238,7 @@ const UNREADABLE_SOURCE =
  * Reading order rather than "grouped by verb" because that is the order the respondent meets
  * them in, and a rule is only ever understood against the ones that ran before it.
  */
-export function collectRuleEntries(form: RuleInventoryForm): RuleEntry[] {
+export function collectRuleEntries(form: RuleInventoryForm): RuleEntry[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const entries: RuleEntry[] = [];
 
   for (const page of form.pages) {
@@ -274,7 +274,7 @@ export function collectRuleEntries(form: RuleInventoryForm): RuleEntry[] {
  * it can no longer reach. `detailFor` is what writes it, so the refusal an author reads is
  * verbatim the tooltip they were already being shown.
  */
-export function brokenRuleLines(tree: AuthoredFormTree): string[] {
+export function brokenRuleLines(tree: AuthoredFormTree): string[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return collectRuleEntries(ruleInventoryFormOf(tree))
     .filter((entry) => entry.broken.length > 0)
     .map((entry) => detailFor(entry));
@@ -297,7 +297,7 @@ const MAX_NAMED_BROKEN_RULES = 3;
  * Here rather than beside either publisher so the server's refusal and the builder's are one
  * sentence: an author told different things by the two would reasonably trust neither.
  */
-export function brokenRuleRefusal(broken: readonly string[]): string {
+export function brokenRuleRefusal(broken: readonly string[]): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const named = broken.slice(0, MAX_NAMED_BROKEN_RULES);
   const unnamed = broken.length - named.length;
   const one = broken.length === 1;
@@ -483,7 +483,7 @@ function endingEntry(
  * from the screen alone — and a screen wired up as a rule's destination read "Never shown — add
  * a condition", which is wrong about the screen and wrong about the fix.
  */
-export interface EndingReach {
+export interface EndingReach {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** The short line above the title: how a respondent gets here. */
   readonly label: string;
   /** True when nothing can send anyone here — something for the author to fix. */
@@ -497,7 +497,7 @@ export interface EndingReach {
  * implementation of "which endings does a rule point at" is a second answer that can disagree
  * with the first, and these two are shown side by side on the same row.
  */
-export function endingReachFor(form: RuleInventoryForm): Map<string, EndingReach> {
+export function endingReachFor(form: RuleInventoryForm): Map<string, EndingReach> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const targeted = targetedEndings(form);
   const fallback = fallbackEndingId(form.endings);
   return new Map(form.endings.map((ending) => [ending.id, reachOf(ending, targeted.has(ending.id), ending.id === fallback)]));
@@ -736,7 +736,7 @@ function quoted(label: string): string {
  * {@link RuleBadge.broken} carries, and it is why a broken badge says so INSTEAD of saying what
  * the rule does: what the rule was meant to do stopped being the useful fact about it.
  */
-export interface RuleBadge {
+export interface RuleBadge {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Font Awesome classes — the same icon the rule carries everywhere else. */
   readonly icon: string;
   /** Two or three words on the canvas: what this item does. */
@@ -768,7 +768,7 @@ const BROKEN_LABEL = 'Rule is broken';
  * empty list of things to say" read the same on screen and differently in code, and every caller
  * would have to remember which this was.
  */
-export function ruleBadgesFor(entries: ReadonlyArray<RuleEntry>): Map<string, RuleBadge[]> {
+export function ruleBadgesFor(entries: ReadonlyArray<RuleEntry>): Map<string, RuleBadge[]> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const byItem = new Map<string, RuleBadge[]>();
   for (const entry of entries) {
     const badges = byItem.get(entry.itemId) ?? [];

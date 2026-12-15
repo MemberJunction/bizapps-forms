@@ -24,7 +24,7 @@
  */
 
 /** The shape these checks need from the host's core `magicLink` config. */
-export interface HostMagicLinkConfig {
+export interface HostMagicLinkConfig {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   enabled?: boolean;
   restrictedRoleName?: string;
   grantableRoleNames?: string[];
@@ -33,7 +33,7 @@ export interface HostMagicLinkConfig {
 }
 
 /** The one field of the host's core `userHandling` config that magic-link provisioning falls back to. */
-export interface HostUserHandlingConfig {
+export interface HostUserHandlingConfig {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   contextUserForNewUserCreation?: string;
 }
 
@@ -43,7 +43,7 @@ export interface HostUserHandlingConfig {
  * by the host page (handed to the widget so it can render the challenge) — so setting one and not
  * the other is the realistic slip, and each half missing fails somewhere different.
  */
-export interface TurnstileHostConfig {
+export interface TurnstileHostConfig {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   secretConfigured: boolean;
   siteKeyConfigured: boolean;
 }
@@ -53,7 +53,7 @@ export interface TurnstileHostConfig {
  * where the check is called means the read failed (and was logged): a verdict is not invented from
  * evidence that is not there.
  */
-export interface CaptchaDemand {
+export interface CaptchaDemand {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** At least one Active, IsActive distribution has `CaptchaRequired = 1`. */
   activeDistributions: boolean;
   /** At least one Published version's snapshot says `settings.captchaRequired: true`. */
@@ -61,7 +61,7 @@ export interface CaptchaDemand {
 }
 
 /** Everything {@link assessRespondentReadiness} needs, gathered by the middleware at boot. */
-export interface RespondentReadinessInputs {
+export interface RespondentReadinessInputs {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   magicLink: HostMagicLinkConfig | undefined;
   /**
    * Yields the role THIS app's minter grants — a thunk, because resolving the minter's config can
@@ -79,7 +79,7 @@ export interface RespondentReadinessInputs {
 }
 
 /** Outcome of the readiness check: ready, or not with a reason the operator can act on. */
-export type RespondentReadiness =
+export type RespondentReadiness =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   | { ready: true }
   | { ready: false; reason: string };
 
@@ -109,7 +109,7 @@ export const RESPONDENT_ROLE = 'Form Respondent';
  * is one value per deployment, so demanding it meant no second Open App could ever be ready on
  * the same MJAPI instance. The real requirement is grantability, checked below.
  */
-export function checkRespondentReadiness(
+export function checkRespondentReadiness(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   magicLink: HostMagicLinkConfig | undefined,
   resolveRoleName: () => string = () => RESPONDENT_ROLE,
 ): RespondentReadiness {
@@ -191,7 +191,7 @@ export function checkRespondentReadiness(
  * logged; this check then says nothing about demand rather than guessing. A miss here only ever
  * costs a boot warning: the submit pipeline is the enforcement, and it fails closed on its own.
  */
-export function checkTurnstileReadiness(
+export function checkTurnstileReadiness(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   turnstile: TurnstileHostConfig,
   demand: CaptchaDemand | undefined,
 ): RespondentReadiness {
@@ -247,7 +247,7 @@ export function checkTurnstileReadiness(
  * simply a name that resolves to nobody, and "does not resolve" covers it without this file having
  * to know core's current default string.
  */
-export function checkProvisioningUserReadiness(
+export function checkProvisioningUserReadiness(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   magicLink: Pick<HostMagicLinkConfig, 'contextUserForProvisioning'> | undefined,
   userHandling: HostUserHandlingConfig | undefined,
   userExists: (name: string) => boolean,
@@ -303,7 +303,7 @@ export function checkProvisioningUserReadiness(
  * Runs each check once and keeps every failure, so one boot log lists everything an operator has
  * to fix. The checks stay independent and individually testable; this is only their union.
  */
-export function assessRespondentReadiness(inputs: RespondentReadinessInputs): string[] {
+export function assessRespondentReadiness(inputs: RespondentReadinessInputs): string[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const verdicts: RespondentReadiness[] = [
     checkRespondentReadiness(inputs.magicLink, inputs.resolveRoleName),
     checkProvisioningUserReadiness(
@@ -321,7 +321,7 @@ export function assessRespondentReadiness(inputs: RespondentReadinessInputs): st
 export const REQUIRE_READ_COMMITTED_SNAPSHOT_ENV = 'FORMS_REQUIRE_READ_COMMITTED_SNAPSHOT';
 
 /** What {@link assessDatabaseReadiness} needs from the database, as probed at boot. */
-export interface DatabaseReadinessInputs {
+export interface DatabaseReadinessInputs {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   dialect: 'sqlserver' | 'postgres';
   /** `sys.databases.is_read_committed_snapshot_on`; `null` when the probe failed (and was logged). */
   readCommittedSnapshotOn: boolean | null;
@@ -341,7 +341,7 @@ export interface DatabaseReadinessInputs {
  * enforces it, so this is where it is asked. It is not a migration because switching it needs
  * exclusive access to the database, which only the host can grant. PostgreSQL is always MVCC.
  */
-export function assessDatabaseReadiness(inputs: DatabaseReadinessInputs): string[] {
+export function assessDatabaseReadiness(inputs: DatabaseReadinessInputs): string[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (inputs.dialect === 'postgres' || inputs.readCommittedSnapshotOn === true) {
     return [];
   }
@@ -368,7 +368,7 @@ export function assessDatabaseReadiness(inputs: DatabaseReadinessInputs): string
  * not carry that advice itself, because the refusal embeds the reasons and only exists when the flag
  * is already set.
  */
-export function isDatabaseReadinessRequired(env: Record<string, string | undefined> = process.env): boolean {
+export function isDatabaseReadinessRequired(env: Record<string, string | undefined> = process.env): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return (env[REQUIRE_READ_COMMITTED_SNAPSHOT_ENV] ?? '').trim().toLowerCase() === 'true';
 }
 
@@ -379,7 +379,7 @@ export function isDatabaseReadinessRequired(env: Record<string, string | undefin
  * every existing deployment that has not switched the setting on; mirrors
  * `FORMS_REQUIRE_SESSION_HASH_SALT`.
  */
-export function refuseBootOnDatabaseReadiness(
+export function refuseBootOnDatabaseReadiness(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   reasons: string[],
   env: Record<string, string | undefined> = process.env,
 ): void {

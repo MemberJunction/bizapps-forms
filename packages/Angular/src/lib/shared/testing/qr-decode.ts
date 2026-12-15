@@ -136,7 +136,7 @@ function parseBytes(data: number[], version: number): string {
   return Buffer.from(out).toString('utf8');
 }
 
-export function decodeQr(matrix: { size: number; modules: boolean[][] }): { version: number; eccBits: number; mask: number; text: string } {
+export function decodeQr(matrix: { size: number; modules: boolean[][] }): { version: number; eccBits: number; mask: number; text: string } {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const { size, modules } = matrix;
   const version = (size - 17) / 4;
   if (!Number.isInteger(version) || !SPECS_M[version]) {

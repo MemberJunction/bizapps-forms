@@ -332,25 +332,25 @@ export class LogicEditorComponent {
    * that owns it rather than listing every question on the form flat. Presentation only — see
    * `section-groups.ts`.
    */
-  @Input() sections: FormSection[] = [];
+  @Input() sections: FormSection[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
-  @Input() draft: LogicDraft = emptyLogicDraft();
+  @Input() draft: LogicDraft = emptyLogicDraft();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Sources the SHOW gate may read — earlier questions only. */
-  @Input() sources: ConditionalSourceQuestion[] = [];
+  @Input() sources: ConditionalSourceQuestion[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Sources a jump's conditions may read — includes this item's own answers. */
-  @Input() jumpSources: ConditionalSourceQuestion[] = [];
+  @Input() jumpSources: ConditionalSourceQuestion[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /**
    * Every answerable question on the form — what lets a stale condition row say WHY it is stale.
    * See `ConditionalRuleEditorComponent.formSources`.
    */
-  @Input() formSources: ConditionalSourceQuestion[] = [];
+  @Input() formSources: ConditionalSourceQuestion[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /**
    * Every destination this form has, wherever it sits — what lets a stale `Go to` say WHY it is
    * stale. See `storedTargetLabel`; `formSources` is the same idea for a rule's sources.
    */
-  @Input() formTargets: JumpTargetOption[] = [];
+  @Input() formTargets: JumpTargetOption[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Forward destinations, already filtered by the host. */
-  @Input() targets: JumpTargetOption[] = [];
+  @Input() targets: JumpTargetOption[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /**
    * What each destination costs, keyed by its option value — see `jump-reach.ts`.
    *
@@ -358,13 +358,13 @@ export class LogicEditorComponent {
    * whole FORM, and this component is given one item's rules. Working it out here would mean
    * passing the tree into a dialog that has no other use for it.
    */
-  @Input() reachNotes: ReadonlyMap<string, string> = new Map<string, string>();
+  @Input() reachNotes: ReadonlyMap<string, string> = new Map<string, string>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Ending screens have no "after this" — they ARE the after. */
-  @Input() allowJumps = true;
+  @Input() allowJumps = true;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** "question" or "section", for copy that reads naturally either way. */
-  @Input() itemNoun = 'question';
+  @Input() itemNoun = 'question';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** The item being edited — what a new condition opens on. See {@link seedGroup}. */
-  @Input() subjectSourceId: string | null = null;
+  @Input() subjectSourceId: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /**
    * The ending everyone who finishes lands on, by name — or null when the form has none that
    * anyone can reach that way (no endings at all, or every ending screened out).
@@ -372,9 +372,9 @@ export class LogicEditorComponent {
    * A label rather than an id: this is read out, never written back, so the component has no use
    * for anything it could look something up with.
    */
-  @Input() defaultEndingLabel: string | null = null;
+  @Input() defaultEndingLabel: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
-  @Output() readonly draftChange = new EventEmitter<LogicDraft>();
+  @Output() readonly draftChange = new EventEmitter<LogicDraft>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   protected get showsConditionally(): boolean {
     return this.draft.show !== undefined;

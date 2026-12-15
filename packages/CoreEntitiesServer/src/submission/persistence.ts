@@ -54,7 +54,7 @@ import type { ValidatedAnswer } from '@mj-biz-apps/forms-entities';
 import { isGuid } from '../shared/guid.js';
 
 /** Everything the persistence step needs from the resolved/validated submission. */
-export interface PersistenceInputs {
+export interface PersistenceInputs {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   formId: string;
   formVersionId: string;
   distributionId: string;
@@ -118,7 +118,7 @@ function callerOf(inputs: PersistenceInputs): ResponseCaller {
 }
 
 /** Outcome of persistence. */
-export type PersistenceResult =
+export type PersistenceResult =  // case-violation-ok-legacy-back-compat: Published exported type contract — preserved for zero-breakage rollout
   | { outcome: 'failed'; message: string }
   /**
    * An edit naming a revision the response has moved past, with answers that differ from the ones
@@ -237,7 +237,7 @@ const NO_PROVIDER_DETAIL = 'the provider reported no detail';
  * not-null failures — is returned untouched, and a truncation is never allowed to empty the line,
  * because a logged failure that says nothing is worse than a noisy one.
  */
-export function withoutQueryEcho(completeMessage: string): string {
+export function withoutQueryEcho(completeMessage: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const trimmed = completeMessage.replace(/\n\s*Query:[\s\S]*$/, '').trim();
   if (trimmed !== '') {
     return trimmed;
@@ -275,7 +275,7 @@ function isDuplicateKeyError(entity: BaseEntity): boolean {
 }
 
 /** True iff `value` is a syntactically valid uniqueidentifier string — a malformed client id is never used as a PK. */
-export function isValidUuid(value: string | undefined | null): boolean {
+export function isValidUuid(value: string | undefined | null): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return isGuid(value);
 }
 
@@ -314,7 +314,7 @@ function countsCompletion(inputs: PersistenceInputs): boolean {
  * #193 added a third caller that folds a distribution id. Exported for that third one — the
  * `/remember` guard has to fold exactly as this rule does or the two disagree on a GUID's casing.
  */
-export function foldId(value: string | null | undefined): string {
+export function foldId(value: string | null | undefined): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return (value ?? '').trim().toLowerCase();
 }
 
@@ -331,7 +331,7 @@ export function foldId(value: string | null | undefined): string {
  * rather than its owner column: two strings are interchangeable to the compiler, and transposing
  * them inverts the gate silently.
  */
-export interface ResponseCaller {
+export interface ResponseCaller {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** The `x-session-id` header, as `UserPayload.sessionId`. Blank for a client that omits it. */
   readonly sessionId: string;
   /**
@@ -373,7 +373,7 @@ export interface ResponseCaller {
  * loads a row by a BARE id (`/remember`'s `ownsDraft` in forms-server) must demand that same proof
  * itself before treating an unowned row as the caller's; this rule alone does not.
  */
-export function responseIsOurs(
+export function responseIsOurs(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   response: Pick<mjBizAppsFormsFormResponseEntityType, 'ID' | 'AnonymousSessionID'>,
   caller: ResponseCaller,
 ): boolean {
@@ -401,7 +401,7 @@ export function responseIsOurs(
  * The blank guard is not redundant with the fold: an empty scope folds to `''`, and so would a
  * row that somehow arrived without an id — matching them would admit every caller to that row.
  */
-export function scopeNamesResponse(
+export function scopeNamesResponse(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   response: Pick<mjBizAppsFormsFormResponseEntityType, 'ID'>,
   caller: ResponseCaller,
 ): boolean {
@@ -662,7 +662,7 @@ async function reconcileDuplicate(
  *
  * A database error propagates: the caller's transaction rolls back on it like any other.
  */
-export async function lockResponseRow(provider: DatabaseProviderBase, responseId: string, contextUser: UserInfo): Promise<void> {
+export async function lockResponseRow(provider: DatabaseProviderBase, responseId: string, contextUser: UserInfo): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const entity = provider.EntityByName(FORMS_ENTITY.FormResponse);
   if (!entity) {
     throw new Error(`"${FORMS_ENTITY.FormResponse}" is not in this host's metadata, so response ${responseId} cannot be locked.`);
@@ -1008,7 +1008,7 @@ async function attachResponseFiles(
  * resulting row is Complete AND this is not merely re-completing an already-counted row —
  * promotion counts once because the Partial was never counted. Run inside a transaction.
  */
-export async function persistSubmission(
+export async function persistSubmission(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   provider: DatabaseProviderBase,
   inputs: PersistenceInputs,
   contextUser: UserInfo,

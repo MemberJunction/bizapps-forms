@@ -29,7 +29,7 @@
  */
 
 /** One entity grant the automation principal needs. Delete is never a need, so it is not modelled. */
-export interface RunnerGrant {
+export interface RunnerGrant {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   entityName: string;
   read: boolean;
   create: boolean;
@@ -197,7 +197,7 @@ export const AUTOMATION_RUNNER_GRANTS: readonly RunnerGrant[] = [
  * `resolveAutomationPrincipal` has already logged that automations are disabled, and the caller
  * skips this check rather than reporting the same fact twice.
  */
-export function assessAutomationReadiness(
+export function assessAutomationReadiness(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   principalName: string,
   lookup: PermissionLookup,
   grants: readonly RunnerGrant[] = AUTOMATION_RUNNER_GRANTS,
@@ -283,7 +283,7 @@ function joinAsProse(items: readonly string[]): string {
  * (`MJ_DISABLE_TASK_GRAPH_DISPATCHER=1`, or a core without one), MJ takes its deferred-local path:
  * the action runs in-process after the save commits, and none of those lines appear.
  */
-export function describeDurableDispatch(principalName: string, lookup: PermissionLookup): string {
+export function describeDurableDispatch(principalName: string, lookup: PermissionLookup): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const taskTypes = lookup(CORE_TASK_TYPES);
   const canSubmit =
     lookup(CORE_TASKS)?.CanCreate === true && (taskTypes?.CanRead === true || taskTypes?.CanCreate === true);

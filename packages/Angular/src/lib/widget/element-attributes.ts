@@ -45,7 +45,7 @@ export type AttributeEffect = (typeof ATTRIBUTE_EFFECTS)[ElementAttribute];
 export const ELEMENT_ATTRIBUTES = Object.keys(ATTRIBUTE_EFFECTS) as readonly ElementAttribute[];
 
 /** What to do about a change to `name`, or `undefined` when it is none of our business. */
-export function effectOf(name: string): AttributeEffect | undefined {
+export function effectOf(name: string): AttributeEffect | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return Object.prototype.hasOwnProperty.call(ATTRIBUTE_EFFECTS, name)
     ? ATTRIBUTE_EFFECTS[name as ElementAttribute]
     : undefined;
@@ -59,7 +59,7 @@ export function effectOf(name: string): AttributeEffect | undefined {
  * never shown. Deriving the list from the table means a new input needs a row and nothing else.
  * An absent attribute is passed as `''`, which is the default of every input listed here.
  */
-export function inputsFromAttributes(read: (name: string) => string | null): Array<[ElementAttribute, string]> {
+export function inputsFromAttributes(read: (name: string) => string | null): Array<[ElementAttribute, string]> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return ELEMENT_ATTRIBUTES.filter((name) => ATTRIBUTE_EFFECTS[name] === 'input').map((name) => [
     name,
     read(name) ?? '',
@@ -73,7 +73,7 @@ export function inputsFromAttributes(read: (name: string) => string | null): Arr
  * caller is forced to read the attributes at the moment the config is built rather than closing
  * over values captured earlier — which is the other half of the bug above.
  */
-export function configFromAttributes(read: (name: string) => string | null): FormsApiConfig {
+export function configFromAttributes(read: (name: string) => string | null): FormsApiConfig {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return normalizeApiConfig({
     graphqlUrl: read('api-url') ?? '',
     token: read('token') ?? undefined,

@@ -49,14 +49,14 @@ import { IconComponent } from './icon.component';
   styleUrls: ['./form-scroll.component.css'],
 })
 export class FormScrollComponent {
-  public readonly runtime = input.required<FormRuntime>();
-  public readonly submitting = input<boolean>(false);
+  public readonly runtime = input.required<FormRuntime>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public readonly submitting = input<boolean>(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** When true, the submit control is disabled (e.g. captcha not yet solved). */
-  public readonly submitDisabled = input<boolean>(false);
+  public readonly submitDisabled = input<boolean>(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Distribution slug, forwarded to FileUpload questions for scoped uploads. */
-  public readonly distributionSlug = input<string>('');
+  public readonly distributionSlug = input<string>('');  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Passed through to file uploads so each one can be tied back to this response. */
-  public readonly responseId = input<string>('');
+  public readonly responseId = input<string>('');  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /**
    * The ONLY way a submission leaves this component.
    *
@@ -64,9 +64,9 @@ export class FormScrollComponent {
    * native `submit` bubbles through the host element the parent binds this on. `onSubmit` stops
    * that propagation, and must keep doing so — see the note there for what breaks otherwise.
    */
-  public readonly submit = output<void>();
+  public readonly submit = output<void>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Fires when the respondent has made progress worth autosaving (debounced upstream). */
-  public readonly progressChange = output<void>();
+  public readonly progressChange = output<void>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /**
    * Fires when the respondent has FINISHED with a question, not merely changed it.
    *
@@ -76,7 +76,7 @@ export class FormScrollComponent {
    * arrives on every keystroke — judging `age lessThan 18` on that signal disqualifies someone
    * typing `18` the moment they press `1`.
    */
-  public readonly commitChange = output<void>();
+  public readonly commitChange = output<void>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   private readonly hostRef: ElementRef<HTMLElement> = inject(ElementRef);
 

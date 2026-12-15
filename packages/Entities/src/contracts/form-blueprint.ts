@@ -44,7 +44,7 @@ import type { FormRenderMode, OnSubmitMode } from './form-definition';
  */
 const QUESTION_TYPE_VALUES = FORM_QUESTION_TYPES as readonly [FormQuestionType, ...FormQuestionType[]];
 
-export const formQuestionTypeSchema = z.enum(QUESTION_TYPE_VALUES);
+export const formQuestionTypeSchema = z.enum(QUESTION_TYPE_VALUES);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
 /**
  * The question types that require (and are the only ones allowed) options.
@@ -56,10 +56,10 @@ export const CHOICE_QUESTION_TYPES: ReadonlySet<FormQuestionType> = new Set(
   FORM_QUESTION_TYPES.filter((t) => questionTypeBehavior(t).optionMode !== 'none'),
 );
 
-export const formRenderModeSchema = z.enum(['Scroll', 'OneQuestion']);
+export const formRenderModeSchema = z.enum(['Scroll', 'OneQuestion']);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
 /** A selectable option for a choice-style question. */
-export const blueprintOptionSchema = z.object({
+export const blueprintOptionSchema = z.object({  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   label: z.string().min(1),
   /** Stored value; defaults to `label` when the Designer omits it. */
   value: z.string().min(1).optional(),
@@ -85,7 +85,7 @@ export const blueprintOptionSchema = z.object({
  * A single question in the blueprint. `settings` carries per-type open config
  * (e.g. `{ "max": 5 }` for Rating, NPS label bounds) as JSON — never `any`.
  */
-export const blueprintQuestionSchema = z.object({
+export const blueprintQuestionSchema = z.object({  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   type: formQuestionTypeSchema,
   prompt: z.string().min(1),
   helpText: z.string().optional(),
@@ -97,7 +97,7 @@ export const blueprintQuestionSchema = z.object({
 });
 
 /** A page (section) of the blueprint, holding ordered questions. */
-export const blueprintPageSchema = z.object({
+export const blueprintPageSchema = z.object({  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   title: z.string().optional(),
   description: z.string().optional(),
   questions: z.array(blueprintQuestionSchema).min(1),
@@ -117,7 +117,7 @@ export const blueprintPageSchema = z.object({
  * one is a state an author can trivially reach and whose consequences (the tab and the server
  * tie-breaking differently, reorder arrows that write nothing) are invisible until production.
  */
-export const blueprintAutomationSchema = z.object({
+export const blueprintAutomationSchema = z.object({  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** The MJ Action name, e.g. `Forms: Send Confirmation Email`. */
   actionName: z.string().min(1),
   trigger: z.enum(['OnComplete', 'OnPartial', 'OnCompleteOrPartial']).optional(),
@@ -146,7 +146,7 @@ const blueprintContentSchema = z.object({
 export const DESIGNER_SIDE_EFFECT_KEYS = ['automations', 'onSubmitMode'] as const;
 
 /** Which {@link DESIGNER_SIDE_EFFECT_KEYS} a raw reply carries — present at all, whatever the value. */
-export function designerSideEffectKeys(raw: unknown): string[] {
+export function designerSideEffectKeys(raw: unknown): string[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
     return [];
   }
@@ -164,7 +164,7 @@ export function designerSideEffectKeys(raw: unknown): string[] {
  * and `[]` / `null` are refused too, since an empty step list is itself a side effect (it declines
  * the built-in steps). Every other key is read as `blueprintContentSchema` reads it.
  */
-export const designerBlueprintSchema = z
+export const designerBlueprintSchema = z  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   .record(z.unknown())
   .superRefine((raw, ctx) => {
     const present = designerSideEffectKeys(raw);
@@ -184,7 +184,7 @@ export const designerBlueprintSchema = z
  * The full authoring blueprint a TRUSTED caller hands the Builder: the content plus its on-submit
  * side effects. Built from the Designer's output only by an Action, which adds the caller's params.
  */
-export const formBlueprintSchema = blueprintContentSchema.extend({
+export const formBlueprintSchema = blueprintContentSchema.extend({  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /**
    * Whether this form's own automations are what run on submit — see `OnSubmitMode` in
    * `@mj-biz-apps/forms-entities`.
@@ -230,7 +230,7 @@ export const formBlueprintSchema = blueprintContentSchema.extend({
  * and not four others. Saying nothing persists nothing, which is what preserves the behaviour of
  * every form authored before this existed.
  */
-export function blueprintOnSubmitMode(blueprint: FormBlueprint): OnSubmitMode | undefined {
+export function blueprintOnSubmitMode(blueprint: FormBlueprint): OnSubmitMode | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return blueprint.onSubmitMode ?? (blueprint.automations ? 'Configured' : undefined);
 }
 

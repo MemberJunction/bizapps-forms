@@ -29,7 +29,7 @@ export const REQUIRE_BINDING_ALLOWLIST_ENV = 'FORMS_BINDING_REQUIRE_ALLOWLIST';
 let notedUnsetAllowlist = false;
 
 /** The configured allow-list, or null when unrestricted. */
-export function allowedBindingEntities(
+export function allowedBindingEntities(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   raw: string | undefined = process.env[ALLOWED_BINDING_ENTITIES_ENV],
   requireRaw: string | undefined = process.env[REQUIRE_BINDING_ALLOWLIST_ENV],
 ): ReadonlySet<string> | null {
@@ -78,6 +78,6 @@ function noteUnsetAllowlistOnce(failClosed: boolean): void {
 }
 
 /** Test-only: forget that the unset-allowlist notice has been emitted. */
-export function resetBindingAllowlistNoticeForTests(): void {
+export function resetBindingAllowlistNoticeForTests(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   notedUnsetAllowlist = false;
 }

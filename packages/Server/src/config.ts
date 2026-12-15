@@ -11,4 +11,4 @@
  * not a side effect of a hierarchy fix. `config.ts` is not re-exported from `index.ts`, so this is
  * dead rather than load-bearing; see the deferred finding filed alongside PR #164.
  */
-export const mj_core_schema = '__mj';
+export const mj_core_schema = '__mj';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility

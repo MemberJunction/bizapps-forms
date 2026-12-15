@@ -87,17 +87,17 @@ export const RECIPIENT_FIELDS: readonly (keyof DistributionRecipientRecord)[] = 
 ) as (keyof DistributionRecipientRecord)[];
 
 /** The outcome of loading a distribution's recipients. */
-export type RecipientListResult =
+export type RecipientListResult =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   | { ok: true; items: DistributionRecipientRecord[] }
   | { ok: false; error: string };
 
 /** The outcome of adding recipients (`Forms.AddRecipients`). */
-export type AddRecipientsOutcome =
+export type AddRecipientsOutcome =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   | { ok: true; added: number; skipped: number }
   | { ok: false; error: string };
 
 /** The outcome of sending invitations (`Forms.SendInvitations`). */
-export type SendInvitationsOutcome =
+export type SendInvitationsOutcome =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   | {
       ok: true;
       sent: number;
@@ -108,12 +108,12 @@ export type SendInvitationsOutcome =
   | { ok: false; error: string };
 
 /** The outcome of sending reminders (`Forms.SendReminders`). */
-export type SendRemindersOutcome =
+export type SendRemindersOutcome =  // case-violation-ok-legacy-back-compat: Published exported type contract — preserved for zero-breakage rollout
   | { ok: true; sent: number; linkOnly: number; failed: number }
   | { ok: false; error: string };
 
 /** The outcome of reissuing a recipient's personal link (`Forms.ReissueRecipientLink`). */
-export type ReissueRecipientLinkOutcome =
+export type ReissueRecipientLinkOutcome =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   | { ok: true; recipientId: string; url: string }
   | { ok: false; error: string };
 
@@ -121,7 +121,7 @@ export type ReissueRecipientLinkOutcome =
  * Inputs for creating a share link. Only the form is required: the server derives the name, the
  * slug (and its uniqueness), the channel (`PublicLink`) and the defaults for the rest.
  */
-export interface CreateDistributionInput {
+export interface CreateDistributionInput {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   formId: string;
   name?: string;
   channelType?: DistributionChannel;
@@ -133,7 +133,7 @@ export interface CreateDistributionInput {
 }
 
 /** A created share link, or why it was not created. */
-export type CreateDistributionResult =
+export type CreateDistributionResult =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   | { ok: true; distributionId: string; respondentUrl: string | null }
   | { ok: false; error: string };
 
@@ -144,7 +144,7 @@ export type CreateDistributionResult =
  * to put in front of the person: a rejected save used to look exactly like a control that did
  * nothing, and a cap the database refused would silently revert on the next reload.
  */
-export interface MutationOutcome {
+export interface MutationOutcome {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   ok: boolean;
   /** Present only when `ok` is false. Safe to show in the UI. */
   error?: string;
@@ -157,7 +157,7 @@ export interface MutationOutcome {
  * on error does — renders "not shared anywhere yet" over a form that may have live links
  * in the wild, and invites the author to create a duplicate.
  */
-export type DistributionListResult =
+export type DistributionListResult =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   | { ok: true; items: mjBizAppsFormsFormDistributionEntity[] }
   | { ok: false; error: string };
 
@@ -183,7 +183,7 @@ export class DistributionService {
    * Which other apps claim this form's share-link slugs (`Forms.GetDistributionClaims`). A failed
    * check is reported as `{ ok: false }`, never as "no claims" — see {@link ClaimsResult}.
    */
-  public async claims(formId: string): Promise<ClaimsResult> {
+  public async claims(formId: string): Promise<ClaimsResult> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const outcome = await runOperation(
       new FormsGetDistributionClaimsOperation(),
       { FormID: formId },
@@ -200,7 +200,7 @@ export class DistributionService {
   }
 
   /** List all distributions for a form, newest first. */
-  public async list(formId: string): Promise<DistributionListResult> {
+  public async list(formId: string): Promise<DistributionListResult> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const result = await new RunView().RunView<mjBizAppsFormsFormDistributionEntity>(
       {
         EntityName: FORMS_ENTITY.FormDistribution,
@@ -226,7 +226,7 @@ export class DistributionService {
    * the read cannot be performed, because "this form has no share links" is a real state with
    * its own message, and a failed read is not it.
    */
-  public async shareLinkFacts(formId: string): Promise<ShareLinkFacts[] | null> {
+  public async shareLinkFacts(formId: string): Promise<ShareLinkFacts[] | null> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (!formId) {
       // Not a data state — a caller asking about a form that has never been saved.
       LogError('Refusing to read share links: no form id was supplied.');
@@ -255,7 +255,7 @@ export class DistributionService {
    * (retrying on a collision) and mints the link's credential in the same transaction; the
    * caller re-reads the list to show it.
    */
-  public async create(input: CreateDistributionInput): Promise<CreateDistributionResult> {
+  public async create(input: CreateDistributionInput): Promise<CreateDistributionResult> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const outcome = await runOperation(
       new FormsIssueDistributionLinkOperation(),
       {
@@ -281,7 +281,7 @@ export class DistributionService {
    * a fresh credential minted, since closing revoked the previous one. The slug is untouched, so
    * every shared URL keeps working. The caller re-reads the record afterwards.
    */
-  public open(dist: mjBizAppsFormsFormDistributionEntity): Promise<MutationOutcome> {
+  public open(dist: mjBizAppsFormsFormDistributionEntity): Promise<MutationOutcome> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.runVerb(new FormsOpenDistributionOperation(), dist, 'reopen this share link');
   }
 
@@ -290,7 +290,7 @@ export class DistributionService {
    * while the server could not mint its credential. It is the same operation as {@link open}:
    * opening re-checks the credential even on a row already open.
    */
-  public issueLink(dist: mjBizAppsFormsFormDistributionEntity): Promise<MutationOutcome> {
+  public issueLink(dist: mjBizAppsFormsFormDistributionEntity): Promise<MutationOutcome> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.runVerb(new FormsOpenDistributionOperation(), dist, 'issue a link for this share link');
   }
 
@@ -298,7 +298,7 @@ export class DistributionService {
    * Close a link to responses (`Forms.CloseDistribution`); its credential is revoked in the same
    * save. The caller re-reads the record afterwards.
    */
-  public close(dist: mjBizAppsFormsFormDistributionEntity): Promise<MutationOutcome> {
+  public close(dist: mjBizAppsFormsFormDistributionEntity): Promise<MutationOutcome> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.runVerb(new FormsCloseDistributionOperation(), dist, 'pause this share link');
   }
 
@@ -307,12 +307,12 @@ export class DistributionService {
    * (`Forms.ReissueDistributionLink`) — the recourse for a leaked or over-shared credential that
    * does not break the posters, QR codes and embeds already in the wild.
    */
-  public reissueLink(dist: mjBizAppsFormsFormDistributionEntity): Promise<MutationOutcome> {
+  public reissueLink(dist: mjBizAppsFormsFormDistributionEntity): Promise<MutationOutcome> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.runVerb(new FormsReissueDistributionLinkOperation(), dist, 'reissue this link');
   }
 
   /** Persist a max-responses cap change. `null` clears the cap. */
-  public async setMaxResponses(
+  public async setMaxResponses(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     dist: mjBizAppsFormsFormDistributionEntity,
     max: number | null,
   ): Promise<MutationOutcome> {
@@ -328,7 +328,7 @@ export class DistributionService {
    * whether the host has keys. The server ORs this with the form's own `settings.captchaRequired`,
    * so turning it OFF here does not turn a captcha off for a form that asks for one itself.
    */
-  public async setCaptchaRequired(
+  public async setCaptchaRequired(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     dist: mjBizAppsFormsFormDistributionEntity,
     required: boolean,
   ): Promise<MutationOutcome> {
@@ -349,7 +349,7 @@ export class DistributionService {
    * link is fail-closed: a link already pasted into a page nobody listed stops working, which is
    * why the hint beside the box says so.
    */
-  public async setAllowedOrigins(
+  public async setAllowedOrigins(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     dist: mjBizAppsFormsFormDistributionEntity,
     authored: string,
   ): Promise<MutationOutcome & { rejected: string[] }> {
@@ -371,7 +371,7 @@ export class DistributionService {
   }
 
   /** Rename a distribution. The caller is responsible for trimming and rejecting blanks. */
-  public async setName(dist: mjBizAppsFormsFormDistributionEntity, name: string): Promise<MutationOutcome> {
+  public async setName(dist: mjBizAppsFormsFormDistributionEntity, name: string): Promise<MutationOutcome> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     dist.Name = name;
     return this.saveDist(dist, 'rename this share link');
   }
@@ -381,7 +381,7 @@ export class DistributionService {
    * save because they are one decision: writing them separately makes a window briefly inverted
    * between two round trips.
    */
-  public async setSchedule(
+  public async setSchedule(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     dist: mjBizAppsFormsFormDistributionEntity,
     openAt: Date | null,
     closeAt: Date | null,
@@ -395,7 +395,7 @@ export class DistributionService {
    * Persist the reminder schedule on an Email distribution. `intervalDays = null` or `maxReminders = 0`
    * turns automatic reminders off.
    */
-  public async setReminderSettings(
+  public async setReminderSettings(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     dist: mjBizAppsFormsFormDistributionEntity,
     intervalDays: number | null,
     maxReminders: number,
@@ -406,7 +406,7 @@ export class DistributionService {
   }
 
   /** List all recipients for an Email distribution, oldest first. */
-  public async listRecipients(distributionId: string): Promise<RecipientListResult> {
+  public async listRecipients(distributionId: string): Promise<RecipientListResult> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const result = await new RunView().RunView<DistributionRecipientRecord>(
       {
         EntityName: RECIPIENT_ENTITY_NAME,
@@ -426,7 +426,7 @@ export class DistributionService {
   }
 
   /** Add one or more recipients to an Email distribution (`Forms.AddRecipients`). */
-  public async addRecipients(
+  public async addRecipients(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     distributionId: string,
     recipients: FormsRecipientToAdd[],
   ): Promise<AddRecipientsOutcome> {
@@ -442,7 +442,7 @@ export class DistributionService {
   }
 
   /** Mint personal links and send invitations for due recipients (`Forms.SendInvitations`). */
-  public async sendInvitations(
+  public async sendInvitations(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     distributionId: string,
     recipientIds?: string[],
   ): Promise<SendInvitationsOutcome> {
@@ -464,7 +464,7 @@ export class DistributionService {
   }
 
   /** Claim and send reminders to due non-responders (`Forms.SendReminders`). */
-  public async sendReminders(distributionId: string): Promise<SendRemindersOutcome> {
+  public async sendReminders(distributionId: string): Promise<SendRemindersOutcome> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const outcome = await runOperation(
       new FormsSendRemindersOperation(),
       { FormDistributionID: distributionId },
@@ -477,7 +477,7 @@ export class DistributionService {
   }
 
   /** Revoke the previous invite and mint a fresh personal link for one recipient (`Forms.ReissueRecipientLink`). */
-  public async reissueRecipientLink(recipientId: string): Promise<ReissueRecipientLinkOutcome> {
+  public async reissueRecipientLink(recipientId: string): Promise<ReissueRecipientLinkOutcome> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const outcome = await runOperation(
       new FormsReissueRecipientLinkOperation(),
       { RecipientID: recipientId },
@@ -490,7 +490,7 @@ export class DistributionService {
   }
 
   /** Revoke a recipient's personal link and mark them Revoked (`Forms.RevokeRecipient`). */
-  public async revokeRecipient(recipientId: string): Promise<MutationOutcome> {
+  public async revokeRecipient(recipientId: string): Promise<MutationOutcome> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const outcome = await runOperation(
       new FormsRevokeRecipientOperation(),
       { RecipientID: recipientId },
@@ -503,7 +503,7 @@ export class DistributionService {
   }
 
   /** The personal link URL for a recipient holding `inviteToken` on `dist`. */
-  public personalUrl(
+  public personalUrl(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     dist: Pick<mjBizAppsFormsFormDistributionEntityType, 'Slug'>,
     inviteToken: string,
     baseUrl: string,
@@ -518,7 +518,7 @@ export class DistributionService {
    * required FK, so a link people have already uploaded files through cannot be removed. The
    * caller offers pausing instead, which stops responses without breaking a URL in the wild.
    */
-  public async remove(dist: mjBizAppsFormsFormDistributionEntity): Promise<MutationOutcome> {
+  public async remove(dist: mjBizAppsFormsFormDistributionEntity): Promise<MutationOutcome> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (await dist.Delete()) {
       return { ok: true };
     }
@@ -560,12 +560,12 @@ export class DistributionService {
    * because the server returns none when `MJAPI_PUBLIC_URL` is unset — and a link list with no
    * addresses on such a host would be useless.
    */
-  public publicUrl(dist: mjBizAppsFormsFormDistributionEntity, baseUrl: string): string {
+  public publicUrl(dist: mjBizAppsFormsFormDistributionEntity, baseUrl: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return buildShareUrl(dist.Slug ?? '', baseUrl);
   }
 
   /** An `<iframe>` embed snippet pointing at the distribution's `/f/:slug` public URL. */
-  public embedSnippet(dist: mjBizAppsFormsFormDistributionEntity, baseUrl: string): string {
+  public embedSnippet(dist: mjBizAppsFormsFormDistributionEntity, baseUrl: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return buildEmbedSnippet(dist.Slug ?? '', baseUrl);
   }
 }

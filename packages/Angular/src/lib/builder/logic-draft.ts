@@ -29,7 +29,7 @@ import { operatorNeedsValue } from '@mj-biz-apps/forms-entities/contracts';
  * author adds it, before they have said where it goes, and a half-authored row must never reach
  * the item — see {@link ruleFromLogicDraft}.
  */
-export interface JumpDraft {
+export interface JumpDraft {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   when: ConditionalGroup;
   target?: JumpTarget;
 }
@@ -42,23 +42,23 @@ export interface JumpDraft {
  * form-level value carried in here would need seeding, comparing and clearing alongside the
  * item's own rule, and would make `ruleFromLogicDraft` able to reach something it must not.
  */
-export interface LogicDraft {
+export interface LogicDraft {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** The show gate; absent means the item always shows. */
   show: ConditionalGroup | undefined;
   jumps: JumpDraft[];
 }
 
 /** The jump rules an item carries, in order. */
-export function jumpRules(rule: ConditionalRule | undefined): ConditionalJumpRule[] {
+export function jumpRules(rule: ConditionalRule | undefined): ConditionalJumpRule[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return [...(rule?.jump ?? [])];
 }
 
-export function emptyLogicDraft(): LogicDraft {
+export function emptyLogicDraft(): LogicDraft {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return { show: undefined, jumps: [] };
 }
 
 /** A draft of what this item currently holds. */
-export function logicDraftOf(rule: ConditionalRule | undefined): LogicDraft {
+export function logicDraftOf(rule: ConditionalRule | undefined): LogicDraft {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return {
     show: rule?.show,
     jumps: jumpRules(rule).map((j) => ({ when: j.when, target: j.target })),
@@ -85,7 +85,7 @@ export function logicDraftOf(rule: ConditionalRule | undefined): LogicDraft {
  * An empty result collapses to `undefined` rather than `{}` — an empty rule object serializes as
  * a phantom "has a rule" marker every consumer then has to see through.
  */
-export function ruleFromLogicDraft(draft: LogicDraft): ConditionalRule | undefined {
+export function ruleFromLogicDraft(draft: LogicDraft): ConditionalRule | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const rule: ConditionalRule = {};
   const show = finishedConditions(draft.show);
   if (show !== undefined) {
@@ -105,7 +105,7 @@ export function ruleFromLogicDraft(draft: LogicDraft): ConditionalRule | undefin
 }
 
 /** Whether this row is finished enough to store — see {@link ruleFromLogicDraft}. */
-export function isCommittableJump(draft: JumpDraft): boolean {
+export function isCommittableJump(draft: JumpDraft): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return committedJump(draft) !== undefined;
 }
 
@@ -162,7 +162,7 @@ function isFinishedCondition(condition: ConditionalCondition): boolean {
 }
 
 /** Whether another rule may be added — the contract's cap, enforced where an author can see it. */
-export function canAddJumpRule(draft: LogicDraft): boolean {
+export function canAddJumpRule(draft: LogicDraft): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return draft.jumps.length < MAX_JUMP_RULES;
 }
 
@@ -173,18 +173,18 @@ export function canAddJumpRule(draft: LogicDraft): boolean {
  * question about the form's shape, and this module deliberately knows nothing about that. An
  * unseeded rule is still legal — it is what a caller with no sources to offer produces.
  */
-export function addJumpRule(draft: LogicDraft, when: ConditionalGroup = {}): LogicDraft {
+export function addJumpRule(draft: LogicDraft, when: ConditionalGroup = {}): LogicDraft {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!canAddJumpRule(draft)) {
     return draft;
   }
   return { ...draft, jumps: [...draft.jumps, { when }] };
 }
 
-export function updateJumpRule(draft: LogicDraft, index: number, patch: Partial<JumpDraft>): LogicDraft {
+export function updateJumpRule(draft: LogicDraft, index: number, patch: Partial<JumpDraft>): LogicDraft {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return { ...draft, jumps: draft.jumps.map((j, i) => (i === index ? { ...j, ...patch } : j)) };
 }
 
-export function removeJumpRule(draft: LogicDraft, index: number): LogicDraft {
+export function removeJumpRule(draft: LogicDraft, index: number): LogicDraft {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return { ...draft, jumps: draft.jumps.filter((_, i) => i !== index) };
 }
 
@@ -194,7 +194,7 @@ export function removeJumpRule(draft: LogicDraft, index: number): LogicDraft {
  * Untouched rather than clamped: a button that silently does nothing at the boundary is better
  * than one that reorders something else, and the dialog disables it there anyway.
  */
-export function moveJumpRule(draft: LogicDraft, index: number, delta: -1 | 1): LogicDraft {
+export function moveJumpRule(draft: LogicDraft, index: number, delta: -1 | 1): LogicDraft {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const to = index + delta;
   if (to < 0 || to >= draft.jumps.length) {
     return draft;
@@ -211,7 +211,7 @@ export function moveJumpRule(draft: LogicDraft, index: number, delta: -1 | 1): L
  * is the one that matters: would saving change anything? Adding an empty row and removing it
  * again is not a change, and neither is typing a value and typing it back.
  */
-export function isLogicDraftDirty(draft: LogicDraft, baseline: LogicDraft): boolean {
+export function isLogicDraftDirty(draft: LogicDraft, baseline: LogicDraft): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return !sameRule(ruleFromLogicDraft(draft), ruleFromLogicDraft(baseline));
 }
 

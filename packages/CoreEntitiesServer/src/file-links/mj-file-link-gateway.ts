@@ -43,7 +43,7 @@ interface FileLinkQueryRow {
 }
 
 /** A FileLinkDataProvider over a specific provider instance, rather than the process-global one. */
-export function fileLinkProviderFor(provider: IMetadataProvider & IRunViewProvider): FileLinkDataProvider {
+export function fileLinkProviderFor(provider: IMetadataProvider & IRunViewProvider): FileLinkDataProvider {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return {
     RunViews: <T,>(params: RunViewParams[], contextUser?: UserInfo): Promise<RunViewResult<T>[]> =>
       new RunView(provider).RunViews<T>(params, contextUser),

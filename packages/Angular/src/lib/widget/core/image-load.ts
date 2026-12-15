@@ -14,7 +14,7 @@
  */
 export type ImageOutcome = 'loaded' | 'failed';
 
-export interface LoadableImage {
+export interface LoadableImage {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   src: string;
   fetchPriority: 'high' | 'low' | 'auto';
   decoding: 'async' | 'sync' | 'auto';
@@ -22,30 +22,30 @@ export interface LoadableImage {
   onerror: ((ev: Event) => void) | null;
 }
 
-export interface ImageLoadEnv {
+export interface ImageLoadEnv {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   createImage(): LoadableImage;
   setTimeout(fn: () => void, ms: number): number;
   clearTimeout(handle: number): void;
 }
 
-export interface PreloadOptions {
+export interface PreloadOptions {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   priority: 'high' | 'low';
   waitMs: number;
   onReady(outcome: ImageOutcome | 'timed out'): void;
   onSettle?(outcome: ImageOutcome): void;
 }
 
-export interface ImagePreload {
+export interface ImagePreload {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   cancel(): void;
 }
 
-export const browserImageEnv: ImageLoadEnv = {
+export const browserImageEnv: ImageLoadEnv = {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   createImage: () => new Image(),
   setTimeout: (fn, ms) => window.setTimeout(fn, ms),
   clearTimeout: (handle) => window.clearTimeout(handle),
 };
 
-export function preloadImage(url: string, options: PreloadOptions, env: ImageLoadEnv = browserImageEnv): ImagePreload {
+export function preloadImage(url: string, options: PreloadOptions, env: ImageLoadEnv = browserImageEnv): ImagePreload {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const img = env.createImage();
   let readyReported = false;
   let finished = false;

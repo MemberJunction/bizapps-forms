@@ -19,7 +19,7 @@
  * @param total the number of visible steps
  * @returns the in-range cursor; `0` when there are no steps
  */
-export function clampCursor(value: number, total: number): number {
+export function clampCursor(value: number, total: number): number {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const max = Math.max(0, total - 1);
   return Math.min(Math.max(0, value), max);
 }

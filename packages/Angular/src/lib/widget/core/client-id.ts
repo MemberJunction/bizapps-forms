@@ -14,7 +14,7 @@
  */
 
 /** Return a fresh v4-shaped UUID string, degrading gracefully when Web Crypto is absent. */
-export function generateClientResponseId(): string {
+export function generateClientResponseId(): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const c: Crypto | undefined = typeof crypto !== 'undefined' ? crypto : undefined;
   if (c && typeof c.randomUUID === 'function') {
     return c.randomUUID();

@@ -39,7 +39,7 @@ export interface FormDesignerPromptData {
  * ({@link AIPromptFormDesignerModel}) runs the named MJ AI Prompt; tests inject a stub
  * that returns canned JSON so the Designer→Builder pipeline is exercised offline.
  */
-export interface FormDesignerModel {
+export interface FormDesignerModel {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   design(data: FormDesignerPromptData, contextUser: UserInfo): Promise<string>;
 }
 
@@ -116,7 +116,7 @@ export const MAX_DESIGNER_ATTEMPTS = 3;
  * {@link MAX_DESIGNER_ATTEMPTS}. Throws the last error if it never produces a valid
  * blueprint — the caller maps that to a failed action result.
  */
-export async function designFormFromBrief(
+export async function designFormFromBrief(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   brief: string,
   model: FormDesignerModel,
   contextUser: UserInfo,

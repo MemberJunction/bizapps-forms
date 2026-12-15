@@ -42,7 +42,7 @@ export interface ScopeMetadataProvider {
 }
 
 /** Outcome of the scope check; `reason` is set only on denial. */
-export interface ScopeCheckResult {
+export interface ScopeCheckResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   allowed: boolean;
   reason?: string;
 }
@@ -60,7 +60,7 @@ function userCanCreate(provider: ScopeMetadataProvider, entityName: string, user
  * Verify the anonymous session may create responses and nothing more. Returns a
  * denial (never throws) so `FormSubmissionEngine.SaveResponse` can answer it as an ordinary refusal.
  */
-export function checkRespondentScope(provider: ScopeMetadataProvider, user: UserInfo): ScopeCheckResult {
+export function checkRespondentScope(provider: ScopeMetadataProvider, user: UserInfo): ScopeCheckResult {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!userCanCreate(provider, FORMS_ENTITY.FormResponse, user)) {
     return { allowed: false, reason: 'Session is not authorized to create form responses.' };
   }

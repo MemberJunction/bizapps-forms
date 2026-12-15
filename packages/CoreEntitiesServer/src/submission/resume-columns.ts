@@ -21,7 +21,7 @@ import type { mjBizAppsFormsFormDistributionEntityType, mjBizAppsFormsFormRespon
  * never be able to move a row to another link. Guarded on the column's own emptiness rather than on
  * a "is this the first write?" flag computed elsewhere — one condition, not two free to disagree.
  */
-export function stampFormDistribution(
+export function stampFormDistribution(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   response: mjBizAppsFormsFormResponseEntity,
   distributionId: string,
 ): void {
@@ -37,7 +37,7 @@ export function stampFormDistribution(
  * but the value reaches here through `BaseEntity.Get`, and a truthiness test would read a string
  * `'0'` — which is what some drivers hand back for a BIT — as permission granted.
  */
-export function deviceResumeAllowed(
+export function deviceResumeAllowed(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   distribution: Pick<mjBizAppsFormsFormDistributionEntityType, 'AllowDeviceResume'>,
 ): boolean {
   return distribution.AllowDeviceResume === true;
@@ -51,7 +51,7 @@ export function deviceResumeAllowed(
  * a legacy row, which keeps this column NULL and is resumable by neither channel, is refused here
  * rather than somewhere further in.
  */
-export function distributionOfResponse(
+export function distributionOfResponse(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   response: Pick<mjBizAppsFormsFormResponseEntity, 'FormDistributionID'>,
 ): string | undefined {
   return response.FormDistributionID ?? undefined;

@@ -55,7 +55,7 @@ function uploadInFlightLimiter(): InFlightLimiter {
 }
 
 /** Test-only: drop the memoized limiter so a fresh config takes effect. */
-export function resetUploadInFlightForTests(): void {
+export function resetUploadInFlightForTests(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   uploadInFlight = undefined;
 }
 

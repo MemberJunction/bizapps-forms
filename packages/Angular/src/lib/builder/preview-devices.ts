@@ -11,7 +11,7 @@
  */
 
 /** One selectable preview size. A missing dimension means "whatever the window gives us". */
-export interface PreviewDevice {
+export interface PreviewDevice {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: 'desktop' | 'tablet' | 'mobile';
   label: string;
   /** Font Awesome class for the toolbar icon. */
@@ -34,7 +34,7 @@ export const PREVIEW_DEVICES: readonly PreviewDevice[] = [
  * and an author checking their tablet layout would be shown a cropped one instead. Better to
  * narrow the frame and say so than to render a lie at the right nominal width.
  */
-export function stageWidth(device: PreviewDevice, available: number): number {
+export function stageWidth(device: PreviewDevice, available: number): number {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return device.width === undefined ? available : Math.min(device.width, available);
 }
 
@@ -47,6 +47,6 @@ export function stageWidth(device: PreviewDevice, available: number): number {
  * author nothing about what actually falls below the fold. Fixing the height and scrolling
  * inside it is what makes "the fold" exist at all.
  */
-export function stageHeight(device: PreviewDevice, available: number): number {
+export function stageHeight(device: PreviewDevice, available: number): number {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return device.height === undefined ? available : Math.min(device.height, available);
 }

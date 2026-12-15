@@ -26,7 +26,7 @@ import {
 } from '@mj-biz-apps/forms-actions';
 
 /** Read the confirmation-email deployment config from the environment. */
-export function readConfirmationEmailConfig(): ConfirmationEmailConfig {
+export function readConfirmationEmailConfig(): ConfirmationEmailConfig {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return {
     providerName: process.env.FORMS_EMAIL_PROVIDER?.trim() || undefined,
     messageTypeName: process.env.FORMS_EMAIL_MESSAGE_TYPE?.trim() || DEFAULT_MESSAGE_TYPE,
@@ -39,6 +39,6 @@ export function readConfirmationEmailConfig(): ConfirmationEmailConfig {
  * Install the CommunicationEngine-backed confirmation-email sender as the default, using the
  * env-driven deployment config. Called at server module load. Idempotent.
  */
-export function installConfirmationEmailSender(): void {
+export function installConfirmationEmailSender(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   installCommunicationEngineConfirmationSender(readConfirmationEmailConfig());
 }

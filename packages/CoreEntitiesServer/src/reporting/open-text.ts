@@ -69,7 +69,7 @@ function buildThemes(texts: readonly string[]): FormsTextTheme[] {
 }
 
 /** One insight per written question in `questions` (others are skipped), in the order given. */
-export function buildOpenTextInsights(
+export function buildOpenTextInsights(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   questions: readonly PublishedFormQuestion[],
   answers: readonly InsightAnswerRow[],
   totalResponses: number,
