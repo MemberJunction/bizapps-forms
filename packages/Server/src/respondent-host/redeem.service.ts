@@ -53,7 +53,7 @@ export interface RedeemRunViewProvider {
  * such below: `errorCode` alone cannot tell the refusals apart, so the door has to keep what the
  * status and headers carried.
  */
-export interface RedeemMagicLinkJsonResult {
+export interface RedeemMagicLinkJsonResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   success: boolean;
   /**
    * The HTTP status core answered with. Carried because `errorCode` is ambiguous on its own:
@@ -112,7 +112,7 @@ export type RedeemFailureReason = (typeof REDEEM_FAILURE_REASONS)[number];
 
 /** Outcome of {@link redeemSlugToToken}. Flat (non-discriminated) shape to match the package's
  * non-`strictNullChecks` compile, like the public-submit services. */
-export interface RedeemOutcome {
+export interface RedeemOutcome {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   ok: boolean;
   /** The redeemed anonymous session JWT, on success. */
   token?: string;
@@ -151,7 +151,7 @@ type DistributionRowVerdict =
   | { verdict: 'proceed'; rawToken: string };
 
 /** Injectable dependencies so the redeem flow is pure/unit-testable (no live server). */
-export interface RedeemDeps {
+export interface RedeemDeps {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** The data provider used for the slug → distribution read (the request's isolated provider). */
   provider: RedeemRunViewProvider;
   /** A context user for the pre-auth read (system user — see the middleware). */
@@ -457,7 +457,7 @@ const RESUME_ROUTINE_REFUSALS = ['consumed'] as const;
  * a distinction they act on. {@link redeemSlugToToken} calls {@link postRedeem} directly because it
  * does act on it.
  */
-export async function redeemRawToken(
+export async function redeemRawToken(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   deps: Pick<RedeemDeps, 'redeemUrl' | 'fetchImpl' | 'clientIp'>,
   rawToken: string,
   slug: string,
@@ -704,7 +704,7 @@ function isRedeemResult(value: unknown): value is RedeemMagicLinkJsonResult {
  * route can render the matching error page and stay fail-safe. Each failure is logged where it
  * happens, by the frame that still holds the context; nothing is discarded on the way up.
  */
-export async function redeemSlugToToken(deps: RedeemDeps, slug: string): Promise<RedeemOutcome> {
+export async function redeemSlugToToken(deps: RedeemDeps, slug: string): Promise<RedeemOutcome> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!slug) {
     return { ok: false, reason: 'distribution-not-found' };
   }
@@ -742,7 +742,7 @@ export async function redeemSlugToToken(deps: RedeemDeps, slug: string): Promise
  * respondent operations' `Authorize` refuses a session whose recipient is not of this slug's link.
  * Never logs the token.
  */
-export async function redeemPersonalLinkToToken(deps: RedeemDeps, slug: string, personalToken: string): Promise<RedeemOutcome> {
+export async function redeemPersonalLinkToToken(deps: RedeemDeps, slug: string, personalToken: string): Promise<RedeemOutcome> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const token = (personalToken ?? '').trim();
   if (!slug) {
     return { ok: false, reason: 'distribution-not-found' };

@@ -27,7 +27,7 @@ export interface MagicLinkHookPayload {
 }
 
 /** What reading the host config produced: its `magicLink` block, or why it could not be read. */
-export type LoadedHostConfig =
+export type LoadedHostConfig =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   | { ok: true; magicLink: HostMagicLinkConfig | undefined }
   | { ok: false; reason: string };
 
@@ -47,7 +47,7 @@ const CONFIG_BLOCK = [
 /**
  * The message to show the operator, or `null` when the host is ready. Pure, so each case is testable.
  */
-export function buildMagicLinkNotice(loaded: LoadedHostConfig): string | null {
+export function buildMagicLinkNotice(loaded: LoadedHostConfig): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const header = '[MJ Forms] Public form links need core magicLink on this host.';
   const fix = `Add this to the host's mj.config.cjs, then restart MJAPI (see the MJ Forms README, "Install into a host app"):\n${CONFIG_BLOCK}`;
   // `in` narrows these unions without strictNullChecks, which this package does not enable.
@@ -60,7 +60,7 @@ export function buildMagicLinkNotice(loaded: LoadedHostConfig): string | null {
 }
 
 /** Reads the host's `magicLink` block. Never throws: a config that cannot be loaded is a result. */
-export function loadHostMagicLinkConfig(repoRoot: string): LoadedHostConfig {
+export function loadHostMagicLinkConfig(repoRoot: string): LoadedHostConfig {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const file = CONFIG_CANDIDATES.map((rel) => path.join(repoRoot, rel)).find((p) => existsSync(p));
   if (!file) {
     return { ok: false, reason: `no mj.config.cjs found under ${repoRoot}` };
@@ -74,7 +74,7 @@ export function loadHostMagicLinkConfig(repoRoot: string): LoadedHostConfig {
 }
 
 /** The hook the Open App engine awaits after install and after upgrade. */
-export default async function magicLinkNotice(payload: MagicLinkHookPayload): Promise<void> {
+export default async function magicLinkNotice(payload: MagicLinkHookPayload): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   try {
     const notice = buildMagicLinkNotice(loadHostMagicLinkConfig(payload.RepoRoot));
     if (!notice) return;

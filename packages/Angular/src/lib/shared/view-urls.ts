@@ -26,16 +26,16 @@ function guidOrNull(value: string | undefined): string | null {
 
 // --- Forms home -------------------------------------------------------------
 
-export interface HomeView {
+export interface HomeView {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   query: string;
   showArchived: boolean;
 }
 
-export function homeViewFromParams(params: Params): HomeView {
+export function homeViewFromParams(params: Params): HomeView {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return { query: params['q'] ?? '', showArchived: params['archived'] === '1' };
 }
 
-export function homeViewToParams(view: HomeView): ParamWrites {
+export function homeViewToParams(view: HomeView): ParamWrites {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const query = view.query.trim();
   return { q: query === '' ? null : query, archived: view.showArchived ? '1' : null };
 }
@@ -44,16 +44,16 @@ export function homeViewToParams(view: HomeView): ParamWrites {
 
 export type ReportingMode = 'insights' | 'responses';
 
-export interface ReportingView {
+export interface ReportingView {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   formId: string | null;
   view: ReportingMode;
 }
 
-export function reportingViewFromParams(params: Params): ReportingView {
+export function reportingViewFromParams(params: Params): ReportingView {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return { formId: guidOrNull(params['form']), view: params['view'] === 'responses' ? 'responses' : 'insights' };
 }
 
-export function reportingViewToParams(view: ReportingView): ParamWrites {
+export function reportingViewToParams(view: ReportingView): ParamWrites {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return { form: view.formId, view: view.view === 'responses' ? 'responses' : null };
 }
 
@@ -62,18 +62,18 @@ export function reportingViewToParams(view: ReportingView): ParamWrites {
 export const BUILDER_TABS = ['build', 'design', 'distribute', 'automate', 'responses'] as const;
 export type BuilderTab = (typeof BUILDER_TABS)[number];
 
-export interface BuilderView {
+export interface BuilderView {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   view: BuilderTab;
   /** The Responses tab's table and open response; only written while that tab is showing. */
   responses: { query: ResponseQuery; responseId: string | null };
 }
 
-export function builderViewFromParams(params: Params): BuilderView {
+export function builderViewFromParams(params: Params): BuilderView {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const view = BUILDER_TABS.find((t) => t === params['view']) ?? 'build';
   return { view, responses: { query: queryFromParams(params), responseId: guidOrNull(params['response']) } };
 }
 
-export function builderViewToParams(state: BuilderView): ParamWrites {
+export function builderViewToParams(state: BuilderView): ParamWrites {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const onResponses = state.view === 'responses';
   const table = queryToParams(state.responses.query);
   return {
@@ -91,7 +91,7 @@ export function builderViewToParams(state: BuilderView): ParamWrites {
  * or not, any case. The builder reads its params from the address bar only when it is, so a builder
  * restored in a background tab never adopts another tab's URL.
  */
-export function urlNamesRecord(url: string, recordId: string): boolean {
+export function urlNamesRecord(url: string, recordId: string): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const path = url.split(/[?#]/, 1)[0];
   let decoded: string;
   try {

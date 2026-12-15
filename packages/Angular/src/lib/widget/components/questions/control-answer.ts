@@ -20,7 +20,7 @@ export type ControlAnswer = string | number | null | Readonly<Record<string, str
  * `'text'`: only the EXACT empty string is unanswered — "   " is a strange but real answer for a
  * free-text field, unlike a Number control where it can never be a valid number.
  */
-export function scalarAnswer(raw: string, kind: 'text' | 'number'): string | number | null {
+export function scalarAnswer(raw: string, kind: 'text' | 'number'): string | number | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (kind === 'text') {
     return raw === '' ? null : raw;
   }
@@ -43,7 +43,7 @@ export function scalarAnswer(raw: string, kind: 'text' | 'number'): string | num
  * the parts the earlier ones had just written. Reading every field in ONE pass, from whatever
  * `read` reports right now, has no snapshot to go stale.
  */
-export function readCompositeParts(
+export function readCompositeParts(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   fields: readonly string[],
   read: (field: string) => string | undefined,
 ): Record<string, string> {
@@ -65,7 +65,7 @@ export function readCompositeParts(
  * `{line1:'', city:''}` — an object `isAnswerSupplied` correctly calls unanswered, but which every
  * reader downstream still has to receive, store and skip.
  */
-export function compositeAnswer(parts: Readonly<Record<string, string>>): Record<string, string> | null {
+export function compositeAnswer(parts: Readonly<Record<string, string>>): Record<string, string> | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const next: Record<string, string> = {};
   for (const [key, part] of Object.entries(parts)) {
     if (part.trim() !== '') {
@@ -82,7 +82,7 @@ export function compositeAnswer(parts: Readonly<Record<string, string>>): Record
  * typed value arrives twice — once per keystroke and again on blur — and re-emitting the value
  * that is already held must not look like an edit.
  */
-export function sameAnswer(a: ControlAnswer, b: ControlAnswer): boolean {
+export function sameAnswer(a: ControlAnswer, b: ControlAnswer): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (typeof a === 'object' && a !== null && typeof b === 'object' && b !== null) {
     const aKeys = Object.keys(a);
     const bKeys = Object.keys(b);

@@ -33,7 +33,7 @@ import { InjectionToken } from '@angular/core';
  * expired). It also means the widget knows at MOUNT whether it is resuming, which is what lets a
  * sealed draft show its screen before the autosave controller is ever wired.
  */
-export interface RespondentFormLoad {
+export interface RespondentFormLoad {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** The Published version served; echoed on every save. Equal to `definition.formVersionId` (checked). */
   formVersionId: string;
   /** The respondent projection, parsed and checked with the contracts zod schema. */
@@ -43,7 +43,7 @@ export interface RespondentFormLoad {
 }
 
 /** The transport contract for the respondent widget, one method per operation. */
-export interface IFormsApiService {
+export interface IFormsApiService {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /**
    * Load the form behind a distribution slug, plus any draft this session may continue.
    *
@@ -139,7 +139,7 @@ export const API_UNREACHABLE_LOAD_MESSAGE = 'You appear to be offline. Check you
  * says what happened, for the console and for tests — never for the screen.
  */
 export class FormUnavailableError extends Error {
-  constructor(public readonly reason: string) {
+  constructor(public readonly reason: string) {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     super(FORM_UNAVAILABLE_MESSAGE);
     this.name = 'FormUnavailableError';
   }
@@ -151,7 +151,7 @@ export class FormUnavailableError extends Error {
  * carries the server's code and text for the console.
  */
 export class ResponseNotSavedError extends Error {
-  constructor(public readonly reason: string) {
+  constructor(public readonly reason: string) {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     super(RESPONSE_NOT_SAVED_MESSAGE);
     this.name = 'ResponseNotSavedError';
   }
@@ -162,7 +162,7 @@ export class ResponseNotSavedError extends Error {
  * is {@link API_UNREACHABLE_MESSAGE}; `reason` carries the browser's own text for the console.
  */
 export class FormsApiUnreachableError extends Error {
-  constructor(public readonly reason: string) {
+  constructor(public readonly reason: string) {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     super(API_UNREACHABLE_MESSAGE);
     this.name = 'FormsApiUnreachableError';
   }

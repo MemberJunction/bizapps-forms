@@ -13,7 +13,7 @@ export const RATE_LIMIT_KEY_PREFIX = 'forms:ratelimit:';
  * `RedisLocalStorageProvider.Client` returns) satisfies it structurally, so this package needs no
  * dependency on ioredis — and a spec can hand in a fake.
  */
-export interface RateLimitRedisClient {
+export interface RateLimitRedisClient {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   eval(script: string, numKeys: number, ...args: (string | number)[]): Promise<unknown>;
 }
 

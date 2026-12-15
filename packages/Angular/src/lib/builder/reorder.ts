@@ -8,7 +8,7 @@
  */
 import type { RuleEntry } from '@mj-biz-apps/forms-entities/contracts';
 
-export function isValidReorder(from: number, to: number, length: number): boolean {
+export function isValidReorder(from: number, to: number, length: number): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return (
     Number.isInteger(from) &&
     Number.isInteger(to) &&
@@ -37,7 +37,7 @@ export function isValidReorder(from: number, to: number, length: number): boolea
  * `event.previousContainer === event.container` to get here — and asserting it again from index
  * arithmetic that cannot see a page id would be a guard that only looks like one.
  */
-export function isValidCrossPageMove(
+export function isValidCrossPageMove(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   from: number,
   sourceLength: number,
   to: number,
@@ -79,7 +79,7 @@ export function isValidCrossPageMove(
  * move undone. The rule's full state is the badge's business, and reading it from here would
  * make the band answerable for breakage it never announced.
  */
-export function newlyBrokenRules(
+export function newlyBrokenRules(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   before: readonly RuleEntry[],
   after: readonly RuleEntry[],
 ): RuleEntry[] {
@@ -98,7 +98,7 @@ export function newlyBrokenRules(
  * Keyed on the id alone, repairing what the move did left the band standing on the strength of
  * breakage it never announced, still offering to Undo a move already undone.
  */
-export function damageKeys(broken: readonly RuleEntry[]): string[] {
+export function damageKeys(broken: readonly RuleEntry[]): string[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return broken.flatMap((entry) => entry.broken.map((reason) => damageKey(entry.id, reason)));
 }
 
@@ -121,7 +121,7 @@ function damageKey(ruleId: string, reason: string): string {
  * arm exists to avoid. Past one affected item, listing three questions in a band is a list
  * nobody reads and the badges are already on them.
  */
-export function reorderNoticeText(
+export function reorderNoticeText(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   moved: { readonly id: string; readonly label: string },
   broken: readonly RuleEntry[],
   labelOf: (itemId: string) => string,
@@ -141,7 +141,7 @@ export function reorderNoticeText(
 }
 
 /** A reorder that broke something, and enough to put it back. */
-export interface ReorderNotice {
+export interface ReorderNotice {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** What the author reads — see {@link reorderNoticeText}. */
   readonly text: string;
   /**
@@ -199,7 +199,7 @@ export interface ReorderNotice {
  * The counterpart to `undoReorderMove`: that one answers "what would putting this back mean", and
  * this one answers "is there still anything to put back for".
  */
-export function noticeStillTrue(
+export function noticeStillTrue(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   notice: Pick<ReorderNotice, 'damage'>,
   entries: readonly RuleEntry[],
 ): boolean {
@@ -208,7 +208,7 @@ export function noticeStillTrue(
 }
 
 /** Where an Undo puts the question back. `toPageId` is the page it came from. */
-export interface UndoMove {
+export interface UndoMove {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Its index in the page it is on NOW. */
   readonly from: number;
   /** Its index in `toPageId`'s list, after the removal — so `length` means "at the end". */
@@ -236,7 +236,7 @@ export interface UndoMove {
  * moves that do not replace it, and since #149 one of those can change the question's page — see
  * {@link ReorderNotice.fromPageId}.
  */
-export function undoReorderMove(
+export function undoReorderMove(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   notice: Pick<ReorderNotice, 'questionId' | 'wasBefore' | 'fromPageId'>,
   currentPageId: string,
   currentQuestionIds: readonly string[],

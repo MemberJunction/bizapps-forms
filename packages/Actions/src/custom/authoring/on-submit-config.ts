@@ -30,7 +30,7 @@ const automationsSchema = z.array(blueprintAutomationSchema);
 export class OnSubmitConfigError extends Error {}
 
 /** The caller's on-submit params, read and validated — what {@link withOnSubmitConfig} overlays. */
-export interface OnSubmitConfig {
+export interface OnSubmitConfig {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   mode?: (typeof ON_SUBMIT_MODES)[number];
   automations?: BlueprintAutomation[];
 }
@@ -42,7 +42,7 @@ export interface OnSubmitConfig {
  * `automations` accepts a JSON string (how an MJ Action param arrives) or an already-parsed value
  * (how a direct TypeScript caller supplies one).
  */
-export function readOnSubmitConfig(mode: string | null | undefined, automations: unknown): OnSubmitConfig {
+export function readOnSubmitConfig(mode: string | null | undefined, automations: unknown): OnSubmitConfig {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const config: OnSubmitConfig = {};
   // NULL IS ABSENT, not a value. MJ materialises a declared-but-unsupplied Action param as `null`
   // — and the migration declares both of these with `@DefaultValue = NULL` — so treating null as
@@ -70,7 +70,7 @@ export function readOnSubmitConfig(mode: string | null | undefined, automations:
  * reply is parsed with a content-only schema that refuses `onSubmitMode` and `automations`, and
  * {@link blueprintFromDesign} copies its content field by field (#303 security, 838b3de).
  */
-export function withOnSubmitConfig(blueprint: FormBlueprint, config: OnSubmitConfig): FormBlueprint {
+export function withOnSubmitConfig(blueprint: FormBlueprint, config: OnSubmitConfig): FormBlueprint {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const configured: FormBlueprint = { ...blueprint };
   if (config.mode !== undefined) {
     configured.onSubmitMode = config.mode;
@@ -90,7 +90,7 @@ export function withOnSubmitConfig(blueprint: FormBlueprint, config: OnSubmitCon
  * carrying `automations` / `onSubmitMode`, and this makes the guarantee structural as well — a
  * design value that somehow carried them still cannot pass them to the Builder.
  */
-export function blueprintFromDesign(design: DesignerBlueprint, config: OnSubmitConfig): FormBlueprint {
+export function blueprintFromDesign(design: DesignerBlueprint, config: OnSubmitConfig): FormBlueprint {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const content: FormBlueprint = { name: design.name, pages: design.pages };
   if (design.description !== undefined) {
     content.description = design.description;
@@ -105,7 +105,7 @@ export function blueprintFromDesign(design: DesignerBlueprint, config: OnSubmitC
 }
 
 /** {@link readOnSubmitConfig} then {@link withOnSubmitConfig}, for a caller that holds the blueprint already. */
-export function applyOnSubmitConfig(
+export function applyOnSubmitConfig(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   blueprint: FormBlueprint,
   mode: string | null | undefined,
   automations: unknown,

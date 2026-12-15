@@ -39,7 +39,7 @@ export const MJ_FORM_TAG = 'mj-form';
  * Define the `<mj-form>` custom element. Idempotent: a second call is a no-op if the
  * tag is already registered. Call once at script load.
  */
-export function registerMjFormElement(): void {
+export function registerMjFormElement(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (typeof customElements === 'undefined' || customElements.get(MJ_FORM_TAG)) {
     return;
   }

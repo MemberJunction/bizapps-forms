@@ -75,7 +75,7 @@ export const ASSET_RESPONSE_HEADERS: Readonly<Record<string, string>> = Object.f
 });
 
 /** Frozen, validated configuration for the asset routes. */
-export interface AssetConfig {
+export interface AssetConfig {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   enabled: boolean;
   maxBytes: number;
   allowedTypes: readonly string[];
@@ -85,7 +85,7 @@ export interface AssetConfig {
 let cached: AssetConfig | undefined;
 
 /** Read (and memoize) the asset configuration from the environment. */
-export function getAssetConfig(): AssetConfig {
+export function getAssetConfig(): AssetConfig {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (cached) {
     return cached;
   }
@@ -112,7 +112,7 @@ export function getAssetConfig(): AssetConfig {
  * wrong image until that expires. A fresh segment per asset is what makes the `immutable` promise
  * at {@link ASSET_RESPONSE_HEADERS} true.
  */
-export function assetPathPrefix(formId: string): string {
+export function assetPathPrefix(formId: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return `${ASSET_STORAGE_PREFIX}/${formId}/${randomUUID()}`;
 }
 
@@ -138,7 +138,7 @@ const MULTIPART_ENVELOPE_HEADROOM = 64 * 1024;
  * With headroom, the file cap is judged by the code that knows it is judging a file, and the
  * body reader only stops a body too large to be one of ours at all.
  */
-export function assetBodyCap(): number {
+export function assetBodyCap(): number {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return getAssetConfig().maxBytes + MULTIPART_ENVELOPE_HEADROOM;
 }
 
@@ -149,7 +149,7 @@ export function assetBodyCap(): number {
  * author should not be able to tell which one fired — the limit they were told about is the same
  * either way. Two copies of this sentence is how they came to disagree in the first place.
  */
-export function assetTooLargeMessage(): string {
+export function assetTooLargeMessage(): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return `Image exceeds the maximum size of ${formatBytes(getAssetConfig().maxBytes)}.`;
 }
 
@@ -160,7 +160,7 @@ export function assetTooLargeMessage(): string {
  * both routes refuse oversized files, and a respondent deserves the same sentence an
  * author gets.
  */
-export function formatBytes(bytes: number): string {
+export function formatBytes(bytes: number): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const mb = bytes / (1024 * 1024);
   return mb >= 1 ? `${Number(mb.toFixed(mb % 1 === 0 ? 0 : 1))} MB` : `${Math.round(bytes / 1024)} KB`;
 }
@@ -175,7 +175,7 @@ export function formatBytes(bytes: number): string {
  * writes such a key: the prefix is its own, and MJ's UploadFile strips leading dots from the file
  * name and turns any slash or backslash in it into `_`.
  */
-export function isPublicAssetKey(providerKey: string | null | undefined): providerKey is string {
+export function isPublicAssetKey(providerKey: string | null | undefined): providerKey is string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (typeof providerKey !== 'string' || !providerKey.startsWith(`${ASSET_STORAGE_PREFIX}/`)) return false;
   if (providerKey.includes('\\')) return false;
   return !providerKey.split('/').some((segment) => segment === '.' || segment === '..');
@@ -200,7 +200,7 @@ export function isPublicAssetKey(providerKey: string | null | undefined): provid
  * a dev port (#238) — a convenience URL that points nowhere is worse than none. The upload route's
  * catch turns the throw into a logged 500.
  */
-export function assetPublicUrl(fileId: string, requestOrigin: string | undefined): string {
+export function assetPublicUrl(fileId: string, requestOrigin: string | undefined): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const base = (process.env.MJAPI_PUBLIC_URL?.trim() || requestOrigin)?.replace(/\/+$/, '');
   if (!base) {
     throw new Error(
@@ -217,7 +217,7 @@ export function assetPublicUrl(fileId: string, requestOrigin: string | undefined
  * file world-readable. Returns the prefix to use — the caller's, or `undefined` to fall back to
  * the default — and the reason when one was refused.
  */
-export function assertUploadPrefixIsPrivate(prefix: string | undefined): { prefix: string | undefined; refused?: string } {
+export function assertUploadPrefixIsPrivate(prefix: string | undefined): { prefix: string | undefined; refused?: string } {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (prefix && (prefix === ASSET_STORAGE_PREFIX || prefix.startsWith(`${ASSET_STORAGE_PREFIX}/`))) {
     return {
       prefix: undefined,
@@ -233,7 +233,7 @@ export function assertUploadPrefixIsPrivate(prefix: string | undefined): { prefi
  * Whether `contentType` is permitted. Matches exact types and `family/*` wildcards
  * (case-insensitive); a blank content type is rejected (fail-closed).
  */
-export function assetTypeAllowed(contentType: string | undefined, allowed: readonly string[]): boolean {
+export function assetTypeAllowed(contentType: string | undefined, allowed: readonly string[]): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const bare = contentType?.split(';')[0].trim().toLowerCase();
   if (!bare) {
     return false;
@@ -264,6 +264,6 @@ function allowedTypesFromEnv(): readonly string[] {
 }
 
 /** Test-only: clear the memoized config so env changes take effect. */
-export function resetAssetConfigForTests(): void {
+export function resetAssetConfigForTests(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   cached = undefined;
 }

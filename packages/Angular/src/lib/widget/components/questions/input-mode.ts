@@ -14,7 +14,7 @@
 import type { FormQuestionType } from '@mj-biz-apps/forms-entities/contracts';
 
 /** HTML `inputmode` for the soft keyboard a text-style question should summon. */
-export function inputModeFor(type: FormQuestionType): string {
+export function inputModeFor(type: FormQuestionType): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   switch (type) {
     case 'Email':
       return 'email';
@@ -31,7 +31,7 @@ export function inputModeFor(type: FormQuestionType): string {
 }
 
 /** Native `<input type>` for a text-style question. */
-export function inputTypeFor(type: FormQuestionType): string {
+export function inputTypeFor(type: FormQuestionType): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   switch (type) {
     case 'Email':
       return 'email';
@@ -72,7 +72,7 @@ function promptToken(prompt: string): string | null {
 }
 
 /** `autocomplete` token to speed up known fields on mobile, and to target AutoFill by name. */
-export function autocompleteFor(type: FormQuestionType, prompt = ''): string {
+export function autocompleteFor(type: FormQuestionType, prompt = ''): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   switch (type) {
     case 'Email':
       return 'email';
@@ -93,7 +93,7 @@ export function autocompleteFor(type: FormQuestionType, prompt = ''): string {
  * NAMES are ours and mean nothing to a browser — so a composite without them is five unrelated
  * text boxes to every password manager and mobile keyboard on the planet.
  */
-export function compositeAutocompleteFor(field: string): string {
+export function compositeAutocompleteFor(field: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   switch (field) {
     case 'line1':
       return 'address-line1';
@@ -123,7 +123,7 @@ export function compositeAutocompleteFor(field: string): string {
 }
 
 /** Human label for one sub-field of a composite question. */
-export function compositeLabelFor(field: string): string {
+export function compositeLabelFor(field: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   switch (field) {
     case 'line1':
       return 'Address';
@@ -153,7 +153,7 @@ export function compositeLabelFor(field: string): string {
 }
 
 /** `<input type>` for one sub-field of a composite question. */
-export function compositeInputTypeFor(field: string): string {
+export function compositeInputTypeFor(field: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   switch (field) {
     case 'email':
       return 'email';

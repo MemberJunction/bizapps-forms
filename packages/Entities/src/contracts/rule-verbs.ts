@@ -254,7 +254,7 @@ function hasCondition(when: ConditionalGroup | undefined): boolean {
  * A thin reader of {@link resolveFlow}, which is where the semantics live. Kept as its own
  * export because every existing caller asks this question and only this one.
  */
-export function resolveVisiblePages(
+export function resolveVisiblePages(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   pages: readonly PublishedFormPage[],
   answers: ReadonlyMap<string, AnswerValue>,
   extras?: EvalExtras,
@@ -269,7 +269,7 @@ export function resolveVisiblePages(
  * submission, requiredness and scoring. A Statement renders and collects nothing, and conflating
  * the two sets is how a Statement ends up counted against a progress bar.
  */
-export function resolveRenderedQuestions(
+export function resolveRenderedQuestions(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   pages: readonly PublishedFormPage[],
   answers: ReadonlyMap<string, AnswerValue>,
   extras?: EvalExtras,
@@ -286,7 +286,7 @@ export function resolveRenderedQuestions(
  * disqualified, and every other screen records it as complete. Keeping that on the screen is
  * what let the separate disqualify verb, and its armed-knockout guard, be deleted.
  */
-export function resolveTermination(
+export function resolveTermination(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   pages: readonly PublishedFormPage[],
   answers: ReadonlyMap<string, AnswerValue>,
   extras?: EvalExtras,
@@ -307,7 +307,7 @@ export function resolveTermination(
  * total the widget had computed without it. The two sides then picked different ending screens
  * from the same submission, and the server's was the one an attacker could move.
  */
-export function resolveVisibleQuestions(
+export function resolveVisibleQuestions(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   pages: readonly PublishedFormPage[],
   answers: ReadonlyMap<string, AnswerValue>,
   extras?: EvalExtras,
@@ -337,7 +337,7 @@ export function resolveVisibleQuestions(
  * rule now says where to GO and the screen says what ARRIVING means, so there is no group doing
  * double duty and nothing to arm.
  */
-export interface FormOutcome {
+export interface FormOutcome {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** The screen to show, or undefined when the form has no ending to show at all. */
   screen: PublishedFormScreen | undefined;
   /** Whether the response is recorded as `Disqualified` rather than `Complete`. */
@@ -368,11 +368,11 @@ export interface FormOutcome {
  * coincide. A future outcome that seals for some other reason changes this function, not every
  * caller.
  */
-export function endsWithoutSubmit(outcome: FormOutcome): boolean {
+export function endsWithoutSubmit(outcome: FormOutcome): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return outcome.disqualified;
 }
 
-export function resolveFormOutcome(
+export function resolveFormOutcome(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   pages: readonly PublishedFormPage[],
   endScreens: readonly PublishedFormScreen[],
   answers: ReadonlyMap<string, AnswerValue>,

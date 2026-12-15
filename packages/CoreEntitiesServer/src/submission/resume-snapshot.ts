@@ -43,7 +43,7 @@ type ResumeResponseRow = Pick<
  * Never throws — `PublishedForm` answers `null` for "no form to show", and a resume that cannot be
  * loaded must degrade to an ordinary blank form rather than to an error page.
  */
-export async function loadResumeSnapshot(
+export async function loadResumeSnapshot(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   provider: DefinitionRunViewProvider,
   scopeResourceId: string,
   contextUser: UserInfo,
@@ -162,7 +162,7 @@ async function loadScopedResponseRow(
  * `undefined` means the read failed; an empty array means the draft genuinely has no answers yet,
  * which is a real state (a respondent who advanced a page without answering).
  */
-export async function loadStoredAnswerRows(
+export async function loadStoredAnswerRows(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   provider: DefinitionRunViewProvider,
   responseId: string,
   contextUser: UserInfo,

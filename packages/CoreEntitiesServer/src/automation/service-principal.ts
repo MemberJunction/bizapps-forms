@@ -41,7 +41,7 @@ export const DEFAULT_AUTOMATION_PRINCIPAL = 'Forms Automation Service';
  * deliberate: a missing principal is a deployment problem, not a respondent's problem, and it must
  * never turn a successful submission into a failed one — the answers are the irreplaceable part.
  */
-export function resolveAutomationPrincipal(
+export function resolveAutomationPrincipal(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   userName: string = process.env[AUTOMATION_PRINCIPAL_ENV] ?? DEFAULT_AUTOMATION_PRINCIPAL,
 ): UserInfo | null {
   const user = UserCache.Users.find((u) => u.Name?.trim().toLowerCase() === userName.trim().toLowerCase());

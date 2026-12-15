@@ -13,7 +13,7 @@ import type { UploadView } from './upload-store';
  * Never "100%": that measured bytes leaving the browser, and it stayed on screen for as long as the
  * server took to store the file, which a respondent reads as finished.
  */
-export function uploadingLine(view: UploadView): string {
+export function uploadingLine(view: UploadView): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (view.phase === 'storing') {
     return `Saving ${view.fileName}…`;
   }

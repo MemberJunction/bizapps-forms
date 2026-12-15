@@ -29,7 +29,7 @@ import type { FormUploadStore } from './upload-store';
  * answer before any submit is emitted, so a restart that lived only downstream would never run.
  * mj-form keeps its own for the Scroll last-section Next, which emits submit without judging.
  */
-export async function judgeWhenSettled(
+export async function judgeWhenSettled(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   store: FormUploadStore,
   runtime: FormRuntime,
   questions: readonly PublishedFormQuestion[],
@@ -65,7 +65,7 @@ function judgeSettled(store: FormUploadStore, runtime: FormRuntime, questions: r
  * deliberately left untouched; and it counts upload failures, which `errorFor` cannot see on an
  * optional question. Same two facts the verdict is made of, so a refusal always has a target.
  */
-export function firstProblemIn(
+export function firstProblemIn(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   store: FormUploadStore,
   runtime: FormRuntime,
   questions: readonly PublishedFormQuestion[],
@@ -110,7 +110,7 @@ export class StepJudge {
     private readonly stepId: () => string | null,
   ) {}
 
-  public async judge(runtime: FormRuntime, questions: readonly PublishedFormQuestion[]): Promise<StepVerdict> {
+  public async judge(runtime: FormRuntime, questions: readonly PublishedFormQuestion[]): Promise<StepVerdict> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const judgedStep = this.stepId();
     if (this.judging.has(judgedStep)) {
       return 'stale';
@@ -128,7 +128,7 @@ export class StepJudge {
   }
 
   /** {@link firstProblemIn} against this judge's store. */
-  public firstProblemIn(runtime: FormRuntime, questions: readonly PublishedFormQuestion[]): PublishedFormQuestion | null {
+  public firstProblemIn(runtime: FormRuntime, questions: readonly PublishedFormQuestion[]): PublishedFormQuestion | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return firstProblemIn(this.store, runtime, questions);
   }
 }

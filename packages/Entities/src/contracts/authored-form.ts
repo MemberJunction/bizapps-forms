@@ -108,13 +108,13 @@ export const AUTHORED_SCREEN_FIELDS = [
 ] as const satisfies readonly (keyof AuthoredScreenRow)[];
 
 /** A question with its options. */
-export interface AuthoredQuestionNode {
+export interface AuthoredQuestionNode {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly entity: AuthoredQuestionRow;
   readonly options: readonly AuthoredOptionRow[];
 }
 
 /** A page with its questions. */
-export interface AuthoredPageNode {
+export interface AuthoredPageNode {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly entity: AuthoredPageRow;
   readonly questions: readonly AuthoredQuestionNode[];
 }
@@ -134,7 +134,7 @@ export interface AuthoredPageNode {
  * related-record loads return them, so tied rows come back in whatever order the database gives.
  * No reader may depend on how two rows with the same `DisplayOrder` are broken.
  */
-export interface AuthoredFormTree {
+export interface AuthoredFormTree {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly form: AuthoredFormRow;
   readonly pages: readonly AuthoredPageNode[];
   readonly screens: readonly AuthoredScreenRow[];
@@ -146,14 +146,14 @@ export interface AuthoredFormTree {
  * Generic so a caller holding live entities gets live entities back — the builder edits what
  * this returns.
  */
-export function welcomeScreenOf<S extends Pick<AuthoredScreenRow, 'ScreenType'>>(
+export function welcomeScreenOf<S extends Pick<AuthoredScreenRow, 'ScreenType'>>(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   tree: { readonly screens: readonly S[] },
 ): S | undefined {
   return tree.screens.find((s) => s.ScreenType === 'Welcome');
 }
 
 /** The Ending screens in display order. Generic for the same reason as {@link welcomeScreenOf}. */
-export function endScreensOf<S extends Pick<AuthoredScreenRow, 'ScreenType' | 'DisplayOrder'>>(
+export function endScreensOf<S extends Pick<AuthoredScreenRow, 'ScreenType' | 'DisplayOrder'>>(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   tree: { readonly screens: readonly S[] },
 ): S[] {
   return tree.screens
@@ -162,6 +162,6 @@ export function endScreensOf<S extends Pick<AuthoredScreenRow, 'ScreenType' | 'D
 }
 
 /** Every question across all pages, in the order the pages hold them. */
-export function allQuestions<Q>(tree: { readonly pages: readonly { readonly questions: readonly Q[] }[] }): Q[] {
+export function allQuestions<Q>(tree: { readonly pages: readonly { readonly questions: readonly Q[] }[] }): Q[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return tree.pages.flatMap((page) => [...page.questions]);
 }

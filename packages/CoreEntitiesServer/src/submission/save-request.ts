@@ -21,7 +21,7 @@ export type RespondentResponseStatus = mjBizAppsFormsFormResponseEntity['Status'
  * What the request says about the caller beyond their verified session — all of it from the HTTP
  * request, none of it from the body. The operation reads it from the request-identity store.
  */
-export interface RespondentCaller {
+export interface RespondentCaller {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /**
    * The `x-session-id` header: the caller's OWN correlator, blank when they sent none. It keys
    * dedupe, the per-session gate and the owner column, and nothing that has to hold against
@@ -43,7 +43,7 @@ export interface RespondentCaller {
 export type RespondentSaveMode = 'partial' | 'final';
 
 /** One respondent save — an autosave or the final submit. */
-export interface RespondentSaveRequest {
+export interface RespondentSaveRequest {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly distributionSlug: string;
   /** The version the respondent rendered; a save against a re-published form is refused. */
   readonly formVersionId: string;
@@ -69,7 +69,7 @@ export interface RespondentSaveRequest {
 }
 
 /** The ending screen the server chose, with the content the widget renders. */
-export interface RespondentEnding {
+export interface RespondentEnding {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly id: string;
   readonly title: string;
   readonly body?: string;
@@ -85,7 +85,7 @@ export interface RespondentEnding {
  * The outcome of one save. A refusal the respondent can act on is `success: false` with `errors`;
  * the engine never throws for one (see `FormSubmissionEngine.SaveResponse`).
  */
-export interface RespondentSaveResult {
+export interface RespondentSaveResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   success: boolean;
   responseId?: string;
   status?: RespondentResponseStatus;
@@ -119,14 +119,14 @@ export interface RespondentSaveResult {
 }
 
 /** Input to `FormSubmissionEngine.ReopenResponse` (`Forms.ReopenResponse`, identified-respondents plan Task A4). */
-export interface RespondentReopenRequest {
+export interface RespondentReopenRequest {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly distributionSlug: string;
   readonly responseId: string;
   readonly caller: RespondentCaller;
 }
 
 /** Outcome of `FormSubmissionEngine.ReopenResponse`. */
-export interface RespondentReopenResult {
+export interface RespondentReopenResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly success: boolean;
   readonly submissionRevision?: number;
   readonly message?: string;

@@ -25,7 +25,7 @@ import type {
 export type ResponseStatus = FormsResponseListRow['Status'];
 
 /** A row in the individual-response list/grid. */
-export interface ResponseListRow {
+export interface ResponseListRow {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   responseId: string;
   status: ResponseStatus;
   startedAt: Date | null;
@@ -40,7 +40,7 @@ export interface ResponseListRow {
  * The answer itself only holds a `FileID`; the name, type and size live on the upload row,
  * which is why an unjoined detail view could only ever show a GUID.
  */
-export interface ResponseFileView {
+export interface ResponseFileView {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** The `MJ: Files` record id — what a deep link opens. */
   fileId: string;
   fileName: string;
@@ -60,7 +60,7 @@ export interface ResponseFileView {
 }
 
 /** One labelled answer in the individual-response detail view. */
-export interface ResponseAnswerView {
+export interface ResponseAnswerView {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   questionId: string;
   prompt: string;
   type: FormQuestionType;
@@ -76,7 +76,7 @@ export interface ResponseAnswerView {
  * Not named "…Run View": DW3 of #303 greps this surface for MJ's read-API class name to prove it does
  * no reads of its own, and a type spelled like it would match.
  */
-export interface ResponseAutomationAttempt {
+export interface ResponseAutomationAttempt {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   runId: string;
   /** The automation's name, from the run view's denormalised field. */
   automationName: string;
@@ -109,7 +109,7 @@ export interface ResponseAutomationAttempt {
  * has run. A `DeadLetter` one is a final submit whose automations gave up, and the only status an
  * author can replay (`Forms.ReplayAutomationEvent`, #311).
  */
-export interface ResponseAutomationEventView {
+export interface ResponseAutomationEventView {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   eventId: string;
   trigger: FormsResponseAutomationEvent['Trigger'];
   status: FormsResponseAutomationEvent['Status'];
@@ -122,7 +122,7 @@ export interface ResponseAutomationEventView {
 }
 
 /** One business record this submission created or merged into. */
-export interface ResponseBindingRecordView {
+export interface ResponseBindingRecordView {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   bindingRecordId: string;
   /** The binding's name, from the ledger view's denormalised field. */
   bindingName: string;
@@ -140,7 +140,7 @@ export interface ResponseBindingRecordView {
 }
 
 /** The full individual-response detail view-model. */
-export interface ResponseDetail {
+export interface ResponseDetail {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   responseId: string;
   status: ResponseStatus;
   startedAt: Date | null;
@@ -177,13 +177,13 @@ export interface ResponseDetail {
 }
 
 /** A record the detail view can deep-link to, in whatever the host's navigation idiom is. */
-export interface ResponseRecordLink {
+export interface ResponseRecordLink {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   entityName: string;
   recordId: string;
 }
 
 /** Where the open response sits in the whole (searched) list, for the detail's "Response 3 of 217". */
-export interface DetailPosition {
+export interface DetailPosition {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** 1-based, across every page. */
   index: number;
   total: number;

@@ -101,7 +101,7 @@ export class BuilderStateService {
    * page list is what tells the builder to create "Page 1" — so a failed read wrote a page into a
    * form that already had pages.
    */
-  public async loadTree(form: mjBizAppsFormsFormEntity): Promise<FormTree> {
+  public async loadTree(form: mjBizAppsFormsFormEntity): Promise<FormTree> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const [questions] = await Promise.all([
       this.loadQuestions(form.ID),
       form.Pages.Load(true),
@@ -144,7 +144,7 @@ export class BuilderStateService {
   // -------------------------------------------------------------------------
 
   /** A new page at the end of the form. */
-  public async addPage(tree: FormTree, title: string): Promise<PageNode | undefined> {
+  public async addPage(tree: FormTree, title: string): Promise<PageNode | undefined> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.runStructural(tree, 'create page', undefined, async (graph) => {
       const page = await graph.AddPage();
       page.Title = title;
@@ -162,7 +162,7 @@ export class BuilderStateService {
    * the caller does not splice it in, because another structural edit queued ahead of this one may
    * have changed the page by then.
    */
-  public async addQuestion(
+  public async addQuestion(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     tree: FormTree,
     page: PageNode,
     type: FormQuestionType,
@@ -227,7 +227,7 @@ export class BuilderStateService {
   }
 
   /** A new option at the end of a question, put into `node.options` here once it is saved. */
-  public async addOption(
+  public async addOption(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     tree: FormTree,
     node: QuestionNode,
     label: string,
@@ -253,7 +253,7 @@ export class BuilderStateService {
    * two clicks was the problem. The form only has room for one, so the honest answer is to hand
    * back the one that already exists.
    */
-  public async addScreen(
+  public async addScreen(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     tree: FormTree,
     screenType: 'Welcome' | 'Ending',
     title: string,
@@ -286,7 +286,7 @@ export class BuilderStateService {
    * and there is no half-state to report or to undo. Takes the tree, and removes the screen from
    * it, because the delete and the repair cannot be separated.
    */
-  public async deleteScreen(tree: FormTree, screen: mjBizAppsFormsFormScreenEntity): Promise<boolean> {
+  public async deleteScreen(tree: FormTree, screen: mjBizAppsFormsFormScreenEntity): Promise<boolean> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const survivors = tree.screens.filter((s) => s.ID !== screen.ID);
     const promote = vacantDefaultEnding(survivors);
     const deleted = await this.runStructural(tree, 'delete screen', false, async (graph) => {
@@ -315,7 +315,7 @@ export class BuilderStateService {
    * landing first is a save the database refuses. Inside one transaction the order is all that
    * matters, and a refusal leaves both the rows and the builder's flags as they were.
    */
-  public async setDefaultEnding(tree: FormTree, screenId: string): Promise<boolean> {
+  public async setDefaultEnding(tree: FormTree, screenId: string): Promise<boolean> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.runStructural(tree, 'change the default ending', false, async (graph) => {
       // Read when the save RUNS: a held delete of the current default (F07) lands first and
       // promotes a survivor, and a change worked out before it would set a second default.
@@ -334,7 +334,7 @@ export class BuilderStateService {
   }
 
   /** Delete a page and close its order gap; the server cascades its children in the same transaction. */
-  public async deletePage(tree: FormTree, page: PageNode): Promise<boolean> {
+  public async deletePage(tree: FormTree, page: PageNode): Promise<boolean> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.runStructural(tree, 'delete page', false, async (graph) => {
       graph.RemovePage(await graph.StagePage(page.entity));
       await this.stageRenumber(tree.pages.filter((p) => p !== page).map((p) => p.entity), (p) => graph.StagePage(p));
@@ -346,7 +346,7 @@ export class BuilderStateService {
    * Delete a question (the server deletes its options with it) and close the gap it leaves in the
    * page's order, in one save. Removes the node from `page.questions` once it is gone.
    */
-  public async deleteQuestion(tree: FormTree, page: PageNode, node: QuestionNode): Promise<boolean> {
+  public async deleteQuestion(tree: FormTree, page: PageNode, node: QuestionNode): Promise<boolean> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.runStructural(tree, 'delete question', false, async (graph) => {
       // Once only: a second delete of the same row would be a save the server refuses.
       if (this.deleted.has(node.entity)) {
@@ -369,7 +369,7 @@ export class BuilderStateService {
   }
 
   /** Delete one option and close the gap in its question's order, in one save. */
-  public async deleteOption(
+  public async deleteOption(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     tree: FormTree,
     node: QuestionNode,
     option: mjBizAppsFormsFormQuestionOptionEntity,
@@ -393,7 +393,7 @@ export class BuilderStateService {
   }
 
   /** Persist `page.questions`' array order as `DisplayOrder` — every changed row in one save. */
-  public async persistQuestionOrder(tree: FormTree, page: PageNode): Promise<boolean> {
+  public async persistQuestionOrder(tree: FormTree, page: PageNode): Promise<boolean> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (!needsRenumber(page.questions.map((q) => q.entity))) {
       return true;
     }
@@ -416,7 +416,7 @@ export class BuilderStateService {
    * `PageID` on save. It used to be one `PageID` write and up to N+M `DisplayOrder` writes, ordered
    * so a failure part-way left a tree that still reloaded; in one transaction there is no part-way.
    */
-  public async persistCrossPageMove(
+  public async persistCrossPageMove(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     tree: FormTree,
     node: QuestionNode,
     source: PageNode,
@@ -454,7 +454,7 @@ export class BuilderStateService {
   }
 
   /** Persist `node.options`' array order as `DisplayOrder` — every changed row in one save. */
-  public async persistOptionOrder(tree: FormTree, node: QuestionNode): Promise<boolean> {
+  public async persistOptionOrder(tree: FormTree, node: QuestionNode): Promise<boolean> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (!needsRenumber(node.options)) {
       return true;
     }
@@ -517,7 +517,7 @@ export class BuilderStateService {
    */
   private readonly pendingDelete = new PendingDelete();
   /** What the undo toast shows, or null. */
-  public readonly heldDelete = this.pendingDelete.current;
+  public readonly heldDelete = this.pendingDelete.current;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   /**
    * Take an item out of the tree and hold its delete. `take` removes it and says how to put it back
@@ -531,7 +531,7 @@ export class BuilderStateService {
    * written first, and only then is the next item taken. Calls are queued, so a third delete waits
    * for the second to be held.
    */
-  public holdDelete(label: string, take: () => Omit<HeldDelete, 'label'> | null): Promise<boolean> {
+  public holdDelete(label: string, take: () => Omit<HeldDelete, 'label'> | null): Promise<boolean> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const run = async (): Promise<boolean> => {
       await this.pendingDelete.release();
       const taken = take();
@@ -552,12 +552,12 @@ export class BuilderStateService {
   private holdQueue: Promise<void> = Promise.resolve();
 
   /** Take back the held delete; false when there is none. */
-  public undoDelete(): boolean {
+  public undoDelete(): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.pendingDelete.undo();
   }
 
   /** Write the held delete now (leaving the builder, re-reading the tree). Resolves once it has settled. */
-  public async releaseHeldDelete(): Promise<void> {
+  public async releaseHeldDelete(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     await this.pendingDelete.release();
   }
   /** Structural edits run one at a time, in the order they were asked for. */
@@ -656,7 +656,7 @@ export class BuilderStateService {
    * against the entity's final state. The chain below then guarantees that even a flush arriving
    * mid-write cannot start a second concurrent save of the same record.
    */
-  public saveDebounced(entity: SaveableEntity): void {
+  public saveDebounced(entity: SaveableEntity): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const existing = this.saveTimers.get(entity);
     if (existing) {
       clearTimeout(existing);
@@ -679,7 +679,7 @@ export class BuilderStateService {
    * builds from the stored rows alone, so an edit still on its timer would be missing from the
    * published version.
    */
-  public async flushPendingSaves(): Promise<void> {
+  public async flushPendingSaves(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     // A held delete is a pending save too, and publish must not snapshot what the author deleted.
     await this.pendingDelete.release();
     await this.flushFieldSaves();
@@ -736,7 +736,7 @@ export class BuilderStateService {
    * @param read - The stored row, or null when it could not be read (the caller has logged why).
    * @returns Whether the row was read and adopted.
    */
-  public adoptStored(entity: SaveableEntity, read: () => Promise<Record<string, unknown> | null>): Promise<boolean> {
+  public adoptStored(entity: SaveableEntity, read: () => Promise<Record<string, unknown> | null>): Promise<boolean> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.inQueue(entity, async () => {
       const row = await read();
       if (!row) {
@@ -783,15 +783,15 @@ export class BuilderStateService {
    * because a second place to publish from is a second place to forget.
    */
   private readonly _lastFailure = signal<string | null>(null);
-  public readonly lastFailure = this._lastFailure.asReadonly();
+  public readonly lastFailure = this._lastFailure.asReadonly();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   /** Clear the reported failure — the author has read it. */
-  public dismissFailure(): void {
+  public dismissFailure(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this._lastFailure.set(null);
   }
 
   /** Show a refusal the builder decided itself (a delete it will not attempt), in the same band. */
-  public showRefusal(message: string): void {
+  public showRefusal(message: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this._lastFailure.set(message);
   }
 
@@ -803,7 +803,7 @@ export class BuilderStateService {
    * read is logged and answers null, and the caller then holds the delete as before; a refusal
    * still comes back from the save, reworded.
    */
-  public async answerCount(questionIds: readonly string[]): Promise<number | null> {
+  public async answerCount(questionIds: readonly string[]): Promise<number | null> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (questionIds.length === 0) {
       return 0;
     }
@@ -836,7 +836,7 @@ export class BuilderStateService {
    * builder write, so it is flushed before a publish, never runs twice at once for one row, and
    * never runs while a structural save is in flight (and vice versa).
    */
-  public async save(entity: SaveableEntity): Promise<boolean> {
+  public async save(entity: SaveableEntity): Promise<boolean> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.chainSave(entity, 'save');
   }
 

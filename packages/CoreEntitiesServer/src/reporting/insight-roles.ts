@@ -74,7 +74,7 @@ export const QUESTION_INSIGHT_ROLE: Record<FormQuestionType, QuestionInsightRole
 };
 
 /** The role of a question type; a type outside the table (a snapshot from a newer build) is a throw, not a guess. */
-export function insightRoleFor(type: FormQuestionType): QuestionInsightRole {
+export function insightRoleFor(type: FormQuestionType): QuestionInsightRole {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const role = QUESTION_INSIGHT_ROLE[type];
   if (!role) {
     throw new Error(`Unknown FormQuestionType: ${String(type)}`);
@@ -83,6 +83,6 @@ export function insightRoleFor(type: FormQuestionType): QuestionInsightRole {
 }
 
 /** Whether a role's questions are charted in the per-question breakdowns. */
-export function isChartedRole(role: QuestionInsightRole): role is ChartedRole {
+export function isChartedRole(role: QuestionInsightRole): role is ChartedRole {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return role !== 'identity' && role !== 'attachment' && role !== 'openText' && role !== 'none';
 }

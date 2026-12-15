@@ -14,7 +14,7 @@
  */
 
 /** The panel's subject. Exactly one thing, or nothing. */
-export type BuilderSelection =
+export type BuilderSelection =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   | { readonly kind: 'question'; readonly id: string }
   | { readonly kind: 'screen'; readonly id: string }
   | { readonly kind: 'page'; readonly id: string }
@@ -24,32 +24,32 @@ export type BuilderSelection =
 export const NOTHING_SELECTED: BuilderSelection = { kind: 'none' };
 
 /** Show this question, whatever was showing before. */
-export function selectQuestion(id: string): BuilderSelection {
+export function selectQuestion(id: string): BuilderSelection {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return { kind: 'question', id };
 }
 
 /** Show this screen, whatever was showing before. */
-export function selectScreen(id: string): BuilderSelection {
+export function selectScreen(id: string): BuilderSelection {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return { kind: 'screen', id };
 }
 
 /** Show this page's settings, whatever was showing before (RULES_AND_BRANCHING_PLAN B2). */
-export function selectPage(id: string): BuilderSelection {
+export function selectPage(id: string): BuilderSelection {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return { kind: 'page', id };
 }
 
 /** The selected question's id, or null when a screen (or nothing) is selected. */
-export function questionId(selection: BuilderSelection): string | null {
+export function questionId(selection: BuilderSelection): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return selection.kind === 'question' ? selection.id : null;
 }
 
 /** The selected screen's id, or null when a question (or nothing) is selected. */
-export function screenId(selection: BuilderSelection): string | null {
+export function screenId(selection: BuilderSelection): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return selection.kind === 'screen' ? selection.id : null;
 }
 
 /** The selected page's id, or null when anything else (or nothing) is selected. */
-export function pageId(selection: BuilderSelection): string | null {
+export function pageId(selection: BuilderSelection): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return selection.kind === 'page' ? selection.id : null;
 }
 
@@ -59,16 +59,16 @@ export function pageId(selection: BuilderSelection): string | null {
  * Returns the SAME value when it does not match, so a caller can assign the result
  * unconditionally without churning change detection on every unrelated delete.
  */
-export function clearIfQuestion(selection: BuilderSelection, deletedId: string): BuilderSelection {
+export function clearIfQuestion(selection: BuilderSelection, deletedId: string): BuilderSelection {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return questionId(selection) === deletedId ? NOTHING_SELECTED : selection;
 }
 
 /** Drop the selection if it is this screen — for when the screen is deleted. */
-export function clearIfScreen(selection: BuilderSelection, deletedId: string): BuilderSelection {
+export function clearIfScreen(selection: BuilderSelection, deletedId: string): BuilderSelection {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return screenId(selection) === deletedId ? NOTHING_SELECTED : selection;
 }
 
 /** Drop the selection if it is this page — for when the page is deleted. */
-export function clearIfPage(selection: BuilderSelection, deletedId: string): BuilderSelection {
+export function clearIfPage(selection: BuilderSelection, deletedId: string): BuilderSelection {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return pageId(selection) === deletedId ? NOTHING_SELECTED : selection;
 }

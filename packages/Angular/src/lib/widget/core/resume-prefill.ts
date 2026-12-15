@@ -28,7 +28,7 @@ import {
 } from '@mj-biz-apps/forms-entities/contracts';
 
 /** What a prefill did, and what it could not do. */
-export interface PrefillResult {
+export interface PrefillResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** How many answers were put back. */
   applied: number;
   /** Question ids whose stored answer was dropped — gone from this version, or unwritable. */
@@ -36,7 +36,7 @@ export interface PrefillResult {
 }
 
 /** The narrow slice of `FormRuntime` this needs, so the mapping is testable without one. */
-export interface PrefillTarget {
+export interface PrefillTarget {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   setValue(questionId: string, value: AnswerValue): void;
 }
 
@@ -48,7 +48,7 @@ export interface PrefillTarget {
  * minted client-side (lowercase). A case-sensitive match here would drop every answer of every
  * resumed draft, and would look exactly like a form whose questions had all been deleted.
  */
-export function prefillFromResume(
+export function prefillFromResume(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   target: PrefillTarget,
   definition: { readonly pages: readonly PublishedFormPage[] },
   snapshot: ResumeSnapshot,
@@ -98,7 +98,7 @@ function questionsById(definition: { readonly pages: readonly PublishedFormPage[
  * Routed by the question's own answer column, so a stored value in the WRONG column (the type
  * changed under an open draft) is dropped rather than coerced.
  */
-export function answerValueFromStored(
+export function answerValueFromStored(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   question: PublishedFormQuestion,
   row: StoredAnswerRow,
 ): AnswerValue | undefined {

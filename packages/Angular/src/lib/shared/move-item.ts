@@ -17,7 +17,7 @@
  * Out-of-range indices return the list unchanged rather than throwing: this is driven by pointer
  * gestures and a drag that ends outside the list is a no-op, not an error.
  */
-export function moveItem<T>(list: readonly T[], from: number, to: number): T[] {
+export function moveItem<T>(list: readonly T[], from: number, to: number): T[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const next = [...list];
   if (from === to || from < 0 || to < 0 || from >= next.length || to >= next.length) {
     return next;

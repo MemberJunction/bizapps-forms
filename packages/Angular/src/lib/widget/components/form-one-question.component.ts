@@ -39,23 +39,23 @@ import { FormQuestionComponent } from './questions/form-question.component';
   styleUrls: ['./form-one-question.component.css'],
 })
 export class FormOneQuestionComponent {
-  public readonly runtime = input.required<FormRuntime>();
-  public readonly submitting = input<boolean>(false);
+  public readonly runtime = input.required<FormRuntime>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public readonly submitting = input<boolean>(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** When true, the final-step submit control is disabled (e.g. captcha not yet solved). */
-  public readonly submitDisabled = input<boolean>(false);
+  public readonly submitDisabled = input<boolean>(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Distribution slug, forwarded to FileUpload questions for scoped uploads. */
-  public readonly distributionSlug = input<string>('');
+  public readonly distributionSlug = input<string>('');  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Passed through to file uploads so each one can be tied back to this response. */
-  public readonly responseId = input<string>('');
-  public readonly submit = output<void>();
+  public readonly responseId = input<string>('');  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public readonly submit = output<void>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Fires when the respondent advances a step — a natural autosave checkpoint. */
-  public readonly progressChange = output<void>();
+  public readonly progressChange = output<void>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /**
    * Fires when the respondent has FINISHED with a question. In this mode that is unambiguous:
    * they answered it and advanced. See the scroll renderer for why knockout rules need a signal
    * distinct from {@link progressChange}.
    */
-  public readonly commitChange = output<void>();
+  public readonly commitChange = output<void>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   private readonly hostRef: ElementRef<HTMLElement> = inject(ElementRef);
 

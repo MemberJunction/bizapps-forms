@@ -49,7 +49,7 @@ export type DistributionWindowRefusal = 'not-yet-open' | 'closed';
  * A switched-off or non-Active link is `'closed'` even when its `OpenAt` is in the future: the
  * author has taken it out of service, and "opens later" would promise something that is not so.
  */
-export function distributionWindowRefusal(
+export function distributionWindowRefusal(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   dist: mjBizAppsFormsFormDistributionEntityType,
   now: Date,
 ): DistributionWindowRefusal | undefined {
@@ -70,7 +70,7 @@ export function distributionWindowRefusal(
  * on. Phrased as the refusal rather than as "is open" because both callers act on the negative,
  * and a predicate its callers must invert is one `!` away from being read backwards.
  */
-export function distributionWindowClosed(
+export function distributionWindowClosed(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   dist: mjBizAppsFormsFormDistributionEntityType,
   now: Date,
 ): boolean {

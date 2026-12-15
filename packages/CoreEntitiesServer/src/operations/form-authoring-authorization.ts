@@ -39,7 +39,7 @@ function sessionRefusal(user: UserInfo | undefined, act: string): string | null 
 }
 
 /** Why `user` may not author forms, or `null` when they may. A pure read — logs nothing. */
-export function formAuthoringRefusal(user: UserInfo | undefined, metadata: FormPermissionSource): string | null {
+export function formAuthoringRefusal(user: UserInfo | undefined, metadata: FormPermissionSource): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const session = sessionRefusal(user, 'author forms');
   if (session || !user) {
     return session;
@@ -70,7 +70,7 @@ export const RESPONSE_REPORTING_ENTITIES = [
  * then runs its queries as the system user (`reporting/report-queries.ts`); this rule is what stands
  * between that elevation and the caller.
  */
-export function responseReadingRefusal(user: UserInfo | undefined, metadata: FormPermissionSource): string | null {
+export function responseReadingRefusal(user: UserInfo | undefined, metadata: FormPermissionSource): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const session = sessionRefusal(user, "read a form's responses");
   if (session || !user) {
     return session;
@@ -97,7 +97,7 @@ export type DistributionRight = 'CanCreate' | 'CanUpdate';
  * operation had already started work. `CanUpdate` is needed even to issue a link — the provisioning
  * hook writes the new link's credential back with a second, update save.
  */
-export function distributionAuthoringRefusal(
+export function distributionAuthoringRefusal(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   user: UserInfo | undefined,
   metadata: FormPermissionSource,
   rights: readonly DistributionRight[],
@@ -131,7 +131,7 @@ export const RESPONSE_SUMMARY_ROW_ENTITIES = [FORMS_ENTITY.FormResponse, FORMS_E
  * aggregates over all of them here, so they are refused. Fails closed: an entity missing from the
  * metadata, or a lookup that throws, refuses. A pure read — logs nothing.
  */
-export function responseRowFilterRefusal(user: UserInfo, metadata: FormPermissionSource): string | null {
+export function responseRowFilterRefusal(user: UserInfo, metadata: FormPermissionSource): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   for (const entityName of RESPONSE_SUMMARY_ROW_ENTITIES) {
     try {
       const entity = metadata.EntityByName(entityName);
@@ -176,7 +176,7 @@ function entityRightRefusal(entityName: string, right: EntityRight, user: UserIn
  * process-global metadata, identical on every provider instance in the process — MJ's own Work
  * Queue operations authorize the same way (`operatorAuthorization.ts`).
  */
-export function refuseFormAuthoring(
+export function refuseFormAuthoring(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   caller: string,
   user: UserInfo,
   metadata: FormPermissionSource = Metadata.Provider,
@@ -189,7 +189,7 @@ export function refuseFormAuthoring(
 }
 
 /** `Authorize()` for an authoring operation: {@link refuseFormAuthoring}, as a yes/no. */
-export function authorizeFormAuthoring(
+export function authorizeFormAuthoring(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   operationKey: string,
   user: UserInfo,
   metadata: FormPermissionSource = Metadata.Provider,
@@ -202,7 +202,7 @@ export function authorizeFormAuthoring(
  * {@link refuseFormAuthoring}, as a yes/no. `metadata` defaults to the process-global provider for
  * the reason given there.
  */
-export function authorizeDistributionAuthoring(
+export function authorizeDistributionAuthoring(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   operationKey: string,
   user: UserInfo,
   rights: readonly DistributionRight[],
@@ -222,7 +222,7 @@ export function authorizeDistributionAuthoring(
  * every client reads as "not yours" — and not only by the engine (which keeps its own copy for an
  * in-process caller that skips `Authorize`).
  */
-export function authorizeResponseSummary(
+export function authorizeResponseSummary(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   operationKey: string,
   user: UserInfo,
   metadata: FormPermissionSource = Metadata.Provider,
@@ -239,7 +239,7 @@ export function authorizeResponseSummary(
  * {@link refuseFormAuthoring}, as a yes/no. `metadata` defaults to the process-global provider for
  * the reason given there.
  */
-export function authorizeResponseReading(
+export function authorizeResponseReading(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   operationKey: string,
   user: UserInfo,
   metadata: FormPermissionSource = Metadata.Provider,

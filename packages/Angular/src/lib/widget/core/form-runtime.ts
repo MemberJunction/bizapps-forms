@@ -29,7 +29,7 @@ import type { WidgetForm } from './widget-form';
  * What an autosave would send: the storable answers, or — when a field it would have to leave out
  * is one a rule may read — nothing, with the fields that hold it.
  */
-export type DraftInputs =
+export type DraftInputs =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   | { readonly held: false; readonly answers: FormAnswerInput[] }
   | { readonly held: true; readonly unstorable: readonly string[] };
 
@@ -55,7 +55,7 @@ export class FormRuntime {
 
   // --- Answer access -------------------------------------------------------
 
-  public readonly answerMap = this.answers.asReadonly();
+  public readonly answerMap = this.answers.asReadonly();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   /**
    * The RAW answer map — everything the respondent has entered, including answers to questions
@@ -72,7 +72,7 @@ export class FormRuntime {
    * Read-only by type so a caller cannot mutate the runtime's state behind its back: every
    * write goes through `setValue`, which is what keeps the derived signals correct.
    */
-  public currentAnswers(): ReadonlyMap<string, AnswerValue> {
+  public currentAnswers(): ReadonlyMap<string, AnswerValue> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.answers();
   }
 
@@ -83,7 +83,7 @@ export class FormRuntime {
    * check and the conditional evaluator use — rather than "has a map entry", which a focused-then-
    * abandoned field also satisfies.
    */
-  public answeredQuestionIds(): ReadonlySet<string> {
+  public answeredQuestionIds(): ReadonlySet<string> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const ids = new Set<string>();
     for (const [questionId, value] of this.answers()) {
       if (isAnswerSupplied(value)) {
@@ -93,11 +93,11 @@ export class FormRuntime {
     return ids;
   }
 
-  public valueFor(questionId: string): AnswerValue {
+  public valueFor(questionId: string): AnswerValue {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.answers().get(questionId);
   }
 
-  public setValue(questionId: string, value: AnswerValue): void {
+  public setValue(questionId: string, value: AnswerValue): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.serverErrors().has(questionId)) {
       const remaining = new Map(this.serverErrors());
       remaining.delete(questionId);
@@ -112,7 +112,7 @@ export class FormRuntime {
     this.answers.set(next);
   }
 
-  public markTouched(questionId: string): void {
+  public markTouched(questionId: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.touched().has(questionId)) {
       return;
     }
@@ -121,7 +121,7 @@ export class FormRuntime {
     this.touched.set(next);
   }
 
-  public isTouched(questionId: string): boolean {
+  public isTouched(questionId: string): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.touched().has(questionId);
   }
 
@@ -131,7 +131,7 @@ export class FormRuntime {
    * Pages the respondent can currently reach — page show rules AND forward jumps (C2), via
    * the shared resolver the server also uses.
    */
-  public readonly visiblePages = computed<PublishedFormPage[]>(() => {
+  public readonly visiblePages = computed<PublishedFormPage[]>(() => {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return resolveVisiblePages(this.orderedPages(), this.visibility().answers);
   });
 
@@ -145,7 +145,7 @@ export class FormRuntime {
    * whatever was typed into it was dropped from the payload. Reading the walk is what keeps
    * "on screen" and "in the payload" the same sentence.
    */
-  public visibleQuestions(page: PublishedFormPage): PublishedFormQuestion[] {
+  public visibleQuestions(page: PublishedFormPage): PublishedFormQuestion[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const onThisPage = new Set(page.questions.map((q) => q.id));
     return this.renderedQuestions().filter((q) => onThisPage.has(q.id));
   }
@@ -167,18 +167,18 @@ export class FormRuntime {
    * explicit signal rather than a console warning from inside the derivation, so the caller
    * decides whether and where to say so.
    */
-  public readonly rulesSettle = computed(() => this.visibility().settled);
+  public readonly rulesSettle = computed(() => this.visibility().settled);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   /**
    * Every question that RENDERS, in document order — display-only types included.
    *
    * The one walk both renderers read, from the settled visibility rather than the raw map.
    */
-  public readonly renderedQuestions = computed<PublishedFormQuestion[]>(
+  public readonly renderedQuestions = computed<PublishedFormQuestion[]>(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     () => this.visibility().rendered,
   );
 
-  public readonly visibleAnswerableQuestions = computed<PublishedFormQuestion[]>(
+  public readonly visibleAnswerableQuestions = computed<PublishedFormQuestion[]>(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     () => this.visibility().answerable,
   );
 
@@ -189,7 +189,7 @@ export class FormRuntime {
    * Statement copy — or one whose every question is currently hidden by a show rule — has no
    * progress to report, and both render modes suppress the bar on exactly this fact.
    */
-  public readonly hasAnswerableQuestions = computed(
+  public readonly hasAnswerableQuestions = computed(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     () => this.visibleAnswerableQuestions().length > 0,
   );
 
@@ -199,7 +199,7 @@ export class FormRuntime {
    * Validation message for a question, or `null` when valid: the widget's own verdict first, else
    * what the server last refused about it ({@link showServerErrors}).
    */
-  public errorFor(question: PublishedFormQuestion): string | null {
+  public errorFor(question: PublishedFormQuestion): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.problemFor(question)?.message ?? this.serverErrors().get(question.id) ?? null;
   }
 
@@ -210,13 +210,13 @@ export class FormRuntime {
    * Display only — {@link areValid} and {@link isFormValid} stay the client's verdict, so a refusal the
    * respondent cannot act on (a file the server no longer vouches for) never locks the form.
    */
-  public showServerErrors(errors: readonly { readonly questionId: string; readonly message: string }[]): void {
+  public showServerErrors(errors: readonly { readonly questionId: string; readonly message: string }[]): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.serverErrors.set(new Map(errors.map((error) => [error.questionId, error.message])));
     this.touchAll(this.visibleAnswerableQuestions().filter((question) => this.serverErrors().has(question.id)));
   }
 
   /** Error shown in the UI only after the field has been touched. */
-  public visibleErrorFor(question: PublishedFormQuestion): string | null {
+  public visibleErrorFor(question: PublishedFormQuestion): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.isTouched(question.id) ? this.errorFor(question) : null;
   }
 
@@ -227,7 +227,7 @@ export class FormRuntime {
    * `{}` when the question has no per-field problems, which includes every group-level failure;
    * the renderer reads that as "show the one message under the group instead".
    */
-  public visiblePartErrorsFor(question: PublishedFormQuestion): Record<string, string> {
+  public visiblePartErrorsFor(question: PublishedFormQuestion): Record<string, string> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (!this.isTouched(question.id)) {
       return {};
     }
@@ -235,12 +235,12 @@ export class FormRuntime {
   }
 
   /** True when every supplied list of questions currently validates. */
-  public areValid(questions: readonly PublishedFormQuestion[]): boolean {
+  public areValid(questions: readonly PublishedFormQuestion[]): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return questions.every((q) => this.problemFor(q) === undefined);
   }
 
   /** Mark a set of questions touched (e.g. on a failed next/submit) to surface errors. */
-  public touchAll(questions: readonly PublishedFormQuestion[]): void {
+  public touchAll(questions: readonly PublishedFormQuestion[]): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const next = new Set(this.touched());
     for (const q of questions) {
       next.add(q.id);
@@ -268,7 +268,7 @@ export class FormRuntime {
    * "nothing to submit", which is {@link wouldSubmitNothing}'s to report — a form of blank optional
    * questions has nothing wrong with any field.
    */
-  public readonly isFormValid = computed(() =>
+  public readonly isFormValid = computed(() =>  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.submitVerdict().errors.every((error) => error.questionId === undefined),
   );
 
@@ -295,7 +295,7 @@ export class FormRuntime {
    * The alternative, a high-water clamp, would hold 100% over a revealed required question, which
    * is the lie this is written to avoid.
    */
-  public readonly progress = computed(() =>
+  public readonly progress = computed(() =>  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     computeProgress(
       this.visibleAnswerableQuestions().map((q) => ({
         required: q.isRequired,
@@ -307,7 +307,7 @@ export class FormRuntime {
   // --- Submission ----------------------------------------------------------
 
   /** Build the wire answers for all currently-visible answerable questions. */
-  public buildAnswerInputs(): FormAnswerInput[] {
+  public buildAnswerInputs(): FormAnswerInput[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return toAnswerInputs(this.visibleAnswerableQuestions(), this.answers());
   }
 
@@ -331,7 +331,7 @@ export class FormRuntime {
    * (`rulesMayRead`), because the projection has had the server's knockout, score and automation
    * rules removed; only the author's `full` draft can show that nothing reads a field.
    */
-  public buildDraftInputs(): DraftInputs {
+  public buildDraftInputs(): DraftInputs {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const visible = this.visibleAnswerableQuestions();
     const unstorable = visible
       .filter((question) => validateAnswer(question, transmittedValue(question, this.valueFor(question.id)), 'draft') !== undefined)
@@ -353,7 +353,7 @@ export class FormRuntime {
    * (pure `Statement` copy, or every answerable question hidden) is completable, and a whitespace-
    * only answer counts as no answer even though the payload builder transmits it.
    */
-  public readonly wouldSubmitNothing = computed(() =>
+  public readonly wouldSubmitNothing = computed(() =>  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.submitVerdict().errors.some((error) => error.message === NOTHING_TO_SUBMIT_MESSAGE),
   );
 

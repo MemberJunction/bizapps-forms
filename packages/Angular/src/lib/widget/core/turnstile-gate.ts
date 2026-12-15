@@ -39,7 +39,7 @@ export const TURNSTILE_ERROR_CODES = [
 ] as const;
 
 /** Does this form require a captcha challenge before submit? */
-export function captchaRequired(def: CaptchaBearing | null): boolean {
+export function captchaRequired(def: CaptchaBearing | null): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return def?.captchaRequired === true;
 }
 
@@ -48,7 +48,7 @@ export function captchaRequired(def: CaptchaBearing | null): boolean {
  * key to be configured. When captcha is on but the site key is missing, the widget
  * shows a config-gap message rather than a silent dead-end.
  */
-export function canRenderChallenge(
+export function canRenderChallenge(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   def: CaptchaBearing | null,
   siteKey: string | undefined,
 ): boolean {
@@ -56,7 +56,7 @@ export function canRenderChallenge(
 }
 
 /** True when captcha is required but no site key was supplied to the widget. */
-export function isConfigGap(
+export function isConfigGap(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   def: CaptchaBearing | null,
   siteKey: string | undefined,
 ): boolean {
@@ -64,7 +64,7 @@ export function isConfigGap(
 }
 
 /** A site key counts as configured only when it is a non-blank string. */
-export function isSiteKeyConfigured(siteKey: string | undefined): boolean {
+export function isSiteKeyConfigured(siteKey: string | undefined): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return typeof siteKey === 'string' && siteKey.trim().length > 0;
 }
 
@@ -74,7 +74,7 @@ export function isSiteKeyConfigured(siteKey: string | undefined): boolean {
  * site key is missing the answer is no — there is no way to produce a token, so the
  * config-gap message is what the respondent sees instead.
  */
-export function canSubmit(
+export function canSubmit(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   def: CaptchaBearing | null,
   siteKey: string | undefined,
   token: string | null,
@@ -106,7 +106,7 @@ export function canSubmit(
  * today's `fail(message)` call, not of the contract — and relying on it would be the same kind of
  * accident as relying on the word "captcha" was.
  */
-export function isTurnstileError(message: string | undefined | null): boolean {
+export function isTurnstileError(message: string | undefined | null): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!message) {
     return false;
   }

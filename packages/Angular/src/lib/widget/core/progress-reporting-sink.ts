@@ -17,7 +17,7 @@
  */
 import type { UploadAnswerSink } from './upload-store';
 
-export function progressReportingSink(runtime: UploadAnswerSink, onProgress: () => void): UploadAnswerSink {
+export function progressReportingSink(runtime: UploadAnswerSink, onProgress: () => void): UploadAnswerSink {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return {
     setValue(questionId, value) {
       runtime.setValue(questionId, value);

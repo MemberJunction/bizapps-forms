@@ -45,7 +45,7 @@ export const LEGACY_ON_SUBMIT_ACTION_NAMES = [
 export type LegacyOnSubmitActionName = (typeof LEGACY_ON_SUBMIT_ACTION_NAMES)[number];
 
 /** One legacy hook, as an automation would express it. */
-export interface LegacyAutomationDefinition {
+export interface LegacyAutomationDefinition {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** The MJ Action name. Resolved to an ActionID when the automation row is written. */
   actionName: LegacyOnSubmitActionName;
   /** Run order, matching the order the legacy list fired them in. */

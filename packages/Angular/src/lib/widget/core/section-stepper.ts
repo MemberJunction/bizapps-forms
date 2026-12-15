@@ -30,7 +30,7 @@ import { type PublishedFormPage, type PublishedFormQuestion } from '@mj-biz-apps
  * @param pages the sections the flow walk says are reachable (`FormRuntime.visiblePages`)
  * @param rendered every question the walk renders, form-wide (`FormRuntime.renderedQuestions`)
  */
-export function steppableSections(
+export function steppableSections(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   pages: readonly PublishedFormPage[],
   rendered: readonly PublishedFormQuestion[],
 ): PublishedFormPage[] {

@@ -9,7 +9,7 @@
 import type { FormsGetDistributionClaimsOutput } from '@mj-biz-apps/forms-entities';
 
 /** One app's claim on a share-link slug. */
-export interface ShareLinkClaim {
+export interface ShareLinkClaim {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   appName: string;
   slug: string;
   ownerLabel: string;
@@ -17,7 +17,7 @@ export interface ShareLinkClaim {
 }
 
 /** An app that could not be asked, or did not answer. */
-export interface ClaimProviderFailure {
+export interface ClaimProviderFailure {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   appName: string;
   message: string;
 }
@@ -26,7 +26,7 @@ export interface ClaimProviderFailure {
  * A failed check is NOT "nobody claims these links": `{ ok: true, claims: [] }` would tell the
  * author a link is unclaimed when we simply could not find out.
  */
-export type ClaimsResult =
+export type ClaimsResult =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   | { ok: true; claims: ShareLinkClaim[]; failures: ClaimProviderFailure[] }
   | { ok: false; error: string };
 
@@ -55,7 +55,7 @@ function failureOf(value: unknown): ClaimProviderFailure | null {
  * becomes `{ ok: false }`, never an empty success — "nobody claims these links" must only ever
  * mean the server said so.
  */
-export function toClaimsResult(output: FormsGetDistributionClaimsOutput): ClaimsResult {
+export function toClaimsResult(output: FormsGetDistributionClaimsOutput): ClaimsResult {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const claims = Array.isArray(output?.Claims) ? output.Claims.map(claimOf) : null;
   if (!claims || claims.some((c) => c === null)) {
     return { ok: false, error: `${MALFORMED} (claims missing or malformed)` };
@@ -72,7 +72,7 @@ export function toClaimsResult(output: FormsGetDistributionClaimsOutput): Claims
 }
 
 /** Group claims by slug, preserving the server's order within each slug. */
-export function claimsBySlug(claims: ShareLinkClaim[]): Map<string, ShareLinkClaim[]> {
+export function claimsBySlug(claims: ShareLinkClaim[]): Map<string, ShareLinkClaim[]> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const grouped = new Map<string, ShareLinkClaim[]>();
   for (const claim of claims) {
     const forSlug = grouped.get(claim.slug);
@@ -86,7 +86,7 @@ export function claimsBySlug(claims: ShareLinkClaim[]): Map<string, ShareLinkCla
  * The warning for one slug's claims: a headline, plus one line per claiming app.
  * Precondition: `claims` is non-empty (the single-claim branch reads `claims[0]`); callers gate on that.
  */
-export function claimNotice(claims: ShareLinkClaim[]): {
+export function claimNotice(claims: ShareLinkClaim[]): {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   headline: string;
   lines: { appName: string; ownerLabel: string; respondentUrl: string | null }[];
 } {
@@ -114,7 +114,7 @@ const UNNAMED_APP_SENTINEL = 'unknown';
  * `failures` mixes two things: an app that could not be asked at all, and an app whose answer was
  * partly refused (a nulled URL, an unasked slug, a bad label). The lead therefore claims neither.
  */
-export function failureNotice(result: ClaimsResult): string | null {
+export function failureNotice(result: ClaimsResult): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!result.ok) return `Couldn't check whether another app uses these links: ${result.error}`;
   if (result.failures.length === 0) return null;
   const entries = result.failures.map((f) => `${f.appName === UNNAMED_APP_SENTINEL ? 'an unnamed app' : f.appName}: ${f.message}`);

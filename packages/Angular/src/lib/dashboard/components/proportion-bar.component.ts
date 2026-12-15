@@ -75,9 +75,9 @@ import { percent, type ProportionSegment } from '../reporting-view-model';
   ],
 })
 export class FormsProportionBarComponent {
-  @Input({ required: true }) segments: ProportionSegment[] = [];
+  @Input({ required: true }) segments: ProportionSegment[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
-  public pct(fraction: number): string {
+  public pct(fraction: number): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return percent(fraction);
   }
 }

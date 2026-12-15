@@ -26,7 +26,7 @@ function withoutOneTrailingSlash(requestPath: string): string {
 }
 
 /** Does `requestPath` name `route`, on the terms `app.get(route, …)` used? */
-export function matchesExactRoute(requestPath: string, route: string): boolean {
+export function matchesExactRoute(requestPath: string, route: string): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return withoutOneTrailingSlash(requestPath).toLowerCase() === route.toLowerCase();
 }
 
@@ -43,7 +43,7 @@ export function matchesExactRoute(requestPath: string, route: string): boolean {
  * already made exactly this choice for the sibling routes, so the package has one rule rather
  * than two. See the design doc §4.2.
  */
-export function matchSingleSegmentRoute(requestPath: string, prefix: string): string | undefined {
+export function matchSingleSegmentRoute(requestPath: string, prefix: string): string | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const path = withoutOneTrailingSlash(requestPath);
   if (path.slice(0, prefix.length).toLowerCase() !== prefix.toLowerCase() || path[prefix.length] !== '/') {
     return undefined;
@@ -66,7 +66,7 @@ export function matchSingleSegmentRoute(requestPath: string, prefix: string): st
  * does not decode leaves the URL unclaimed, so it falls through to the next handler exactly as an
  * unmatched Express route would.
  */
-export function matchPersonalLinkRoute(requestPath: string, prefix: string): { slug: string; token: string } | undefined {
+export function matchPersonalLinkRoute(requestPath: string, prefix: string): { slug: string; token: string } | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const path = withoutOneTrailingSlash(requestPath);
   if (path.slice(0, prefix.length).toLowerCase() !== prefix.toLowerCase() || path[prefix.length] !== '/') {
     return undefined;

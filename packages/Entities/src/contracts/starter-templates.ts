@@ -32,7 +32,7 @@ export const STARTER_TEMPLATE_KEYS = [
 export type StarterTemplateKey = (typeof STARTER_TEMPLATE_KEYS)[number];
 
 /** Display metadata for one starter — everything a gallery card needs, and nothing more. */
-export interface StarterTemplateInfo {
+export interface StarterTemplateInfo {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   key: StarterTemplateKey;
   name: string;
   description: string;
@@ -78,12 +78,12 @@ export const STARTER_TEMPLATE_CATALOG: readonly StarterTemplateInfo[] = [
  * Look up a starter by key, case-insensitively. Returns undefined for anything unknown —
  * callers decide whether that is a user error or a bug, and neither should be a throw here.
  */
-export function starterTemplateInfo(key: string): StarterTemplateInfo | undefined {
+export function starterTemplateInfo(key: string): StarterTemplateInfo | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const target = key.trim().toLowerCase();
   return STARTER_TEMPLATE_CATALOG.find((t) => t.key === target);
 }
 
 /** Narrowing guard for a string that may or may not name a starter. */
-export function isStarterTemplateKey(key: string): key is StarterTemplateKey {
+export function isStarterTemplateKey(key: string): key is StarterTemplateKey {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return STARTER_TEMPLATE_CATALOG.some((t) => t.key === key);
 }

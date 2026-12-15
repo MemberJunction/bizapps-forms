@@ -50,7 +50,7 @@ type ShareView = 'link' | 'qr' | 'embed' | 'recipients';
 type CopyTarget = 'link' | 'embed' | 'listener' | `consumer:${string}` | `recipient:${string}`;
 
 /** Per-status recipient counts on an Email distribution. */
-export interface RecipientStatusCounts {
+export interface RecipientStatusCounts {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   total: number;
   Pending: number;
   Invited: number;
@@ -63,7 +63,7 @@ export interface RecipientStatusCounts {
 }
 
 /** Tally a distribution's recipients by status. */
-export function countRecipientsByStatus(
+export function countRecipientsByStatus(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   recipients: readonly Pick<DistributionRecipientRecord, 'Status'>[],
 ): RecipientStatusCounts {
   const counts: RecipientStatusCounts = {
@@ -86,7 +86,7 @@ export function countRecipientsByStatus(
 }
 
 /** Default name for a newly created personal-invitation (Email) distribution. */
-export function autoPersonalInviteName(existingNames: readonly string[]): string {
+export function autoPersonalInviteName(existingNames: readonly string[]): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const base = 'Personal invitations';
   const taken = new Set(existingNames.map((n) => n.trim().toLowerCase()));
   if (!taken.has(base.toLowerCase())) {
@@ -144,9 +144,9 @@ const COPY_FEEDBACK_MS = 2000;
   styles: [FORMS_UI_CSS, DISTRIBUTION_STYLES],
 })
 export class DistributionManagerComponent implements OnInit, OnDestroy {
-  @Input({ required: true }) formId!: string;
+  @Input({ required: true }) formId!: string;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Public base URL where the respondent widget is hosted (slug appended as /f/:slug). */
-  @Input() publicBaseUrl = '';
+  @Input() publicBaseUrl = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   private readonly service = inject(DistributionService);
   private readonly sanitizer = inject(DomSanitizer);

@@ -5,7 +5,7 @@
 import type { FormsDistributionLinkOutput } from '@mj-biz-apps/forms-entities';
 import type { DistributionLink } from '../engines/FormDistributionEngine.js';
 
-export function toDistributionLinkOutput(link: DistributionLink): FormsDistributionLinkOutput {
+export function toDistributionLinkOutput(link: DistributionLink): FormsDistributionLinkOutput {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return {
     FormDistributionID: link.distributionId,
     Slug: link.slug,

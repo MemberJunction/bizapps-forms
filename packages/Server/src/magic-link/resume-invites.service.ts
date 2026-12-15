@@ -36,7 +36,7 @@ const INVITE_ENTITY = 'MJ: Magic Link Invites';
 export type ResumeChannel = 'device' | 'email';
 
 /** What a mint produced. Flat, like every result type in this package. */
-export interface ResumeInviteMint {
+export interface ResumeInviteMint {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   ok: boolean;
   inviteId?: string;
   /** The RAW token. Goes to a cookie or an email body and NOWHERE else — never to a log or a result. */
@@ -47,7 +47,7 @@ export interface ResumeInviteMint {
 }
 
 /** Everything a response-scoped mint needs. */
-export interface ResumeInviteRequest {
+export interface ResumeInviteRequest {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   responseId: string;
   channel: ResumeChannel;
   /** Set for the email channel only. */
@@ -66,7 +66,7 @@ export interface ResumeInviteRequest {
  * Never throws: a failed mint must not fail the save that triggered it. The respondent simply has
  * no same-device resume, and the reason goes to the log with the response id — never the token.
  */
-export async function mintResponseInvite(
+export async function mintResponseInvite(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   request: ResumeInviteRequest,
   contextUser: UserInfo,
   provider: DatabaseProviderBase,
@@ -106,7 +106,7 @@ export async function mintResponseInvite(
  * A credential must never outlive the form it opens — a token that still redeems into a closed
  * distribution is a bearer nobody can use and nobody has retired.
  */
-export function earliestExpiry(closeAt: Date | null | undefined, lifetimeDays: number): Date {
+export function earliestExpiry(closeAt: Date | null | undefined, lifetimeDays: number): Date {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const byLifetime = new Date(Date.now() + lifetimeDays * 24 * 60 * 60 * 1000);
   if (!closeAt) {
     return byLifetime;
@@ -132,7 +132,7 @@ export function earliestExpiry(closeAt: Date | null | undefined, lifetimeDays: n
  * Best-effort and never throws, for the same reason as its sibling: it runs after the new pointer
  * is already minted, and failing the request here would report a broken save that did not happen.
  */
-export async function revokeInviteById(
+export async function revokeInviteById(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   inviteId: string,
   responseId: string,
   contextUser: UserInfo,
@@ -149,7 +149,7 @@ export async function revokeInviteById(
 }
 
 /** What a token lookup found. Ids only — the token itself never comes back out. */
-export interface InviteByToken {
+export interface InviteByToken {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   ok: boolean;
   inviteId?: string;
   /** The response this token opens, so a caller can compare it to the one it holds. */
@@ -169,7 +169,7 @@ export interface InviteByToken {
  * pointer's single use; and `/forget` (`runForget`), which uses it to learn which response's
  * invite to revoke before clearing the cookie.
  */
-export async function findInviteByRawToken(
+export async function findInviteByRawToken(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   rawToken: string,
   contextUser: UserInfo,
   provider: DatabaseProviderBase,

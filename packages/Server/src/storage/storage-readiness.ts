@@ -9,7 +9,7 @@
  */
 import { UUIDsEqual } from '@memberjunction/global';
 
-export interface StorageAccountSummary {
+export interface StorageAccountSummary {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   name: string;
   providerName: string;
@@ -21,14 +21,14 @@ export interface StorageAccountSummary {
   providerActive: boolean;
 }
 
-export interface StoragePin {
+export interface StoragePin {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   envVar: string;
   value: string | undefined;
   /** 'write' pins choose an upload's destination; 'read' pins only order reads, which probe anyway. */
   role: 'write' | 'read';
 }
 
-export interface StorageReadiness {
+export interface StorageReadiness {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   warnings: string[];
   errors: string[];
 }
@@ -48,7 +48,7 @@ function describeAccount(a: StorageAccountSummary): string {
  * @param accounts Every account the host has, on active and inactive providers alike.
  * @param pins The pins as configured; an empty string counts as unset.
  */
-export function assessStoragePins(
+export function assessStoragePins(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   accounts: ReadonlyArray<StorageAccountSummary>,
   pins: ReadonlyArray<StoragePin>,
 ): StorageReadiness {

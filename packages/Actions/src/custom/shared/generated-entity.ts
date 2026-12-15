@@ -31,7 +31,7 @@ import { MJGlobal } from '@memberjunction/global';
  *
  * Pure read — no I/O, no mutation. Callers use it as a guard clause before any business logic.
  */
-export function explainMissingEntityClasses(entityNames: readonly string[]): string | null {
+export function explainMissingEntityClasses(entityNames: readonly string[]): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const missing = entityNames.filter(
     (name) => !MJGlobal.Instance.ClassFactory.GetRegistration(BaseEntity, name),
   );

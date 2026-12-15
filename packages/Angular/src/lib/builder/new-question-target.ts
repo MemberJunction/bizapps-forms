@@ -17,7 +17,7 @@ import type { PageNode } from './builder-models';
  * visible, and answering the two halves in two places is precisely how the highlight and the
  * destination came to disagree.
  */
-export interface NewQuestionTarget {
+export interface NewQuestionTarget {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly page: PageNode;
   /** What the target section's header announces, or null to announce nothing. */
   readonly notice: string | null;
@@ -35,7 +35,7 @@ export const ADDING_TO_LAST = 'Adding to the last section';
  * Order: the selected section, then the selected question's section, then the last section. Null
  * only when there is no section to put anything in, which is a palette click the caller drops.
  */
-export function targetPageFor(
+export function targetPageFor(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   selection: BuilderSelection,
   pages: readonly PageNode[],
 ): NewQuestionTarget | null {

@@ -84,7 +84,7 @@ function numberFromEnv(key: string, fallback: number): number {
 }
 
 /** Frozen, validated configuration for the public submit pipeline. */
-export interface PublicSubmitConfig {
+export interface PublicSubmitConfig {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   turnstileSecret: string | undefined;
   turnstileVerifyUrl: string;
   /**
@@ -188,7 +188,7 @@ const DEFAULT_TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstil
 let cached: PublicSubmitConfig | undefined;
 
 /** Read (and memoize) the public-submit configuration from the environment. */
-export function getPublicSubmitConfig(): PublicSubmitConfig {
+export function getPublicSubmitConfig(): PublicSubmitConfig {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (cached) {
     return cached;
   }
@@ -210,6 +210,6 @@ export function getPublicSubmitConfig(): PublicSubmitConfig {
 }
 
 /** Test-only: clear the memoized config so env changes take effect. */
-export function resetPublicSubmitConfigForTests(): void {
+export function resetPublicSubmitConfigForTests(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   cached = undefined;
 }

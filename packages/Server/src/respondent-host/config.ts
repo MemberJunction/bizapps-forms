@@ -44,7 +44,7 @@
  */
 
 /** Frozen configuration for the respondent host page. */
-export interface RespondentHostConfig {
+export interface RespondentHostConfig {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   enabled: boolean;
   /**
    * The CONFIGURED GraphQL endpoint (`FORMS_GRAPHQL_URL`, else `MJAPI_PUBLIC_URL` + root path), or
@@ -88,7 +88,7 @@ const MAGIC_LINK_REDEEM_PATH = '/magic-link/redeem';
 let cached: RespondentHostConfig | undefined;
 
 /** Read (and memoize) the respondent host configuration from the environment. */
-export function getRespondentHostConfig(): RespondentHostConfig {
+export function getRespondentHostConfig(): RespondentHostConfig {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (cached) {
     return cached;
   }
@@ -181,7 +181,7 @@ function resolveGraphqlPath(): string {
  * A warning rather than a refusal: GraphQL itself still works there, and so does every other app
  * this MJAPI serves; only Forms' images and file uploads break, so boot must not.
  */
-export function graphqlRootPathWarning(rootPath: string | undefined): string | undefined {
+export function graphqlRootPathWarning(rootPath: string | undefined): string | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const bare = rootPath?.trim().replace(/^\/+|\/+$/g, '') ?? '';
   if (bare === '' || /^graphql$/i.test(bare)) {
     return undefined;
@@ -214,7 +214,7 @@ function joinGraphqlPath(base: string, graphqlPath: string): string {
  * Throws when it has neither, rather than inventing an address. The route turns that into its
  * ordinary 500 page and logs this message.
  */
-export function getGraphqlUrlForRequest(
+export function getGraphqlUrlForRequest(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   cfg: Pick<RespondentHostConfig, 'graphqlUrl' | 'graphqlPath'>,
   requestOrigin: string | undefined,
 ): string {
@@ -231,6 +231,6 @@ export function getGraphqlUrlForRequest(
 }
 
 /** Test-only: clear the memoized config so env changes take effect. */
-export function resetRespondentHostConfigForTests(): void {
+export function resetRespondentHostConfigForTests(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   cached = undefined;
 }

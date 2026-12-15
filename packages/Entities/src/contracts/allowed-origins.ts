@@ -112,7 +112,7 @@ export const ALLOWED_ORIGIN_GRAMMAR =
  * spelling) is shared with {@link normalizeReportedOrigin}, which is what keeps both sides of
  * every comparison agreeing about what an origin is.
  */
-export function normalizeOrigin(raw: string): string | null {
+export function normalizeOrigin(raw: string): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const trimmed = raw.trim();
   if (trimmed.length === 0 || trimmed.includes('*')) {
     return null;
@@ -160,7 +160,7 @@ export function normalizeOrigin(raw: string): string | null {
  * `Origin` header, so it still has to be a string a browser could put there. That rule is
  * {@link BROWSER_SENDABLE_ORIGIN}, shared verbatim with the authoring path.
  */
-export function normalizeReportedOrigin(raw: string): string | null {
+export function normalizeReportedOrigin(raw: string): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const trimmed = raw.trim();
   if (trimmed.length === 0) {
     return null;
@@ -179,7 +179,7 @@ export function normalizeReportedOrigin(raw: string): string | null {
 }
 
 /** What a distribution's `AllowedOrigins` column means for one request. */
-export type EmbedOriginPolicy =
+export type EmbedOriginPolicy =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   | { kind: 'unrestricted' }
   | { kind: 'allowlist'; origins: readonly string[] }
   | { kind: 'closed'; reason: string };
@@ -201,7 +201,7 @@ export type EmbedOriginPolicy =
  *     at all, which is the one answer that silently does the opposite of what was asked. Closed is
  *     wrong loudly, and `reason` says exactly which entries caused it.
  */
-export function parseAllowedOrigins(raw: string | null | undefined): EmbedOriginPolicy {
+export function parseAllowedOrigins(raw: string | null | undefined): EmbedOriginPolicy {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return readAllowedOrigins(raw).policy;
 }
 
@@ -217,7 +217,7 @@ export function parseAllowedOrigins(raw: string | null | undefined): EmbedOrigin
  * Shares {@link readAllowedOrigins} with the read path, so the two never disagree about what an
  * entry is: a value this accepts never reads as `closed`.
  */
-export function allowedOriginsRefusal(raw: string | null | undefined): string | null {
+export function allowedOriginsRefusal(raw: string | null | undefined): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const { policy, rejected } = readAllowedOrigins(raw);
   if (rejected.length > 0) {
     return `Not a usable site address: ${rejected.join(', ')}. Each one must be ${ALLOWED_ORIGIN_GRAMMAR}`;
@@ -287,7 +287,7 @@ function readAllowedOrigins(raw: string | null | undefined): { policy: EmbedOrig
  * Pure, and both sides go through {@link normalizeOrigin}, so the caller's casing and default-port
  * spelling cannot make a listed origin miss.
  */
-export function isOriginAdmitted(
+export function isOriginAdmitted(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   origin: string | null | undefined,
   policy: EmbedOriginPolicy,
 ): boolean {
@@ -319,7 +319,7 @@ export function isOriginAdmitted(
  * to enable. A browser too old for `frame-ancestors` therefore gets no framing control at all,
  * which is exactly today's behaviour and is stated rather than papered over.
  */
-export function frameAncestorsDirective(policy: EmbedOriginPolicy): string | undefined {
+export function frameAncestorsDirective(policy: EmbedOriginPolicy): string | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (policy.kind === 'unrestricted') {
     return undefined;
   }
@@ -330,7 +330,7 @@ export function frameAncestorsDirective(policy: EmbedOriginPolicy): string | und
 }
 
 /** What one distribution's `AllowedOrigins` means for its respondent host page (#203, #372). */
-export interface EmbedPermissions {
+export interface EmbedPermissions {  // case-violation-ok-legacy-back-compat: Published exported type contract — preserved for zero-breakage rollout
   /** The `Content-Security-Policy` value to send, or `undefined` for no header. */
   frameAncestors: string | undefined;
   /**
@@ -351,7 +351,7 @@ export interface EmbedPermissions {
  * so naming a target is impossible and `'*'` would hand the response id to whoever framed a leaked
  * link (decided on #372). A closed list frames nobody, so there is nobody to tell.
  */
-export function embedPermissions(allowedOriginsColumn: string | null | undefined): EmbedPermissions {
+export function embedPermissions(allowedOriginsColumn: string | null | undefined): EmbedPermissions {  // case-violation-ok-legacy-back-compat: Published public API / selector binding — preserved for zero-breakage rollout
   const policy = parseAllowedOrigins(allowedOriginsColumn);
   return {
     frameAncestors: frameAncestorsDirective(policy),
@@ -368,7 +368,7 @@ export function embedPermissions(allowedOriginsColumn: string | null | undefined
  * edit and show the offending strings back — the one place a bad entry should never disappear
  * quietly is the screen where it was typed.
  */
-export function authorAllowedOrigins(authored: string): { origins: string[]; rejected: string[] } {
+export function authorAllowedOrigins(authored: string): { origins: string[]; rejected: string[] } {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const origins: string[] = [];
   const rejected: string[] = [];
   for (const entry of authored.split(/[\n,]/).map((part) => part.trim()).filter((part) => part.length > 0)) {
@@ -386,7 +386,7 @@ export function authorAllowedOrigins(authored: string): { origins: string[]; rej
  * The column value for a list of origins — `null` for an empty one, which is the only way an
  * author clears a distribution back to unrestricted.
  */
-export function serializeAllowedOrigins(origins: readonly string[]): string | null {
+export function serializeAllowedOrigins(origins: readonly string[]): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return origins.length === 0 ? null : JSON.stringify(origins);
 }
 

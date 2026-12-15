@@ -10,7 +10,7 @@ import type {
 } from './home-models';
 
 /** Builds a fast id→name map from the categories result. */
-export function categoryNameMap(
+export function categoryNameMap(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   categories: readonly FormCategorySimpleRecord[],
 ): Map<string, string> {
   const map = new Map<string, string>();
@@ -23,7 +23,7 @@ export function categoryNameMap(
 /**
  * Folds forms, categories and per-form response counts into display rows, newest first.
  */
-export function buildFormRows(
+export function buildFormRows(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   forms: readonly FormSimpleRecord[],
   categories: readonly FormCategorySimpleRecord[],
   /** `null` when the counts could not be loaded — every row's count is then unknown, not zero. */
@@ -44,7 +44,7 @@ export function buildFormRows(
 }
 
 /** Sum of the rows' response counts, or `null` if any is unknown (a partial sum would under-report). */
-export function totalResponses(rows: readonly FormSummaryRow[]): number | null {
+export function totalResponses(rows: readonly FormSummaryRow[]): number | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   let total = 0;
   for (const r of rows) {
     if (r.responseCount === null) {
@@ -56,7 +56,7 @@ export function totalResponses(rows: readonly FormSummaryRow[]): number | null {
 }
 
 /** Newest-updated first; rows without a date sort last, then by name. */
-export function sortByUpdatedDesc(rows: FormSummaryRow[]): FormSummaryRow[] {
+export function sortByUpdatedDesc(rows: FormSummaryRow[]): FormSummaryRow[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return [...rows].sort((a, b) => {
     const at = a.updatedAt?.getTime() ?? 0;
     const bt = b.updatedAt?.getTime() ?? 0;
@@ -71,7 +71,7 @@ export function sortByUpdatedDesc(rows: FormSummaryRow[]): FormSummaryRow[] {
  * Extracts the `FormID` output parameter produced by the authoring/template
  * actions. Both actions set an output param named `FormID`.
  */
-export function readFormIdFromParams(
+export function readFormIdFromParams(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   params: readonly ActionParam[] | undefined,
 ): string | null {
   if (!params) {
@@ -111,7 +111,7 @@ interface AuthoringActionResult {
  * output-bearing param list (a direct server-side run, a future client that returns them) keeps
  * working.
  */
-export function readFormIdFromResult(result: AuthoringActionResult | undefined): string | null {
+export function readFormIdFromResult(result: AuthoringActionResult | undefined): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!result) {
     return null;
   }

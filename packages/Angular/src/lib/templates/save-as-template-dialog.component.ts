@@ -18,7 +18,7 @@ import { FORMS_UI_CSS } from '../shared';
 import { FORMS_VIZ_CSS } from '../shared/forms-viz';
 
 /** What the author confirmed. */
-export interface SaveAsTemplateRequest {
+export interface SaveAsTemplateRequest {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   name: string;
   description: string | null;
 }

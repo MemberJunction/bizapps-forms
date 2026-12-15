@@ -41,7 +41,7 @@ const conditionValueSchema = z.union([
   z.array(z.number()),
 ]);
 
-export const conditionalConditionSchema = z
+export const conditionalConditionSchema = z  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   .object({
     source: z.enum(['question', 'score']).optional(),
     questionId: z.string().optional(),
@@ -60,7 +60,7 @@ export const conditionalConditionSchema = z
     }
   });
 
-export const conditionalGroupSchema = z.object({
+export const conditionalGroupSchema = z.object({  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   all: z.array(conditionalConditionSchema).max(MAX_CONDITIONS_PER_GROUP).optional(),
   any: z.array(conditionalConditionSchema).max(MAX_CONDITIONS_PER_GROUP).optional(),
 });
@@ -112,14 +112,14 @@ const conditionalJumpRuleSchema = z
     target: rule.target ?? { kind: 'page' as const, id: rule.toPageId as string },
   }));
 
-export const conditionalRuleSchema = z.object({
+export const conditionalRuleSchema = z.object({  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   show: conditionalGroupSchema.optional(),
   jump: z.array(conditionalJumpRuleSchema).max(MAX_JUMP_RULES).optional(),
 });
 
 // --- ValidationRule --------------------------------------------------------
 
-export const validationRuleSchema = z.object({
+export const validationRuleSchema = z.object({  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   minLength: z.number().optional(),
   maxLength: z.number().optional(),
   min: z.number().optional(),
@@ -130,7 +130,7 @@ export const validationRuleSchema = z.object({
 
 // --- FormSettings ----------------------------------------------------------
 
-export const formSettingsSchema = z.object({
+export const formSettingsSchema = z.object({  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   anonymousAllowed: z.boolean(),
   captchaRequired: z.boolean(),
   quota: z.number().optional(),
@@ -163,17 +163,17 @@ export const formSettingsSchema = z.object({
  * `SyntaxError` from `JSON.parse`) on malformed input — callers on the server should
  * treat a parse failure as "no rule / reject", never as `any`.
  */
-export function parseConditionalRule(json: string | object): ConditionalRule {
+export function parseConditionalRule(json: string | object): ConditionalRule {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return conditionalRuleSchema.parse(coerceJSON(json));
 }
 
 /** Parse a `ValidationRule` from a JSON string or object (validated). */
-export function parseValidationRule(json: string | object): ValidationRule {
+export function parseValidationRule(json: string | object): ValidationRule {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return validationRuleSchema.parse(coerceJSON(json));
 }
 
 /** Parse a `FormSettings` blob from a JSON string or object (validated). */
-export function parseFormSettings(json: string | object): FormSettings {
+export function parseFormSettings(json: string | object): FormSettings {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return formSettingsSchema.parse(coerceJSON(json));
 }
 

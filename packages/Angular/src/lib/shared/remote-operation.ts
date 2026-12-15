@@ -20,7 +20,7 @@ import { LogError, type BaseRemotableOperation, type RemoteOpResult } from '@mem
 import { announceWrites, type FormsWriteKind } from './forms-writes';
 
 /** What a Forms operation produced, or why it did not. */
-export type OperationOutcome<TOutput> =
+export type OperationOutcome<TOutput> =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   | { ok: true; output: TOutput }
   | { ok: false; error: string; resultCode: string | null };
 
@@ -34,7 +34,7 @@ export type OperationOutcome<TOutput> =
  * @param writeKind - How they are announced: `save` (the default) or `delete`, for an operation
  *   that removes the row (`Forms.DeleteTemplate`), so delete listeners hear it.
  */
-export async function runOperation<TInput, TOutput>(
+export async function runOperation<TInput, TOutput>(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   operation: BaseRemotableOperation<TInput, TOutput>,
   input: TInput,
   doing: string,

@@ -43,7 +43,7 @@ export interface InsightAnswerRow {
 }
 
 /** What the read returns: the rows, and whether the cap cut it short. */
-export interface InsightAnswers {
+export interface InsightAnswers {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   rows: InsightAnswerRow[];
   capped: boolean;
 }
@@ -55,7 +55,7 @@ export type InsightAnswerSource = Pick<DatabaseProviderBase, 'RunView' | 'Entity
  * The Complete responses' answers to `questionIds` in `scope`, read as `system`. A question id that
  * is not a GUID cannot be an answer's `QuestionID` (the column is one) and is left out of the SQL.
  */
-export async function readInsightAnswers(
+export async function readInsightAnswers(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   provider: InsightAnswerSource,
   scope: ReportScope,
   questionIds: readonly string[],

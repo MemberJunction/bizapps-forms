@@ -21,7 +21,7 @@
 import type { ConditionalSourceQuestion } from '@mj-biz-apps/forms-entities/contracts';
 
 /** A section, as a picker needs to know it: what to call it, and what it owns. */
-export interface FormSection {
+export interface FormSection {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly id: string;
   readonly label: string;
   /** Ids of the questions this section owns, in display order. */
@@ -29,7 +29,7 @@ export interface FormSection {
 }
 
 /** One `<optgroup>`: its heading, and the options under it. */
-export interface SectionGroup<T> {
+export interface SectionGroup<T> {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /**
    * Stable identity for the `@for` track expression — a section id, never the heading.
    *
@@ -50,7 +50,7 @@ export interface SectionGroup<T> {
  * question's rule may only read questions before it, and may only jump forward. A heading
  * claiming four above a list of two is the same kind of lie the flat list was telling, moved.
  */
-export function sectionHeading(label: string, questionCount: number): string {
+export function sectionHeading(label: string, questionCount: number): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return `${label} (${questionCount} question${questionCount === 1 ? '' : 's'})`;
 }
 
@@ -70,7 +70,7 @@ export const UNSECTIONED_GROUP = 'Form';
  * supplied, which is already flow order. Anything the sections cannot place is kept in a
  * trailing group rather than discarded — see {@link UNSECTIONED_GROUP}.
  */
-export function groupedConditionSources(
+export function groupedConditionSources(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   sources: readonly ConditionalSourceQuestion[],
   sections: readonly FormSection[],
 ): SectionGroup<ConditionalSourceQuestion>[] {

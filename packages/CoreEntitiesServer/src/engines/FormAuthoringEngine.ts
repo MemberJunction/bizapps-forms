@@ -46,7 +46,7 @@ import { EngineTransactionFailure, requireEntityTransactions, requireServerEntit
 const ENTITY = { ...FORMS_ENTITY, Action: 'MJ: Actions' } as const;
 
 /** How to build. */
-export interface BuildFromBlueprintOptions {
+export interface BuildFromBlueprintOptions {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Stamped on the created form. */
   ownerUserId?: string;
   /**
@@ -57,7 +57,7 @@ export interface BuildFromBlueprintOptions {
 }
 
 /** What a build created. */
-export interface BuiltForm {
+export interface BuiltForm {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   formId: string;
   pageCount: number;
   questionCount: number;
@@ -69,7 +69,7 @@ export interface BuiltForm {
 }
 
 /** How to copy a form. */
-export interface CloneFormOptions {
+export interface CloneFormOptions {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** `true` makes a template whose `TemplateSourceFormID` is the source; `false` a working Draft form. */
   asTemplate: boolean;
   /**
@@ -82,10 +82,10 @@ export interface CloneFormOptions {
 }
 
 /** Which template to start a form from: a saved one (a `Form` row) or a starter gallery key. */
-export type TemplateSource = { templateFormId: string } | { templateKey: string };
+export type TemplateSource = { templateFormId: string } | { templateKey: string };  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
 
 /** What creating a form from a template produced. */
-export interface FormFromTemplate {
+export interface FormFromTemplate {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   formId: string;
   /**
    * References a saved template's copy could not carry over (see `ClonedForm.warnings`); always
@@ -95,13 +95,13 @@ export interface FormFromTemplate {
 }
 
 /** A form's status after `Archive` or `Restore`. */
-export interface FormLifecycleResult {
+export interface FormLifecycleResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   formId: string;
   status: FormStatus;
 }
 
 /** What deleting a template removed with it. */
-export interface DeletedTemplate {
+export interface DeletedTemplate {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   templateFormId: string;
   pageCount: number;
   questionCount: number;

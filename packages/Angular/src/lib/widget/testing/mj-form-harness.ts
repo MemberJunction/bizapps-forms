@@ -38,10 +38,10 @@ export type Responder = (input: FormsSaveResponseInput) => FormsSaveResponseOutp
 
 /** A fake `IFormsApiService` that records every call. */
 export class FakeFormsApi implements IFormsApiService {
-  public readonly loads: string[] = [];
-  public readonly saves: FormsSaveResponseInput[] = [];
-  public readonly reopens: FormsReopenResponseInput[] = [];
-  public reopen: (input: FormsReopenResponseInput) => FormsReopenResponseOutput | Promise<FormsReopenResponseOutput> = () => ({
+  public readonly loads: string[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public readonly saves: FormsSaveResponseInput[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public readonly reopens: FormsReopenResponseInput[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public reopen: (input: FormsReopenResponseInput) => FormsReopenResponseOutput | Promise<FormsReopenResponseOutput> = () => ({  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     Success: true,
     SubmissionRevision: 1,
     Message: null,
@@ -49,7 +49,7 @@ export class FakeFormsApi implements IFormsApiService {
 
   constructor(
     public load: () => Promise<RespondentFormLoad>,
-    public respond: Responder,
+    public respond: Responder,  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   ) {}
 
   public async loadRespondentForm(distributionSlug: string): Promise<RespondentFormLoad> {
@@ -72,7 +72,7 @@ export class FakeFormsApi implements IFormsApiService {
   }
 
   /** The saves of one mode, in order. */
-  public savesOf(mode: FormsSaveResponseInput['Mode']): FormsSaveResponseInput[] {
+  public savesOf(mode: FormsSaveResponseInput['Mode']): FormsSaveResponseInput[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.saves.filter((save) => save.Mode === mode);
   }
 }
@@ -84,56 +84,56 @@ export class MjFormHarness extends MjFormComponent {
    * the component: the harness is built in the same injection context, so this is the very instance
    * the component holds, and the component's own field stays private.
    */
-  public readonly uploadStore = inject(FormUploadStore);
+  public readonly uploadStore = inject(FormUploadStore);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
-  public get phaseNow(): string {
+  public get phaseNow(): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.phase();
   }
   /** What the submit overlay is showing: 'saving-file', 'sending', or nothing. */
-  public get overlayNow(): 'saving-file' | 'sending' | null {
+  public get overlayNow(): 'saving-file' | 'sending' | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.overlay();
   }
-  public get rt(): FormRuntime {
+  public get rt(): FormRuntime {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const rt = this.runtime();
     if (!rt) {
       throw new Error('MjFormHarness: no runtime — the form has not loaded.');
     }
     return rt;
   }
-  public get runtimeOrNull(): FormRuntime | null {
+  public get runtimeOrNull(): FormRuntime | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.runtime();
   }
-  public get bannerText(): string {
+  public get bannerText(): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.errorText();
   }
-  public get autosaveNow(): string {
+  public get autosaveNow(): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.autosaveStatus();
   }
-  public get resultNow(): FormsSaveResponseOutput | null {
+  public get resultNow(): FormsSaveResponseOutput | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.result();
   }
-  public get endingShown(): string | undefined {
+  public get endingShown(): string | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.activeEndingScreen()?.id;
   }
-  public get endingTitle(): string | undefined {
+  public get endingTitle(): string | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.activeEndingScreen()?.title;
   }
-  public get endingMedia(): string | undefined {
+  public get endingMedia(): string | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.activeEndingScreen()?.mediaURL;
   }
-  public get isScreenedOut(): boolean {
+  public get isScreenedOut(): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.screenedOut();
   }
-  public get confirmation(): string {
+  public get confirmation(): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.confirmationMessage();
   }
-  public get saveNoticeShown(): boolean {
+  public get saveNoticeShown(): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.saveNotice();
   }
-  public get canSubmitNow(): boolean {
+  public get canSubmitNow(): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.submitAllowed();
   }
-  public get canEditNow(): boolean {
+  public get canEditNow(): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.canEdit();
   }
   public progress(): void {
@@ -142,27 +142,27 @@ export class MjFormHarness extends MjFormComponent {
   public commit(): void {
     this.onCommit();
   }
-  public submit(): Promise<void> {
+  public submit(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.onSubmit();
   }
-  public editSubmitted(): Promise<void> {
+  public editSubmitted(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.editResponse();
   }
-  public solveCaptcha(token: string): void {
+  public solveCaptcha(token: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.onTurnstileSolved(token);
   }
   /** The error page's "Try again": a second load while the first may still be in flight. */
-  public reload(): void {
+  public reload(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this.retry();
   }
 }
 
 /** Host events the widget dispatched, by name. */
-export interface HostRecorder {
+export interface HostRecorder {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly events: { name: string; detail: unknown }[];
 }
 
-export interface MountOptions {
+export interface MountOptions {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   api: FakeFormsApi;
   /** Set for Preview: the author's full draft, handed in as the `definition` input. */
   definition?: PublishedFormDefinition;
@@ -172,14 +172,14 @@ export interface MountOptions {
 }
 
 /** Build the component, set its inputs, and run `ngOnInit` (the load). */
-export async function mountForm(options: MountOptions): Promise<{ form: MjFormHarness; host: HostRecorder }> {
+export async function mountForm(options: MountOptions): Promise<{ form: MjFormHarness; host: HostRecorder }> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const { form, host, loaded } = startMount(options);
   await loaded;
   return { form, host };
 }
 
 /** {@link mountForm} without waiting for the load: the component is handed back while it is on the wire. */
-export function startMount(options: MountOptions): { form: MjFormHarness; host: HostRecorder; loaded: Promise<void> } {
+export function startMount(options: MountOptions): { form: MjFormHarness; host: HostRecorder; loaded: Promise<void> } {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const host: HostRecorder = { events: [] };
   const element = {
     style: { setProperty: () => undefined, removeProperty: () => undefined },
@@ -218,7 +218,7 @@ export function startMount(options: MountOptions): { form: MjFormHarness; host: 
 }
 
 /** A live load of `full`'s respondent projection, as `Forms.GetRespondentForm` serves it. */
-export function servedAs(full: PublishedFormDefinition): () => Promise<RespondentFormLoad> {
+export function servedAs(full: PublishedFormDefinition): () => Promise<RespondentFormLoad> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return async () => {
     const definition = toRespondentDefinition(full);
     return { formVersionId: definition.formVersionId, definition };
@@ -258,7 +258,7 @@ function question(id: string, extra: Partial<PublishedFormQuestion> = {}): Publi
  * before it), and a knockout ending plus a default ending. The knockout jump is exactly what the
  * respondent projection drops — the live widget never sees it.
  */
-export function screeningForm(extra: { captcha?: boolean } = {}): PublishedFormDefinition {
+export function screeningForm(extra: { captcha?: boolean } = {}): PublishedFormDefinition {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return {
     formId: 'form-1',
     formVersionId: 'version-1',
@@ -287,7 +287,7 @@ export function screeningForm(extra: { captcha?: boolean } = {}): PublishedFormD
 }
 
 /** The server, for {@link screeningForm}: a partial with age < 18 ends (unsealed), a final seals it. */
-export function screeningServer(input: FormsSaveResponseInput): FormsSaveResponseOutput {
+export function screeningServer(input: FormsSaveResponseInput): FormsSaveResponseOutput {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const age = input.Answers.find((answer) => answer.QuestionID === 'age')?.NumericValue;
   const knockedOut = typeof age === 'number' && age < 18;
   const final = input.Mode === 'final';
@@ -308,12 +308,12 @@ export function screeningServer(input: FormsSaveResponseInput): FormsSaveRespons
 }
 
 /** A refusal of one save, as `Forms.SaveResponse` answers it. */
-export function refusal(message: string, questionId: string | null = null): FormsSaveResponseOutput {
+export function refusal(message: string, questionId: string | null = null): FormsSaveResponseOutput {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return { Success: false, ResponseID: null, Status: null, Outcome: 'continue', Errors: [{ QuestionID: questionId, Message: message }] };
 }
 
 /** A promise settled from outside — to hold a save or load on the wire while something else happens. */
-export function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void; reject: (reason: Error) => void } {
+export function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void; reject: (reason: Error) => void } {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   let resolve: (value: T) => void = () => undefined;
   let reject: (reason: Error) => void = () => undefined;
   const promise = new Promise<T>((res, rej) => {

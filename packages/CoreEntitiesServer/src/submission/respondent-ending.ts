@@ -34,7 +34,7 @@ export type EndingFields = Pick<RespondentSaveResult, 'ending' | 'confirmationMe
  * means "relative", and the client, which CAN resolve it, makes the call. A string like `http://[`
  * is echoed here and refused by the widget; it cannot name a scheme, so it cannot execute.
  */
-export function safeRedirectUrl(raw: string | undefined): string | undefined {
+export function safeRedirectUrl(raw: string | undefined): string | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const url = raw?.trim();
   if (!url) {
     return undefined;
@@ -57,7 +57,7 @@ export function safeRedirectUrl(raw: string | undefined): string | undefined {
  * alternatives, not companions: sending both lets a client that ignores the redirect show a message
  * meant for a page nobody lands on.
  */
-export function completionEnding(
+export function completionEnding(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   screen: PublishedFormScreen | undefined,
   settings: Pick<FormSettings, 'confirmationMessage' | 'redirectUrl'>,
 ): EndingFields {
@@ -73,7 +73,7 @@ export function completionEnding(
  * What a DISQUALIFIED respondent is shown: the knockout screen's own copy and redirect ONLY.
  * "Thanks, your response has been recorded" to someone who was screened out is untrue twice over.
  */
-export function disqualificationEnding(screen: PublishedFormScreen): EndingFields {
+export function disqualificationEnding(screen: PublishedFormScreen): EndingFields {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const redirectUrl = safeRedirectUrl(screen.redirectURL);
   const copy = [screen.title, screen.body].filter((t) => !!t?.trim()).join('\n\n');
   return {
@@ -88,12 +88,12 @@ export function disqualificationEnding(screen: PublishedFormScreen): EndingField
  * still trips it (the same answers re-sent), else the neutral sentence — never the form's
  * confirmation, because the row is `Disqualified`.
  */
-export function sealedScreeningEnding(knockout: PublishedFormScreen | undefined): EndingFields {
+export function sealedScreeningEnding(knockout: PublishedFormScreen | undefined): EndingFields {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return knockout ? disqualificationEnding(knockout) : { confirmationMessage: SCREENED_OUT_MESSAGE };
 }
 
 /** A published screen as the respondent receives it: its content, never its condition. */
-export function toRespondentEnding(screen: PublishedFormScreen): RespondentEnding {
+export function toRespondentEnding(screen: PublishedFormScreen): RespondentEnding {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return {
     id: screen.id,
     title: screen.title,

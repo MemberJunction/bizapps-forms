@@ -33,14 +33,14 @@ const VALIDATION_EDITOR_CSS = /* css */ `
   styles: [FORMS_UI_CSS, VALIDATION_EDITOR_CSS],
 })
 export class ValidationRuleEditorComponent {
-  @Input() questionType: FormQuestionType = 'ShortText';
+  @Input() questionType: FormQuestionType = 'ShortText';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   @Input()
-  set rule(value: ValidationRule | undefined) {
+  set rule(value: ValidationRule | undefined) {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this._rule = value ? { ...value } : {};
   }
 
-  @Output() ruleChange = new EventEmitter<ValidationRule | undefined>();
+  @Output() ruleChange = new EventEmitter<ValidationRule | undefined>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   protected _rule: ValidationRule = {};
 

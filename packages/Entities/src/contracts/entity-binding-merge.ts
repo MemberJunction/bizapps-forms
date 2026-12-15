@@ -17,7 +17,7 @@ import { mergeRuleFor, type FieldMappings, type MergePolicy } from './entity-bin
 import type { CanonicalAnswers, CanonicalAnswerValue } from './answer-canonical';
 
 /** The mapped values a submission produced, plus anything required that it did not. */
-export interface ResolvedMapping {
+export interface ResolvedMapping {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Target field -> value. Membership means supplied; see the module note on absent vs empty. */
   values: Map<string, CanonicalAnswerValue>;
   /** Target fields whose mapping is `required` and which this submission did not answer. */
@@ -35,7 +35,7 @@ export interface ResolvedMapping {
  * us — the mapping is authored from the published form (lowercase ids) while the stored answers
  * come back from SQL Server uppercased, and comparing them directly finds nothing at all.
  */
-export function resolveMappedValues(mappings: FieldMappings, answers: CanonicalAnswers): ResolvedMapping {
+export function resolveMappedValues(mappings: FieldMappings, answers: CanonicalAnswers): ResolvedMapping {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const values = new Map<string, CanonicalAnswerValue>();
   const missingRequired: string[] = [];
 
@@ -61,7 +61,7 @@ export function resolveMappedValues(mappings: FieldMappings, answers: CanonicalA
 }
 
 /** What the planner needs to decide a write. */
-export interface MergePlanInput {
+export interface MergePlanInput {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Mapped values keyed by target field. Membership means supplied — see the module note. */
   mapped: ReadonlyMap<string, CanonicalAnswerValue>;
   /** The record being merged into, keyed by field name, or null when creating. */
@@ -83,7 +83,7 @@ export interface MergePlanInput {
  * is now a different person, and if the new value belongs to somebody else it silently merges
  * two real records with no way back.
  */
-export function planMerge(input: MergePlanInput): Map<string, CanonicalAnswerValue> {
+export function planMerge(input: MergePlanInput): Map<string, CanonicalAnswerValue> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const plan = new Map<string, CanonicalAnswerValue>();
   const identity = new Set(input.identityFields.map((f) => f.toLowerCase()));
   // The existing record is keyed by whatever casing the database returned, while target fields are

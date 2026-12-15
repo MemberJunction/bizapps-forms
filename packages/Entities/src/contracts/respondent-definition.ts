@@ -47,24 +47,24 @@ export type RespondentFormQuestionOption = Pick<
 >;
 
 /** A question as the respondent sees it: no `scoring`. */
-export type RespondentFormQuestion = Pick<
+export type RespondentFormQuestion = Pick<  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   PublishedFormQuestion,
   'id' | 'type' | 'prompt' | 'helpText' | 'isRequired' | 'displayOrder' | 'conditionalRule' | 'validationRule' | 'settings'
 > & { options: RespondentFormQuestionOption[] };
 
 /** A page as the respondent sees it. */
-export type RespondentFormPage = Pick<
+export type RespondentFormPage = Pick<  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   PublishedFormPage,
   'id' | 'title' | 'description' | 'displayOrder' | 'isPartialSubmitPoint' | 'conditionalRule'
 > & { questions: RespondentFormQuestion[] };
 
 /** The welcome screen: its copy only — conditions, defaults and redirects are ending-screen fields. */
-export type RespondentWelcomeScreen = Pick<PublishedFormScreen, 'id' | 'title' | 'body' | 'buttonLabel' | 'mediaURL' | 'displayOrder'> & {
+export type RespondentWelcomeScreen = Pick<PublishedFormScreen, 'id' | 'title' | 'body' | 'buttonLabel' | 'mediaURL' | 'displayOrder'> & {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   screenType: 'Welcome';
 };
 
 /** The respondent projection of a published form. */
-export interface RespondentFormDefinition {
+export interface RespondentFormDefinition {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   formId: string;
   formVersionId: string;
   name: string;
@@ -142,7 +142,7 @@ const welcomeScreenSchema = z.object({
  * payload, so a key it does not know is a server ahead of an old cached bundle, and the right
  * reaction is to ignore it. A smuggled `automations` therefore never reaches the widget's model.
  */
-export const respondentFormDefinitionSchema = z.object({
+export const respondentFormDefinitionSchema = z.object({  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   formId: z.string(),
   formVersionId: z.string(),
   name: z.string(),

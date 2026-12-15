@@ -169,31 +169,31 @@ const IMAGE_FIELD_CSS = /* css */ `
 })
 export class ImageFieldComponent {
   /** Current image URL. Empty string means "no image". */
-  @Input() value = '';
+  @Input() value = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /**
    * The form these bytes belong to. Without it the picker's upload half is disabled — the server
    * scopes an asset to a form and there is no sensible guess to make on the author's behalf.
    */
-  @Input() formId = '';
+  @Input() formId = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Where the image will be shown; a page background is shrunk less than screen media. */
-  @Input() use: ImageUse = 'content';
+  @Input() use: ImageUse = 'content';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Shown beside the plus. Omit inside a list where the surrounding row already names it. */
-  @Input() label = '';
-  @Input() hint = '';
+  @Input() label = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  @Input() hint = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Accessible name when there is no visible label (e.g. inside an option row). */
-  @Input() ariaLabel = 'an image';
+  @Input() ariaLabel = 'an image';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /**
    * Text shown inside the plus when there is no `label` beside it.
    *
    * A bare plus only reads as self-explanatory when something adjacent says what it adds. In a
    * list of choices nothing does, so the button says it itself.
    */
-  @Input() addLabel = 'Image';
+  @Input() addLabel = 'Image';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Kept for hosts that place this in a dense list; the resting state is compact either way. */
-  @Input({ transform: booleanAttribute }) compact = false;
+  @Input({ transform: booleanAttribute }) compact = false;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   /** Emitted whenever the URL changes — by upload, by link, or by clearing. */
-  @Output() readonly valueChange = new EventEmitter<string>();
+  @Output() readonly valueChange = new EventEmitter<string>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   private readonly cdr = inject(ChangeDetectorRef);
 

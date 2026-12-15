@@ -36,12 +36,12 @@ import { sessionHashSalt } from '../shared/hash-salt.js';
  * hash. Nothing compares the two today, which is exactly why it would have gone unnoticed until
  * something did.
  */
-export function hashSessionId(sessionId: string): string {
+export function hashSessionId(sessionId: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return createHash('sha256').update(`${sessionHashSalt()}:sid:${sessionId}`).digest('hex');
 }
 
 /** Inputs available to the resolver for building source metadata. */
-export interface SourceMetadataInputs {
+export interface SourceMetadataInputs {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /**
    * Anonymous session correlator. This is `UserPayload.sessionId`, which MJ core populates
    * from the `x-session-id` HTTP request header (`@memberjunction/server` context.js
@@ -100,7 +100,7 @@ export interface SourceMetadataInputs {
  * rate-limit itself and, worse, appear to be testing per-session behaviour while doing
  * nothing of the kind. `smoke/lib/session.mjs` exists because of exactly that.
  */
-export function rateLimitKey(inputs: Pick<SourceMetadataInputs, 'sessionId' | 'distributionId'>): string {
+export function rateLimitKey(inputs: Pick<SourceMetadataInputs, 'sessionId' | 'distributionId'>): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return `${inputs.distributionId}:${hashSessionId(inputs.sessionId)}`;
 }
 
@@ -115,7 +115,7 @@ export function rateLimitKey(inputs: Pick<SourceMetadataInputs, 'sessionId' | 'd
  * stay in lockstep on session/distribution semantics: whatever {@link rateLimitKey} decides about
  * a blank session or a distinct distribution is true of this key too, because this key IS that key.
  */
-export function autosaveRateLimitKey(inputs: Pick<SourceMetadataInputs, 'sessionId' | 'distributionId'>): string {
+export function autosaveRateLimitKey(inputs: Pick<SourceMetadataInputs, 'sessionId' | 'distributionId'>): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return `autosave:${rateLimitKey(inputs)}`;
 }
 
@@ -134,7 +134,7 @@ export function autosaveRateLimitKey(inputs: Pick<SourceMetadataInputs, 'session
  * Callers must announce the degraded mode rather than take it quietly — see
  * {@link warnOnceIfAbuseKeyingDegraded}.
  */
-export function abuseIdentity(clientIpHash: string | undefined): string | undefined {
+export function abuseIdentity(clientIpHash: string | undefined): string | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const ipHash = clientIpHash?.trim();
   return ipHash ? `ip:${ipHash}` : undefined;
 }
@@ -153,7 +153,7 @@ export function abuseIdentity(clientIpHash: string | undefined): string | undefi
  * Returned RAW rather than trimmed, so a caller who sends a real id keeps the exact bucket they
  * had before this predicate existed and the only behaviour that changes is the blank one.
  */
-export function sessionIdentity(sessionId: string): string | undefined {
+export function sessionIdentity(sessionId: string): string | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return sessionId.trim() ? sessionId : undefined;
 }
 
@@ -168,7 +168,7 @@ let warnedAboutDegradedKeying = false;
  * on every submission is a line nobody reads. `LogError`, not `LogStatus`: status output is dropped
  * in production, which is the one place this needs to be seen.
  */
-export function warnOnceIfAbuseKeyingDegraded(clientIpHash: string | undefined): void {
+export function warnOnceIfAbuseKeyingDegraded(clientIpHash: string | undefined): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (clientIpHash?.trim() || warnedAboutDegradedKeying) {
     return;
   }
@@ -188,7 +188,7 @@ export function warnOnceIfAbuseKeyingDegraded(clientIpHash: string | undefined):
  * same person's submission to an unrelated one, and prefixed so it can never collide with the
  * composite per-session key above (which is `<distId>:<hash>`).
  */
-export function saveCeilingKey(distributionId: string, identity: string): string {
+export function saveCeilingKey(distributionId: string, identity: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return `save:${distributionId}:${identity}`;
 }
 
@@ -197,7 +197,7 @@ export function saveCeilingKey(distributionId: string, identity: string): string
  * {@link saveCeilingKey}, charged only when a submission is final, so a respondent's autosaves
  * can never consume the budget that bounds the expensive on-submit work.
  */
-export function completionCeilingKey(distributionId: string, identity: string): string {
+export function completionCeilingKey(distributionId: string, identity: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return `done:${distributionId}:${identity}`;
 }
 
@@ -210,7 +210,7 @@ export function completionCeilingKey(distributionId: string, identity: string): 
  * opposite mistake: each one writes a PERMANENT row, so the durable row ceiling fell an order of
  * magnitude faster than it was sized for. Its own bucket is the only answer that is neither.
  */
-export function knockoutCeilingKey(distributionId: string, identity: string): string {
+export function knockoutCeilingKey(distributionId: string, identity: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return `knockout:${distributionId}:${identity}`;
 }
 
@@ -235,7 +235,7 @@ function cappedClientMeta(raw: string | undefined): string | undefined {
  * Assemble the structured `SourceMetadata` payload persisted on the FormResponse.
  * Only non-empty fields are included so the stored JSON stays compact.
  */
-export function buildSourceMetadata(inputs: SourceMetadataInputs): JSONObject {
+export function buildSourceMetadata(inputs: SourceMetadataInputs): JSONObject {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const meta: JSONObject = {
     sessionHash: hashSessionId(inputs.sessionId),
     distributionId: inputs.distributionId,

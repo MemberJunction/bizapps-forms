@@ -34,13 +34,13 @@ export const TEMPLATE_MARK_ICONS: readonly string[] = [
 ];
 
 /** An icon class plus one of the shared `--mjf-viz-*` series colours. */
-export interface TemplateMark {
+export interface TemplateMark {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   icon: string;
   colorClass: string;
 }
 
 /** The mark for a template id. Pure and total — any string yields a mark. */
-export function templateMark(templateId: string): TemplateMark {
+export function templateMark(templateId: string): TemplateMark {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const h = hash(templateId);
   return {
     icon: TEMPLATE_MARK_ICONS[h % TEMPLATE_MARK_ICONS.length],

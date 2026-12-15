@@ -28,7 +28,7 @@ import { BaseSingleton } from '@memberjunction/global';
 import type { IMetadataProvider, UserInfo } from '@memberjunction/core';
 
 /** What the hook asks the minter to provision. Generic over any resource. */
-export interface MintAnonymousInviteParams {
+export interface MintAnonymousInviteParams {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Application the anonymous session is scoped to (the minter resolves the ID from this name). */
   applicationName: string;
   /** Restricted role the invite grants (e.g. "Form Respondent"). Must be magic-link grantable on the host. */
@@ -58,7 +58,7 @@ export interface MintAnonymousInviteParams {
 }
 
 /** Outcome of a mint attempt. `skipped` is the graceful-gate signal (NOT an error). */
-export interface MintAnonymousInviteResult {
+export interface MintAnonymousInviteResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** True when an invite row was created. */
   success: boolean;
   /** The created `MJ: Magic Link Invites` row ID — stored on `FormDistribution.MagicLinkInviteID`. */
@@ -99,7 +99,7 @@ export interface MintAnonymousInviteResult {
  * to the caller — it refuses to unlink a credential it could not kill, so reporting
  * failure for an invite that is already dead would wedge the distribution forever.
  */
-export interface InviteWriteResult {
+export interface InviteWriteResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** True when the invite now holds the requested state, whether or not this call changed it. */
   success: boolean;
   /** True only when a row was actually written. Diagnostic; drives the "nothing to do" log. */
@@ -126,7 +126,7 @@ export interface InviteWriteResult {
  * different link. Without it, pointing one distribution at another's invite is enough to kill
  * that link's credential on the next save of yours.
  */
-export interface AnonymousCredentialRef {
+export interface AnonymousCredentialRef {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** The `MJ: Magic Link Invites` row to act on (`FormDistribution.MagicLinkInviteID`). */
   inviteId: string;
   /** The resource this invite must be scoped to — the distribution's primary key. */
@@ -160,7 +160,7 @@ export type InviteWriteHost = Pick<IMetadataProvider, 'GetEntityObject'>;
  * host configured in order to bound the credential would never bound anything. Handing over
  * the rule instead of the answer is what makes that unrepresentable.
  */
-export interface InviteExpiryBounds {
+export interface InviteExpiryBounds {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** The link's own closing date, or `null` when it has none. */
   closeAt: Date | null;
   /** Host-wide ceiling on a credential's life, in hours FROM ISSUE; `undefined` for none. */

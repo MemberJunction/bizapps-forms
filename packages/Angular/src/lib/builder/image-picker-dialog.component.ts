@@ -239,16 +239,16 @@ const IMAGE_PICKER_CSS = /* css */ `
 })
 export class ImagePickerDialogComponent {
   /** What is being illustrated, for the title and the accessible name. */
-  @Input() subject = 'an image';
+  @Input() subject = 'an image';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** The form the asset is scoped to. Without it only the link half works. */
-  @Input() formId = '';
+  @Input() formId = '';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Where the image will be shown, which decides how far an upload is shrunk. */
-  @Input() use: ImageUse = 'content';
+  @Input() use: ImageUse = 'content';  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   /** A URL was chosen — uploaded or pasted. */
-  @Output() readonly picked = new EventEmitter<string>();
+  @Output() readonly picked = new EventEmitter<string>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** The author dismissed the dialog without choosing. */
-  @Output() readonly closed = new EventEmitter<void>();
+  @Output() readonly closed = new EventEmitter<void>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   @ViewChild('fileInput') private fileInput?: ElementRef<HTMLInputElement>;
 

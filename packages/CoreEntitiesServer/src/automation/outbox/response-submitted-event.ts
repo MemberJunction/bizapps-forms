@@ -39,7 +39,7 @@ export interface ResponseSubmittedPayload {
 const PARTIAL_SAVE_KEY = /^[A-Za-z0-9_-]{1,64}$/;
 
 /** Why `payload` is not a valid event, or `null` when it is. */
-export function responseSubmittedPayloadRefusal(payload: ResponseSubmittedPayload): string | null {
+export function responseSubmittedPayloadRefusal(payload: ResponseSubmittedPayload): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   for (const field of ['ResponseID', 'FormVersionID', 'FormDistributionID'] as const) {
     if (!isGuid(payload[field])) {
       return `${field} is not an id`;

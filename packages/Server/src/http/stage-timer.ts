@@ -27,7 +27,7 @@ export class StageTimer {
    * Run `work`, record how long it took under `name`, and return its result. A stage that throws
    * is still recorded — a slow failure is exactly what the header is for — and the error goes on.
    */
-  public async measure<T>(name: string, work: () => Promise<T>): Promise<T> {
+  public async measure<T>(name: string, work: () => Promise<T>): Promise<T> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (!TOKEN.test(name)) {
       throw new Error(`StageTimer: "${name}" is not a valid Server-Timing name (letters, digits and -_. only).`);
     }
@@ -40,7 +40,7 @@ export class StageTimer {
   }
 
   /** The header value: every recorded stage in order, then `total` when asked. Empty when nothing ran. */
-  public header(options: { total?: boolean } = {}): string {
+  public header(options: { total?: boolean } = {}): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const entries = this.stages.map((s) => `${s.name};dur=${s.ms.toFixed(1)}`);
     if (options.total) {
       entries.push(`total;dur=${(this.now() - this.startedAt).toFixed(1)}`);

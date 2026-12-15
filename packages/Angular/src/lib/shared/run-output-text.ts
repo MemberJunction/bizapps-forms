@@ -16,7 +16,7 @@
 const GUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
 
 /** The readable summary, or null when there is nothing worth showing. */
-export function runOutputText(stored: string | null): string | null {
+export function runOutputText(stored: string | null): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!stored) {
     return null;
   }

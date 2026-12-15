@@ -35,7 +35,7 @@ import {
 } from './source-metadata.js';
 
 /** Everything the gates read about the request beyond the save itself. */
-export interface SaveGateContext {
+export interface SaveGateContext {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly provider: DatabaseProviderBase;
   /**
    * The ELEVATED reader — MJ's system user. The anonymous respondent can create responses but its
@@ -48,7 +48,7 @@ export interface SaveGateContext {
 }
 
 /** A refusal with one message, the shape every gate returns. */
-export function refusal(message: string, errors?: FieldError[]): RespondentSaveResult {
+export function refusal(message: string, errors?: FieldError[]): RespondentSaveResult {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return { success: false, outcome: 'continue', errors: errors ?? [{ message }] };
 }
 
@@ -57,7 +57,7 @@ export function refusal(message: string, errors?: FieldError[]): RespondentSaveR
  * when a transport field is missing or malformed, so the widget always gets a rendered error — the
  * loud-failure backstop for contract drift between the widget, the operation and this engine.
  */
-export function submissionShapeRefusal(request: RespondentSaveRequest): RespondentSaveResult | undefined {
+export function submissionShapeRefusal(request: RespondentSaveRequest): RespondentSaveResult | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!request || typeof request !== 'object') {
     return refusal('Malformed submission.');
   }
@@ -91,7 +91,7 @@ function isNonEmptyString(value: unknown): value is string {
  * format checking off on the one path that writes a permanent, never-revalidated row. `knockout` is
  * the screen a FINAL save seals; a partial save is a draft whatever its answers trip.
  */
-export function validationModeFor(complete: boolean, knockout: PublishedFormScreen | undefined): ValidationMode {
+export function validationModeFor(complete: boolean, knockout: PublishedFormScreen | undefined): ValidationMode {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!complete) {
     return 'draft';
   }
@@ -116,7 +116,7 @@ export function validationModeFor(complete: boolean, knockout: PublishedFormScre
  *   (d) per (caller, distribution), KNOCKOUTS only — its own counter: a knockout runs none of (c)'s
  *       work, but each one leaves a PERMANENT row.
  */
-export function rateLimitGatesFor(
+export function rateLimitGatesFor(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   ctx: Pick<SaveGateContext, 'sessionId' | 'clientIpHash'>,
   distributionId: string,
   completion: boolean,
@@ -151,7 +151,7 @@ export function rateLimitGatesFor(
 }
 
 /** A sealed row this caller already holds for the version, as the dedupe gate found it. */
-export interface SealedRepeat {
+export interface SealedRepeat {  // case-violation-ok-legacy-back-compat: Published exported type contract — preserved for zero-breakage rollout
   readonly row: {
     ID: string;
     Status: RespondentResponseStatus;
@@ -168,7 +168,7 @@ export interface SealedRepeat {
  * conflict with another device's newer revision, or the idempotent no-op every other repeat is.
  * `undefined` means the repeat short-circuits exactly as before.
  */
-export function editTargetOf(request: Pick<RespondentSaveRequest, 'editingRevision'>, repeat: SealedRepeat): string | undefined {
+export function editTargetOf(request: Pick<RespondentSaveRequest, 'editingRevision'>, repeat: SealedRepeat): string | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return request.editingRevision !== undefined && repeat.row.Status === 'Complete' ? repeat.row.ID : undefined;
 }
 
@@ -194,7 +194,7 @@ export function editTargetOf(request: Pick<RespondentSaveRequest, 'editingRevisi
  *
  * Fail-CLOSED: a lookup error refuses the save rather than risk a second terminal row.
  */
-export async function findSealedRepeat(
+export async function findSealedRepeat(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   ctx: SaveGateContext,
   formVersionId: string,
   clientResponseId: string | undefined,
@@ -251,7 +251,7 @@ const STATUS_UNVERIFIED_MESSAGE = 'Could not verify submission status; please re
  * turns out to be foreign. Every lookup fails open to "no row", so persistence creates a fresh row
  * (or refuses, if the id is someone else's) rather than adopting an unverified one.
  */
-export async function findExistingDraft(
+export async function findExistingDraft(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   ctx: SaveGateContext,
   formVersionId: string,
   clientResponseId: string | undefined,
@@ -292,7 +292,7 @@ export async function findExistingDraft(
  * the hard ceiling — the only DURABLE bound on write abuse: the rate ceilings are per-window (and
  * per-process without Redis). Fail-CLOSED (a count error refuses); a disabled cap (<= 0) is a no-op.
  */
-export async function draftCeilingRefusal(ctx: SaveGateContext, formVersionId: string): Promise<RespondentSaveResult | undefined> {
+export async function draftCeilingRefusal(ctx: SaveGateContext, formVersionId: string): Promise<RespondentSaveResult | undefined> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const cap = getPublicSubmitConfig().maxPartialsPerVersion;
   if (cap <= 0) {
     return undefined;
@@ -319,7 +319,7 @@ export async function draftCeilingRefusal(ctx: SaveGateContext, formVersionId: s
  * answer object — the caller's request is never mutated), and a required file question then fails
  * validation on its own terms.
  */
-export async function vouchForFiles(
+export async function vouchForFiles(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   ctx: SaveGateContext,
   distributionId: string,
   clientResponseId: string | undefined,

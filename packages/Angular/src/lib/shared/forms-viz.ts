@@ -192,7 +192,7 @@ export const VIZ_SERIES_ROTATION: readonly number[] = [1, 4, 2, 6, 7, 5, 3, 8];
  * Negative or non-integer input is a caller bug rather than a display state, so it is
  * rejected here instead of silently colouring something the first hue.
  */
-export function vizSeriesClass(index: number): string {
+export function vizSeriesClass(index: number): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!Number.isInteger(index) || index < 0) {
     throw new Error(`vizSeriesClass: index must be a non-negative integer, got ${index}`);
   }

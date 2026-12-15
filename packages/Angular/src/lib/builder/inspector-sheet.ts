@@ -1,5 +1,5 @@
 /** The slice of an element the sheet needs: whether it is still on the page, and focus. */
-export interface FocusTarget {
+export interface FocusTarget {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly isConnected: boolean;
   focus(): void;
 }

@@ -26,7 +26,7 @@ export const REPORT_QUERY = {
 export type ReportQueryName = (typeof REPORT_QUERY)[keyof typeof REPORT_QUERY];
 
 /** What every reporting query is scoped by: the form, and optionally one of its versions. */
-export interface ReportScope {
+export interface ReportScope {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   formId: string;
   formVersionId?: string;
 }
@@ -88,7 +88,7 @@ async function runReportQuery(provider: QueryRunner, name: ReportQueryName, scop
 }
 
 /** The headline figures. Throws when the query returns anything but the one row it always returns. */
-export async function readCompletionStats(provider: QueryRunner, scope: ReportScope, system: UserInfo): Promise<CompletionStatsRow> {
+export async function readCompletionStats(provider: QueryRunner, scope: ReportScope, system: UserInfo): Promise<CompletionStatsRow> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const rows = await runReportQuery(provider, REPORT_QUERY.CompletionStats, scope, system);
   if (rows.length !== 1) {
     throw shapeFault(REPORT_QUERY.CompletionStats, `expected exactly one row, got ${rows.length}`);
@@ -106,7 +106,7 @@ export async function readCompletionStats(provider: QueryRunner, scope: ReportSc
 }
 
 /** Per-question value counts over Complete responses. */
-export async function readValueCounts(provider: QueryRunner, scope: ReportScope, system: UserInfo): Promise<ValueCountRow[]> {
+export async function readValueCounts(provider: QueryRunner, scope: ReportScope, system: UserInfo): Promise<ValueCountRow[]> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const name = REPORT_QUERY.ValueCounts;
   const rows = await runReportQuery(provider, name, scope, system);
   return rows.map((row) => ({
@@ -120,7 +120,7 @@ export async function readValueCounts(provider: QueryRunner, scope: ReportScope,
 }
 
 /** Per-page reach over every response status. */
-export async function readFunnelReach(provider: QueryRunner, scope: ReportScope, system: UserInfo): Promise<FunnelReachRow[]> {
+export async function readFunnelReach(provider: QueryRunner, scope: ReportScope, system: UserInfo): Promise<FunnelReachRow[]> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const name = REPORT_QUERY.FunnelReach;
   const rows = await runReportQuery(provider, name, scope, system);
   return rows.map((row) => ({

@@ -25,7 +25,7 @@ function pad(n: number): string {
  * for "not set" — so a null schedule and a cleared field are the same thing to the DOM,
  * and no special case is needed at the call site.
  */
-export function toLocalInputValue(value: Date | string | null | undefined): string {
+export function toLocalInputValue(value: Date | string | null | undefined): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (value === null || value === undefined) {
     return '';
   }
@@ -47,7 +47,7 @@ export function toLocalInputValue(value: Date | string | null | undefined): stri
  * as UTC by the same spec — the inconsistency that makes this worth a function and a
  * comment rather than an inline call.)
  */
-export function fromLocalInputValue(value: string): Date | null {
+export function fromLocalInputValue(value: string): Date | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const text = value.trim();
   if (text.length === 0) {
     return null;

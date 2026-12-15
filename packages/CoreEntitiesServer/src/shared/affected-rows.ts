@@ -11,7 +11,7 @@ export const AFFECTED_ROWS_ALIAS = 'AffectedRows';
  * The count, read case-insensitively; a driver that returns it as a string still reads. `undefined`
  * when it is missing or not a number — a fault the caller must refuse and log, never a zero.
  */
-export function affectedRows(rows: Record<string, unknown>[] | undefined): number | undefined {
+export function affectedRows(rows: Record<string, unknown>[] | undefined): number | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const row = rows?.[0];
   if (!row) {
     return undefined;

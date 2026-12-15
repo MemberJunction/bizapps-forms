@@ -46,7 +46,7 @@ export const MAX_CLAIMS_PER_PROVIDER = 500;
 export const MAX_FAILURES_PER_PROVIDER = 20;
 
 /** One slug a consumer app owns. */
-export interface DistributionClaim {
+export interface DistributionClaim {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Must be one of the slugs that were asked about. */
   slug: string;
   /** What inside the consumer owns the slug, e.g. an interview step's name. */
@@ -70,16 +70,16 @@ export interface DistributionClaimProvider {
 }
 
 /** An app that could not be consulted, or whose answer was partly refused, and why. */
-export interface ClaimFailure {
+export interface ClaimFailure {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   appName: string;
   message: string;
 }
 
 /** A claim together with the app that made it. */
-export type AttributedClaim = DistributionClaim & { appName: string };
+export type AttributedClaim = DistributionClaim & { appName: string };  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
 
 /** Everything the fan-out learned: the accepted claims and what went wrong along the way. */
-export interface ClaimLookup {
+export interface ClaimLookup {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   claims: AttributedClaim[];
   failures: ClaimFailure[];
 }

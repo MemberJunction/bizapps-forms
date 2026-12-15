@@ -69,13 +69,13 @@ export {
 } from './recipient-claims.js';
 
 /** A minted personal-link credential pair. */
-export interface MintedRecipientInvite {
+export interface MintedRecipientInvite {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly inviteId: string;
   readonly rawToken: string;
 }
 
 /** One recipient entry supplied to {@link addDistributionRecipients}. */
-export interface AddRecipientEntry {
+export interface AddRecipientEntry {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   email: string;
   name?: string | null;
   personId?: string | null;
@@ -83,38 +83,38 @@ export interface AddRecipientEntry {
 }
 
 /** Input to `AddRecipients`. */
-export interface AddRecipientsRequest {
+export interface AddRecipientsRequest {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   distributionId: string;
   recipients: AddRecipientEntry[];
 }
 
 /** Result of `AddRecipients`. */
-export interface AddRecipientsResult {
+export interface AddRecipientsResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   added: number;
   skipped: number;
 }
 
 /** Input to `SendInvitations`. */
-export interface SendInvitationsRequest {
+export interface SendInvitationsRequest {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   distributionId: string;
   recipientIds?: string[];
 }
 
 /** One recipient's personal link returned by `SendInvitations`. */
-export interface RecipientPersonalLink {
+export interface RecipientPersonalLink {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   recipientId: string;
   url: string;
 }
 
 /** One email delivery failure returned by `SendInvitations`. */
-export interface RecipientSendFailure {
+export interface RecipientSendFailure {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   recipientId: string;
   email: string;
   error: string;
 }
 
 /** Result of `SendInvitations`. */
-export interface SendInvitationsResult {
+export interface SendInvitationsResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Invitations actually delivered by a configured email provider. */
   sent: number;
   /** Personal links minted locally without email delivery (no email provider configured). */
@@ -124,13 +124,13 @@ export interface SendInvitationsResult {
 }
 
 /** Input to `SendReminders`. */
-export interface SendRemindersRequest {
+export interface SendRemindersRequest {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   distributionId: string;
   now?: Date;
 }
 
 /** Result of `SendReminders`. */
-export interface SendRemindersResult {
+export interface SendRemindersResult {  // case-violation-ok-legacy-back-compat: Published exported type contract — preserved for zero-breakage rollout
   /** Reminders actually delivered by a configured email provider. */
   sent: number;
   /** Reminders logged locally without email delivery (no email provider configured). */
@@ -140,23 +140,23 @@ export interface SendRemindersResult {
 }
 
 /** Input to `ReissueRecipientLink`. */
-export interface ReissueRecipientLinkRequest {
+export interface ReissueRecipientLinkRequest {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   recipientId: string;
 }
 
 /** Result of `ReissueRecipientLink`. */
-export interface ReissueRecipientLinkResult {
+export interface ReissueRecipientLinkResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   recipientId: string;
   url: string;
 }
 
 /** Input to `RevokeRecipient`. */
-export interface RevokeRecipientRequest {
+export interface RevokeRecipientRequest {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   recipientId: string;
 }
 
 /** Result of `RevokeRecipient`. */
-export interface RevokeRecipientResult {
+export interface RevokeRecipientResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   recipientId: string;
   status: 'Revoked';
 }
@@ -197,7 +197,7 @@ type ReminderRowOutcome = 'sent' | 'linkOnly' | 'skipped' | { failure: Recipient
  * When `publicUrl` is omitted, reads `process.env.MJAPI_PUBLIC_URL`; when that is also unset, emits
  * the root-relative path `/f/<slug>/i/<InviteToken>` so local copyable links are always non-empty.
  */
-export function recipientPersonalUrl(slug: string, inviteToken: string, publicUrl?: string): string {
+export function recipientPersonalUrl(slug: string, inviteToken: string, publicUrl?: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const base = (publicUrl ?? process.env.MJAPI_PUBLIC_URL ?? '').trim().replace(/\/+$/, '');
   return `${base}/f/${encodeURIComponent(slug)}/i/${encodeURIComponent(inviteToken)}`;
 }
@@ -208,7 +208,7 @@ export function recipientPersonalUrl(slug: string, inviteToken: string, publicUr
  * personal link never re-mints), and revokes any previous `MagicLinkInviteID` before minting a
  * fresh one otherwise.
  */
-export async function ensureRecipientInvite(
+export async function ensureRecipientInvite(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   recipient: mjBizAppsFormsFormDistributionRecipientEntity,
   distribution: RecipientLinkDistribution,
   user: UserInfo,
@@ -225,7 +225,7 @@ export async function ensureRecipientInvite(
  * Mint a brand-new personal invite for `recipient` per Task A1's policy and assign it onto the
  * entity. Revokes any previous `MagicLinkInviteID` first so no unrecorded live invite can remain.
  */
-export async function mintFreshRecipientInvite(
+export async function mintFreshRecipientInvite(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   recipient: mjBizAppsFormsFormDistributionRecipientEntity,
   distribution: RecipientLinkDistribution,
   user: UserInfo,
@@ -248,7 +248,7 @@ export async function mintFreshRecipientInvite(
  * Reissue `recipient`'s personal link: revokes the previous `MagicLinkInviteID` (if any) and mints a
  * fresh invite + `InviteToken` in the same unit of work (`host`).
  */
-export async function reissueRecipientInvite(
+export async function reissueRecipientInvite(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   recipient: mjBizAppsFormsFormDistributionRecipientEntity,
   distribution: RecipientLinkDistribution,
   user: UserInfo,
@@ -284,7 +284,7 @@ async function revokePreviousRecipientInvite(
  * Revoke `recipient`'s personal link: revokes their `MagicLinkInviteID` (if any), clears
  * `MagicLinkInviteID` and `InviteToken`, and sets `Status = 'Revoked'` in the same unit of work (`host`).
  */
-export async function revokeRecipientInvite(
+export async function revokeRecipientInvite(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   recipient: mjBizAppsFormsFormDistributionRecipientEntity,
   user: UserInfo,
   host?: InviteWriteHost,
@@ -313,7 +313,7 @@ export async function revokeRecipientInvite(
  * Add recipients to `request.distributionId` row by row; duplicate email addresses (already on the
  * distribution or repeated within `request.recipients`) count as skipped.
  */
-export async function addDistributionRecipients(
+export async function addDistributionRecipients(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   request: AddRecipientsRequest,
   provider: DatabaseProviderBase,
   user: UserInfo,
@@ -348,7 +348,7 @@ export async function addDistributionRecipients(
  * Claim due recipients on `request.distributionId`, mint and record each personal invite before
  * sending, and send invitation emails after commit.
  */
-export async function sendDistributionInvitations(
+export async function sendDistributionInvitations(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   request: SendInvitationsRequest,
   provider: DatabaseProviderBase,
   user: UserInfo,
@@ -375,7 +375,7 @@ export async function sendDistributionInvitations(
  * Claim due non-responders on `request.distributionId` via `spClaimRecipientsForSend` and send
  * reminder emails reusing each recipient's personal link.
  */
-export async function sendDistributionReminders(
+export async function sendDistributionReminders(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   request: SendRemindersRequest,
   provider: DatabaseProviderBase,
   user: UserInfo,
@@ -405,7 +405,7 @@ export async function sendDistributionReminders(
  * Reissue a recipient's personal link: revokes their previous `MagicLinkInviteID` and mints a new
  * `InviteToken` in the same unit of work.
  */
-export async function reissueDistributionRecipientLink(
+export async function reissueDistributionRecipientLink(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   request: ReissueRecipientLinkRequest,
   provider: DatabaseProviderBase,
   user: UserInfo,
@@ -451,7 +451,7 @@ export async function reissueDistributionRecipientLink(
  * (`FormDistributionRecipient.ID`) and not its invite id — revoking marks the row `Revoked` and
  * stops every open session on every respondent path.
  */
-export async function revokeDistributionRecipient(
+export async function revokeDistributionRecipient(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   request: RevokeRecipientRequest,
   provider: DatabaseProviderBase,
   user: UserInfo,

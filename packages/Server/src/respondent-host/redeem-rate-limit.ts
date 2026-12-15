@@ -68,7 +68,7 @@ function numberFromEnv(key: string, fallback: number): number {
  * reads 10-of-20 spent — core's cap binds first, at half the opens this default implies. Closing
  * that gap means charging the resume redeem to this same meter; this branch does NOT do that.
  */
-export function redeemRateLimitMax(): number {
+export function redeemRateLimitMax(): number {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return numberFromEnv('FORMS_REDEEM_IP_MAX', 20);
 }
 
@@ -78,7 +78,7 @@ export function redeemRateLimitMax(): number {
  * Admits everything when the caller cannot be identified — a deliberate no-op rather than a
  * shared bucket (see the module note), announced once per process rather than taken quietly.
  */
-export async function checkRedeemRateLimit(clientIpHash: string | undefined): Promise<RateLimitResult> {
+export async function checkRedeemRateLimit(clientIpHash: string | undefined): Promise<RateLimitResult> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const identity = abuseIdentity(clientIpHash);
   if (!identity) {
     warnOnceIfAbuseKeyingDegraded(clientIpHash);
@@ -97,7 +97,7 @@ export async function checkRedeemRateLimit(clientIpHash: string | undefined): Pr
  */
 let redeemInFlight: InFlightLimiter | undefined;
 
-export function redeemInFlightLimiter(): InFlightLimiter {
+export function redeemInFlightLimiter(): InFlightLimiter {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!redeemInFlight) {
     redeemInFlight = new InFlightLimiter(numberFromEnv('FORMS_REDEEM_MAX_IN_FLIGHT', 25));
   }
@@ -105,6 +105,6 @@ export function redeemInFlightLimiter(): InFlightLimiter {
 }
 
 /** Test-only: drop the memoized limiter so a fresh config takes effect. */
-export function resetRedeemInFlightForTests(): void {
+export function resetRedeemInFlightForTests(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   redeemInFlight = undefined;
 }

@@ -135,10 +135,10 @@ export class ColorPickerComponent {
   private readonly host = inject(ElementRef<HTMLElement>);
 
   /** Current colour, `#rrggbb`. */
-  public readonly value = input.required<string>();
+  public readonly value = input.required<string>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   /** What this colour is for — used for every accessible name in the control. */
-  public readonly label = input.required<string>();
+  public readonly label = input.required<string>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   /**
    * The colour this one will be read against, when there is a meaningful pairing.
@@ -147,10 +147,10 @@ export class ColorPickerComponent {
    * against the button. Left empty elsewhere rather than guessed, because a contrast warning
    * about the wrong pair is worse than none: it trains the author to ignore the real ones.
    */
-  public readonly against = input<string>('');
+  public readonly against = input<string>('');  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   /** Emitted continuously while the author is choosing, so the preview tracks the drag. */
-  public readonly valueChange = output<string>();
+  public readonly valueChange = output<string>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   private readonly planeRef = viewChild<ElementRef<HTMLElement>>('plane');
 

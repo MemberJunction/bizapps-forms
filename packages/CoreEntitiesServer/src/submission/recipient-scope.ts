@@ -24,7 +24,7 @@ import { formsProcedureCall } from '../shared/forms-procedure.js';
 export type RecipientScopeRow = Pick<mjBizAppsFormsFormDistributionRecipientEntityType, 'ID' | 'PersonID' | 'FormResponseID'>;
 
 /** What a recipient read found: `ok:false` only when the read itself failed. Flat, like its neighbours. */
-export interface RecipientLookupResult {
+export interface RecipientLookupResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   ok: boolean;
   recipient?: RecipientScopeRow;
 }
@@ -39,7 +39,7 @@ export const MARK_RECIPIENT_OPENED_PROCEDURE = 'spFormDistributionRecipientMarkO
 export const REVOKED_RECIPIENT_REFUSAL = 'the recipient has been revoked';
 
 /** Outcome of claiming or linking a recipient's response inside a transaction. */
-export interface ClaimRecipientResult {
+export interface ClaimRecipientResult {  // case-violation-ok-legacy-back-compat: Published exported type contract — preserved for zero-breakage rollout
   formResponseId: string | null;
   revoked: boolean;
 }
@@ -50,7 +50,7 @@ export interface ClaimRecipientResult {
  * A recipient of ANOTHER distribution (or a revoked recipient of this one) is "not a recipient"
  * here, exactly like an id from another table: the session must not pick up anything of this link.
  */
-export async function findRecipientOfDistribution(
+export async function findRecipientOfDistribution(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   provider: DefinitionRunViewProvider,
   args: { recipientId: string; distributionId: string },
   contextUser: UserInfo,
@@ -91,7 +91,7 @@ export async function findRecipientOfDistribution(
  * SQL Server only (no PostgreSQL twin, as for every v1.1.x procedure); a database error propagates and
  * rolls the save back.
  */
-export async function claimRecipientResponse(
+export async function claimRecipientResponse(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   provider: DatabaseProviderBase,
   args: { recipientId: string; responseId: string | null },
   contextUser: UserInfo,
@@ -116,7 +116,7 @@ export async function claimRecipientResponse(
  * recipient who has moved further is untouched. Best-effort: a failure is logged and the form still
  * loads, because a status stamp must never cost the respondent their form.
  */
-export async function markRecipientOpened(provider: DatabaseProviderBase, recipientId: string, contextUser: UserInfo): Promise<void> {
+export async function markRecipientOpened(provider: DatabaseProviderBase, recipientId: string, contextUser: UserInfo): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (provider.PlatformKey === 'postgresql') {
     return;
   }

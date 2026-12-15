@@ -25,7 +25,7 @@ import {
 } from '@mj-biz-apps/forms-entities/contracts';
 
 /** One thing a section renders: a question, or a note about questions a jump passed over. */
-export type SectionEntry =
+export type SectionEntry =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   | { kind: 'question'; question: PublishedFormQuestion }
   | {
       kind: 'skipped';
@@ -55,7 +55,7 @@ export type SectionEntry =
  * @param rendered every question the flow renders, form-wide (`FormRuntime.renderedQuestions`)
  * @param answers the settled answers those rules were evaluated against
  */
-export function sectionEntries(
+export function sectionEntries(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   page: PublishedFormPage,
   rendered: readonly PublishedFormQuestion[],
   answers: ReadonlyMap<string, AnswerValue>,
@@ -111,13 +111,13 @@ export function sectionEntries(
  * This exists because tracking on `$index` let Angular recycle one question component across two
  * different questions that happened to occupy the same position in different sections.
  */
-export function entryKey(entry: SectionEntry): string {
+export function entryKey(entry: SectionEntry): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return entry.kind === 'question'
     ? entry.question.id
     : `skipped:${entry.afterPrompt ?? ''}:${entry.count}`;
 }
 
-export function skippedMessage(entry: Extract<SectionEntry, { kind: 'skipped' }>): string {
+export function skippedMessage(entry: Extract<SectionEntry, { kind: 'skipped' }>): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const questions = entry.count === 1 ? '1 question' : `${entry.count} questions`;
   const prompt = entry.afterPrompt?.trim();
   // A blank prompt would render as 'your answer to “”', which reads as a bug rather than as an

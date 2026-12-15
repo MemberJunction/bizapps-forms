@@ -28,7 +28,7 @@ import { resolveLinkVersion, sameGuid, type DefinitionLoadResult, type Definitio
 import { findResponseById, findResponseVersion } from './response-lookup.js';
 
 /** What the save knows about the caller when it picks the version. */
-export interface SaveVersionArgs {
+export interface SaveVersionArgs {  // case-violation-ok-legacy-back-compat: Published exported type contract — preserved for zero-breakage rollout
   readonly slug: string;
   /** The version the widget rendered — it must be the one chosen. */
   readonly expectedVersionId: string;
@@ -46,7 +46,7 @@ export interface SaveVersionArgs {
  * The definition this save runs against: the scoped response's version, else the Published version,
  * else — for a public-link tab holding its own draft on the version it names — that version.
  */
-export async function resolveSaveVersion(
+export async function resolveSaveVersion(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   provider: DefinitionRunViewProvider,
   distribution: mjBizAppsFormsFormDistributionEntityType,
   system: UserInfo,

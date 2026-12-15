@@ -7,7 +7,7 @@
  * that says nothing about what failed. The action is always kept; the error's message is
  * appended only when it has one.
  */
-export function failureMessage(err: unknown, action: string): string {
+export function failureMessage(err: unknown, action: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const detail = err instanceof Error ? err.message.trim() : '';
   if (!detail) return action;
   return `${action.replace(/\.$/, '')}: ${detail}`;

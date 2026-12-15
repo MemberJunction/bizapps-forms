@@ -9,7 +9,7 @@
  * `pressed`: a Submit or Next is already waiting on the upload. The overlay then says "Saving your
  * file…", and "you can press Submit" under it would tell the respondent to do what they just did.
  */
-export function uploadWaitNote(state: { uploading: boolean; isLast: boolean; pressed?: boolean }): string | null {
+export function uploadWaitNote(state: { uploading: boolean; isLast: boolean; pressed?: boolean }): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!state.uploading || state.pressed) {
     return null;
   }

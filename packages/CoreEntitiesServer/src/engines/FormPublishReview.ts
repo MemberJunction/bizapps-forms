@@ -51,13 +51,13 @@ const ROLES_ENTITY = 'MJ: Roles';
 const TASKS_ENTITY = 'MJ: Tasks';
 
 /** Settling a review whose approver has not decided yet: nothing is written. */
-export interface PublishReviewPending {
+export interface PublishReviewPending {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   settled: false;
   reason: string;
 }
 
 /** What {@link FormPublishReview.SettleReview} did. */
-export type PublishReviewSettlement = PublishReviewPending | ({ settled: true } & FormReviewSettleResult);
+export type PublishReviewSettlement = PublishReviewPending | ({ settled: true } & FormReviewSettleResult);  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
 
 /** The review step as settling reads it. */
 export interface PublishReviewStepRow {

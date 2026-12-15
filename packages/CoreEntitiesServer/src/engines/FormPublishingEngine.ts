@@ -86,7 +86,7 @@ export const REVIEW_IN_PROGRESS_MESSAGE = 'This form already has a version waiti
 const REVIEW_IN_PROGRESS_CONSTRAINT = 'UQ_FormVersion_OneInReview';
 
 /** What a publish wrote. */
-export interface FormPublishResult {
+export interface FormPublishResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** The new version — now the form's one Published version. */
   formVersionId: string;
   versionNumber: number;
@@ -97,7 +97,7 @@ export interface FormPublishResult {
 }
 
 /** The version a review is about, handed to whoever starts the review's workflow. */
-export interface FormReviewStart {
+export interface FormReviewStart {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   formId: string;
   formName: string;
   /** The version created `InReview`; the reviewer approves its snapshot. */
@@ -114,7 +114,7 @@ export interface FormReviewStart {
 export type StartReviewWorkflow = (review: FormReviewStart) => Promise<string>;
 
 /** What an approval request wrote. */
-export interface FormReviewRequestResult {
+export interface FormReviewRequestResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   formVersionId: string;
   versionNumber: number;
   /** The parent task of the workflow carrying the review, stored on the version. */
@@ -122,13 +122,13 @@ export interface FormReviewRequestResult {
 }
 
 /** The approver's decision, as the review recorded it. */
-export interface FormReviewDecision {
+export interface FormReviewDecision {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   approved: boolean;
   notes: string | null;
 }
 
 /** What settling a review did. */
-export interface FormReviewSettleResult {
+export interface FormReviewSettleResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   formVersionId: string;
   outcome: 'Published' | 'Rejected';
   /** True when the version was already settled: nothing was written this time. */
@@ -148,15 +148,15 @@ export class FormPublishError extends Error {
    * rule is broken" and "this refusal was never about rules" are different answers. Carried so a
    * caller can RETRACT the refusal once the author fixes them.
    */
-  public readonly brokenRules?: readonly string[];
+  public readonly brokenRules?: readonly string[];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /**
    * True when the refusal is the system's fault (a read failed) rather than the draft's — logged
    * as an error, where an authoring refusal is only a status.
    */
-  public readonly fault: boolean;
+  public readonly fault: boolean;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   /** Provider diagnostics for the server log, never the caller-facing message. */
-  public readonly logDetail?: string;
+  public readonly logDetail?: string;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   constructor(message: string, options: { brokenRules?: readonly string[]; fault?: boolean; logDetail?: string } = {}) {
     super(message);

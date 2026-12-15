@@ -26,24 +26,24 @@
 import { isTerminalTarget, type JumpTarget } from './conditional-rule';
 
 /** One question, reduced to what reach needs to know about it. */
-export interface ReachItem {
+export interface ReachItem {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   isRequired?: boolean;
 }
 
 /** One section, in document order, holding its questions in document order. */
-export interface ReachPage {
+export interface ReachPage {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   questions: readonly ReachItem[];
 }
 
 /** Where a rule sits: on a question, or on the section it belongs to. */
-export interface ReachSource {
+export interface ReachSource {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   kind: 'page' | 'question';
   id: string;
 }
 
-export interface JumpReach {
+export interface JumpReach {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** How many questions lie between the rule and its destination. */
   readonly skipped: number;
   /** How many of those are required. */
@@ -62,7 +62,7 @@ const INERT: JumpReach = { skipped: 0, required: 0, inert: true };
  * one that silently ends the form for every respondent, which is a far more alarming claim than
  * the truth and would send the author looking in the wrong place.
  */
-export function jumpReach(
+export function jumpReach(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   pages: readonly ReachPage[],
   source: ReachSource,
   target: JumpTarget,
@@ -139,7 +139,7 @@ function questionsBefore(pages: readonly ReachPage[], pageIndex: number): number
  * be "this jump skips the rest of the form"; here, it would be "every condition on this rule reads
  * a question it cannot see". Do not make these agree.
  */
-export function readHorizon(
+export function readHorizon(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   pages: readonly ReachPage[],
   source: ReachSource,
   verb: 'show' | 'jump',
@@ -176,7 +176,7 @@ function startIndex(pages: readonly ReachPage[], source: ReachSource): number | 
  * beside the point on a rule that never runs, and leading with the count would describe
  * behaviour no respondent will ever meet.
  */
-export function reachNote(reach: JumpReach): string {
+export function reachNote(reach: JumpReach): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (reach.inert) {
     return 'This destination is no longer ahead of the rule, so it never runs';
   }

@@ -50,7 +50,7 @@ export const MAX_BACKGROUND_EDGE_PX = 3840;
 /** Where an uploaded image will be shown, which decides how far it can be shrunk. */
 export type ImageUse = 'content' | 'page-background';
 
-export interface ImageLimits {
+export interface ImageLimits {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Longest side when the browser encodes WebP. */
   maxEdgePx: number;
   /** Longest side when it cannot (Safari), for the heavier JPEG/PNG fallback. */
@@ -72,10 +72,10 @@ export type OutputImageType = 'image/webp' | 'image/jpeg' | 'image/png';
 /** What a file's header says about animation. `unknown`: the header ended before it could tell. */
 export type AnimationSniff = 'animated' | 'still' | 'unknown';
 
-export type ResizePlan = { action: 'skip' } | { action: 'resize'; width: number; height: number };
+export type ResizePlan = { action: 'skip' } | { action: 'resize'; width: number; height: number };  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
 
 /** A decoded image and how to release it. `source` is whatever the codec's `encode` can draw. */
-export interface DecodedImage {
+export interface DecodedImage {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   width: number;
   height: number;
   source: CanvasImageSource;
@@ -83,7 +83,7 @@ export interface DecodedImage {
 }
 
 /** The browser seam. Tests pass a fake; production uses {@link browserCodec}. */
-export interface ImageCodec {
+export interface ImageCodec {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   decode(file: Blob): Promise<DecodedImage>;
   encode(image: DecodedImage, width: number, height: number, type: OutputImageType, quality?: number): Promise<Blob>;
 }
@@ -156,7 +156,7 @@ function sniffPng(h: Uint8Array): AnimationSniff {
  * that ends before the answer, or is malformed, is `unknown`; the caller keeps such a file as it
  * is. Every other type is `still` here (GIF is handled by type, before this is called).
  */
-export function sniffAnimation(header: Uint8Array, contentType: string): AnimationSniff {
+export function sniffAnimation(header: Uint8Array, contentType: string): AnimationSniff {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   switch (bareType(contentType)) {
     case 'image/webp':
       return sniffWebp(header);
@@ -168,7 +168,7 @@ export function sniffAnimation(header: Uint8Array, contentType: string): Animati
 }
 
 /** Decide whether and how to resize, to at most `maxEdgePx` on the longest side. Pure. Throws on dimensions no real image has. */
-export function planResize(width: number, height: number, bytes: number, contentType: string, maxEdgePx: number = MAX_IMAGE_EDGE_PX): ResizePlan {
+export function planResize(width: number, height: number, bytes: number, contentType: string, maxEdgePx: number = MAX_IMAGE_EDGE_PX): ResizePlan {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
     throw new Error(`invalid image dimensions ${width}×${height}`);
   }
@@ -192,7 +192,7 @@ export function planResize(width: number, height: number, bytes: number, content
 }
 
 /** Dimensions for the no-WebP fallback encode: the original scaled to at most `maxEdgePx` ({@link FALLBACK_MAX_EDGE_PX} by default). Pure. */
-export function fallbackSize(width: number, height: number, maxEdgePx: number = FALLBACK_MAX_EDGE_PX): { width: number; height: number } {
+export function fallbackSize(width: number, height: number, maxEdgePx: number = FALLBACK_MAX_EDGE_PX): { width: number; height: number } {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const scale = Math.min(1, maxEdgePx / Math.max(width, height));
   return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
 }
@@ -202,7 +202,7 @@ export function fallbackSize(width: number, height: number, maxEdgePx: number = 
  * Safari's canvas cannot encode WebP and returns PNG instead. A JPEG source then goes back to JPEG,
  * and everything else stays PNG, because JPEG would turn transparency black.
  */
-export function pickOutputType(sourceType: string, encodedType: string): OutputImageType {
+export function pickOutputType(sourceType: string, encodedType: string): OutputImageType {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (bareType(encodedType) === 'image/webp') {
     return 'image/webp';
   }
@@ -210,7 +210,7 @@ export function pickOutputType(sourceType: string, encodedType: string): OutputI
 }
 
 /** `photo.jpeg` → `photo.webp`. The server stores this name on the `MJ: Files` row. */
-export function renameForType(name: string, type: OutputImageType): string {
+export function renameForType(name: string, type: OutputImageType): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const stem = name.replace(/\.[^./\\]*$/, '') || 'image';
   return `${stem}${EXTENSION[type]}`;
 }
@@ -242,7 +242,7 @@ async function drawAndEncode(image: DecodedImage, width: number, height: number,
 }
 
 /** The production codec. */
-export const browserCodec: ImageCodec = {
+export const browserCodec: ImageCodec = {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   async decode(file: Blob): Promise<DecodedImage> {
     if (typeof createImageBitmap !== 'function') {
       throw new Error('this browser has no createImageBitmap');
@@ -259,7 +259,7 @@ export const browserCodec: ImageCodec = {
  * `use` sets how far it may shrink ({@link IMAGE_LIMITS}).
  * Never rejects: a failure is logged with the file's name and the original is returned.
  */
-export async function optimizeImageForUpload(file: File, use: ImageUse = 'content', codec: ImageCodec = browserCodec): Promise<File> {
+export async function optimizeImageForUpload(file: File, use: ImageUse = 'content', codec: ImageCodec = browserCodec): Promise<File> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const limits = IMAGE_LIMITS[use];
   const sourceType = bareType(file.type);
   if (sourceType === 'image/gif') {

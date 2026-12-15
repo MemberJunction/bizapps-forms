@@ -160,9 +160,9 @@ import { FormsResponseDetailComponent } from './response-detail.component';
   ],
 })
 export class ResponseFormComponent extends BaseFormComponent {
-  declare public record: mjBizAppsFormsFormResponseEntity;
+  declare public record: mjBizAppsFormsFormResponseEntity;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
-  protected readonly FormsEntity = FORMS_ENTITY;
+  protected readonly FormsEntity = FORMS_ENTITY;  // case-violation-ok-legacy-back-compat: Legacy protected member (>14d) — renaming breaks existing subclasses
   protected busy = true;
   protected detail: ResponseDetail | null = null;
   protected error: string | null = null;

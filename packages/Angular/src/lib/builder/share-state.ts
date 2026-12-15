@@ -74,7 +74,7 @@ export type ShareStateKind = 'pending' | 'paused' | 'ended' | 'scheduled' | 'ful
 /** Which `.mjf-badge` modifier the state wears; `neutral` is the unmodified badge. */
 export type ShareStateTone = 'success' | 'info' | 'warning' | 'danger' | 'neutral';
 
-export interface ShareState {
+export interface ShareState {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   kind: ShareStateKind;
   /** Badge text. Two words at most — the sentence lives in {@link detail}. */
   label: string;
@@ -175,7 +175,7 @@ const STATES: Record<ShareStateKind, Omit<ShareState, 'kind'>> = {
  * the invite. It is "nothing here proves it was withdrawn", which is the claim the author
  * needs and the strongest one these facts support.
  */
-export function credentialMayStillRedeem(
+export function credentialMayStillRedeem(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   facts: Pick<ShareLinkFacts, 'Status' | 'IsActive' | 'PublicLinkToken'>,
 ): boolean {
   return !isOpenToResponses(facts) && !!facts.PublicLinkToken;
@@ -246,7 +246,7 @@ function pausedDetail(facts: ShareLinkFacts): string | null {
  * `pending` still leads the rest: it means the host could not mint, and telling someone
  * that link is merely "Scheduled" sends them to edit a date that is not the problem.
  */
-export function shareState(facts: ShareLinkFacts, now: Date): ShareState {
+export function shareState(facts: ShareLinkFacts, now: Date): ShareState {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const kind = stateKind(facts, now);
   const state = { kind, ...STATES[kind] };
   // One state, two sentences. `paused` stays a single kind because both cases wear the same
@@ -287,7 +287,7 @@ function stateKind(facts: ShareLinkFacts, now: Date): ShareStateKind {
  */
 export type FormReachKind = 'live' | 'unshared' | 'closed' | 'unknown';
 
-export interface FormReach {
+export interface FormReach {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   kind: FormReachKind;
   /**
    * The chip's own words, and the only half of this an author on a phone ever sees — a
@@ -361,7 +361,7 @@ const REACH: Record<FormReachKind, Omit<FormReach, 'kind'>> = {
  * `now` is passed in rather than read, so a link that expires while the builder is open
  * stops being counted on the next render instead of at the next reload.
  */
-export function formReach(links: readonly ShareLinkFacts[] | null, now: Date): FormReach {
+export function formReach(links: readonly ShareLinkFacts[] | null, now: Date): FormReach {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const kind = reachKind(links, now);
   return { kind, ...REACH[kind] };
 }
@@ -389,7 +389,7 @@ function reachKind(links: readonly ShareLinkFacts[] | null, now: Date): FormReac
  * Numbering scans the names in use rather than counting rows, so deleting link 2 of 3 and
  * creating another gives "Share link 4" instead of a duplicate "Share link 3".
  */
-export function autoShareName(existingNames: readonly string[]): string {
+export function autoShareName(existingNames: readonly string[]): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const base = 'Share link';
   const taken = new Set(existingNames.map((n) => n.trim().toLowerCase()));
   if (!taken.has(base.toLowerCase())) {

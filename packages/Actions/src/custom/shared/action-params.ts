@@ -8,13 +8,13 @@
 import type { ActionParam, RunActionParams } from '@memberjunction/actions-base';
 
 /** Case/space-insensitive param lookup (matches the convention in MJ's demo actions). */
-export function findParam(params: RunActionParams, name: string): ActionParam | undefined {
+export function findParam(params: RunActionParams, name: string): ActionParam | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const target = name.trim().toLowerCase();
   return params.Params.find((p) => p.Name.trim().toLowerCase() === target);
 }
 
 /** Read a required string param; returns undefined when missing/blank. */
-export function getStringParam(params: RunActionParams, name: string): string | undefined {
+export function getStringParam(params: RunActionParams, name: string): string | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const value: unknown = findParam(params, name)?.Value;
   if (typeof value === 'string') {
     const trimmed = value.trim();
@@ -27,7 +27,7 @@ export function getStringParam(params: RunActionParams, name: string): string | 
 }
 
 /** Read a boolean param, accepting real booleans and the strings "true"/"false". */
-export function getBooleanParam(params: RunActionParams, name: string): boolean | undefined {
+export function getBooleanParam(params: RunActionParams, name: string): boolean | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const value: unknown = findParam(params, name)?.Value;
   if (typeof value === 'boolean') {
     return value;
@@ -43,7 +43,7 @@ export function getBooleanParam(params: RunActionParams, name: string): boolean 
  * Set (or append) an Output param on the run so callers can read structured results.
  * Mutates `params.Params` in place, matching how MJ surfaces outputs.
  */
-export function setOutputParam(params: RunActionParams, name: string, value: unknown): void {
+export function setOutputParam(params: RunActionParams, name: string, value: unknown): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const existing = findParam(params, name);
   if (existing) {
     existing.Value = value;

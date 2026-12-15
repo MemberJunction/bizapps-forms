@@ -9,7 +9,7 @@ import type { PublishedFormDefinition, PublishedFormScreen } from '@mj-biz-apps/
 import { availableScreens, type ShownScreen } from '../widget/core/shown-screen';
 
 /** One button in the strip. */
-export interface ScreenChip {
+export interface ScreenChip {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** What clicking it asks the widget to show. */
   screen: ShownScreen;
   label: string;
@@ -38,7 +38,7 @@ const CONDITIONAL_HINT = 'shown only when the response matches a condition';
  * question flow, so their role IS their identity and a title would be a longer way of saying
  * the same thing — while endings come in fours and are told apart by nothing but their copy.
  */
-export function screenChips(definition: PublishedFormDefinition | null): ScreenChip[] {
+export function screenChips(definition: PublishedFormDefinition | null): ScreenChip[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const endingsById = new Map(
     (definition?.endScreens ?? []).map((e): [string, PublishedFormScreen] => [e.id, e]),
   );

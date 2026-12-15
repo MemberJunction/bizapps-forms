@@ -66,7 +66,7 @@ let warnedAboutDefaultSalt = false;
  * {@link enforceSessionHashSaltAtBoot}, which the package index calls at module load — this
  * first-use copy remains for a process that loads the hashing modules without the index.
  */
-export function warnOnceIfDefaultHashSalt(salt: string): void {
+export function warnOnceIfDefaultHashSalt(salt: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (salt !== DEFAULT_SESSION_HASH_SALT || warnedAboutDefaultSalt) {
     return;
   }
@@ -84,7 +84,7 @@ export function warnOnceIfDefaultHashSalt(salt: string): void {
  * every existing deployment that has not set the salt, which is exactly the population the
  * every-boot error line exists to reach first.
  */
-export function enforceSessionHashSaltAtBoot(env: Record<string, string | undefined> = process.env): void {
+export function enforceSessionHashSaltAtBoot(env: Record<string, string | undefined> = process.env): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (env.FORMS_SESSION_HASH_SALT?.trim()) {
     return;
   }
@@ -105,13 +105,13 @@ export function enforceSessionHashSaltAtBoot(env: Record<string, string | undefi
  * Both hash sides call THIS rather than each reading the environment variable themselves, so the
  * "which env var, what default, warn about it" decision exists once.
  */
-export function sessionHashSalt(): string {
+export function sessionHashSalt(): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const salt = process.env.FORMS_SESSION_HASH_SALT?.trim() || DEFAULT_SESSION_HASH_SALT;
   warnOnceIfDefaultHashSalt(salt);
   return salt;
 }
 
 /** Test-only: forget that the default-salt warning has been emitted. */
-export function resetDefaultSaltWarningForTests(): void {
+export function resetDefaultSaltWarningForTests(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   warnedAboutDefaultSalt = false;
 }

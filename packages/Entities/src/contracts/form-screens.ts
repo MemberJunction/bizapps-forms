@@ -28,7 +28,7 @@ import type { FormSettings, PublishedFormScreen } from './form-definition';
  * {@link FormSettings.confirmationMessage}, which is what every form published before ending
  * screens existed relies on.
  */
-export function resolveEndingScreen(
+export function resolveEndingScreen(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   endScreens: readonly PublishedFormScreen[],
   answers: ReadonlyMap<string, AnswerValue>,
   extras?: EvalExtras,
@@ -71,7 +71,7 @@ export const SCREENED_OUT_MESSAGE = 'Thanks for your time.';
  * reads as a failure — which is exactly the "success but no thank-you screen" bug the widget's
  * phase machine already guards against on the other side.
  */
-export function endingMessage(
+export function endingMessage(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   screen: PublishedFormScreen | undefined,
   settings: Pick<FormSettings, 'confirmationMessage'>,
 ): string {
@@ -85,7 +85,7 @@ export function endingMessage(
  * The winning ending's own URL beats the form-wide one, so an author can redirect qualified
  * respondents to a booking page while everyone else sees a thank-you.
  */
-export function endingRedirectUrl(
+export function endingRedirectUrl(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   screen: PublishedFormScreen | undefined,
   settings: Pick<FormSettings, 'redirectUrl'>,
 ): string | undefined {

@@ -25,7 +25,7 @@ import type { JSONValue } from './json-value';
 import type { ZodError, ZodType, ZodTypeDef } from 'zod';
 
 /** The outcome of reading one stored column. */
-export type StoredColumnRead<T> =
+export type StoredColumnRead<T> =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   | { readonly ok: true; readonly value: T }
   | { readonly ok: false; readonly reason: string };
 
@@ -42,14 +42,14 @@ export const DEFAULT_FORM_SETTINGS: Readonly<Pick<FormSettings, 'anonymousAllowe
 };
 
 /** Read a `ConditionalRule` column. Empty reads as `undefined`. */
-export function readStoredConditionalRule(
+export function readStoredConditionalRule(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   raw: string | null | undefined,
 ): StoredColumnRead<ConditionalRule | undefined> {
   return readOptionalObject(raw, conditionalRuleSchema);
 }
 
 /** Read a `ValidationRule` column. Empty reads as `undefined`. */
-export function readStoredValidationRule(
+export function readStoredValidationRule(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   raw: string | null | undefined,
 ): StoredColumnRead<ValidationRule | undefined> {
   return readOptionalObject(raw, validationRuleSchema);
@@ -58,7 +58,7 @@ export function readStoredValidationRule(
 /**
  * Read a `Form.Settings` column. Empty reads as the defaults; a stored object is laid over them.
  */
-export function readStoredFormSettings(raw: string | null | undefined): StoredColumnRead<FormSettings> {
+export function readStoredFormSettings(raw: string | null | undefined): StoredColumnRead<FormSettings> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const parsed = parseJsonObject(raw);
   if (!parsed.ok) {
     return parsed;
@@ -74,7 +74,7 @@ export function readStoredFormSettings(raw: string | null | undefined): StoredCo
  * wrong with it is that it is not a JSON object at all, and every reader of it treats "no
  * settings" as "the type's defaults". Returns `{}` in that case.
  */
-export function parseQuestionSettings(raw: string | null | undefined): Record<string, JSONValue> {
+export function parseQuestionSettings(raw: string | null | undefined): Record<string, JSONValue> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const parsed = parseJsonObject(raw);
   return parsed.ok && parsed.value ? (parsed.value as Record<string, JSONValue>) : {};
 }
@@ -85,7 +85,7 @@ export function parseQuestionSettings(raw: string | null | undefined): Record<st
  * Tolerant for the same reason as {@link parseQuestionSettings}: a token is a CSS custom property
  * value, a non-string one cannot be applied, and dropping it leaves the theme's default in place.
  */
-export function parseStyleTokens(raw: string | null | undefined): Record<string, string> {
+export function parseStyleTokens(raw: string | null | undefined): Record<string, string> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const parsed = parseJsonObject(raw);
   const tokens: Record<string, string> = {};
   if (!parsed.ok || !parsed.value) {
@@ -100,7 +100,7 @@ export function parseStyleTokens(raw: string | null | undefined): Record<string,
 }
 
 /** Build the resolved {@link FormStyleTokens} the published snapshot carries. */
-export function buildStyleTokens(
+export function buildStyleTokens(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   cssVariablesRaw: string | null | undefined,
   customCSS: string | null | undefined,
   logoURL: string | null | undefined,

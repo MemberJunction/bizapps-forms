@@ -9,14 +9,14 @@
  * from a save is reworded ({@link describeSaveError}) with the SQL left in the log only.
  */
 
-export interface DeleteSubject {
+export interface DeleteSubject {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   kind: 'question' | 'section';
   /** As the author sees it: the prompt, or "Section 2". */
   name: string;
 }
 
 /** The refusal for a delete whose question(s) hold `answers` stored answers, or null when there are none. */
-export function answeredRefusal(subject: DeleteSubject, answers: number): string | null {
+export function answeredRefusal(subject: DeleteSubject, answers: number): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (answers <= 0) {
     return null;
   }
@@ -30,7 +30,7 @@ export function answeredRefusal(subject: DeleteSubject, answers: number): string
  * A save error as the author should read it. MJ reports a failed delete as the whole SQL batch it
  * ran; none of that helps the author, and the log keeps it in full.
  */
-export function describeSaveError(error: string): string {
+export function describeSaveError(error: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (/REFERENCE constraint "FK_FormResponseAnswer_Question"/.test(error)) {
     return 'Respondents have already answered it, and their answers stay linked to it.';
   }

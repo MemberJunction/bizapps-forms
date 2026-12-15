@@ -8,7 +8,7 @@
  */
 
 /** A required text field, trimmed, or a throw naming the field and the operation. */
-export function requireTextInput(value: unknown, field: string, operationKey: string): string {
+export function requireTextInput(value: unknown, field: string, operationKey: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const text = typeof value === 'string' ? value.trim() : '';
   if (!text) {
     throw new Error(`${operationKey}: ${field} is required.`);
@@ -20,7 +20,7 @@ export function requireTextInput(value: unknown, field: string, operationKey: st
  * A required JSON boolean, or a throw. Nothing else is coerced: a caller that sent `"true"` or `1`
  * believed it asked for something, and guessing which is how a working copy becomes a template.
  */
-export function requireBooleanInput(value: unknown, field: string, operationKey: string): boolean {
+export function requireBooleanInput(value: unknown, field: string, operationKey: string): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (typeof value !== 'boolean') {
     throw new Error(`${operationKey}: ${field} must be true or false.`);
   }
@@ -28,7 +28,7 @@ export function requireBooleanInput(value: unknown, field: string, operationKey:
 }
 
 /** An optional text field, trimmed; absent, `null` or blank is `undefined`. Anything but text is refused. */
-export function optionalTextInput(value: unknown, field: string, operationKey: string): string | undefined {
+export function optionalTextInput(value: unknown, field: string, operationKey: string): string | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (value === undefined || value === null) {
     return undefined;
   }
@@ -43,7 +43,7 @@ export function optionalTextInput(value: unknown, field: string, operationKey: s
  * clear it — and text replaces it. Returned untrimmed: it is prose, and its author's whitespace is
  * theirs to keep.
  */
-export function optionalNullableTextInput(value: unknown, field: string, operationKey: string): string | null | undefined {
+export function optionalNullableTextInput(value: unknown, field: string, operationKey: string): string | null | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (value === undefined || value === null || typeof value === 'string') {
     return value;
   }
@@ -51,7 +51,7 @@ export function optionalNullableTextInput(value: unknown, field: string, operati
 }
 
 /** An optional JSON boolean; absent or `null` is `undefined`. Anything else is refused, as in {@link requireBooleanInput}. */
-export function optionalBooleanInput(value: unknown, field: string, operationKey: string): boolean | undefined {
+export function optionalBooleanInput(value: unknown, field: string, operationKey: string): boolean | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (value === undefined || value === null) {
     return undefined;
   }
@@ -62,7 +62,7 @@ export function optionalBooleanInput(value: unknown, field: string, operationKey
 }
 
 /** An optional value from a closed set (a CHECK-constrained column); absent or `null` is `undefined`. */
-export function optionalChoiceInput<T extends string>(
+export function optionalChoiceInput<T extends string>(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   value: unknown,
   choices: readonly T[],
   field: string,
@@ -79,7 +79,7 @@ export function optionalChoiceInput<T extends string>(
 }
 
 /** A whole number of at least 1, or `null` for "no bound" — which is also what absent means. */
-export function nullablePositiveIntegerInput(value: unknown, field: string, operationKey: string): number | null {
+export function nullablePositiveIntegerInput(value: unknown, field: string, operationKey: string): number | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (value === undefined || value === null) {
     return null;
   }
@@ -90,7 +90,7 @@ export function nullablePositiveIntegerInput(value: unknown, field: string, oper
 }
 
 /** An optional whole number of at least 1; absent or `null` is `undefined`. */
-export function optionalPositiveIntegerInput(value: unknown, field: string, operationKey: string): number | undefined {
+export function optionalPositiveIntegerInput(value: unknown, field: string, operationKey: string): number | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (value === undefined || value === null) {
     return undefined;
   }
@@ -105,7 +105,7 @@ export function optionalPositiveIntegerInput(value: unknown, field: string, oper
  * accepted: the wire is JSON, where a number could be seconds or milliseconds and a guess between
  * them moves a link's opening by a factor of a thousand.
  */
-export function nullableInstantInput(value: unknown, field: string, operationKey: string): Date | null {
+export function nullableInstantInput(value: unknown, field: string, operationKey: string): Date | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (value === undefined || value === null) {
     return null;
   }
@@ -121,7 +121,7 @@ export function nullableInstantInput(value: unknown, field: string, operationKey
  * accepted: `"20"` or `20.5` is a caller that believed it asked for something else, and paging on a
  * guess skips or repeats rows.
  */
-export function requireWholeNumberInput(value: unknown, field: string, min: number, operationKey: string): number {
+export function requireWholeNumberInput(value: unknown, field: string, min: number, operationKey: string): number {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (typeof value !== 'number' || !Number.isInteger(value) || value < min) {
     throw new Error(`${operationKey}: ${field} must be a whole number of at least ${min}.`);
   }

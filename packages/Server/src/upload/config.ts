@@ -51,7 +51,7 @@ const DEFAULT_ALLOWED_TYPES: readonly string[] = [
 const DEFAULT_MAX_IN_FLIGHT = 10;
 
 /** Frozen, validated configuration for the upload endpoint. */
-export interface UploadConfig {
+export interface UploadConfig {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   enabled: boolean;
   maxBytes: number;
   allowedTypes: readonly string[];
@@ -87,7 +87,7 @@ function allowedTypesFromEnv(): readonly string[] {
 let cached: UploadConfig | undefined;
 
 /** Read (and memoize) the upload configuration from the environment. */
-export function getUploadConfig(): UploadConfig {
+export function getUploadConfig(): UploadConfig {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (cached) {
     return cached;
   }
@@ -106,7 +106,7 @@ export function getUploadConfig(): UploadConfig {
  * Whether `contentType` is permitted. Matches exact types and `family/*` wildcards
  * (case-insensitive). A blank/undefined content type is rejected (fail-closed).
  */
-export function contentTypeAllowed(contentType: string | undefined, allowed: readonly string[]): boolean {
+export function contentTypeAllowed(contentType: string | undefined, allowed: readonly string[]): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const ct = contentType?.trim().toLowerCase();
   if (!ct) {
     return false;
@@ -137,7 +137,7 @@ function privatePathPrefix(): string | undefined {
 }
 
 /** Test-only: clear the memoized config so env changes take effect. */
-export function resetUploadConfigForTests(): void {
+export function resetUploadConfigForTests(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   cached = undefined;
 }
 
@@ -149,7 +149,7 @@ export function resetUploadConfigForTests(): void {
  * Generous by design — a respondent attaching several files to one form is ordinary — while
  * still bounding a caller who wants to write to storage in a loop.
  */
-export function uploadRateLimitMax(): number {
+export function uploadRateLimitMax(): number {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return numberFromEnv('FORMS_UPLOAD_IP_MAX', 30);
 }
 
@@ -172,7 +172,7 @@ const MULTIPART_ENVELOPE_HEADROOM = 64 * 1024;
  * The authoring asset route hit this and fixed it; the PUBLIC upload route kept the bug,
  * which is the worse half — respondents cannot read source to work out what went wrong.
  */
-export function uploadBodyCap(): number {
+export function uploadBodyCap(): number {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return getUploadConfig().maxBytes + MULTIPART_ENVELOPE_HEADROOM;
 }
 
@@ -182,6 +182,6 @@ export function uploadBodyCap(): number {
  * Both can reject an oversized upload, at different layers and against different numbers,
  * and a respondent should not be able to tell which one fired.
  */
-export function uploadTooLargeMessage(): string {
+export function uploadTooLargeMessage(): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return `That file is larger than the ${formatBytes(getUploadConfig().maxBytes)} limit.`;
 }

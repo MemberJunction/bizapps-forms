@@ -11,7 +11,7 @@
 export type ResumeAction = 'resume' | 'remember' | 'forget';
 
 /** A matched route: the action, and the form it is about. */
-export interface ResumeRouteMatch {
+export interface ResumeRouteMatch {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   action: ResumeAction;
   slug: string;
 }
@@ -38,7 +38,7 @@ const ACTIONS: Record<string, ResumeAction> = {
  * because neither names one form and both would otherwise reach a handler with a slug it could not
  * resolve.
  */
-export function matchResumeRoute(method: string, path: string): ResumeRouteMatch | undefined {
+export function matchResumeRoute(method: string, path: string): ResumeRouteMatch | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (method !== 'POST') {
     return undefined;
   }

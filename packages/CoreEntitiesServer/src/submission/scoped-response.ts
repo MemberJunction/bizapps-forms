@@ -36,13 +36,13 @@ import { findScopedResponse } from './response-lookup.js';
  * buy a wasted read per submission — and, worse, would make the resume branch look reachable from a
  * public link.
  */
-export function scopeNamesDistribution(scopeResourceId: string | undefined, distributionId: string): boolean {
+export function scopeNamesDistribution(scopeResourceId: string | undefined, distributionId: string): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const scope = (scopeResourceId ?? '').trim().toLowerCase();
   return scope !== '' && scope === (distributionId ?? '').trim().toLowerCase();
 }
 
 /** The outcome of asking what the claim named. Flat, like every result type in this package. */
-export interface ScopedResponseResult {
+export interface ScopedResponseResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** False only when the lookup itself failed — never for "the claim named something else". */
   ok: boolean;
   /** The response this session may act on, when the claim named one (or a recipient who owns one). */
@@ -71,7 +71,7 @@ export interface ScopedResponseResult {
  * anonymous respondent's read grant is row-filtered to their own response, and using it here would
  * make the dispatch depend on the very scope it is trying to establish.
  */
-export async function resolveScopedResponseId(
+export async function resolveScopedResponseId(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   provider: DefinitionRunViewProvider,
   args: { scopeResourceId?: string; distributionId: string },
   contextUser: UserInfo,

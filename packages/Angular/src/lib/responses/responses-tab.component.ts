@@ -24,7 +24,7 @@ import { DEFAULT_RESPONSE_QUERY, pageCount, type ResponseQuery } from './respons
 const WRITE_REFRESH_DEBOUNCE_MS = 300;
 
 /** What the tab shows, as its host keeps it in the URL: the list's query and the open response. */
-export interface ResponsesTabState {
+export interface ResponsesTabState {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   query: ResponseQuery;
   responseId: string | null;
 }

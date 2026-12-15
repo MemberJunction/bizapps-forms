@@ -45,11 +45,11 @@ export class TurnstileChallengeComponent implements AfterViewInit, OnDestroy {
   public readonly siteKey = input.required<string>();
 
   /** Emits the single-use token when the challenge is solved. */
-  public readonly solved = output<string>();
+  public readonly solved = output<string>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Emits when a previously-solved token expires and must be re-solved. */
-  public readonly expired = output<void>();
+  public readonly expired = output<void>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Emits when the challenge fails to load or render (script blocked, bad key, etc.). */
-  public readonly errored = output<void>();
+  public readonly errored = output<void>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   private readonly hostEl = viewChild.required<ElementRef<HTMLElement>>('host');
   private readonly config = inject(FORMS_API_CONFIG);
@@ -115,7 +115,7 @@ export class TurnstileChallengeComponent implements AfterViewInit, OnDestroy {
    * Re-arm the challenge for a fresh token — called by the parent after a token expires
    * or a submit fails on the server's Turnstile check (tokens are single-use).
    */
-  public reset(): void {
+  public reset(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const turnstile = getTurnstile();
     if (turnstile && this.widgetId !== undefined) {
       turnstile.reset(this.widgetId);

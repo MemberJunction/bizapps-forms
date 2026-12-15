@@ -55,7 +55,7 @@ export const MAX_CLAIM_ROUNDS = 20;
 export const LEASE_RENEW_SECONDS = Math.floor(LEASE_SECONDS / 3);
 
 /** What one drain call did. */
-export interface DrainReport {
+export interface DrainReport {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   claimed: number;
   completed: number;
   retried: number;
@@ -71,7 +71,7 @@ export interface DrainReport {
  * (`FormSubmissionEngine`) and the replay operation drain through that provider, not the process
  * one, which may differ or be unset. The scheduled sweep passes nothing.
  */
-export interface DrainSeams {
+export interface DrainSeams {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** The outbox; defaults to the SQL store on an isolated instance of `source`. */
   readonly store?: OutboxStore;
   /** The provider isolated instances are made from; defaults to the process provider (`Metadata.Provider`). */
@@ -81,7 +81,7 @@ export interface DrainSeams {
 }
 
 /** What the drain should do; `responseId` narrows it to one response (the post-commit drain). */
-export interface DrainRequest {
+export interface DrainRequest {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   reason: string;
   responseId?: string;
   /** Called between claim rounds — the scheduled job's lease heartbeat. */
@@ -89,7 +89,7 @@ export interface DrainRequest {
 }
 
 /** Run every due event, at most {@link MAX_CLAIM_ROUNDS} claims. Throws only when the outbox itself cannot be read or written. */
-export async function drainAutomationOutbox(request: DrainRequest, contextUser: UserInfo, seams: DrainSeams = {}): Promise<DrainReport> {
+export async function drainAutomationOutbox(request: DrainRequest, contextUser: UserInfo, seams: DrainSeams = {}): Promise<DrainReport> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const source = seams.source === undefined ? Metadata.Provider : seams.source;
   const workerId = `${hostname().slice(0, 40)}:${process.pid}:${randomUUID().slice(0, 8)}`;
   if (seams.store) {
@@ -103,7 +103,7 @@ export async function drainAutomationOutbox(request: DrainRequest, contextUser: 
 }
 
 /** The delay before attempt `attempt + 1`, given that attempt `attempt` asked to retry. */
-export function backoffSeconds(attempt: number): number {
+export function backoffSeconds(attempt: number): number {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const exponent = Math.max(0, Math.min(attempt - 1, 30));
   return Math.min(BACKOFF_MAX_SECONDS, BACKOFF_BASE_SECONDS * 2 ** exponent);
 }

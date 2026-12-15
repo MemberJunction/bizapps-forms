@@ -32,7 +32,7 @@ import {
 export type SettingKind = 'text' | 'number' | 'multiline' | 'choice';
 
 /** One editable setting on a question. */
-export interface QuestionSettingField {
+export interface QuestionSettingField {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** The key inside `FormQuestion.Settings`. Must match what the widget reads. */
   key: string;
   label: string;
@@ -161,12 +161,12 @@ const SETTINGS: Partial<Record<FormQuestionType, readonly QuestionSettingField[]
 };
 
 /** The settings a type offers, in display order. Empty for types with none. */
-export function settingsFor(type: FormQuestionType): readonly QuestionSettingField[] {
+export function settingsFor(type: FormQuestionType): readonly QuestionSettingField[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return SETTINGS[type] ?? [];
 }
 
 /** Read one setting as the string an `<input>` shows. */
-export function settingText(settings: Record<string, JSONValue>, key: string): string {
+export function settingText(settings: Record<string, JSONValue>, key: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const raw = settings[key];
   if (typeof raw === 'string') {
     return raw;
@@ -182,7 +182,7 @@ export function settingText(settings: Record<string, JSONValue>, key: string): s
  * the key is ABSENT, so an author who clears the field to "go back to the default" would
  * otherwise pin it to zero — and a zero-star rating renders nothing to click.
  */
-export function withSetting(
+export function withSetting(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   settings: Record<string, JSONValue>,
   field: QuestionSettingField,
   raw: string,

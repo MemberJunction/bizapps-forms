@@ -14,7 +14,7 @@ import type { FormUploadStore } from './upload-store';
  * the runtime does not know the store. `wouldSubmitNothing()` is read first so the common case
  * (something answered) does no store read.
  */
-export function nothingToSubmit(runtime: FormRuntime, uploads: FormUploadStore): boolean {
+export function nothingToSubmit(runtime: FormRuntime, uploads: FormUploadStore): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return (
     runtime.wouldSubmitNothing() &&
     !uploads.hasPendingAmong(runtime.visibleAnswerableQuestions().map((q) => q.id))

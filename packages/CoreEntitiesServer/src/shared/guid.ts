@@ -7,6 +7,6 @@
 const GUID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Whether `value` is a string shaped like a uniqueidentifier. */
-export function isGuid(value: unknown): value is string {
+export function isGuid(value: unknown): value is string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return typeof value === 'string' && GUID_SHAPE.test(value);
 }

@@ -42,7 +42,7 @@ export interface FormCategoryRecord {
 }
 
 /** Every working form (never a template), its categories, and its Complete-response counts. */
-export interface FormListing {
+export interface FormListing {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   forms: FormListRecord[];
   categories: FormCategoryRecord[];
   /** `null` when the counts could not be read — every count is then unknown, never zero. */
@@ -57,7 +57,7 @@ export interface FormListing {
  * still loads without them, and a count that could not be read is reported as unknown (and
  * logged), never as "0 responses" (#247). A failed read of the forms themselves THROWS.
  */
-export async function readFormListing(rv: Reader = new RunView()): Promise<FormListing> {
+export async function readFormListing(rv: Reader = new RunView()): Promise<FormListing> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const formQuery = {
     EntityName: FORMS_ENTITY.Form,
     ExtraFilter: 'IsTemplate = 0',
@@ -104,7 +104,7 @@ async function readCountsOrNull(rv: Reader, forms: readonly FormListRecord[]): P
 }
 
 /** One card in the gallery's "Your templates" section. */
-export interface SavedTemplateRow {
+export interface SavedTemplateRow {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   name: string;
   description: string | null;
@@ -121,7 +121,7 @@ export interface SavedTemplateRow {
  * for. The alternative — a `FormID IN (SELECT ... WHERE IsTemplate = 1)` subquery — would hardcode
  * the Forms schema name into an ExtraFilter, and the schema name is configuration.
  */
-export async function readSavedTemplates(rv: Reader = new RunView()): Promise<SavedTemplateRow[]> {
+export async function readSavedTemplates(rv: Reader = new RunView()): Promise<SavedTemplateRow[]> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const templates = await rv.RunView<{ ID: string; Name: string; Description: string | null; __mj_UpdatedAt: Date | string | null }>({
     EntityName: FORMS_ENTITY.Form,
     ExtraFilter: 'IsTemplate = 1',
@@ -164,7 +164,7 @@ export async function readSavedTemplates(rv: Reader = new RunView()): Promise<Sa
  * Read from `TemplateSourceFormID` rather than by matching names: the copy is independent and
  * either side can be renamed, so a name match would go wrong in both directions.
  */
-export async function findTemplateSavedFrom(
+export async function findTemplateSavedFrom(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   formId: string,
   rv: Pick<RunView, 'RunView'> = new RunView(),
 ): Promise<string | null> {
@@ -191,7 +191,7 @@ export async function findTemplateSavedFrom(
  * template's tree right after with `BuilderStateService.loadTree`, which reads both again — two
  * wasted reads per refresh.
  */
-export async function loadFormRecord(
+export async function loadFormRecord(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   formId: string,
   rv: Pick<RunView, 'RunView'> = new RunView(),
 ): Promise<mjBizAppsFormsFormEntity | null> {

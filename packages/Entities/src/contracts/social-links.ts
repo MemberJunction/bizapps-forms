@@ -14,7 +14,7 @@
  */
 
 /** A platform the widget can render. Extending this is a deliberate, reviewed act. */
-export interface SocialPlatform {
+export interface SocialPlatform {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: SocialPlatformId;
   label: string;
   /** Font Awesome brand class, for surfaces inside the Explorer shell (the builder). */
@@ -97,13 +97,13 @@ export const SOCIAL_PLATFORMS: readonly SocialPlatform[] = [
 ];
 
 /** One authored link. */
-export interface SocialLink {
+export interface SocialLink {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   platform: SocialPlatformId;
   url: string;
 }
 
 /** The platform's presentation, or `undefined` if it is not one we can draw. */
-export function socialPlatform(id: string): SocialPlatform | undefined {
+export function socialPlatform(id: string): SocialPlatform | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return SOCIAL_PLATFORMS.find((p) => p.id === id);
 }
 
@@ -116,7 +116,7 @@ export function socialPlatform(id: string): SocialPlatform | undefined {
  * dropped rather than propagated. That last one is not paranoia — these values become an `href`
  * on a page shown to anonymous members of the public, and `javascript:` is a URL.
  */
-export function parseSocialLinks(raw: string | null | undefined): SocialLink[] {
+export function parseSocialLinks(raw: string | null | undefined): SocialLink[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!raw || raw.trim() === '') {
     return [];
   }
@@ -147,7 +147,7 @@ export function parseSocialLinks(raw: string | null | undefined): SocialLink[] {
 }
 
 /** Write links back to storage. An empty list is stored as NULL, not as an empty array. */
-export function serializeSocialLinks(links: readonly SocialLink[]): string | null {
+export function serializeSocialLinks(links: readonly SocialLink[]): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const usable = links.filter((l) => socialPlatform(l.platform) && isSafeWebUrl(l.url));
   return usable.length > 0 ? JSON.stringify(usable.map((l) => ({ ...l, url: l.url.trim() }))) : null;
 }

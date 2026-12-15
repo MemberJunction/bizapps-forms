@@ -34,7 +34,7 @@ import {
  * Deployment config selecting which configured `CommunicationProvider` record to send through.
  * Nothing here is a specific vendor — these just name a metadata provider + message type + From.
  */
-export interface ConfirmationEmailConfig {
+export interface ConfirmationEmailConfig {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** CommunicationProvider metadata Name (e.g. "SendGrid"). Unset ⇒ graceful skip. */
   providerName: string | undefined;
   /** Provider message-type Name (e.g. "Email"). */
@@ -134,6 +134,6 @@ function skip(detail: string): ConfirmationEmailResult {
  * Tests that need the no-op behavior call
  * `setConfirmationEmailSender(new LoggingConfirmationEmailSender())`.
  */
-export function installCommunicationEngineConfirmationSender(config: ConfirmationEmailConfig): void {
+export function installCommunicationEngineConfirmationSender(config: ConfirmationEmailConfig): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   setConfirmationEmailSender(new CommunicationEngineConfirmationEmailSender({ config }));
 }

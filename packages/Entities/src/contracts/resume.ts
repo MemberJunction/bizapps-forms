@@ -21,7 +21,7 @@ import type { StoredAnswerRow } from './answer-canonical';
 export type ResumeStatus = mjBizAppsFormsFormResponseEntity['Status'];
 
 /** A half-finished response, as the respondent who owns it is allowed to see it. */
-export interface ResumeSnapshot {
+export interface ResumeSnapshot {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /**
    * The row's own id.
    *

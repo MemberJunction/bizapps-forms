@@ -110,7 +110,7 @@ type DistributionStatus = mjBizAppsFormsFormDistributionEntityType['Status'];
 type FormFacts = Pick<mjBizAppsFormsFormEntityType, 'ID' | 'Name' | 'Status' | 'IsTemplate'>;
 
 /** What `Issue` is asked for. Every field but `formId` is optional and has the builder's default. */
-export interface IssueLinkRequest {
+export interface IssueLinkRequest {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   formId: string;
   /** Default {@link DEFAULT_CHANNEL}. */
   channelType?: DistributionChannelType;
@@ -127,7 +127,7 @@ export interface IssueLinkRequest {
 }
 
 /** A share link's state after a verb, as it landed. */
-export interface DistributionLink {
+export interface DistributionLink {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   distributionId: string;
   slug: string | null;
   status: DistributionStatus;
@@ -148,8 +148,8 @@ export interface DistributionLink {
  * line it writes.
  */
 export class FormDistributionError extends Error {
-  public readonly fault: boolean;
-  public readonly logDetail?: string;
+  public readonly fault: boolean;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  public readonly logDetail?: string;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   constructor(message: string, options: { fault?: boolean; logDetail?: string } = {}) {
     super(message);

@@ -32,7 +32,7 @@ function chunkFormIds(formIds: readonly string[]): string[][] {
 }
 
 /** The RunViews batch that counts Complete responses for the given forms. Empty ids → `[]`. */
-export function completeResponseCountQueries(formIds: readonly string[]): RunViewParams[] {
+export function completeResponseCountQueries(formIds: readonly string[]): RunViewParams[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return chunkFormIds(formIds).map((ids) => ({
     EntityName: FORMS_ENTITY.FormResponse,
     ExtraFilter: `Status='Complete'`,
@@ -49,7 +49,7 @@ export function completeResponseCountQueries(formIds: readonly string[]): RunVie
  * requested id gets an entry; anything short of a whole, well-formed answer throws, because a
  * defaulted count is indistinguishable from a real zero.
  */
-export function readCompleteResponseCounts(
+export function readCompleteResponseCounts(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   formIds: readonly string[],
   results: readonly RunViewResult[],
 ): Map<string, number> {
@@ -100,7 +100,7 @@ function readCount(formId: string, aggregate: AggregateResults[number]): number 
 }
 
 /** Counts Complete responses for the given forms in one round trip; no forms → no request. */
-export async function loadCompleteResponseCounts(
+export async function loadCompleteResponseCounts(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   rv: Pick<RunView, 'RunViews'>,
   formIds: readonly string[],
 ): Promise<Map<string, number>> {

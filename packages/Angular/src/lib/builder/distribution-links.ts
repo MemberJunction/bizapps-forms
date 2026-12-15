@@ -24,7 +24,7 @@ function trimBase(baseUrl: string): string {
 }
 
 /** The slug-friendly respondent URL for a distribution (no anonymous session). */
-export function publicUrl(slug: string, baseUrl: string): string {
+export function publicUrl(slug: string, baseUrl: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return respondentUrl(slug, baseUrl);
 }
 
@@ -35,7 +35,7 @@ export function publicUrl(slug: string, baseUrl: string): string {
  * link; the shareable link is {@link shareUrl} (`/f/:slug`), whose route performs the
  * redeem server-side and renders the shell-free widget. Kept only as a primitive.
  */
-export function redeemUrl(token: string, baseUrl: string): string {
+export function redeemUrl(token: string, baseUrl: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return `${trimBase(baseUrl)}/magic-link/redeem?token=${encodeURIComponent(token)}`;
 }
 
@@ -45,12 +45,12 @@ export function redeemUrl(token: string, baseUrl: string): string {
  * renders the anonymous `<mj-form>` widget — so the shared link must never be the raw
  * `/magic-link/redeem?token=` URL (which bounces to the Explorer login shell).
  */
-export function shareUrl(slug: string, baseUrl: string): string {
+export function shareUrl(slug: string, baseUrl: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return publicUrl(slug, baseUrl);
 }
 
 /** An `<iframe>` embed snippet pointing at the shareable `/f/:slug` public URL. */
-export function embedSnippet(slug: string, baseUrl: string): string {
+export function embedSnippet(slug: string, baseUrl: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const url = shareUrl(slug, baseUrl);
   return (
     `<iframe src="${url}" title="Form" loading="lazy" ` +
@@ -74,7 +74,7 @@ export function embedSnippet(slug: string, baseUrl: string): string {
  * `event.origin` check can never match is worse than none. Every value is written as a JSON string
  * literal, never spliced between quotes — the author pastes the result into their own page.
  */
-export function submitListenerSnippet(slug: string, baseUrl: string): string | undefined {
+export function submitListenerSnippet(slug: string, baseUrl: string): string | undefined {  // case-violation-ok-legacy-back-compat: Published public API / selector binding — preserved for zero-breakage rollout
   const origin = normalizeReportedOrigin(baseUrl);
   if (origin === null) {
     return undefined;

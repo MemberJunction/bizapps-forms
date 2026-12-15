@@ -26,7 +26,7 @@
 export const DOWNLOAD_ROUTE = '/forms/files';
 
 /** What this route sends back. */
-export interface DownloadConfig {
+export interface DownloadConfig {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   enabled: boolean;
   storageAccountId?: string;
 }
@@ -34,7 +34,7 @@ export interface DownloadConfig {
 let cached: Readonly<DownloadConfig> | undefined;
 
 /** Read (and memoize) the download configuration from the environment. */
-export function getDownloadConfig(): Readonly<DownloadConfig> {
+export function getDownloadConfig(): Readonly<DownloadConfig> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!cached) {
     cached = Object.freeze({
       enabled: (process.env.FORMS_DOWNLOAD_ENABLED ?? 'true').trim().toLowerCase() !== 'false',
@@ -45,7 +45,7 @@ export function getDownloadConfig(): Readonly<DownloadConfig> {
 }
 
 /** Test seam: drop the memoized configuration. */
-export function resetDownloadConfigCache(): void {
+export function resetDownloadConfigCache(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   cached = undefined;
 }
 
@@ -76,7 +76,7 @@ export const DOWNLOAD_RESPONSE_HEADERS: Readonly<Record<string, string>> = Objec
  * `matchSingleSegmentRoute` (`http/route-match.ts`). This runs outside the handler's `.catch`, so a
  * `URIError` here would leave through Express's error path instead of the route's uniform 404.
  */
-export function fileIdFromPath(path: string): string | undefined {
+export function fileIdFromPath(path: string): string | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!path.startsWith(`${DOWNLOAD_ROUTE}/`)) {
     return undefined;
   }

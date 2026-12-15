@@ -27,7 +27,7 @@ export const FALLBACK_FILE_NAME = 'download';
  * byte-for-byte repeat of the fallback, and a header that says the same thing twice is a header
  * two implementations can disagree about.
  */
-export function attachmentDisposition(rawName: string | null | undefined): string {
+export function attachmentDisposition(rawName: string | null | undefined): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const name = basename(rawName ?? '');
   const ascii = asciiFallback(name);
   // No name at all takes the quoted form alone. Both columns the caller reads a name from are

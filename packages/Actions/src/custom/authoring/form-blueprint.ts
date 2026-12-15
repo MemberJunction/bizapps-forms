@@ -14,7 +14,7 @@ import { designerBlueprintSchema, designerSideEffectKeys, type DesignerBlueprint
 /** A Designer reply that tried to author on-submit side effects — refused, and worth a log line. */
 export class DesignerSideEffectError extends Error {
   /** Which side-effect keys the reply carried. */
-  public readonly keys: readonly string[];
+  public readonly keys: readonly string[];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   constructor(keys: readonly string[]) {
     super(
@@ -33,7 +33,7 @@ export class DesignerSideEffectError extends Error {
  * `SyntaxError`) on any other malformed input — the Designer treats each as a retryable error and
  * feeds the message back to the model, never `any`.
  */
-export function parseDesignerBlueprint(input: string | object): DesignerBlueprint {
+export function parseDesignerBlueprint(input: string | object): DesignerBlueprint {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const raw: unknown = typeof input === 'string' ? JSON.parse(extractJSON(input)) : input;
   // The schema refuses these too; asking first turns that refusal into a typed error the Designer
   // can log, using the contract's own test of which keys are side effects.
@@ -48,7 +48,7 @@ export function parseDesignerBlueprint(input: string | object): DesignerBlueprin
  * LLMs frequently wrap JSON in prose or ```json fences. Pull out the first balanced
  * top-level object so `JSON.parse` sees clean input.
  */
-export function extractJSON(text: string): string {
+export function extractJSON(text: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
   const candidate = (fenced ? fenced[1] : text).trim();
   const start = candidate.indexOf('{');

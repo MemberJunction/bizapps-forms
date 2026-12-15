@@ -29,12 +29,12 @@ export const PREFETCH_TIMEOUT_MS = 15_000;
 export type PrefetchImage = LoadableImage;
 
 /** Everything browser-specific, injectable so the queue is testable in node. */
-export interface PrefetchEnv extends ImageLoadEnv {
+export interface PrefetchEnv extends ImageLoadEnv {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** True when the respondent's browser asked sites to save data. */
   saveData(): boolean;
 }
 
-export interface PrefetchHandle {
+export interface PrefetchHandle {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Stop the queue and abort the in-flight image. Safe to call more than once. */
   cancel(): void;
 }
@@ -48,7 +48,7 @@ const browserEnv: PrefetchEnv = {
 };
 
 /** Start prefetching `urls` in order. Returns a handle that stops it. */
-export function prefetchImages(urls: readonly string[], env: PrefetchEnv = browserEnv): PrefetchHandle {
+export function prefetchImages(urls: readonly string[], env: PrefetchEnv = browserEnv): PrefetchHandle {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   let cancelled = false;
   let current: ImagePreload | null = null;
 

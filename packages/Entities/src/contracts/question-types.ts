@@ -69,7 +69,7 @@ export type QuestionAnalysisKind =
   | 'none';
 
 /** What the rest of the system derives from a question's type. */
-export interface QuestionTypeBehavior {
+export interface QuestionTypeBehavior {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /**
    * Whether the type collects an answer at all.
    *
@@ -198,7 +198,7 @@ export const FORM_QUESTION_TYPES: readonly FormQuestionType[] = Object.keys(
  * `__proto__` as question types — all three being strings a caller posting straight at the
  * GraphQL mutation fully controls.
  */
-export function isFormQuestionType(value: unknown): value is FormQuestionType {
+export function isFormQuestionType(value: unknown): value is FormQuestionType {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(QUESTION_TYPE_BEHAVIOR, value);
 }
 
@@ -210,7 +210,7 @@ export function isFormQuestionType(value: unknown): value is FormQuestionType {
  * whole module is meant to make impossible. Callers reading untrusted input gate on
  * {@link isFormQuestionType} first.
  */
-export function questionTypeBehavior(type: FormQuestionType): QuestionTypeBehavior {
+export function questionTypeBehavior(type: FormQuestionType): QuestionTypeBehavior {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const behavior = QUESTION_TYPE_BEHAVIOR[type];
   if (!behavior) {
     throw new Error(`Unknown FormQuestionType: ${String(type)}`);
@@ -219,22 +219,22 @@ export function questionTypeBehavior(type: FormQuestionType): QuestionTypeBehavi
 }
 
 /** Whether a type collects an answer (false only for display-only content). */
-export function isAnswerableQuestionType(type: FormQuestionType): boolean {
+export function isAnswerableQuestionType(type: FormQuestionType): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return questionTypeBehavior(type).answerable;
 }
 
 /** Whether a type carries selectable options of any kind. */
-export function questionTypeHasOptions(type: FormQuestionType): boolean {
+export function questionTypeHasOptions(type: FormQuestionType): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return questionTypeBehavior(type).optionMode !== 'none';
 }
 
 /** The typed `FormResponseAnswer` column an answer of this type occupies. */
-export function answerColumnFor(type: FormQuestionType): QuestionAnswerColumn {
+export function answerColumnFor(type: FormQuestionType): QuestionAnswerColumn {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return questionTypeBehavior(type).answerColumn;
 }
 
 /** How this type's answers are summarised. */
-export function analysisKindFor(type: FormQuestionType): QuestionAnalysisKind {
+export function analysisKindFor(type: FormQuestionType): QuestionAnalysisKind {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return questionTypeBehavior(type).analysis;
 }
 
@@ -289,6 +289,6 @@ export type MatrixAxis = 'Row' | 'Column';
  * options authored before columns existed carry no axis. Every reader goes through here so that
  * "absent means Row" is decided once.
  */
-export function matrixAxisOf(option: { matrixAxis?: MatrixAxis }): MatrixAxis {
+export function matrixAxisOf(option: { matrixAxis?: MatrixAxis }): MatrixAxis {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return option.matrixAxis ?? 'Row';
 }

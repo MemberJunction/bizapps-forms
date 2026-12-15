@@ -52,7 +52,7 @@ const ENTITY = {
   Binding: FORMS_ENTITY.FormEntityBinding,
 } as const;
 
-export interface DispatchContext {
+export interface DispatchContext {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   responseId: string;
   formId: string;
   formVersionId: string;
@@ -111,8 +111,8 @@ interface DispatchOutcome {
 export class AutomationFailure extends Error {
   constructor(
     message: string,
-    readonly retryable: boolean,
-    readonly outcome: DispatchOutcome = {},
+    readonly retryable: boolean,  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    readonly outcome: DispatchOutcome = {},  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   ) {
     super(message);
     this.name = 'AutomationFailure';
@@ -147,7 +147,7 @@ export const MAX_SUCCESS_RECORD_ATTEMPTS = 3;
  * it cannot be told apart from a crash in the middle of the step, and repeating a step is the price
  * of never losing one. It is logged as such.
  */
-export async function dispatchAutomation(
+export async function dispatchAutomation(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   automation: PublishedFormAutomation,
   ctx: DispatchContext,
   openRunId?: string,

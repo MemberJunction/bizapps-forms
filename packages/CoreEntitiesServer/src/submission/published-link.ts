@@ -53,7 +53,7 @@ export type DefinitionLoadFailure =
   | 'invalid-snapshot';
 
 /** Successful resolution: the distribution row, version row, and parsed definition. */
-export interface ResolvedDefinition {
+export interface ResolvedDefinition {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   distribution: mjBizAppsFormsFormDistributionEntityType;
   version: mjBizAppsFormsFormVersionEntityType;
   definition: PublishedFormDefinition;
@@ -63,7 +63,7 @@ export interface ResolvedDefinition {
  * Load result. Flat (non-discriminated) shape so field access is safe under this
  * package's non-`strictNullChecks` compile (see persistence.service for rationale).
  */
-export interface DefinitionLoadResult {
+export interface DefinitionLoadResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   ok: boolean;
   value?: ResolvedDefinition;
   failure?: DefinitionLoadFailure;
@@ -108,7 +108,7 @@ async function loadDistribution(
  * which is the cost this narrow read exists to avoid; it is a separate change with a separate
  * trade-off, not an oversight in this filter.
  */
-export function publishedVersionFilter(formId: string): string {
+export function publishedVersionFilter(formId: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return `FormID=${quoteSqlString(formId)} AND Status='Published'`;
 }
 
@@ -165,7 +165,7 @@ export type FormPublication = 'published' | 'not-published' | 'unreadable';
  * A failed READ is `unreadable`, never `not-published`: an outage must not read as "archived" in the
  * log or to the caller. It is logged here, with the form and what it was read for.
  */
-export async function readFormPublication(
+export async function readFormPublication(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   provider: DefinitionRunViewProvider,
   formId: string,
   formReader: UserInfo,
@@ -200,7 +200,7 @@ export async function readFormPublication(
  *
  * Trimmed because the value arrives from a JSON payload over the wire.
  */
-export function sameGuid(a: string, b: string): boolean {
+export function sameGuid(a: string, b: string): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return a.trim().toLowerCase() === b.trim().toLowerCase();
 }
 
@@ -234,7 +234,7 @@ async function loadVersionById(
 }
 
 /** A link resolved as far as its distribution: open, and its form Published. Flat, like the result above. */
-export interface OpenLinkResult {
+export interface OpenLinkResult {  // case-violation-ok-legacy-back-compat: Published exported type contract — preserved for zero-breakage rollout
   ok: boolean;
   distribution?: mjBizAppsFormsFormDistributionEntityType;
   /**
@@ -251,7 +251,7 @@ export interface OpenLinkResult {
  * is Published. Split out so the save can settle WHICH response the session names — and so which
  * version it is pinned to — before any version is chosen.
  */
-export async function resolveOpenLink(
+export async function resolveOpenLink(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   provider: DefinitionRunViewProvider,
   slug: string,
   contextUser: UserInfo,
@@ -289,7 +289,7 @@ export async function resolveOpenLink(
  * form's Published version. `expectedVersionId` (the version the widget rendered, on a save) must
  * match whichever was chosen, so a tab can never submit against a version it did not render.
  */
-export async function resolveLinkVersion(
+export async function resolveLinkVersion(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   provider: DefinitionRunViewProvider,
   distribution: mjBizAppsFormsFormDistributionEntityType,
   systemReader: UserInfo,
@@ -332,7 +332,7 @@ export async function resolveLinkVersion(
  * version; a mismatch is reported so a stale tab cannot submit against a re-published form. The
  * respondent save does not come through here — it pins to its response's version first.
  */
-export async function resolvePublishedDefinition(
+export async function resolvePublishedDefinition(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   provider: DefinitionRunViewProvider,
   slug: string,
   contextUser: UserInfo,

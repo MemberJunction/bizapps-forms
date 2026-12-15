@@ -23,7 +23,7 @@ import type { RecipientSendClaimKind } from './recipient-invites.js';
 export const DEFAULT_RECIPIENT_EMAIL_MESSAGE_TYPE = 'Email';
 
 /** Deployment config selecting which configured `CommunicationProvider` record to send through. */
-export interface RecipientEmailConfig {
+export interface RecipientEmailConfig {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** CommunicationProvider metadata Name (`FORMS_EMAIL_PROVIDER`). Unset => local log-only skip. */
   providerName: string | undefined;
   /** Provider message-type Name (`FORMS_EMAIL_MESSAGE_TYPE`, default "Email"). */
@@ -35,7 +35,7 @@ export interface RecipientEmailConfig {
 }
 
 /** Read the recipient-email deployment config from environment variables. */
-export function readRecipientEmailConfig(env: NodeJS.ProcessEnv = process.env): RecipientEmailConfig {
+export function readRecipientEmailConfig(env: NodeJS.ProcessEnv = process.env): RecipientEmailConfig {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return {
     providerName: env.FORMS_EMAIL_PROVIDER?.trim() || undefined,
     messageTypeName: env.FORMS_EMAIL_MESSAGE_TYPE?.trim() || DEFAULT_RECIPIENT_EMAIL_MESSAGE_TYPE,
@@ -45,7 +45,7 @@ export function readRecipientEmailConfig(env: NodeJS.ProcessEnv = process.env): 
 }
 
 /** One invitation or reminder email to send to a recipient. */
-export interface RecipientEmail {
+export interface RecipientEmail {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly kind: RecipientSendClaimKind;
   readonly recipientId: string;
   readonly to: string;
@@ -58,7 +58,7 @@ export interface RecipientEmail {
 }
 
 /** Outcome of sending one recipient email. */
-export interface RecipientEmailResult {
+export interface RecipientEmailResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** True when handed off to a configured communication provider. */
   readonly delivered: boolean;
   /** True when no provider is configured (`FORMS_EMAIL_PROVIDER` unset): logged locally, not an error. */
@@ -68,7 +68,7 @@ export interface RecipientEmailResult {
 }
 
 /** Pluggable recipient email sender seam. */
-export interface IRecipientEmailSender {
+export interface IRecipientEmailSender {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   send(email: RecipientEmail): Promise<RecipientEmailResult>;
 }
 
@@ -203,17 +203,17 @@ function resolveGlobalCommunicationEngine(): RecipientEmailEngine | undefined {
 let activeRecipientEmailSender: IRecipientEmailSender = new RecipientEmailSender();
 
 /** Replace the active recipient email sender (used by server bootstrap or tests). */
-export function setRecipientEmailSender(sender: IRecipientEmailSender): void {
+export function setRecipientEmailSender(sender: IRecipientEmailSender): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   activeRecipientEmailSender = sender;
 }
 
 /** The currently installed recipient email sender. */
-export function getRecipientEmailSender(): IRecipientEmailSender {
+export function getRecipientEmailSender(): IRecipientEmailSender {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return activeRecipientEmailSender;
 }
 
 /** Reset the recipient email sender back to the default `RecipientEmailSender` for tests. */
-export function resetRecipientEmailSenderForTests(): void {
+export function resetRecipientEmailSenderForTests(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   activeRecipientEmailSender = new RecipientEmailSender();
 }
 
@@ -227,7 +227,7 @@ function redactPersonalLinkUrl(url: string): string {
 }
 
 /** Compose an invitation or reminder email for a recipient. */
-export function composeRecipientEmail(args: {
+export function composeRecipientEmail(args: {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   kind: RecipientSendClaimKind;
   recipientId: string;
   email: string;

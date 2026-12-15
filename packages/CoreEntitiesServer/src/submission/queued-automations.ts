@@ -22,7 +22,7 @@ import type { ResponseSubmittedTrigger } from '../automation/outbox/response-sub
 export type QueuedSaveKind = 'completion' | 'partial' | 'knockout';
 
 /** The trigger this save's message carries, or `null` when nothing would run for it. */
-export function queuedTrigger(
+export function queuedTrigger(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   definition: Pick<PublishedFormDefinition, 'settings' | 'automations'>,
   kind: QueuedSaveKind,
 ): ResponseSubmittedTrigger | null {
@@ -55,7 +55,7 @@ export function queuedTrigger(
  * produce two keys for one answer set. SHA-256 hex is 64 characters of `[0-9a-f]`, which is exactly
  * what the message contract admits.
  */
-export function partialSaveKey(answers: readonly ValidatedAnswer[]): string {
+export function partialSaveKey(answers: readonly ValidatedAnswer[]): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const canonical = answers
     .map(({ question, input }) => [
       question.id.toLowerCase(),

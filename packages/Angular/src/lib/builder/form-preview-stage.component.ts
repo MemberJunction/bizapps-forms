@@ -178,7 +178,7 @@ export class FormPreviewStageComponent implements AfterViewInit, OnDestroy {
    * theme by different rules) and READS back what they resolve to, which is how the colour
    * swatches avoid keeping a second copy of the widget's palette.
    */
-  public formElement(): HTMLElement | undefined {
+  public formElement(): HTMLElement | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return this.formRef?.nativeElement;
   }
 

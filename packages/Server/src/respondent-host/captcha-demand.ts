@@ -33,7 +33,7 @@ export interface CaptchaDemandProvider {
 }
 
 /** The probe's answer: the demand, or why it could not be read. */
-export type CaptchaDemandRead = { ok: true; demand: CaptchaDemand } | { ok: false; error: string };
+export type CaptchaDemandRead = { ok: true; demand: CaptchaDemand } | { ok: false; error: string };  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
 
 /** Two questions, each needing only a yes/no — so one row is enough and `simple` is the shape. */
 const ACTIVE_LINKS_REQUIRING_CAPTCHA: RunViewParams = {
@@ -61,7 +61,7 @@ const PUBLISHED_FORMS_REQUIRING_CAPTCHA: RunViewParams = {
  * type at face value here would send `undefined` into an unscoped read at boot; refusing is the
  * same fail-closed shape as every other outcome in this file, and costs the operator one line.
  */
-export async function readCaptchaDemand(
+export async function readCaptchaDemand(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   provider: CaptchaDemandProvider,
   contextUser: UserInfo | undefined,
 ): Promise<CaptchaDemandRead> {

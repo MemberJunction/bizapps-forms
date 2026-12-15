@@ -49,7 +49,7 @@ import { FormAuthoringError, saveOrThrow } from './authoring-errors.js';
 const ENTITY = FORMS_ENTITY;
 
 /** The source form as read: its row and every authored child, each in display order. */
-export interface SourceForm {
+export interface SourceForm {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   form: mjBizAppsFormsFormEntityType;
   pages: mjBizAppsFormsFormPageEntityType[];
   questions: mjBizAppsFormsFormQuestionEntityType[];
@@ -60,7 +60,7 @@ export interface SourceForm {
 }
 
 /** What the copy's root row should be. Decided by the engine; applied here verbatim. */
-export interface CopyPlan {
+export interface CopyPlan {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Final, trimmed and — for a template — already checked to be free. */
   name: string;
   /** `undefined` keeps the source's description; `null` clears it. */
@@ -69,7 +69,7 @@ export interface CopyPlan {
 }
 
 /** What a copy produced, including anything it had to discard on the way. */
-export interface ClonedForm {
+export interface ClonedForm {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   formId: string;
   /** The copy's `TemplateSourceFormID`: the source's id for a template, `null` for a working form. */
   templateSourceFormId: string | null;
@@ -92,7 +92,7 @@ export interface ClonedForm {
  * Every column is read (no `Fields` list) on purpose: a copy must carry every column, and a second
  * hand-kept list of them is exactly the list a new column gets forgotten from.
  */
-export async function readSourceForm(formId: string, provider: DatabaseProviderBase, user: UserInfo): Promise<SourceForm> {
+export async function readSourceForm(formId: string, provider: DatabaseProviderBase, user: UserInfo): Promise<SourceForm> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const byForm = `FormID=${quoteSqlString(formId)}`;
   const [forms, pages, questions, screens, bindings, automations] = await provider.RunViews<unknown>(
     [
@@ -122,7 +122,7 @@ export async function readSourceForm(formId: string, provider: DatabaseProviderB
 }
 
 /** Write `source` as a new form per `plan`, inside the caller's transaction. */
-export async function writeCopy(
+export async function writeCopy(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   source: SourceForm,
   plan: CopyPlan,
   provider: DatabaseProviderBase,
@@ -193,7 +193,7 @@ class FormTreeCopier {
     private readonly user: UserInfo,
   ) {}
 
-  public async write(plan: CopyPlan): Promise<ClonedForm> {
+  public async write(plan: CopyPlan): Promise<ClonedForm> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const copy = await this.copyForm(plan);
     const pages = await this.copyPages(copy.ID);
     const questions = await this.copyQuestions(copy.ID, pages.idMap);

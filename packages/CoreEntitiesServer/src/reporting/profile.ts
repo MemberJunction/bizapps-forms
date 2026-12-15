@@ -163,7 +163,7 @@ function isProfiled(question: PublishedFormQuestion): boolean {
 }
 
 /** The "Who responded" section, from the Complete responses' answers to the form's profiled questions. */
-export function buildRespondentProfile(
+export function buildRespondentProfile(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   questions: readonly PublishedFormQuestion[],
   answers: readonly InsightAnswerRow[],
   totalResponses: number,

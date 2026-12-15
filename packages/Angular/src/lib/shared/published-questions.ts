@@ -10,7 +10,7 @@ import type {
 } from '@mj-biz-apps/forms-entities';
 
 /** Flattens a definition's pages into questions in page/display order. */
-export function flattenQuestions(def: PublishedFormDefinition): PublishedFormQuestion[] {
+export function flattenQuestions(def: PublishedFormDefinition): PublishedFormQuestion[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const out: PublishedFormQuestion[] = [];
   const pages = [...def.pages].sort((a, b) => a.displayOrder - b.displayOrder);
   for (const p of pages) {

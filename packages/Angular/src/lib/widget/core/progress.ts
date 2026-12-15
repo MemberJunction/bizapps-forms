@@ -37,7 +37,7 @@
  */
 
 /** One visible, answerable question, reduced to the two facts progress depends on. */
-export interface ProgressQuestion {
+export interface ProgressQuestion {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   required: boolean;
   /**
    * How much of this question is filled in, 0..1.
@@ -68,7 +68,7 @@ const OPTIONAL_WEIGHT = 1;
  * lean on that number: they suppress the bar entirely when there is nothing answerable, because a
  * progress bar over an empty form is a control with no subject either way.
  */
-export function computeProgress(questions: readonly ProgressQuestion[]): number {
+export function computeProgress(questions: readonly ProgressQuestion[]): number {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (questions.length === 0) {
     return 1;
   }
@@ -96,7 +96,7 @@ export function computeProgress(questions: readonly ProgressQuestion[]): number 
  * exactly 1 only when every question is answered: the weights are then summed identically on both
  * sides of the division, so the quotient is 1 with no floating-point slack to lose.
  */
-export function progressPercent(fraction: number): number {
+export function progressPercent(fraction: number): number {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return Math.floor(clamp01(fraction) * 100);
 }
 

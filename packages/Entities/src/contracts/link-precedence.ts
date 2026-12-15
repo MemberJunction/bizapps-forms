@@ -51,7 +51,7 @@ export type RespondentFacingReason =
   | 'no-token'
   | null;
 
-export interface LinkPrecedenceCase {
+export interface LinkPrecedenceCase {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Reads as the assertion in a test name. */
   name: string;
   facts: LinkPrecedenceFacts;

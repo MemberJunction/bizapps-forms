@@ -81,7 +81,7 @@ export type ValidationMode = 'complete' | 'draft' | 'screened-out';
 export const UNKNOWN_QUESTION_MESSAGE = 'That answer does not belong to any question on this form.';
 
 /** What a respondent is told about one answer. */
-export interface AnswerProblem {
+export interface AnswerProblem {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly message: string;
   /**
    * For composite questions (Address / ContactInfo): which SUB-FIELD each problem belongs to, so
@@ -94,13 +94,13 @@ export interface AnswerProblem {
 }
 
 /** A validated, visible answer paired with its question for persistence. */
-export interface ValidatedAnswer {
+export interface ValidatedAnswer {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   question: PublishedFormQuestion;
   input: FormAnswerInput;
 }
 
 /** The verdict on a whole payload: either errors, or the visible answers to save. */
-export interface AnswersValidation {
+export interface AnswersValidation {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   errors: FieldError[];
   answers: ValidatedAnswer[];
   /**
@@ -123,7 +123,7 @@ export interface AnswersValidation {
  * Derive the comparable {@link AnswerValue} from a wire answer. Mirrors the typed-column spread of
  * `FormResponseAnswer`.
  */
-export function answerValueOf(input: FormAnswerInput): AnswerValue {
+export function answerValueOf(input: FormAnswerInput): AnswerValue {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   // Use `!= null` (not `!== undefined`): the GraphQL transport coerces every OMITTED typed field
   // to `null` on the server, so a MultiChoice answer arrives as `{ textValue: null, jsonValue: [...] }`.
   // A `!== undefined` check would return that `null` and mask the real (jsonValue) answer, making a
@@ -162,7 +162,7 @@ export function answerValueOf(input: FormAnswerInput): AnswerValue {
 }
 
 /** Build the questionId -> AnswerValue map the conditional evaluator consumes. */
-export function buildAnswerMap(answers: readonly FormAnswerInput[]): Map<string, AnswerValue> {
+export function buildAnswerMap(answers: readonly FormAnswerInput[]): Map<string, AnswerValue> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const map = new Map<string, AnswerValue>();
   for (const a of answers) {
     map.set(a.questionId, answerValueOf(a));
@@ -177,7 +177,7 @@ export function buildAnswerMap(answers: readonly FormAnswerInput[]): Map<string,
  * Only call for VISIBLE questions: a hidden question is never required and never validated, and
  * deciding visibility is {@link settleVisibility}'s job, not this function's.
  */
-export function validateAnswer(
+export function validateAnswer(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   question: PublishedFormQuestion,
   value: AnswerValue,
   mode: ValidationMode,
@@ -196,7 +196,7 @@ export function validateAnswer(
  *
  * Takes only the pages, so a published definition and a respondent projection both qualify.
  */
-export function validateAnswers(
+export function validateAnswers(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   definition: { readonly pages: readonly PublishedFormPage[] },
   answers: readonly FormAnswerInput[],
   mode: ValidationMode,

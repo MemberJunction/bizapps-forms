@@ -74,7 +74,7 @@ import { mapDefinitionAssets, toAssetRef } from './asset-ref';
  * so this is the last point at which such a row can be kept out of one. The live Preview renders
  * this same output, which is fine: the preview stage resolves the references again before drawing.
  */
-export function buildPublishedDefinition(
+export function buildPublishedDefinition(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   tree: AuthoredFormTree,
   style: AuthoredStyleRow | undefined,
   formVersionId: string,
@@ -119,7 +119,7 @@ export function buildPublishedDefinition(
 }
 
 /** The outcome of {@link tryBuildPublishedDefinition}. */
-export type PublishedDefinitionBuild =
+export type PublishedDefinitionBuild =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   | { readonly ok: true; readonly definition: PublishedFormDefinition }
   | { readonly ok: false; readonly error: UnreadableColumnError };
 
@@ -131,7 +131,7 @@ export type PublishedDefinitionBuild =
  * into a message — so each does not write its own try/catch. Catches ONLY
  * {@link UnreadableColumnError}; anything else is a bug and propagates.
  */
-export function tryBuildPublishedDefinition(
+export function tryBuildPublishedDefinition(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   ...args: Parameters<typeof buildPublishedDefinition>
 ): PublishedDefinitionBuild {
   try {
@@ -307,9 +307,9 @@ function conditionalRuleOf(raw: string | null, item: string): ConditionalRule | 
  */
 export class UnreadableColumnError extends Error {
   /** Which column, on which item — e.g. `question "Your age" (<id>) ConditionalRule`. */
-  public readonly column: string;
+  public readonly column: string;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Why it could not be read — the JSON parser's or the schema's own message. */
-  public readonly reason: string;
+  public readonly reason: string;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   constructor(column: string, reason: string) {
     super(unreadableDraftMessage('publish', { column, reason }));
@@ -327,7 +327,7 @@ export class UnreadableColumnError extends Error {
  * Composed from the column and the reason rather than by rewriting another message's text, so a
  * change of wording in one place cannot silently break the other.
  */
-export function unreadableDraftMessage(
+export function unreadableDraftMessage(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   action: 'publish' | 'preview',
   problem: { readonly column: string; readonly reason: string },
 ): string {

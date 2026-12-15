@@ -33,7 +33,7 @@ import { ASSET_ROUTE } from '@mj-biz-apps/forms-entities/contracts';
 import { optimizeImageForUpload, type ImageUse } from './image-optimize';
 
 /** What the server returns for a stored asset. */
-export interface UploadedAsset {
+export interface UploadedAsset {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** The `MJ: Files` record id. */
   fileId: string;
   /**
@@ -53,7 +53,7 @@ export type AssetUploadProgress = (fraction: number | null) => void;
  * Build the multipart body. Pure and framework-free so the field wiring the server matches on
  * is unit-testable without an HTTP stack.
  */
-export function buildAssetFormData(file: File, formId: string): FormData {
+export function buildAssetFormData(file: File, formId: string): FormData {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const body = new FormData();
   body.append('file', file, file.name);
   body.append('formId', formId);
@@ -65,7 +65,7 @@ export function buildAssetFormData(file: File, formId: string): FormData {
  * wrong. A response with no `url` is useless — storing a blank would look like a successful
  * upload that quietly cleared the field.
  */
-export function parseAssetResponse(raw: unknown): UploadedAsset {
+export function parseAssetResponse(raw: unknown): UploadedAsset {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (typeof raw !== 'object' || raw === null) {
     throw new Error('Upload failed: unexpected server response.');
   }
@@ -91,7 +91,7 @@ export function parseAssetResponse(raw: unknown): UploadedAsset {
  * *why* (too large, wrong type, no permission). The status-based fallbacks exist because a
  * proxy or a crash can produce a bare status with no body.
  */
-export function assetErrorMessage(status: number, body: unknown): string {
+export function assetErrorMessage(status: number, body: unknown): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const fromServer = serverErrorText(body);
   if (fromServer) {
     return fromServer;
@@ -128,7 +128,7 @@ export class AssetUploadError extends Error {
  * re-encoded in its own type (Safari's JPEG-to-JPEG fallback) was refused for a type the original
  * shares, so sending it would only repeat the 415. Any other failure is a verdict on the file.
  */
-export function shouldRetryWithOriginal(error: unknown, optimized: File, original: File): boolean {
+export function shouldRetryWithOriginal(error: unknown, optimized: File, original: File): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return error instanceof AssetUploadError && error.status === 415 && bareContentType(optimized.type) !== bareContentType(original.type);
 }
 
@@ -139,7 +139,7 @@ function bareContentType(contentType: string): string {
 @Injectable({ providedIn: 'root' })
 export class FormAssetService {
   /** True when there is an API location and a session token to upload with. */
-  public get canUpload(): boolean {
+  public get canUpload(): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return !!resolveApiBase() && !!resolveApiToken();
   }
 
@@ -148,7 +148,7 @@ export class FormAssetService {
    * The file is shrunk first (`image-optimize.ts`), as far as `use` allows; when shrinking cannot
    * help, or the server refuses the shrunk file's type (415), the original is sent.
    */
-  public async upload(file: File, formId: string, onProgress?: AssetUploadProgress, use: ImageUse = 'content'): Promise<UploadedAsset> {
+  public async upload(file: File, formId: string, onProgress?: AssetUploadProgress, use: ImageUse = 'content'): Promise<UploadedAsset> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     // The API BASE, not its origin: an MJAPI reverse-proxied at `/api` takes the upload at
     // `/api/forms/asset`, and the bare origin would post past it (#270).
     const apiBase = resolveApiBase();

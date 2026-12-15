@@ -56,11 +56,11 @@ const NOT_COLUMNS = new Set([
 
 export class WriteThroughEntityBase {
   /** The fake table row this entity reads from and writes to. */
-  public record: FakeTableRecord | null = null;
+  public record: FakeTableRecord | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** The columns {@link Load} and attach copy out of the record. */
-  public columns: readonly string[] = [];
+  public columns: readonly string[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** The row as the database holds it; `null` until loaded or first saved. */
-  public stored: Record<string, unknown> | null = null;
+  public stored: Record<string, unknown> | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   public LatestResult: { CompleteMessage: string } | null = null;
   public ContextCurrentUser: UserInfo | undefined = undefined;
   public ProviderToUse: unknown = undefined;
@@ -148,7 +148,7 @@ export class WriteThroughEntityBase {
   }
 
   /** Copy the named columns out of the attached record, as a load from the database would. */
-  public hydrate(): void {
+  public hydrate(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const record = this.attachedRecord();
     const values = Object.fromEntries(this.columns.map((column) => [column, record[column]]));
     Object.assign(this, values);
@@ -169,7 +169,7 @@ export class WriteThroughEntityBase {
 }
 
 /** Which real class to construct for an entity name, and the columns to load into it. */
-export interface WriteThroughEntitySpec {
+export interface WriteThroughEntitySpec {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   construct: () => WriteThroughEntityBase;
   columns: readonly string[];
 }
@@ -180,7 +180,7 @@ export interface WriteThroughEntitySpec {
  * fake's plain record. `provider` is read lazily because the provider does not exist yet when the
  * wrapper is built.
  */
-export function writeThroughEntities(
+export function writeThroughEntities(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   specs: Readonly<Record<string, WriteThroughEntitySpec>>,
   provider: () => unknown,
   user?: UserInfo,

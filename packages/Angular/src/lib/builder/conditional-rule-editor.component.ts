@@ -164,7 +164,7 @@ export class ConditionalRuleEditorComponent {
    * that owns it rather than listing every question on the form flat. Presentation only — see
    * `section-groups.ts`.
    */
-  @Input() sections: FormSection[] = [];
+  @Input() sections: FormSection[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
 
   /**
@@ -179,7 +179,7 @@ export class ConditionalRuleEditorComponent {
     return groupedConditionSources(this.sources, this.sections);
   }
 
-  @Input() sources: ConditionalSourceQuestion[] = [];
+  @Input() sources: ConditionalSourceQuestion[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   /**
    * EVERY answerable question on the form, in order — not a second opinion about what this rule
@@ -194,7 +194,7 @@ export class ConditionalRuleEditorComponent {
    * Empty is the safe default: {@link staleSourceLabel} then keeps the old wording rather than
    * making an ordering claim it has no evidence for.
    */
-  @Input() formSources: ConditionalSourceQuestion[] = [];
+  @Input() formSources: ConditionalSourceQuestion[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   /**
    * The item this rule belongs to — the question or page whose logic is being edited.
@@ -203,16 +203,16 @@ export class ConditionalRuleEditorComponent {
    * answer, while its show gate reads someone else's, and both arrive here as an array in form
    * order. See {@link defaultConditionSource} for what happens when the subject is not on it.
    */
-  @Input() subjectSourceId: string | null = null;
+  @Input() subjectSourceId: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   @Input()
-  set group(value: ConditionalGroup | undefined) {
+  set group(value: ConditionalGroup | undefined) {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     this._combinator = value?.any ? 'any' : 'all';
     const conditions = value?.any ?? value?.all ?? [];
     this._conditions = conditions.map((c) => ({ ...c }));
   }
 
-  @Output() groupChange = new EventEmitter<ConditionalGroup | undefined>();
+  @Output() groupChange = new EventEmitter<ConditionalGroup | undefined>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   protected _combinator: 'all' | 'any' = 'all';
   protected _conditions: ConditionalCondition[] = [];

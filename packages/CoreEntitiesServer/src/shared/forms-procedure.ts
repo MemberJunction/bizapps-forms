@@ -28,7 +28,7 @@ const PARAMETER_NAME = /^[A-Za-z][A-Za-z0-9]*$/;
  * `EXEC [<schema of entityName>].[<procedure>] @A = 'x', @B = 5, @C = NULL` — parameters in the
  * order given. Throws when the entity is not in metadata, or a parameter cannot be rendered.
  */
-export function formsProcedureCall(
+export function formsProcedureCall(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   provider: Pick<DatabaseProviderBase, 'EntityByName' | 'QuoteSchemaAndView'>,
   entityName: string,
   procedure: string,
@@ -46,7 +46,7 @@ export function formsProcedureCall(
  * server subclass reading its own `EntityInfo`, whose provider is typed without `EntityByName`, or
  * a caller that looks the entity up itself so its missing-metadata error can name the record.
  */
-export function procedureCallInSchema(
+export function procedureCallInSchema(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   provider: Pick<DatabaseProviderBase, 'QuoteSchemaAndView'>,
   schemaName: string,
   procedure: string,

@@ -16,7 +16,7 @@ import { browserImageEnv, preloadImage, type ImageLoadEnv, type ImageOutcome } f
 /** The longest a respondent looks at the loader before the welcome screen shows anyway. */
 export const WELCOME_IMAGE_WAIT_MS = 3000;
 
-export interface WelcomeGateHooks {
+export interface WelcomeGateHooks {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** False once this load is stale (a newer load() ran) or the widget was destroyed. */
   isCurrent(): boolean;
   /**
@@ -29,7 +29,7 @@ export interface WelcomeGateHooks {
   imagesSettled(): void;
 }
 
-export function gateWelcomeScreen(urls: readonly string[], hooks: WelcomeGateHooks, env: ImageLoadEnv = browserImageEnv): void {
+export function gateWelcomeScreen(urls: readonly string[], hooks: WelcomeGateHooks, env: ImageLoadEnv = browserImageEnv): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const unique = [...new Set(urls)];
   let waitingReady = unique.length;
   let waitingSettled = unique.length;

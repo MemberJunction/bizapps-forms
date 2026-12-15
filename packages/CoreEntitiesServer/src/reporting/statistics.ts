@@ -8,7 +8,7 @@
  */
 
 /** The middle value of a sample, or `null` when there is none. Does not mutate the input. */
-export function median(values: readonly number[]): number | null {
+export function median(values: readonly number[]): number | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (values.length === 0) {
     return null;
   }

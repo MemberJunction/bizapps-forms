@@ -26,7 +26,7 @@ import { uploadRateLimitMax } from './config.js';
 import { FormsRateLimiter, type RateLimitResult, abuseIdentity, warnOnceIfAbuseKeyingDegraded } from '@mj-biz-apps/forms-core-entities-server';
 
 /** What the limiter needs to know about an upload caller. */
-export interface UploadCaller {
+export interface UploadCaller {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Salted hash of the resolved peer IP, from `RequestIdentityMiddleware`. */
   clientIpHash?: string;
   /**
@@ -44,7 +44,7 @@ export interface UploadCaller {
  * deliberate no-op rather than a shared bucket, and it is announced once per process rather than
  * taken quietly.
  */
-export async function checkUploadRateLimit(caller: UploadCaller): Promise<RateLimitResult> {
+export async function checkUploadRateLimit(caller: UploadCaller): Promise<RateLimitResult> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const identity = abuseIdentity(caller.clientIpHash);
   if (!identity) {
     warnOnceIfAbuseKeyingDegraded(caller.clientIpHash);

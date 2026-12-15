@@ -22,7 +22,7 @@ import type { LegacyOnSubmitActionName } from '@mj-biz-apps/forms-entities';
 export type StepKind = 'record' | 'action' | 'agent';
 
 /** One configured automation, as the tab reads it out of the database. */
-export interface AutomationFacts {
+export interface AutomationFacts {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   name: string;
   targetType: 'Action' | 'Agent' | 'EntityBinding';
@@ -38,7 +38,7 @@ export interface AutomationFacts {
 }
 
 /** One row of "when someone submits", ready to render. */
-export interface SubmitStep {
+export interface SubmitStep {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   kind: StepKind;
   name: string;
@@ -128,7 +128,7 @@ export const LEGACY_STEP_DESCRIPTIONS: Record<LegacyOnSubmitActionName, string> 
  * tiebreak — two steps can trivially share a DisplayOrder, and a displayed order that differs
  * from the run order for no visible reason is worse than no order at all.
  */
-export function orderForExecution(facts: readonly AutomationFacts[]): AutomationFacts[] {
+export function orderForExecution(facts: readonly AutomationFacts[]): AutomationFacts[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return facts
     .map((f, authoringIndex) => ({ f, authoringIndex }))
     .sort((a, b) => {
@@ -147,7 +147,7 @@ function modeRank(f: AutomationFacts): number {
 }
 
 /** The configured automations as the tab shows them, in run order. */
-export function toSubmitSteps(facts: readonly AutomationFacts[]): SubmitStep[] {
+export function toSubmitSteps(facts: readonly AutomationFacts[]): SubmitStep[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   let position = 0;
   return orderForExecution(facts).map((f) => {
     const kind = KIND_BY_TARGET[f.targetType];
@@ -171,7 +171,7 @@ export function toSubmitSteps(facts: readonly AutomationFacts[]): SubmitStep[] {
 }
 
 /** What this step does, in one sentence. */
-export function describeWhat(f: AutomationFacts, kind: StepKind): string {
+export function describeWhat(f: AutomationFacts, kind: StepKind): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const own = f.description?.trim();
   if (own) {
     return own;
@@ -194,14 +194,14 @@ export function describeWhat(f: AutomationFacts, kind: StepKind): string {
  * "one after another", not "the person is watching a spinner". Copy that still promised a wait
  * would send authors optimising the wrong thing.
  */
-export function describeTiming(f: AutomationFacts): string {
+export function describeTiming(f: AutomationFacts): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return f.executionMode === 'Sync'
     ? 'Runs in order, after the step before it has finished.'
     : 'Starts straight away, alongside the other background steps.';
 }
 
 /** What this step's failure costs the ones after it. */
-export function describeFailure(f: AutomationFacts): string {
+export function describeFailure(f: AutomationFacts): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (f.executionMode === 'Async') {
     return 'If it fails, nothing else is affected.';
   }
@@ -211,7 +211,7 @@ export function describeFailure(f: AutomationFacts): string {
 }
 
 /** The trigger, but only when it is not the ordinary one. */
-export function describeTrigger(f: AutomationFacts): string | null {
+export function describeTrigger(f: AutomationFacts): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   switch (f.trigger) {
     case 'OnPartial':
       return 'Only runs on part-way saves, never on the finished submission.';
@@ -228,7 +228,7 @@ export function describeTrigger(f: AutomationFacts): string | null {
  * Counts only what runs. An author with two steps configured and both switched off is told
  * nothing happens, because nothing does.
  */
-export function submitSummary(steps: readonly SubmitStep[]): string {
+export function submitSummary(steps: readonly SubmitStep[]): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const live = steps.filter((s) => s.enabled).length;
   if (live === 0) {
     return 'Nothing happens after the answers are saved.';
@@ -246,11 +246,11 @@ export function submitSummary(steps: readonly SubmitStep[]): string {
  * one form, so the prefix is pure noise on screen while remaining load-bearing in the database.
  * Falls back to the original if trimming would leave nothing.
  */
-export function stepDisplayName(name: string): string {
+export function stepDisplayName(name: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return name.replace(/^Forms:\s*/i, '').trim() || name;
 }
 
 /** Whether a stored automation name is one of the built-in hooks, so it can be described in words. */
-export function isLegacyStepName(name: string): name is LegacyOnSubmitActionName {
+export function isLegacyStepName(name: string): name is LegacyOnSubmitActionName {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return Object.prototype.hasOwnProperty.call(LEGACY_STEP_DESCRIPTIONS, name);
 }

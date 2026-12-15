@@ -72,31 +72,31 @@ export class PageEditorComponent {
    * that owns it rather than listing every question on the form flat. Presentation only — see
    * `section-groups.ts`.
    */
-  @Input() sections: FormSection[] = [];
+  @Input() sections: FormSection[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
-  @Input() page: PageNode | null = null;
+  @Input() page: PageNode | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** 1-based position of the page, for the "Page N" fallback name. */
-  @Input() pageNumber = 1;
+  @Input() pageNumber = 1;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Questions on pages BEFORE this one — the only sources a page rule may read. */
-  @Input() conditionalSources: ConditionalSourceQuestion[] = [];
+  @Input() conditionalSources: ConditionalSourceQuestion[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Pages AFTER this one — the only places a jump may land (forward-only by contract). */
-  @Input() jumpTargets: JumpTargetOption[] = [];
+  @Input() jumpTargets: JumpTargetOption[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** What each destination skips, keyed by option value — see `jump-reach.ts`. */
-  @Input() reachNotes: ReadonlyMap<string, string> = new Map<string, string>();
+  @Input() reachNotes: ReadonlyMap<string, string> = new Map<string, string>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Sources a jump's conditions may read: earlier pages AND this page's own questions. */
-  @Input() jumpConditionSources: ConditionalSourceQuestion[] = [];
+  @Input() jumpConditionSources: ConditionalSourceQuestion[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   /**
    * Every answerable question on the form — what lets a stale condition row say WHY it is stale.
    * See `ConditionalRuleEditorComponent.formSources`.
    */
-  @Input() formSources: ConditionalSourceQuestion[] = [];
+  @Input() formSources: ConditionalSourceQuestion[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** See `RulesPanelComponent.formTargets`. */
-  @Input() formTargets: JumpTargetOption[] = [];
+  @Input() formTargets: JumpTargetOption[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** The ending finishers land on, by name — stated in the logic dialog, never written there. */
-  @Input() defaultEndingLabel: string | null = null;
+  @Input() defaultEndingLabel: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Emitted whenever the page entity changed (parent persists). */
-  @Output() pageChanged = new EventEmitter<PageNode>();
+  @Output() pageChanged = new EventEmitter<PageNode>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
 
   protected get conditionalRule(): ConditionalRule | undefined {

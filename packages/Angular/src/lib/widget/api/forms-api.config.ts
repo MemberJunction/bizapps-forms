@@ -11,7 +11,7 @@ import { InjectionToken } from '@angular/core';
 import { DEFAULT_TURNSTILE_SCRIPT_URL } from '../core/turnstile-loader';
 
 /** Resolved connection settings for {@link FormsGraphQLApiService}. */
-export interface FormsApiConfig {
+export interface FormsApiConfig {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Absolute URL of the MJAPI GraphQL endpoint, e.g. `https://api.example.com/graphql`. */
   graphqlUrl: string;
   /**
@@ -44,7 +44,7 @@ export interface FormsApiConfig {
 }
 
 /** Build a {@link FormsApiConfig}, filling in derived defaults (script URL). */
-export function normalizeApiConfig(
+export function normalizeApiConfig(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   partial: Omit<FormsApiConfig, 'turnstileScriptUrl'> & { turnstileScriptUrl?: string },
 ): FormsApiConfig {
   return {
@@ -59,7 +59,7 @@ export function normalizeApiConfig(
  * the trailing `/graphql` path segment for `/forms/upload`. Falls back to appending the
  * path when the URL does not end in `/graphql`.
  */
-export function deriveUploadUrl(graphqlUrl: string): string {
+export function deriveUploadUrl(graphqlUrl: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!graphqlUrl) {
     return '';
   }

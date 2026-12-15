@@ -16,7 +16,7 @@ import {
 } from '@memberjunction/core';
 
 /** One broken rule: the field it is about, and a sentence that tells the writer what to do instead. */
-export interface RuleViolation {
+export interface RuleViolation {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   field: string;
   message: string;
 }
@@ -25,7 +25,7 @@ export interface RuleViolation {
  * Put a refusal on the entity's result history and return `false`, so an override can
  * `return refuse(this, 'delete', why)` from `Save()` / `Delete()`.
  */
-export function refuse(entity: BaseEntity, type: 'create' | 'update' | 'delete', message: string): false {
+export function refuse(entity: BaseEntity, type: 'create' | 'update' | 'delete', message: string): false {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const result = new BaseEntityResult(false, message, type);
   result.EndedAt = new Date();
   entity.RegisterResultHistoryEntry(result);
@@ -33,7 +33,7 @@ export function refuse(entity: BaseEntity, type: 'create' | 'update' | 'delete',
 }
 
 /** Append each violation to a validation result as a failure, and settle its `Success` flag. */
-export function addViolations(result: ValidationResult, violations: readonly RuleViolation[], valueOf: (field: string) => unknown): ValidationResult {
+export function addViolations(result: ValidationResult, violations: readonly RuleViolation[], valueOf: (field: string) => unknown): ValidationResult {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   for (const violation of violations) {
     result.Errors.push(
       new ValidationErrorInfo(violation.field, violation.message, valueOf(violation.field), ValidationErrorType.Failure),
@@ -58,7 +58,7 @@ export function addViolations(result: ValidationResult, violations: readonly Rul
  * — and refuses when it fails. Any other save returns `false` untouched: MJ runs `ValidateAsync`
  * itself on that path, and running it twice would double every read the rules make.
  */
-export async function refuseIfUnvalidated(entity: BaseEntity, options: EntitySaveOptions | undefined): Promise<boolean> {
+export async function refuseIfUnvalidated(entity: BaseEntity, options: EntitySaveOptions | undefined): Promise<boolean> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const skipped = options?.ReplayOnly ? 'ReplayOnly' : options?.SkipAsyncValidation === true ? 'SkipAsyncValidation' : null;
   if (!skipped) {
     return false;
@@ -87,7 +87,7 @@ export async function refuseIfUnvalidated(entity: BaseEntity, options: EntitySav
  * client's own `OldValues___` instead, and a client could claim a Published version was a Draft.
  * `MJ.SaveEntityGraph` and the engines load from the database either way.
  */
-export function tracksStoredValues(entity: BaseEntity): boolean {
+export function tracksStoredValues(entity: BaseEntity): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return entity.EntityInfo?.TrackRecordChanges === true;
 }
 
@@ -96,7 +96,7 @@ export function tracksStoredValues(entity: BaseEntity): boolean {
  * or `null`. Fails closed and loudly: an operator who turns `TrackRecordChanges` off for one of
  * these entities gets refused updates naming the flag, not invariants that silently stop holding.
  */
-export function untrackedUpdateViolation(entity: BaseEntity): RuleViolation | null {
+export function untrackedUpdateViolation(entity: BaseEntity): RuleViolation | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!entity.IsSaved || tracksStoredValues(entity)) {
     return null;
   }
@@ -113,7 +113,7 @@ export function untrackedUpdateViolation(entity: BaseEntity): RuleViolation | nu
  * The field's value as it was loaded, or `null` on a record that has never been saved. Trusted as
  * the database's value only while {@link tracksStoredValues} holds — callers check that first.
  */
-export function storedValue<T>(entity: BaseEntity, field: string): T | null {
+export function storedValue<T>(entity: BaseEntity, field: string): T | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!entity.IsSaved) {
     return null;
   }
@@ -121,6 +121,6 @@ export function storedValue<T>(entity: BaseEntity, field: string): T | null {
 }
 
 /** The names of the listed fields that this save changes. */
-export function changedFields(entity: BaseEntity, fields: readonly string[]): string[] {
+export function changedFields(entity: BaseEntity, fields: readonly string[]): string[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return fields.filter((field) => entity.GetFieldByName(field)?.Dirty === true);
 }

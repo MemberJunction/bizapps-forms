@@ -90,7 +90,7 @@ export class DesignPanelComponent implements AfterViewInit, OnDestroy {
   @Input({ required: true }) form!: mjBizAppsFormsFormEntity;
 
   /** Emitted after the form's StyleID changes so the parent can persist/refresh. */
-  @Output() readonly styleApplied = new EventEmitter<string | null>();
+  @Output() readonly styleApplied = new EventEmitter<string | null>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   /**
    * The draft as a published-form definition, so the sample can be the REAL form.

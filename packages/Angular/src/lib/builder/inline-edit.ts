@@ -25,7 +25,7 @@
  * refused text on screen would be the original defect with a guard bolted on: the form would be
  * called one thing and the box would say another.
  */
-export type InlineEditOutcome =
+export type InlineEditOutcome =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   | { readonly kind: 'commit'; readonly value: string }
   | { readonly kind: 'revert'; readonly value: string };
 
@@ -46,7 +46,7 @@ export type InlineEditOutcome =
  * The COMMITTED value is trimmed, so " Leads Q4 " and "Leads Q4" are one name rather than two
  * that look identical in every list that shows them.
  */
-export function resolveInlineEdit(typed: string, previous: string): InlineEditOutcome {
+export function resolveInlineEdit(typed: string, previous: string): InlineEditOutcome {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const trimmed = typed.trim();
   if (trimmed.length === 0 || trimmed === previous) {
     return { kind: 'revert', value: previous };

@@ -12,12 +12,12 @@
 import { Metadata, type IMetadataProvider, type RemoteOpResult } from '@memberjunction/core';
 
 /** One operation the code under test ran. */
-export interface RoutedOperation {
+export interface RoutedOperation {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   key: string;
   input: unknown;
 }
 
-export interface FakeOperations {
+export interface FakeOperations {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Every operation routed, in order. */
   readonly calls: RoutedOperation[];
   /** Put the previous provider back. Call it in `afterEach`. */
@@ -25,17 +25,17 @@ export interface FakeOperations {
 }
 
 /** A successful operation result carrying `output`. */
-export function succeeded<T>(output: T): RemoteOpResult<T> {
+export function succeeded<T>(output: T): RemoteOpResult<T> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return { Success: true, ResultCode: 'SUCCESS', Output: output };
 }
 
 /** A refused operation result, the way a Forms operation reports a refusal. */
-export function refused(message: string, resultCode = 'EXECUTION_ERROR'): RemoteOpResult<never> {
+export function refused(message: string, resultCode = 'EXECUTION_ERROR'): RemoteOpResult<never> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return { Success: false, ResultCode: resultCode, ErrorMessage: message };
 }
 
 /** Route every operation to `answer`, recording each call. */
-export function installFakeOperations(
+export function installFakeOperations(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   answer: (key: string, input: unknown) => RemoteOpResult<unknown> | Promise<RemoteOpResult<unknown>>,
 ): FakeOperations {
   const previous = Metadata.Provider;

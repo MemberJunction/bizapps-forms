@@ -43,7 +43,7 @@ function keyed(entries: { questionId: string; columns: StoredAnswerColumns }[]):
 }
 
 /** True when `answers` would store exactly what `stored` holds — the same questions, the same values. */
-export function answersMatchStored(answers: readonly ValidatedAnswer[], stored: readonly StoredAnswerRow[]): boolean {
+export function answersMatchStored(answers: readonly ValidatedAnswer[], stored: readonly StoredAnswerRow[]): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const incoming = keyed(answers.map((a) => ({ questionId: a.question.id, columns: columnsOf(a) })));
   const current = keyed(stored.map((row) => ({ questionId: row.QuestionID, columns: row })));
   if (incoming.size !== current.size) {

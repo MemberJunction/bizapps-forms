@@ -21,7 +21,7 @@ import type { DatabaseProviderBase, UserInfo } from '@memberjunction/core';
 import { LEGACY_ON_SUBMIT_ACTION_NAMES, type LegacyOnSubmitActionName } from '@mj-biz-apps/forms-entities';
 
 /** The response a legacy hook acts on. */
-export interface LegacyHookContext {
+export interface LegacyHookContext {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   responseId: string;
   formId: string;
   formVersionId: string;
@@ -29,7 +29,7 @@ export interface LegacyHookContext {
 }
 
 /** What firing one legacy hook did. */
-export interface LegacyHookResult {
+export interface LegacyHookResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   name: LegacyOnSubmitActionName;
   status: 'fired' | 'skipped-not-registered' | 'failed';
   message?: string;
@@ -40,7 +40,7 @@ export interface LegacyHookResult {
  * throws: a hook that fails is a `failed` result and the next one still runs. The caller has
  * configured `engine` for `contextUser`.
  */
-export async function runLegacyOnSubmitHooks(
+export async function runLegacyOnSubmitHooks(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   ctx: LegacyHookContext,
   contextUser: UserInfo,
   provider: DatabaseProviderBase,

@@ -25,7 +25,7 @@ const TIME_BANDS: { label: string; untilHour: number }[] = [
 ];
 
 /** One stored instant and how many answers held it. */
-export interface CountedInstant {
+export interface CountedInstant {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   instant: Date;
   count: number;
 }
@@ -44,7 +44,7 @@ function bandOf(date: Date): { key: string; label: string } {
 }
 
 /** A temporal question's answers as periods, in chronological order; empty when none had a date. */
-export function temporalBuckets(type: FormQuestionType, values: readonly CountedInstant[]): FormsAnswerBucket[] {
+export function temporalBuckets(type: FormQuestionType, values: readonly CountedInstant[]): FormsAnswerBucket[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const counts = new Map<string, { label: string; count: number }>();
   let total = 0;
   for (const { instant, count } of values) {

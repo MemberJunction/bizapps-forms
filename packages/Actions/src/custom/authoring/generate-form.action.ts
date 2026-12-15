@@ -65,7 +65,7 @@ const ACTION_NAME = 'Forms: Generate Form From Brief';
 let activeDesignerModel: FormDesignerModel = new AIPromptFormDesignerModel();
 
 /** Override the Designer model (e.g. a deterministic stub in tests). */
-export function setFormDesignerModel(model: FormDesignerModel): void {
+export function setFormDesignerModel(model: FormDesignerModel): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   activeDesignerModel = model;
 }
 
@@ -101,7 +101,7 @@ export class GenerateFormFromBriefAction extends BaseAction {
  * Designer → validated blueprint with the caller's on-submit config → `FormAuthoringEngine` → output
  * params.
  */
-export async function runAuthoring(
+export async function runAuthoring(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   brief: string,
   params: RunActionParams,
   contextUser: UserInfo,

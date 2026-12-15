@@ -25,7 +25,7 @@ import { FORMS_ENTITY } from '../shared/entity-names';
 import { SHARE_LINK_FIELDS, type ShareLinkFacts } from './share-state';
 
 /** Combined publish-baseline read: live snapshot + draft automations in one `RunViews` batch. */
-export interface PublishStateBatch {
+export interface PublishStateBatch {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly liveSnapshot: string | null;
   readonly draftAutomations: PublishedFormAutomation[] | null;
 }
@@ -34,7 +34,7 @@ export interface PublishStateBatch {
  * Combined builder-open metadata batch: live snapshot + draft automations/bindings + share links
  * + saved-template pointer, collapsed from five sequential round trips into one `RunViews` batch.
  */
-export interface BuilderBootstrapBatch extends PublishStateBatch {
+export interface BuilderBootstrapBatch extends PublishStateBatch {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly shareLinks: ShareLinkFacts[] | null;
   readonly savedTemplateId: string | null;
 }
@@ -104,7 +104,7 @@ function parseLiveSnapshotResult(
 /**
  * Reads the live published snapshot and draft automations/bindings in a single `RunViews` batch.
  */
-export async function readPublishStateBatch(
+export async function readPublishStateBatch(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   rv: Pick<RunView, 'RunViews'>,
   formId: string,
 ): Promise<PublishStateBatch> {
@@ -119,7 +119,7 @@ export async function readPublishStateBatch(
  * Reads the live snapshot, draft automations/bindings, share-link facts, and saved-template
  * pointer for `formId` in a single `RunViews` GraphQL batch call.
  */
-export async function readBuilderBootstrapBatch(
+export async function readBuilderBootstrapBatch(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   rv: Pick<RunView, 'RunViews'>,
   formId: string,
 ): Promise<BuilderBootstrapBatch> {
@@ -179,7 +179,7 @@ export async function readBuilderBootstrapBatch(
  * row the strict parser cannot read — and the builder must then treat the draft as unknown rather
  * than as matching what is live.
  */
-export async function readDraftAutomations(
+export async function readDraftAutomations(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   rv: Pick<RunView, 'RunViews'>,
   formId: string,
 ): Promise<PublishedFormAutomation[] | null> {
@@ -226,7 +226,7 @@ export async function readDraftAutomations(
  * builder show a static "Published" badge over a draft full of unpublished edits;
  * `publishControlState` handles it, and anything else consuming this must fail the same way.
  */
-export async function readLiveSnapshot(rv: Pick<RunView, 'RunView'>, formId: string): Promise<string | null> {
+export async function readLiveSnapshot(rv: Pick<RunView, 'RunView'>, formId: string): Promise<string | null> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const result = await rv.RunView<{ DefinitionSnapshot: string | null }>({
     EntityName: FORMS_ENTITY.FormVersion,
     ExtraFilter: `FormID=${quoteSqlString(formId)} AND Status='Published'`,

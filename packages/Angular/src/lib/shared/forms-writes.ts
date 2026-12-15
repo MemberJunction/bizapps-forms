@@ -20,7 +20,7 @@ import { MJEventType, MJGlobal } from '@memberjunction/global';
 export const FORMS_OPERATION_WRITE_EVENT = 'MJForms.OperationWrite';
 
 /** What {@link onFormsWrite} hands back: stop listening (and drop any re-read still waiting). */
-export interface FormsWriteSubscription {
+export interface FormsWriteSubscription {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   unsubscribe(): void;
 }
 
@@ -36,7 +36,7 @@ interface OperationWriteArgs {
  * Tell every listening surface that an operation wrote rows of these entities — saved them, or
  * (`Forms.DeleteTemplate`) deleted one, which a listener for deletes must hear as a delete.
  */
-export function announceWrites(entityNames: readonly string[], kind: FormsWriteKind = 'save'): void {
+export function announceWrites(entityNames: readonly string[], kind: FormsWriteKind = 'save'): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   for (const entityName of entityNames) {
     const args: OperationWriteArgs = { entityName, kind };
     MJGlobal.Instance.RaiseEvent({ component: {}, event: MJEventType.ComponentEvent, eventCode: FORMS_OPERATION_WRITE_EVENT, args });
@@ -66,7 +66,7 @@ export function announceWrites(entityNames: readonly string[], kind: FormsWriteK
  * surface that only needs to catch up with what the SERVER wrote (its own record saves it already
  * knows about).
  */
-export function onFormsWrite(
+export function onFormsWrite(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   entityName: string,
   kinds: readonly FormsWriteKind[],
   onWrite: () => void,

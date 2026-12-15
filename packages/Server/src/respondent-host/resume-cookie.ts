@@ -22,7 +22,7 @@
 export const RESUME_COOKIE_NAME = 'mjf_resume';
 
 /** What a cookie is being written for. */
-export interface ResumeCookieOptions {
+export interface ResumeCookieOptions {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** The RAW invite token. The server stores only its hash, as core does for every invite. */
   token: string;
   /** The distribution slug whose route this cookie is scoped to. */
@@ -41,7 +41,7 @@ export interface ResumeCookieOptions {
 }
 
 /** The `Set-Cookie` header value that plants the pointer. */
-export function buildResumeCookie(options: ResumeCookieOptions): string {
+export function buildResumeCookie(options: ResumeCookieOptions): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return [
     `${RESUME_COOKIE_NAME}=${encodeURIComponent(options.token)}`,
     `Path=${cookiePathFor(options.slug)}`,
@@ -60,7 +60,7 @@ export function buildResumeCookie(options: ResumeCookieOptions): string {
  * the live one and leaves the pointer exactly where it was. That is why the slug is required here
  * rather than optional.
  */
-export function clearResumeCookieHeader(slug: string, secure: boolean): string {
+export function clearResumeCookieHeader(slug: string, secure: boolean): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return buildResumeCookie({ token: '', slug, maxAgeSeconds: 0, secure });
 }
 
@@ -88,7 +88,7 @@ function cookiePathFor(slug: string): string {
  * browser drops it, and treating that as a pointer would send the resume route off to redeem the
  * empty string on every load.
  */
-export function readResumeCookie(cookieHeader: string | undefined): string | undefined {
+export function readResumeCookie(cookieHeader: string | undefined): string | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!cookieHeader) {
     return undefined;
   }

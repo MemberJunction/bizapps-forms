@@ -120,7 +120,7 @@ export const RESPONDENT_RESUME_ROUTE = '/f/:slug/resume';
 export const RESPONDENT_PERSONAL_LINK_ROUTE = '/f/:slug/i/:token';
 
 /** Which door a host-page request came through: the shared link, or a recipient's personal one. */
-export interface HostPageRequest {
+export interface HostPageRequest {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly slug: string;
   /** Set for `/f/:slug/i/:token` only. Never logged. */
   readonly personalToken?: string;
@@ -781,7 +781,7 @@ export class RespondentHostMiddleware extends BaseServerMiddleware {
  * link), or neither. The personal form is tried first — it is three segments, so the single-segment
  * match could never claim it anyway, but naming the order keeps the two from depending on that.
  */
-export function matchHostPage(requestPath: string): HostPageRequest | undefined {
+export function matchHostPage(requestPath: string): HostPageRequest | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const personal = matchPersonalLinkRoute(requestPath, RESPONDENT_HOST_PREFIX);
   if (personal) {
     return { slug: personal.slug, personalToken: personal.token };

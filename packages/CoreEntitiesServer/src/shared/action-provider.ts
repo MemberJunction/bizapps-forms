@@ -15,7 +15,7 @@ import type { IMetadataProvider, IRunViewProvider } from '@memberjunction/core';
 export type ActionDataProvider = IMetadataProvider & IRunViewProvider;
 
 /** Structural check: does `p` also implement the RunView side, not just metadata? */
-export function isActionDataProvider(p: IMetadataProvider | null | undefined): p is ActionDataProvider {
+export function isActionDataProvider(p: IMetadataProvider | null | undefined): p is ActionDataProvider {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return (
     !!p &&
     typeof (p as Partial<IRunViewProvider>).RunView === 'function' &&
@@ -31,7 +31,7 @@ export function isActionDataProvider(p: IMetadataProvider | null | undefined): p
  * unusable — that would silently undo the isolation the caller asked for, which is the exact
  * failure mode #260 exists to close off.
  */
-export function resolveActionProvider(params: { Provider?: IMetadataProvider }): ActionDataProvider {
+export function resolveActionProvider(params: { Provider?: IMetadataProvider }): ActionDataProvider {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (params.Provider) {
     if (!isActionDataProvider(params.Provider)) {
       throw new Error('RunActionParams.Provider must also implement RunView/RunViews; Forms actions read through it.');

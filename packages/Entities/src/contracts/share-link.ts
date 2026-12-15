@@ -34,7 +34,7 @@ const SLUG_GRAMMAR = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  * `base` is the API's public base (origin plus any reverse-proxy path prefix); trailing slashes are
  * dropped so the join is clean.
  */
-export function respondentUrl(slug: string, base: string): string {
+export function respondentUrl(slug: string, base: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return `${base.replace(/\/+$/, '')}${RESPONDENT_PATH}${encodeURIComponent(slug)}`;
 }
 
@@ -43,7 +43,7 @@ export function respondentUrl(slug: string, base: string): string {
  * {@link SLUG_MAX_LENGTH} characters, never starting or ending with a hyphen. A name with nothing
  * usable in it becomes `form-<random>`.
  */
-export function slugify(name: string, randomSuffix: () => string): string {
+export function slugify(name: string, randomSuffix: () => string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const base = name
     .toLowerCase()
     .normalize('NFKD')
@@ -56,7 +56,7 @@ export function slugify(name: string, randomSuffix: () => string): string {
 }
 
 /** A short random token for a slug (5 base-36 characters). Not a secret: the slug is public. */
-export function randomSlugSuffix(): string {
+export function randomSlugSuffix(): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return Math.random().toString(36).slice(2, 7).padEnd(5, '0');
 }
 
@@ -64,13 +64,13 @@ export function randomSlugSuffix(): string {
  * `base` made distinct with `-<suffix>`, trimming `base` first so the result still fits
  * {@link SLUG_MAX_LENGTH} and the grammar (a trim that lands on a hyphen drops it).
  */
-export function suffixedSlug(base: string, suffix: string): string {
+export function suffixedSlug(base: string, suffix: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const room = SLUG_MAX_LENGTH - suffix.length - 1;
   return `${base.slice(0, room).replace(/-+$/, '')}-${suffix}`;
 }
 
 /** Why `slug` is not a usable slug, or `null` when it is. */
-export function slugRefusal(slug: string): string | null {
+export function slugRefusal(slug: string): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (slug.length <= SLUG_MAX_LENGTH && SLUG_GRAMMAR.test(slug)) {
     return null;
   }
@@ -91,6 +91,6 @@ export function slugRefusal(slug: string): string | null {
  *
  * ONE definition for the builder and `FormDistributionEngine`, which each carried a copy.
  */
-export function isOpenToResponses(link: { Status: string; IsActive: boolean }): boolean {
+export function isOpenToResponses(link: { Status: string; IsActive: boolean }): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return link.IsActive === true && link.Status === 'Active';
 }

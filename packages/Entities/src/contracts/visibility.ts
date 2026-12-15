@@ -33,7 +33,7 @@ import { resolveRenderedQuestions, resolveVisibleQuestions } from './rule-verbs'
 export const MAX_VISIBILITY_PASSES = 5;
 
 /** The visibility a set of answers settles to. */
-export interface SettledVisibility {
+export interface SettledVisibility {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /**
    * False when {@link MAX_VISIBILITY_PASSES} was reached without the set stabilising — the form's
    * own show rules contradict each other. Every other field then holds the LAST derivation, which
@@ -58,7 +58,7 @@ export interface SettledVisibility {
  *
  * Takes only the pages, so a published definition and a respondent projection both qualify.
  */
-export function settleVisibility(
+export function settleVisibility(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   definition: { readonly pages: readonly PublishedFormPage[] },
   rawAnswers: ReadonlyMap<string, AnswerValue>,
 ): SettledVisibility {

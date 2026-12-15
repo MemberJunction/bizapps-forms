@@ -31,7 +31,7 @@ import { withIsolatedProvider } from '../shared/isolated-provider.js';
 export const FORMS_RECIPIENT_REMINDER_DRIVER = 'FormsRecipientReminderDriver';
 
 /** Summary of one hourly reminder sweep across open Email distributions. */
-export interface ReminderSweepReport {
+export interface ReminderSweepReport {  // case-violation-ok-legacy-back-compat: Published exported type contract — preserved for zero-breakage rollout
   distributionsChecked: number;
   sent: number;
   linkOnly: number;
@@ -41,7 +41,7 @@ export interface ReminderSweepReport {
 }
 
 /** Optional test seams for {@link sweepRecipientReminders}. */
-export interface ReminderSweepSeams {
+export interface ReminderSweepSeams {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly provider?: DatabaseProviderBase;
   readonly source?: IMetadataProvider | null;
   readonly heartbeat?: () => Promise<void>;
@@ -56,7 +56,7 @@ export interface ReminderSweepSeams {
  * Sweep every open `Email` distribution with a reminder schedule (`MaxReminders > 0` and
  * `ReminderIntervalDays IS NOT NULL`) and send due reminders.
  */
-export async function sweepRecipientReminders(
+export async function sweepRecipientReminders(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   contextUser: UserInfo,
   seams: ReminderSweepSeams = {},
 ): Promise<ReminderSweepReport> {

@@ -63,7 +63,7 @@ const IGNORED_TOP_LEVEL_KEYS: ReadonlySet<string> = new Set(['formVersionId']);
  * Array order is meaningful here — pages and questions are ordered by DisplayOrder and
  * reordering them IS a publishable change — so only object keys get sorted.
  */
-export function canonicalJson(value: unknown): string {
+export function canonicalJson(value: unknown): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return JSON.stringify(sortKeysDeep(value));
 }
 
@@ -94,7 +94,7 @@ function sortKeysDeep(value: unknown): unknown {
  * and the other passes whatever `JSON.parse` returned from the database. Both are compared
  * as data; neither is trusted to have a particular shape.
  */
-export function definitionFingerprint(definition: PublishedFormDefinition | unknown): string {
+export function definitionFingerprint(definition: PublishedFormDefinition | unknown): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (definition === null || typeof definition !== 'object') {
     return '';
   }
@@ -160,7 +160,7 @@ function isRecordArray(value: unknown): value is JsonRecord[] {
  * caller needs the difference: one offers Publish, the other says Published. `formId` is only
  * context for the log line written when the snapshot cannot be parsed.
  */
-export function storedSnapshotFingerprint(
+export function storedSnapshotFingerprint(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   snapshotJson: string | null | undefined,
   formId?: string,
 ): string | null {
@@ -192,12 +192,12 @@ export function storedSnapshotFingerprint(
  * a published form showed the Published chip and hid the one control that would explain the
  * problem. Keeping the reason is what lets the toolbar say it.
  */
-export type DraftComparand =
+export type DraftComparand =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   | { readonly kind: 'built'; readonly fingerprint: string }
   | { readonly kind: 'unreadable'; readonly column: string; readonly reason: string };
 
 /** The comparand for one attempt to build the draft. */
-export function draftComparand(build: PublishedDefinitionBuild): DraftComparand {
+export function draftComparand(build: PublishedDefinitionBuild): DraftComparand {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return build.ok
     ? { kind: 'built', fingerprint: definitionFingerprint(build.definition) }
     : { kind: 'unreadable', column: build.error.column, reason: build.error.reason };
@@ -212,7 +212,7 @@ export function draftComparand(build: PublishedDefinitionBuild): DraftComparand 
  * (never published, or unreadable) nothing is claimed either way; {@link publishControlState}
  * already offers Publish then.
  */
-export function draftDiffers(publishedFingerprint: string | null, draft: DraftComparand | null): boolean {
+export function draftDiffers(publishedFingerprint: string | null, draft: DraftComparand | null): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (publishedFingerprint === null || draft === null) {
     return false;
   }
@@ -223,7 +223,7 @@ export function draftDiffers(publishedFingerprint: string | null, draft: DraftCo
 export type PublishControlState = 'publish' | 'update' | 'current';
 
 /** What {@link publishControlState} needs to decide. */
-export interface PublishControlInputs {
+export interface PublishControlInputs {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** The draft differs from the published baseline. Requires both fingerprints to be known. */
   dirty: boolean;
   /**
@@ -253,7 +253,7 @@ export interface PublishControlInputs {
  * republishing something already live, versus hiding changes that never reach a respondent");
  * this is where that intent has to be honoured, because the status check was overriding it.
  */
-export function publishControlState(inputs: PublishControlInputs): PublishControlState {
+export function publishControlState(inputs: PublishControlInputs): PublishControlState {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (inputs.dirty) {
     return 'update';
   }

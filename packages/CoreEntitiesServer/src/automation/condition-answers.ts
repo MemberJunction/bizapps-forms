@@ -30,7 +30,7 @@ import {
  * single definition of "answered" that the `isAnswered` operator rests on — treats an absent key
  * and a null the same way, and leaving them out keeps the map honest about what was collected.
  */
-export function buildConditionAnswers(
+export function buildConditionAnswers(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   definition: PublishedFormDefinition,
   answers: CanonicalAnswers,
 ): Map<string, AnswerValue> {

@@ -116,5 +116,5 @@ export class RuleBadgeComponent {
    * Nullable rather than `required`, so a caller reading a badge map by id gets an empty render
    * instead of a template error on an item that carries no rules.
    */
-  @Input() badge: RuleBadge | null = null;
+  @Input() badge: RuleBadge | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 }

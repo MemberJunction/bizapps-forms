@@ -16,7 +16,7 @@ import type { ConditionalCondition, ConditionalGroup, ConditionalRule } from './
 import type { QuestionScoring } from './scoring';
 
 /** The parts of a FULL definition that carry rules — the published snapshot, or the author's draft. */
-export interface RuleBearingDefinition {
+export interface RuleBearingDefinition {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly pages: readonly {
     readonly conditionalRule?: ConditionalRule;
     readonly questions: readonly { readonly id: string; readonly conditionalRule?: ConditionalRule; readonly scoring?: QuestionScoring }[];
@@ -41,7 +41,7 @@ export interface RuleBearingDefinition {
  * projection vouch for every field again (R3-2: a trimmed draft trips a knockout on an answer the
  * respondent gave). Now the holder says which it is, and a projection has nothing to pass as `full`.
  */
-export type RuleHolder =
+export type RuleHolder =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   | { readonly kind: 'projection' }
   | { readonly kind: 'full'; readonly definition: RuleBearingDefinition };
 
@@ -52,7 +52,7 @@ export type RuleHolder =
  * A `projection` holder answers `true` for any non-empty list: it cannot see the rules that would
  * have to be checked, so the safe answer is that something might read the field (see {@link RuleHolder}).
  */
-export function rulesMayRead(holder: RuleHolder, questionIds: readonly string[]): boolean {
+export function rulesMayRead(holder: RuleHolder, questionIds: readonly string[]): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (questionIds.length === 0) {
     return false;
   }

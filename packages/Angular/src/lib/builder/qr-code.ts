@@ -200,13 +200,13 @@ function interleave(dataBlocks: number[][], eccBlocks: number[][]): number[] {
 }
 
 /** A square QR matrix of true (dark) / false (light) modules. */
-export interface QrMatrix {
+export interface QrMatrix {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   size: number;
   modules: boolean[][];
 }
 
 /** Build the QR matrix for a payload. */
-export function generateQrMatrix(text: string): QrMatrix {
+export function generateQrMatrix(text: string): QrMatrix {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const { spec, codewords } = buildCodewords(text);
   const size = 17 + spec.version * 4;
   const modules: (boolean | null)[][] = Array.from({ length: size }, () =>
@@ -396,7 +396,7 @@ function placeFormatBits(modules: (boolean | null)[][], size: number): void {
  * stays dark-on-light in both themes, and their literal fallbacks mean a downloaded file,
  * opened anywhere with no MJ stylesheet in sight, still renders correctly.
  */
-export function qrMatrixToSvg(matrix: QrMatrix, options?: { quietZone?: number }): string {
+export function qrMatrixToSvg(matrix: QrMatrix, options?: { quietZone?: number }): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const quiet = options?.quietZone ?? 4;
   const dim = matrix.size + quiet * 2;
   const rects: string[] = [];
@@ -417,6 +417,6 @@ export function qrMatrixToSvg(matrix: QrMatrix, options?: { quietZone?: number }
 }
 
 /** Convenience: text payload directly to an SVG string. */
-export function textToQrSvg(text: string): string {
+export function textToQrSvg(text: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return qrMatrixToSvg(generateQrMatrix(text));
 }

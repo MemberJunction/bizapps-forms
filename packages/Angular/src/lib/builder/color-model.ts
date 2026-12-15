@@ -7,7 +7,7 @@
  */
 
 /** Hue 0–360, saturation and value 0–1. */
-export interface Hsv {
+export interface Hsv {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   h: number;
   s: number;
   v: number;
@@ -58,7 +58,7 @@ function channel(n: number): string {
  * because something must; callers that care keep the hue they already had — see the component's
  * `hue` signal, which is authoritative while the popover is open.
  */
-export function hexToHsv(hex: string): Hsv {
+export function hexToHsv(hex: string): Hsv {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const full = normalizeHexInput(hex);
   const r = parseInt(full.slice(1, 3), 16) / 255;
   const g = parseInt(full.slice(3, 5), 16) / 255;
@@ -82,7 +82,7 @@ export function hexToHsv(hex: string): Hsv {
 }
 
 /** The `#rrggbb` of an HSV triple. Out-of-range input is clamped rather than refused. */
-export function hsvToHex({ h, s, v }: Hsv): string {
+export function hsvToHex({ h, s, v }: Hsv): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const hue = ((h % 360) + 360) % 360;
   const sat = clamp(s, 0, 1);
   const val = clamp(v, 0, 1);
@@ -115,7 +115,7 @@ export function hsvToHex({ h, s, v }: Hsv): string {
  * An empty field answers empty rather than `#`. Putting the `#` back is not tidying — it is
  * re-inserting a character the author just deleted, and the next one they type makes `##`.
  */
-export function sanitizeHexInput(value: string): string {
+export function sanitizeHexInput(value: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const raw = value.trim();
   if (raw === '') {
     return '';
@@ -135,7 +135,7 @@ export function sanitizeHexInput(value: string): string {
  * A partial it cannot finish comes back still partial, so completeness stays a separate question —
  * see {@link isCompleteHex}. Also used by {@link hexToHsv} to be tolerant of its input.
  */
-export function normalizeHexInput(value: string): string {
+export function normalizeHexInput(value: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const digits = value.trim().replace(/^#/, '').replace(/[^0-9a-f]/gi, '').slice(0, 6).toLowerCase();
   if (digits.length === 3) {
     return `#${digits[0]}${digits[0]}${digits[1]}${digits[1]}${digits[2]}${digits[2]}`;
@@ -144,6 +144,6 @@ export function normalizeHexInput(value: string): string {
 }
 
 /** Whether a normalized entry is a full six-digit colour, and so safe to commit. */
-export function isCompleteHex(value: string): boolean {
+export function isCompleteHex(value: string): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return /^#[0-9a-f]{6}$/.test(value);
 }

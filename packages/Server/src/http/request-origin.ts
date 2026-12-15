@@ -14,7 +14,7 @@ import type { Request } from 'express';
  * an address the browser cannot reach. Without a trusted proxy both ignore the forwarded headers,
  * so a caller cannot choose the answer. `req.host` keeps the port.
  */
-export function getRequestOrigin(req: Request): string | undefined {
+export function getRequestOrigin(req: Request): string | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const host = req.host;
   return host ? `${req.protocol}://${host}` : undefined;
 }

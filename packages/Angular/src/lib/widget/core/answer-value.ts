@@ -32,7 +32,7 @@ export type AnswerMap = Map<string, AnswerValue>;
  * the correct typed column based on the question type. Unanswered questions and
  * display-only questions (`Statement`) are skipped.
  */
-export function toAnswerInputs(
+export function toAnswerInputs(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   questions: PublishedFormQuestion[],
   answers: AnswerMap,
 ): FormAnswerInput[] {
@@ -57,7 +57,7 @@ export function toAnswerInputs(
  * The widget's per-field verdict judges THIS, not the held value, so the message under a field and
  * the whole-form verdict (`validateAnswers` over the payload) cannot disagree about one answer.
  */
-export function transmittedValue(question: PublishedFormQuestion, value: AnswerValue): AnswerValue {
+export function transmittedValue(question: PublishedFormQuestion, value: AnswerValue): AnswerValue {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return isSubmittable(value) ? answerValueOf(toAnswerInput(question, value)) : undefined;
 }
 

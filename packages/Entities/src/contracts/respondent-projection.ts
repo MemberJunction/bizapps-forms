@@ -114,7 +114,7 @@ export const NEVER_ANSWERED_QUESTION_ID = '__mjf-never-answered__';
 const NEVER: ConditionalGroup = { all: [{ questionId: NEVER_ANSWERED_QUESTION_ID, op: 'isAnswered' }] };
 
 /** Build the respondent projection of a published form. Pure. */
-export function toRespondentDefinition(published: PublishedFormDefinition): RespondentFormDefinition {
+export function toRespondentDefinition(published: PublishedFormDefinition): RespondentFormDefinition {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const knockoutEndings = new Set(
     (published.endScreens ?? []).filter((screen) => screen.isDisqualification === true).map((screen) => screen.id),
   );

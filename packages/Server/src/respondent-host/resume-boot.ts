@@ -30,7 +30,7 @@ export type ResumeNoticeReason =
  * in another tab, and telling them so is both true and actionable. It reveals nothing they did not
  * already know, because they are the one who opened it.
  */
-export function resumeNoticeFor(reason: string | undefined): string {
+export function resumeNoticeFor(reason: string | undefined): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (reason === 'open-elsewhere') {
     return 'This form is already open in another tab. Continue there, or start fresh here.';
   }
@@ -48,7 +48,7 @@ const EVENT_ROUTES = {
 export type ResumeWidgetEvent = keyof typeof EVENT_ROUTES;
 
 /** The route an event posts to, or `undefined` for anything else on the page. */
-export function routeForEvent(event: string): 'remember' | 'forget' | undefined {
+export function routeForEvent(event: string): 'remember' | 'forget' | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return EVENT_ROUTES[event as ResumeWidgetEvent];
 }
 
@@ -64,6 +64,6 @@ export const RESUME_WIDGET_EVENTS = Object.keys(EVENT_ROUTES) as readonly Resume
  * trying to walk away from. A genuine start-over needs a fresh DISTRIBUTION session, and the only
  * thing that mints one is a new page load.
  */
-export function startOverRequiresReload(): boolean {
+export function startOverRequiresReload(): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return true;
 }

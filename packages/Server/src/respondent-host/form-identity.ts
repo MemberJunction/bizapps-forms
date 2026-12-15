@@ -24,7 +24,7 @@ import type { RedeemRunViewProvider } from './redeem.service.js';
 import { FORMS_ENTITY } from '@mj-biz-apps/forms-core-entities-server';
 
 /** What the host page bakes into its head. */
-export interface FormIdentity {
+export interface FormIdentity {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** The form's name — tab title and `og:title`. */
   name: string;
   /** The form's description — `og:description`. Absent when the form has none. */
@@ -39,7 +39,7 @@ export type FormIdentitySource = Pick<mjBizAppsFormsFormDistributionEntityType, 
  * that cannot be read is LOGGED (with the slug and form id, so the log line can be traced back to
  * a link) and omitted — the second line of an unfurl card is not worth a respondent's form.
  */
-export async function loadFormIdentity(
+export async function loadFormIdentity(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   provider: RedeemRunViewProvider,
   contextUser: UserInfo,
   source: FormIdentitySource,

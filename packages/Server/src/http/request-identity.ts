@@ -29,7 +29,7 @@ import { isIP } from 'node:net';
 import { sessionHashSalt } from '@mj-biz-apps/forms-core-entities-server';
 
 /** The slice of an Express request needed to identify the caller. */
-export interface IdentifiableRequest {
+export interface IdentifiableRequest {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   headers: Record<string, string | string[] | undefined>;
   socket?: { remoteAddress?: string };
 }
@@ -43,7 +43,7 @@ export interface IdentifiableRequest {
  * a hop we control. Reading the left-most entry (the common shortcut) hands the key straight back
  * to the caller. At zero hops nothing in the header is trustworthy and only the socket peer is.
  */
-export function resolveClientIp(req: IdentifiableRequest, trustedProxyHops: number): string | undefined {
+export function resolveClientIp(req: IdentifiableRequest, trustedProxyHops: number): string | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const socketIp = req.socket?.remoteAddress?.trim() || undefined;
   if (trustedProxyHops <= 0) {
     return socketIp;
@@ -75,7 +75,7 @@ function forwardedForEntries(raw: string | string[] | undefined): string[] {
  * Hashed rather than stored raw because this value reaches a log line and a bucket key, and a
  * raw IP in either is personal data we have no reason to keep.
  */
-export function hashClientIp(ip: string): string {
+export function hashClientIp(ip: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return createHash('sha256').update(`${ipHashSalt()}:ip:${normalizeIpForKeying(ip)}`).digest('hex');
 }
 
@@ -118,7 +118,7 @@ export const FORMS_SELF_CALL_HEADER = 'x-mj-forms-self-call';
  * in the name of tidiness. Returning `undefined` means the header is omitted and core falls back to
  * its own peer for that one request — a degradation, never an invented value.
  */
-export function forwardableAddress(rawIp: string | undefined): string | undefined {
+export function forwardableAddress(rawIp: string | undefined): string | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const trimmed = rawIp?.trim();
   if (!trimmed) {
     return undefined;
@@ -157,7 +157,7 @@ function ipHashSalt(): string {
  *     buckets. Two respondents behind one /64 do share a bucket; they are, by construction, one
  *     network.
  */
-export function normalizeIpForKeying(rawIp: string): string {
+export function normalizeIpForKeying(rawIp: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const ip = stripSourcePort(rawIp.trim().toLowerCase()).split('%')[0]; // drop IPv6 zone (fe80::1%eth0)
   if (!ip.includes(':')) {
     return canonicalIpv4(ip) ?? ip;

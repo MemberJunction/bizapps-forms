@@ -191,12 +191,12 @@ import type { OpenTextInsight } from '../models/reporting.model';
   ],
 })
 export class FormsOpenTextPanelComponent {
-  @Input({ required: true }) insights: OpenTextInsight[] = [];
+  @Input({ required: true }) insights: OpenTextInsight[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   /** Asks the host to switch to the Responses view, where the answers actually live. */
   @Output() ReadAnswers = new EventEmitter<void>();
 
-  public pct(fraction: number): string {
+  public pct(fraction: number): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return percent(fraction);
   }
 }

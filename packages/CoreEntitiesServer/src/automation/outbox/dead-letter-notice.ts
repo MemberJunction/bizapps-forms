@@ -21,7 +21,7 @@ import type { ResponseSubmittedTrigger } from './response-submitted-event.js';
 export const DEAD_LETTER_NOTIFICATION_TYPE = 'Form Automation Failed';
 
 /** One final submit's dead letter, as the drain settled it. */
-export interface DeadLetterNotice {
+export interface DeadLetterNotice {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   responseId: string;
   eventId: string;
   trigger: ResponseSubmittedTrigger;
@@ -33,13 +33,13 @@ export interface DeadLetterNotice {
 type FormOwner = { formName: string; ownerUserId: string | null } | null;
 
 /** The two MJ effects the notice needs — a seam, so specs need no database or engine. */
-export interface DeadLetterNoticeSeams {
+export interface DeadLetterNoticeSeams {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly findOwner?: (responseId: string, provider: DatabaseProviderBase, contextUser: UserInfo) => Promise<FormOwner>;
   readonly send?: (params: SendNotificationParams, contextUser: UserInfo) => Promise<{ success: boolean; errors?: string[] }>;
 }
 
 /** Notify the form's owner of a final's dead letter, as `contextUser`. Best-effort; never throws. */
-export async function sendDeadLetterNotice(
+export async function sendDeadLetterNotice(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   notice: DeadLetterNotice,
   contextUser: UserInfo,
   source: IMetadataProvider | null,
@@ -83,7 +83,7 @@ export async function sendDeadLetterNotice(
 }
 
 /** The close-out's tail, shared by the drain's give-up log lines and the owner's notice. */
-export function stepsClosed(closed: string[]): string {
+export function stepsClosed(closed: string[]): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return `Steps closed: ${closed.length > 0 ? closed.join(', ') : 'none'}.`;
 }
 

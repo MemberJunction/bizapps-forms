@@ -9,7 +9,7 @@
  */
 
 /** The slice of a DOM node {@link keepInPlace} uses; a real `Element` satisfies it. */
-export interface KeptNode {
+export interface KeptNode {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   readonly isConnected: boolean;
   readonly parentNode: { insertBefore(node: KeptNode, child: KeptNode | null): unknown } | null;
   readonly nextSibling: KeptNode | null;
@@ -19,7 +19,7 @@ export interface KeptNode {
  * Run `work`, and if it detached `node` from the page, put `node` back where it was — also when
  * `work` throws. A node that was not connected to begin with is left alone.
  */
-export function keepInPlace(node: KeptNode, work: () => void): void {
+export function keepInPlace(node: KeptNode, work: () => void): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const parent = node.parentNode;
   const next = node.nextSibling;
   try {

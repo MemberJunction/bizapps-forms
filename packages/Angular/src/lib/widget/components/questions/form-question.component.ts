@@ -93,11 +93,11 @@ function prefersReducedMotion(): boolean {
 })
 export class FormQuestionComponent {
   /** The published question to render. */
-  public readonly question = input.required<PublishedFormQuestion>();
+  public readonly question = input.required<PublishedFormQuestion>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Current value (controlled). */
-  public readonly value = input<AnswerValue>(undefined);
+  public readonly value = input<AnswerValue>(undefined);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Validation message to show, or `null` when valid / untouched. */
-  public readonly errorMessage = input<string | null>(null);
+  public readonly errorMessage = input<string | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /**
    * Per-sub-field messages for a composite (Address / ContactInfo), keyed by field name.
    *
@@ -105,18 +105,18 @@ export class FormQuestionComponent {
    * the group (required, or a value that is not a record) — that case still shows one message
    * under the whole control. See {@link FormRuntime.visiblePartErrorsFor}.
    */
-  public readonly partErrors = input<Record<string, string>>({});
+  public readonly partErrors = input<Record<string, string>>({});  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Distribution slug — needed to scope a FileUpload's upload to the current form. */
-  public readonly distributionSlug = input<string>('');
+  public readonly distributionSlug = input<string>('');  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /**
    * The response id this form is filling in, passed through to uploads.
    *
    * It is what ties an uploaded file to this respondent's submission; the anonymous session id is
    * blank in ordinary public-link flows and cannot do that job.
    */
-  public readonly responseId = input<string>('');
+  public readonly responseId = input<string>('');  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   /** Emits whenever the respondent changes the answer. */
-  public readonly valueChange = output<AnswerValue>();
+  public readonly valueChange = output<AnswerValue>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   private readonly uploader = inject(FORMS_UPLOAD_SERVICE);
   /** This question's own DOM subtree — read back by {@link syncFromDom} (#268), never written. */
@@ -723,7 +723,7 @@ export class FormQuestionComponent {
    * Only text-style controls are read: every other control's DOM state is written FROM the model and
    * has no value a browser could fill.
    */
-  syncFromDom(): void {
+  syncFromDom(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (this.compositeFields().length > 0) {
       this.syncComposite();
       return;

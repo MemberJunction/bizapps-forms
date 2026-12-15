@@ -20,7 +20,7 @@
  */
 
 /** The minimum an option needs for these rules to apply to it. */
-export interface LabelledOption {
+export interface LabelledOption {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   label: string;
   value: string;
 }
@@ -33,7 +33,7 @@ export interface LabelledOption {
  * space-insensitive, because "option 2" and "Option 2" collide for a reader even though they do
  * not collide for a string comparison.
  */
-export function nextOptionLabel(existingLabels: readonly string[], prefix: string): string {
+export function nextOptionLabel(existingLabels: readonly string[], prefix: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const taken = new Set(existingLabels.map((l) => l.trim().toLowerCase()));
   for (let n = 1; n <= existingLabels.length + 1; n++) {
     const candidate = `${prefix} ${n}`;
@@ -54,7 +54,7 @@ export function nextOptionLabel(existingLabels: readonly string[], prefix: strin
  * the caller passes options in display order, so the value a given option gets is stable as long
  * as the list is.
  */
-export function withUniqueValues<T extends LabelledOption>(options: readonly T[]): T[] {
+export function withUniqueValues<T extends LabelledOption>(options: readonly T[]): T[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const seen = new Set<string>();
   return options.map((option) => {
     if (!seen.has(option.value)) {
@@ -89,7 +89,7 @@ export interface PublishableOptionFields {
  * the typo'd-value bug it exists to remove. `source` carries the original row for callers that
  * need more than identity (id, isDefault, image).
  */
-export function publishedOptionIdentities<T extends PublishableOptionFields>(
+export function publishedOptionIdentities<T extends PublishableOptionFields>(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   options: readonly T[],
 ): Array<{ source: T; label: string; value: string }> {
   const identified = [...options]

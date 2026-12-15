@@ -19,7 +19,7 @@ import type { DoodleCapture, DoodleExportSink } from './doodle-pad.component';
  * environment, and a source-reading spec cannot tell a guard that returns from one that does not
  * (`doodle-export-sink.spec.ts`).
  */
-export function doodleExportSink(
+export function doodleExportSink(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   uploads: FormUploadStore,
   upload: (capture: DoodleCapture) => Promise<void>,
 ): DoodleExportSink<UploadToken> {

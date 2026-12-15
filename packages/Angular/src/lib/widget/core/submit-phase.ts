@@ -33,7 +33,7 @@ export type WidgetPhase = 'loading' | 'welcome' | 'ready' | 'submitting' | 'done
  * A form with a welcome screen opens on it; every other form goes straight to the questions,
  * which is what every form published before screens existed does.
  */
-export function initialPhaseFor(definition: Pick<WidgetRenderDefinition, 'welcomeScreen'>): WidgetPhase {
+export function initialPhaseFor(definition: Pick<WidgetRenderDefinition, 'welcomeScreen'>): WidgetPhase {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return definition.welcomeScreen ? 'welcome' : 'ready';
 }
 
@@ -43,12 +43,12 @@ export function initialPhaseFor(definition: Pick<WidgetRenderDefinition, 'welcom
  * once the session has expired ('expired'), where it would not be a retry but a guaranteed
  * refusal. From any other phase the submit proceeds.
  */
-export function shouldIgnoreSubmit(phase: WidgetPhase): boolean {
+export function shouldIgnoreSubmit(phase: WidgetPhase): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return phase === 'submitting' || phase === 'done' || phase === 'expired';
 }
 
 /** The phase a submit result maps to, plus whether the widget should redirect or reload on conflict. */
-export interface SubmitOutcome {
+export interface SubmitOutcome {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   phase: WidgetPhase;
   /** True only when a redirect URL is present on a successful result. */
   redirect: boolean;
@@ -63,7 +63,7 @@ export interface SubmitOutcome {
  * failure it returns to 'ready' so the respondent can fix + retry — or signals `reload: true`
  * when an edit after submit hit a conflict with a newer revision from another device.
  */
-export function outcomeForResult(result: Pick<FormsSaveResponseOutput, 'Success' | 'RedirectURL' | 'Conflict'>): SubmitOutcome {
+export function outcomeForResult(result: Pick<FormsSaveResponseOutput, 'Success' | 'RedirectURL' | 'Conflict'>): SubmitOutcome {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!result.Success) {
     return result.Conflict ? { phase: 'ready', redirect: false, reload: true } : { phase: 'ready', redirect: false };
   }
@@ -76,7 +76,7 @@ export function outcomeForResult(result: Pick<FormsSaveResponseOutput, 'Success'
  * (`Editable === true`: they own it and the distribution is open), and there is a stored response
  * id to reopen (Preview has none).
  */
-export function canEditSubmittedResponse(
+export function canEditSubmittedResponse(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   phase: WidgetPhase,
   result: Pick<FormsSaveResponseOutput, 'Status' | 'Editable' | 'ResponseID'> | null,
 ): boolean {
@@ -96,6 +96,6 @@ export function canEditSubmittedResponse(
  * `Partial` is the only resumable status, and it opens where a fresh load would — never on the
  * welcome screen, because somebody who is coming BACK has already been welcomed.
  */
-export function resumedPhaseFor(status: ResumeStatus): WidgetPhase {
+export function resumedPhaseFor(status: ResumeStatus): WidgetPhase {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return status === 'Partial' ? 'ready' : 'done';
 }

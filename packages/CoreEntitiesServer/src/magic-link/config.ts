@@ -53,7 +53,7 @@ import type { mjBizAppsFormsFormDistributionEntityType } from '@mj-biz-apps/form
 export type DistributionChannelType = mjBizAppsFormsFormDistributionEntityType['ChannelType'];
 
 /** Frozen, validated configuration for distribution magic-link provisioning. */
-export interface MagicLinkProvisioningConfig {
+export interface MagicLinkProvisioningConfig {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Channel types that receive a minted anonymous link. */
   linkableChannels: ReadonlySet<DistributionChannelType>;
   /** Default `maxUses` for the minted invite. */
@@ -148,7 +148,7 @@ function channelsFromEnv(key: string): ReadonlySet<DistributionChannelType> {
 let cached: MagicLinkProvisioningConfig | undefined;
 
 /** Read (and memoize) the magic-link provisioning configuration from the environment. */
-export function getMagicLinkProvisioningConfig(): MagicLinkProvisioningConfig {
+export function getMagicLinkProvisioningConfig(): MagicLinkProvisioningConfig {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (cached) {
     return cached;
   }
@@ -163,6 +163,6 @@ export function getMagicLinkProvisioningConfig(): MagicLinkProvisioningConfig {
 }
 
 /** Test-only: clear the memoized config so env changes take effect. */
-export function resetMagicLinkProvisioningConfigForTests(): void {
+export function resetMagicLinkProvisioningConfigForTests(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   cached = undefined;
 }

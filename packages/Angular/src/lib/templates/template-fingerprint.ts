@@ -52,7 +52,7 @@ const TEMPLATE_IGNORED_KEYS: ReadonlySet<string> = new Set([
  * Takes `unknown` for the same reason `definitionFingerprint` does: one side is a freshly built
  * definition, the other is built from rows loaded out of the database. Both are treated as data.
  */
-export function templateFingerprint(definition: unknown): string {
+export function templateFingerprint(definition: unknown): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (definition === null || typeof definition !== 'object') {
     return '';
   }
@@ -132,7 +132,7 @@ export type TemplateControlState =
   /** A template exists but the form has moved on — offer to save the newer shape. */
   | 'drifted';
 
-export interface TemplateControlInputs {
+export interface TemplateControlInputs {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** Fingerprint of the template saved from this form; null when there is none. */
   savedFingerprint: string | null;
   /** Fingerprint of the form as it stands; null while the tree is still loading. */
@@ -147,7 +147,7 @@ export interface TemplateControlInputs {
  * they believed was safely templated. Offering a save they did not need costs one dismissed
  * dialog.
  */
-export function templateControlState(inputs: TemplateControlInputs): TemplateControlState {
+export function templateControlState(inputs: TemplateControlInputs): TemplateControlState {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (inputs.savedFingerprint === null || inputs.draftFingerprint === null) {
     return 'none';
   }

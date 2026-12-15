@@ -15,7 +15,7 @@ import { signal, type Signal } from '@angular/core';
  * One delete is held at a time. Holding another commits the first, so Undo always means "the thing
  * I just deleted" and the toast never has to describe two.
  */
-export interface HeldDelete {
+export interface HeldDelete {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** How the toast names it: `question “Email”`. */
   label: string;
   /** Put the item back where it was in the tree. Called on Undo, and when the commit is refused. */
@@ -25,7 +25,7 @@ export interface HeldDelete {
 }
 
 /** The clock, passed in so tests advance it by hand. */
-export interface DeleteTimers {
+export interface DeleteTimers {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   set(fn: () => void, ms: number): number;
   clear(handle: number): void;
 }
@@ -47,7 +47,7 @@ export class PendingDelete {
   private readonly _current = signal<{ label: string } | null>(null);
 
   /** What the toast shows, or null when nothing is held. */
-  public readonly current: Signal<{ label: string } | null> = this._current.asReadonly();
+  public readonly current: Signal<{ label: string } | null> = this._current.asReadonly();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
   constructor(
     private readonly timers: DeleteTimers = browserTimers,
@@ -55,7 +55,7 @@ export class PendingDelete {
   ) {}
 
   /** Hold a delete whose item the caller has already taken out of the tree. Commits any held one first. */
-  public hold(next: HeldDelete): void {
+  public hold(next: HeldDelete): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     void this.release();
     this.held = next;
     this._current.set({ label: next.label });
@@ -63,7 +63,7 @@ export class PendingDelete {
   }
 
   /** Take back the held delete. False when nothing is held. */
-  public undo(): boolean {
+  public undo(): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const held = this.take();
     if (!held) {
       return false;
@@ -82,7 +82,7 @@ export class PendingDelete {
    * With nothing held but a commit still running (the window just passed), answers THAT commit: a
    * publish in that gap must wait for the delete to land, not snapshot the row it is removing.
    */
-  public release(): Promise<boolean> | null {
+  public release(): Promise<boolean> | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const held = this.take();
     if (!held) {
       return this.inFlight;

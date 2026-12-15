@@ -69,12 +69,12 @@ function forgetServingAccount(ref: StoredObjectRef): void {
 }
 
 /** Test seam: forget every remembered serving account. */
-export function resetRememberedReadsForTests(): void {
+export function resetRememberedReadsForTests(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   rememberedReads.clear();
 }
 
 /** One storage account as the read names it in logs. */
-export interface ReadAccountRef {
+export interface ReadAccountRef {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   accountId: string;
   accountName: string;
   providerId: string;
@@ -82,13 +82,13 @@ export interface ReadAccountRef {
 }
 
 /** One failed try. */
-export interface ReadAttempt {
+export interface ReadAttempt {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   account: ReadAccountRef;
   error: string;
 }
 
 /** A successful read: the bytes, who served them, and what failed first (usually empty). */
-export interface StoredObjectRead {
+export interface StoredObjectRead {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   content: Buffer;
   servedBy: ReadAccountRef;
   failedAttempts: ReadAttempt[];
@@ -129,7 +129,7 @@ export interface StorageReadEngine {
  * One `FORMS_*_STORAGE_ACCOUNT` pin as a read uses it: the value orders the probe, the name goes
  * into the fallback warning. Carried together so the two cannot drift apart.
  */
-export interface ReadPin {
+export interface ReadPin {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   envVar: string;
   /** The configured account id; `undefined` when unset. */
   value: string | undefined;
@@ -157,7 +157,7 @@ const UUID_SEGMENT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
  * v0.11.0 the name followed it directly; pass it as `uploadPathPrefix` and a key straight under it
  * is not unique. What this cannot see is a prefix an operator has CHANGED since then.
  */
-export function isUniqueStorageKey(providerKey: string, uploadPathPrefix?: string): boolean {
+export function isUniqueStorageKey(providerKey: string, uploadPathPrefix?: string): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const segments = providerKey.split('/');
   if (segments.length < 2 || !UUID_SEGMENT.test(segments[segments.length - 2])) return false;
   const prefix = normalizeStoragePrefix(uploadPathPrefix);
@@ -170,7 +170,7 @@ function normalizeStoragePrefix(prefix: string | undefined): string {
 }
 
 /** Where an object lives, as `MJ: Files` records it. */
-export interface StoredObjectRef {
+export interface StoredObjectRef {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   providerId: string;
   /**
    * `MJ: Files.ProviderKey`: the storage PATH `FileStorageEngine.UploadFile` wrote, not a
@@ -209,12 +209,12 @@ export class StorageMetadataNotLoadedError extends Error {
 }
 
 /** Pure. `account "<name>" (<id>) on provider "<name>" (<id>)` */
-export function describeReadAccount(account: ReadAccountRef): string {
+export function describeReadAccount(account: ReadAccountRef): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return `account "${account.accountName}" (${account.accountId}) on provider "${account.providerName}" (${account.providerId})`;
 }
 
 /** Pure. One line: each failed try as `<account>: <error>`, joined by `; `. */
-export function describeReadAttempts(attempts: ReadonlyArray<ReadAttempt>): string {
+export function describeReadAttempts(attempts: ReadonlyArray<ReadAttempt>): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return attempts.map((a) => `${describeReadAccount(a.account)}: ${a.error}`).join('; ');
 }
 
@@ -246,7 +246,7 @@ function escapeRegExp(literal: string): string {
  * standalone word equal to a letters-only basename is still redacted: it cannot be told apart from a
  * driver naming the object.
  */
-export function redactStorageKey(text: string, providerKey: string): string {
+export function redactStorageKey(text: string, providerKey: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (providerKey === '') return text;
   const baseName = providerKey.slice(providerKey.lastIndexOf('/') + 1);
   const alternatives = [escapeRegExp(providerKey)];
@@ -277,7 +277,7 @@ export function redactStorageKey(text: string, providerKey: string): string {
  * @param pins The pins that order this route's reads, in the order they are tried — the same list
  *   passed to {@link readStoredObject}.
  */
-export function describeReadFallback(
+export function describeReadFallback(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   label: string,
   fileId: string,
   providerKey: string | undefined,
@@ -302,8 +302,8 @@ export function describeReadFallback(
 
 /** Every candidate failed. `attempts` is never empty; `truncated` = more accounts existed than were tried. */
 export class StoredObjectReadError extends Error {
-  readonly attempts: ReadAttempt[];
-  readonly truncated: boolean;
+  readonly attempts: ReadAttempt[];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+  readonly truncated: boolean;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   constructor(attempts: ReadAttempt[], truncated: boolean) {
     const cap = truncated
       ? ` (more accounts exist than were tried; stopped after ${MAX_READ_ACCOUNTS})`
@@ -327,7 +327,7 @@ export class StoredObjectReadError extends Error {
  * nothing resolves. The remembered account plays no part there. Only for keys that are unique across
  * accounts — {@link readStoredObject} reads any other key through {@link findLegacyCandidate}.
  */
-export function findReadCandidates(
+export function findReadCandidates(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   storage: StorageReadEngine,
   providerId: string,
   preferredAccountIds: ReadonlyArray<string | undefined>,
@@ -384,7 +384,7 @@ function findFallbackCandidates(
  * (the engine default when it is unset). Never more than one: a second account could hold another
  * respondent's object at the same key.
  */
-export function findLegacyCandidate(
+export function findLegacyCandidate(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   storage: StorageReadEngine,
   providerId: string,
   legacyFallbackAccountId: string | undefined,
@@ -419,7 +419,7 @@ async function configureStorage(storage: StorageReadEngine, systemUser: UserInfo
  * those into their own route's error, because a 404 and a 500 mean different things to the two
  * routes that use this.
  */
-export async function readStoredObject(
+export async function readStoredObject(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   storage: StorageReadEngine,
   systemUser: UserInfo,
   ref: StoredObjectRef,

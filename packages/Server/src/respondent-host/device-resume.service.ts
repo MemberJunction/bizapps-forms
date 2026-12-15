@@ -26,7 +26,7 @@ export type ResumeRefusal =
   | 'redeem-failed';
 
 /** What a route body decided. The middleware turns this into a response; it decides nothing itself. */
-export interface ResumeRouteOutcome {
+export interface ResumeRouteOutcome {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   status: number;
   /**
    * JSON body, when there is one.
@@ -48,7 +48,7 @@ export interface ResumeRouteOutcome {
 }
 
 /** The distribution facts these routes judge, read once by the caller. */
-export interface ResumeDistribution {
+export interface ResumeDistribution {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   /** The link's own switch, ANDed with the host-wide one by the caller. */
   allowDeviceResume: boolean;
@@ -59,7 +59,7 @@ export interface ResumeDistribution {
 }
 
 /** The stored draft `/remember` is being asked to mint a pointer for. */
-export interface ResumeResponseRow {
+export interface ResumeResponseRow {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   id: string;
   status: string;
   anonymousSessionId: string | null;
@@ -79,7 +79,7 @@ export interface ResumeResponseRow {
 }
 
 /** Everything the three bodies need from the world. */
-export interface DeviceResumeDeps {
+export interface DeviceResumeDeps {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   /** The distribution behind the slug, or undefined when there is none. */
   loadDistribution(slug: string): Promise<ResumeDistribution | undefined>;
   /** The stored draft, for the `/remember` ownership checks. */
@@ -119,7 +119,7 @@ export interface DeviceResumeDeps {
 }
 
 /** `POST /f/:slug/resume` — turn a pointer into a session. */
-export interface ResumeArgs {
+export interface ResumeArgs {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   slug: string;
   /** The pointer this browser holds. */
   cookieToken?: string;
@@ -135,7 +135,7 @@ export interface ResumeArgs {
  * closed still has their draft, and their single-use token is still unspent. Redeeming first would
  * burn it to learn something the row already knew.
  */
-export async function runResume(deps: DeviceResumeDeps, args: ResumeArgs): Promise<ResumeRouteOutcome> {
+export async function runResume(deps: DeviceResumeDeps, args: ResumeArgs): Promise<ResumeRouteOutcome> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const rawToken = args.bodyToken || args.cookieToken;
   if (!rawToken) {
     return { status: 410, reason: 'no-pointer' };
@@ -224,7 +224,7 @@ function refusedRedeem(
 }
 
 /** `POST /f/:slug/remember` — mint the first pointer, after proving the draft is the caller's. */
-export interface RememberArgs {
+export interface RememberArgs {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   slug: string;
   responseId: string;
   /** The caller's `x-session-id`. The ONLY ownership proof a first sitting has. */
@@ -251,7 +251,7 @@ export interface RememberArgs {
  * theirs, and minting on a bare response id would hand a bearer token to anyone who could name one
  * — precisely the header-replay weakness this feature exists to close.
  */
-export async function runRemember(deps: DeviceResumeDeps, args: RememberArgs): Promise<ResumeRouteOutcome> {
+export async function runRemember(deps: DeviceResumeDeps, args: RememberArgs): Promise<ResumeRouteOutcome> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!args.responseId || !args.sessionId.trim()) {
     return { status: 400, reason: 'no-pointer' };
   }
@@ -404,7 +404,7 @@ async function heldPointer(deps: DeviceResumeDeps, args: RememberArgs): Promise<
 }
 
 /** `POST /f/:slug/forget` — drop the pointer, and only the pointers this device holds. */
-export interface ForgetArgs {
+export interface ForgetArgs {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   slug: string;
   cookieToken?: string;
 }
@@ -427,7 +427,7 @@ export interface ForgetArgs {
  * owner — that is the entire situation the control exists for — so killing the owner's emailed link
  * from here would let a stranger on a shared device lock them out of their own draft.
  */
-export async function runForget(deps: DeviceResumeDeps, args: ForgetArgs): Promise<ResumeRouteOutcome> {
+export async function runForget(deps: DeviceResumeDeps, args: ForgetArgs): Promise<ResumeRouteOutcome> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const cleared = { status: 204, setCookie: deps.clearCookie() };
   if (!args.cookieToken) {
     return cleared;

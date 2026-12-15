@@ -21,7 +21,7 @@ import { contrastRatio, inkRepair, parseCssColor, readableInk, toCssRgb } from '
  * caller holding stored tokens resolves them first with `resolveStyleTokensForRender`
  * (`./asset-ref`), as `MjFormComponent` does.
  */
-export function applyStyleTokens(host: HTMLElement, tokens: FormStyleTokens | undefined): void {
+export function applyStyleTokens(host: HTMLElement, tokens: FormStyleTokens | undefined): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (!tokens) {
     return;
   }

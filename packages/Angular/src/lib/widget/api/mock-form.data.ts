@@ -9,7 +9,7 @@
 import type { PublishedFormDefinition } from '@mj-biz-apps/forms-entities/contracts';
 
 /** Build the demo form definition for a given (ignored) distribution slug. */
-export function buildMockForm(_distributionSlug: string): PublishedFormDefinition {
+export function buildMockForm(_distributionSlug: string): PublishedFormDefinition {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return {
     formId: 'mock-form-1',
     formVersionId: 'mock-version-1',

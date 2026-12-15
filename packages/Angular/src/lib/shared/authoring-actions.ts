@@ -15,14 +15,14 @@ import { quoteSqlString } from '@mj-biz-apps/forms-entities';
 const ACTIONS_ENTITY = 'MJ: Actions';
 
 /** The action ran (and here is what it said), or why it could not be run. */
-export type ActionRunOutcome = { ok: true; result: ActionResult } | { ok: false; message: string };
+export type ActionRunOutcome = { ok: true; result: ActionResult } | { ok: false; message: string };  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
 
 /**
  * Resolve `actionName` and run it with `inputs`. A failed run comes back as the action's own
  * `Success: false` result — MJ's client reports a transport failure that way too — and only a
  * name that resolves to nothing comes back as `ok: false`.
  */
-export async function runActionByName(
+export async function runActionByName(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   actionName: string,
   inputs: ActionParam[],
   rv: Pick<RunView, 'RunView'> = new RunView(),

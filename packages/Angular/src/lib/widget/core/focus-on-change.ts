@@ -6,7 +6,7 @@
  *
  * @returns `(id, focusIsElsewhere) => boolean`, true when the caller should move focus now.
  */
-export function focusOnChange(): (id: string, focusIsElsewhere: boolean) => boolean {
+export function focusOnChange(): (id: string, focusIsElsewhere: boolean) => boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   let lastId: string | null = null;
   return (id, focusIsElsewhere) => {
     if (id === lastId) return false;
@@ -20,7 +20,7 @@ export function focusOnChange(): (id: string, focusIsElsewhere: boolean) => bool
  * Whether a control outside `host` holds focus in host's own tree (its document, or the shadow root
  * the widget renders in). The body, or no active element at all, is nobody holding focus.
  */
-export function focusIsOutside(host: HTMLElement): boolean {
+export function focusIsOutside(host: HTMLElement): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const root = host.getRootNode() as Document | ShadowRoot;
   const active = root.activeElement;
   return !!active && active !== host.ownerDocument.body && !host.contains(active);

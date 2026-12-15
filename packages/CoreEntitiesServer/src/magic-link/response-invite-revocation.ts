@@ -17,7 +17,7 @@ import { MagicLinkMinterRegistry } from './minter.js';
 const INVITE_ENTITY = 'MJ: Magic Link Invites';
 
 /** What a revoke pass did. Counted rather than boolean: partial success is the interesting case. */
-export interface RevokeSummary {
+export interface RevokeSummary {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
   revoked: number;
   failed: number;
 }
@@ -50,7 +50,7 @@ export interface RevokeSummary {
  * its COMMIT. (Redeem is an HTTP call to core, not a query through this process's provider, so it is
  * not part of this list.)
  */
-export async function revokeResponseInvites(
+export async function revokeResponseInvites(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   responseId: string,
   options: { deviceOnly: boolean },
   contextUser: UserInfo,

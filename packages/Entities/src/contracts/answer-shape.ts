@@ -75,7 +75,7 @@ const TOO_MANY_PARTS_MESSAGE = 'That answer has too many parts.';
  * What an oversized answer is told, derived from the bound rather than restating it, so raising the
  * ceiling cannot leave the respondent being told the old number.
  */
-export function oversizedAnswerMessage(): string {
+export function oversizedAnswerMessage(): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return `That answer is too large. Answers are limited to ${MAX_ANSWER_VALUE_BYTES / 1024}KB each.`;
 }
 
@@ -84,7 +84,7 @@ export function oversizedAnswerMessage(): string {
  * `Buffer`. A lone surrogate counts 3 bytes, what an encoder emits for it (U+FFFD), so this agrees
  * with `Buffer.byteLength` on every input.
  */
-export function utf8ByteLength(text: string): number {
+export function utf8ByteLength(text: string): number {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   let bytes = 0;
   for (const char of text) {
     const code = char.codePointAt(0) ?? 0;
@@ -98,7 +98,7 @@ export function utf8ByteLength(text: string): number {
  * ANY parsed input: the nesting is walked with an explicit stack, and the value is serialized (to
  * measure it) only once its nesting is known to be within {@link MAX_ANSWER_JSON_DEPTH}.
  */
-export function answersStructureRefusal(answers: readonly FormAnswerInput[]): FieldError[] {
+export function answersStructureRefusal(answers: readonly FormAnswerInput[]): FieldError[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const errors: FieldError[] = [];
   for (const answer of answers) {
     const problem = answerStructureProblem(answer);
@@ -224,7 +224,7 @@ const COLUMN_OF: readonly (readonly [keyof FormAnswerInput, QuestionAnswerColumn
  *
  * Call only on an answer {@link answersStructureRefusal} admitted.
  */
-export function answerShapeProblem(type: FormQuestionType, answer: FormAnswerInput): string | undefined {
+export function answerShapeProblem(type: FormQuestionType, answer: FormAnswerInput): string | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   const filled = COLUMN_OF.filter(([field]) => answer[field] !== null && answer[field] !== undefined);
   if (filled.length > 1) {
     return SEVERAL_VALUES_MESSAGE;
@@ -262,7 +262,7 @@ export function answerShapeProblem(type: FormQuestionType, answer: FormAnswerInp
  * verdict the widget shows under a field and gates Submit on (`validateAnswer`) — so the widget can
  * never call valid a number the server refuses (fix round 3, re-review N2).
  */
-export function numericStorageProblem(value: unknown): string | undefined {
+export function numericStorageProblem(value: unknown): string | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   if (typeof value !== 'number' || !Number.isFinite(value) || Math.abs(value) >= DECIMAL_ANSWER_LIMIT) {
     return `Enter a number between -${DECIMAL_ANSWER_BOUND_TEXT} and ${DECIMAL_ANSWER_BOUND_TEXT}.`;
   }

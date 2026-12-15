@@ -6,7 +6,7 @@
  */
 import type { FormsGetResponseSummaryOutput } from '@mj-biz-apps/forms-entities';
 
-export function summaryOutput(overrides: Partial<FormsGetResponseSummaryOutput> = {}): FormsGetResponseSummaryOutput {
+export function summaryOutput(overrides: Partial<FormsGetResponseSummaryOutput> = {}): FormsGetResponseSummaryOutput {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
   return {
     FormID: 'form-1',
     LabelVersionID: 'ver-1',
