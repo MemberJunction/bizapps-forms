@@ -291,24 +291,6 @@ describe('MagicLinkInviteMinter', () => {
     expect(mockState.lastSavedInvite!.ResourceTypeID).toBe('rt-1');
   });
 
-  it('refuses the mint when no ResourceType exists for the scoped entity', async () => {
-    mockState.resourceTypeRows = [];
-    const result = await new MagicLinkInviteMinter().MintAnonymousInvite(params(), contextUser);
-    expect(result.success).toBe(false);
-    expect(result.skipped).toBeUndefined();
-    expect(result.message).toMatch(/ResourceType/i);
-    expect(mockState.lastSavedInvite).toBeUndefined();
-  });
-
-  it('refuses the mint when the scoped entity is not found in metadata', async () => {
-    mockState.entityByName = {};
-    const result = await new MagicLinkInviteMinter().MintAnonymousInvite(params(), contextUser);
-    expect(result.success).toBe(false);
-    expect(result.skipped).toBeUndefined();
-    expect(result.message).toMatch(/ResourceType/i);
-    expect(mockState.lastSavedInvite).toBeUndefined();
-  });
-
   /**
    * FAIL CLOSED. MJ 6.3's `RedeemInvite` refuses a resource-share invite whose type does not resolve
    * ("Invite resource metadata is incomplete."), so a mint that wrote NULL produced a link that
@@ -335,6 +317,8 @@ describe('MagicLinkInviteMinter', () => {
       mockState.resourceTypeRows = [{ ID: 'rt-other', EntityID: 'entity-other' }];
       const result = await new MagicLinkInviteMinter().MintAnonymousInvite(params(), contextUser);
       expect(result.success).toBe(false);
+      expect(result.skipped).toBeUndefined();
+      expect(result.message).toMatch(/No 'MJ: Resource Types' row is registered for 'MJ_BizApps_Forms: Form Distributions'/);
       expect(mockState.lastSavedInvite).toBeUndefined();
     });
 
@@ -351,7 +335,8 @@ describe('MagicLinkInviteMinter', () => {
       mockState.resourceTypeReadSucceeds = false;
       const result = await new MagicLinkInviteMinter().MintAnonymousInvite(params(), contextUser);
       expect(result.success).toBe(false);
-      expect(result.message).toMatch(/resource type read failed/);
+      expect(result.message).toMatch(/Could not read 'MJ: Resource Types' for 'MJ_BizApps_Forms: Form Distributions': resource type read failed/);
+      expect(result.message).not.toMatch(/V202612021200/);
       expect(mockState.lastSavedInvite).toBeUndefined();
     });
 

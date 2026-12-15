@@ -9,7 +9,7 @@
  *
  * WHY this works the core `MJ: Magic Link Invites` entity directly rather than
  * calling `MagicLinkService.CreateResourceShareInvite` / `RevokeResourceShareInvite`.
- * Re-checked on MJ 6.3.0-edge.1, where `MagicLinkService` IS root-exported from
+ * Re-checked on MJ 6.3.0-edge.4, where `MagicLinkService` IS root-exported from
  * `@memberjunction/server` and both trusted resource-share methods exist. They still
  * cannot carry a Forms link:
  *  - `CreateResourceShareInvite` refuses unless `magicLink.artifactGuestSharing.enabled`
@@ -125,9 +125,9 @@ function asInstant(value: Date | string | null | undefined): Date | null {
 /** The outcome of resolving the resource type a `resource-share` invite must carry. */
 type ResourceTypeResolution =
   /** The `MJ: Resource Types` row registered for the scoped entity. */
-  | { ok: true; id: string }
+  | { id: string }
   /** Why none could be resolved; the mint is refused with this message. */
-  | { ok: false; message: string };
+  | { message: string };
 
 /**
  * What a per-invite change decided.
@@ -473,8 +473,8 @@ export class MagicLinkInviteMinter implements IAnonymousMagicLinkMinter {
     // resource type is refused by MJ's redeem path, so minting one would hand out a dead link
     // while the distribution badges it live.
     const resourceType = await this.resolveResourceTypeId(params.resourceTypeName, writer, host);
-    // `in`, not `!resourceType.ok`: this package compiles without `strictNullChecks`, under which a
-    // boolean discriminant does not narrow the union (the same reason core writes `'Error' in checked`).
+    // Narrowed with `in`: this package compiles without `strictNullChecks`, under which a boolean
+    // discriminant does not narrow a union (the same reason core writes `'Error' in checked`).
     if ('message' in resourceType) {
       LogError(`[MagicLinkInviteMinter] Refusing to mint for resource ${params.resourceId}: ${resourceType.message}`);
       return { success: false, message: resourceType.message };
@@ -549,7 +549,7 @@ export class MagicLinkInviteMinter implements IAnonymousMagicLinkMinter {
     const md = new Metadata();
     const entity = md.EntityByName(resourceEntityName);
     if (!entity) {
-      return { ok: false, message: `Entity '${resourceEntityName}' is not in this host's metadata, so no ResourceType can be resolved for it.` };
+      return { message: `Entity '${resourceEntityName}' is not in this host's metadata, so no ResourceType can be resolved for it.` };
     }
     const rv = new RunView(canRunViews(host) ? host : null);
     const result = await rv.RunView<MJResourceTypeEntity>(
@@ -564,21 +564,19 @@ export class MagicLinkInviteMinter implements IAnonymousMagicLinkMinter {
     );
     if (!result.Success) {
       return {
-        ok: false,
         message: `Could not read '${RESOURCE_TYPE_ENTITY}' for '${resourceEntityName}': ${result.ErrorMessage ?? 'unknown error'}`,
       };
     }
     const match = (result.Results ?? []).find((rt) => !!rt.EntityID && UUIDsEqual(rt.EntityID, entity.ID));
     if (!match?.ID) {
       return {
-        ok: false,
         message:
           `No '${RESOURCE_TYPE_ENTITY}' row is registered for '${resourceEntityName}'. MJ refuses to redeem a ` +
           `resource-share invite without a ResourceType — run the Forms migrations (V202612021200 Part 5 ` +
           `registers them).`,
       };
     }
-    return { ok: true, id: match.ID };
+    return { id: match.ID };
   }
 
 
