@@ -46,6 +46,11 @@ export * from './lib/dashboard';
 import './lib/home';
 import { LoadFormsOverviewWidget } from './lib/home/widgets';
 
+// MJ Pages / Web Studio — side-effect import fires
+// @RegisterClass(BasePageWidgetConfigComponent, 'MJFormsPageWidgetConfig') for the mj-forms-embed widget.
+import './lib/page-widget';
+import { LoadMJFormsPageWidgetConfig } from './lib/page-widget';
+
 /**
  * Bootstrap function called during MJExplorer initialization.
  * Static imports above handle all registration.
@@ -53,6 +58,7 @@ import { LoadFormsOverviewWidget } from './lib/home/widgets';
 export function LoadBizAppsFormsClient(): void {
     // Static imports ensure all classes are registered.
     LoadFormsOverviewWidget();
+    LoadMJFormsPageWidgetConfig();
 }
 
 // WP-C — respondent widget (<mj-form> custom element + S1 API seam + runtime)
@@ -63,3 +69,5 @@ export * from './lib/builder';
 export * from './lib/templates';
 export * from './lib/home';
 export * from './lib/home/widgets';
+// MJ Pages / Web Studio Page Composer config panel for the mj-forms-embed widget.
+export * from './lib/page-widget';

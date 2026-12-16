@@ -441,3 +441,43 @@ describe('POST /f/:slug/resume — the pre-auth resume route also needs the reso
     });
   });
 });
+
+describe('MJ Pages embed — the island module and the page it frames', () => {
+  // The island frames `/f/:slug?embed=1` from the API's own origin. These pin that the framing
+  // controls already admit that: `'self'` when the link authored origins, no header when it did not.
+  it('serves the island module pre-auth, in the same chain as the page', async () => {
+    await withServer(async (get) => {
+      const res = await get('/forms/page-island.js');
+      expect(res.status).toBe(200);
+      expect(res.headers.get('content-type')).toBe('application/javascript; charset=utf-8');
+      expect(await res.text()).toContain('export async function mount(');
+    });
+  });
+
+  it('lets the API\'s own origin frame an ?embed=1 page when the link has an allowlist', async () => {
+    redeemOutcome = {
+      ok: true,
+      token: 'session-jwt',
+      distribution: { ...DISTRIBUTION, AllowedOrigins: '["https://careers.acme.com"]' } as mjBizAppsFormsFormDistributionEntityType,
+    };
+    await withServer(async (get) => {
+      const res = await get('/f/customer-survey?embed=1');
+      expect(res.status).toBe(200);
+      expect(res.headers.get('content-security-policy')).toMatch(/^frame-ancestors 'self'( |$)/);
+    });
+  });
+
+  it('puts no framing restriction on an ?embed=1 page when the link authored none', async () => {
+    redeemOutcome = {
+      ok: true,
+      token: 'session-jwt',
+      distribution: { ...DISTRIBUTION, AllowedOrigins: null } as mjBizAppsFormsFormDistributionEntityType,
+    };
+    await withServer(async (get) => {
+      const res = await get('/f/customer-survey?embed=1');
+      expect(res.status).toBe(200);
+      expect(res.headers.get('content-security-policy')).toBeNull();
+      expect(res.headers.get('x-frame-options')).toBeNull();
+    });
+  });
+});
