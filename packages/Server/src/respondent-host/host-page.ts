@@ -237,6 +237,14 @@ mj-form {
   width: 100%;
   min-height: 100vh;
 }
+/* ?embed=1 — framed inside a section of someone else's page (the MJ Pages island). The frame's
+   height follows the form (mjf-resize), so a viewport-tall floor would only add a gap below it. */
+.mjf-host--embed,
+.mjf-host--embed body,
+.mjf-host--embed .mjf-host,
+.mjf-host--embed mj-form {
+  min-height: 0;
+}
 `;
 
 /**
@@ -292,6 +300,18 @@ const BOOT_SCRIPT = `
   var OPEN_ELSEWHERE_NOTICE = 'This form is already open in another tab. Continue there, or start fresh here.';
   var resumeNotice = '';
 
+  // ?embed=1 — the page is framed by the MJ Pages island (/forms/page-island.js), which is served
+  // from this same origin. Embed mode drops the viewport-tall floor and lets the page talk to a
+  // parent on ITS OWN origin; it widens nothing toward any other origin.
+  // Read from the QUERY only, never the #fragment that readParam also consults: the island always
+  // frames /f/<slug>?embed=1, and a fragment is something any link-sharer can append, so it must not
+  // be able to switch a top-level or foreign-framed page into embed mode.
+  var IS_EMBED = new URLSearchParams(window.location.search).get('embed') === '1';
+  if (IS_EMBED) {
+    host.className += ' mjf-host--embed';
+    if (document.documentElement) { document.documentElement.className += ' mjf-host--embed'; }
+  }
+
   if (!slug) {
     showError('This form link is missing its form reference. Please check the link and try again.');
     return;
@@ -311,6 +331,7 @@ const BOOT_SCRIPT = `
     if (resumeNotice) { el.setAttribute('resume-notice', resumeNotice); }
     wireResumeEvents(el);
     host.appendChild(el);
+    reportHeight(el);
   }
 
   // Same-origin so the path-scoped cookie rides; the page can never read it either way.
@@ -337,6 +358,9 @@ const BOOT_SCRIPT = `
   function wireResumeEvents(el) {
     // A personal link is its own cross-device resume: no device pointer to remember or forget. Its
     // start-over can only reload — the link always names the same person's response.
+    // It also never tells a parent about a submit, ?embed=1 or not. That is deliberate: a personal
+    // link is an invitation bound to one recipient, not an anonymous form placed on a page, so it
+    // has no page conversion to report (boot-script.spec.ts pins this).
     if (PERSONAL_LINK) {
       el.addEventListener('mjf-start-over', reload);
       return;
@@ -393,9 +417,11 @@ const BOOT_SCRIPT = `
   }
 
   function notifyParent(responseId) {
-    if (window.parent === window || !PARENT_ORIGINS.length || !responseId) { return; }
+    if (window.parent === window || !responseId) { return; }
     var message = { source: 'mj-forms', type: 'mjf-submitted', slug: slug, responseId: responseId };
     var targets = parentTargets();
+    var self = selfTarget();
+    if (self && targets.indexOf(self) === -1) { targets = targets.concat([self]); }
     for (var i = 0; i < targets.length; i++) {
       try {
         window.parent.postMessage(message, targets[i]);
@@ -417,6 +443,92 @@ const BOOT_SCRIPT = `
     var named = window.location.ancestorOrigins && window.location.ancestorOrigins[0];
     if (!named || named === 'null') { return PARENT_ORIGINS; }
     return PARENT_ORIGINS.indexOf(named) !== -1 ? [named] : [];
+  }
+
+  // This page's own origin, when it is a concrete http(s) origin. The only origin embed mode adds.
+  var SELF_ORIGIN = window.location && typeof window.location.origin === 'string' && isConcreteOrigin(window.location.origin)
+    ? window.location.origin
+    : '';
+
+  // The same-origin parent embed mode may address: ours, exactly, and only when the browser either
+  // names our origin as the parent or cannot name the parent at all (no ancestorOrigins, or an
+  // opaque "null"). A parent the browser names as some OTHER origin gets nothing from this path —
+  // delivery is decided against targetOrigin anyway, so this only spares WebKit's console noise.
+  // Never '*'. Without ?embed=1 this is always empty, so the #372 rules above stand unchanged.
+  function selfTarget() {
+    if (!IS_EMBED || !SELF_ORIGIN) { return ''; }
+    var named = window.location.ancestorOrigins && window.location.ancestorOrigins[0];
+    return !named || named === 'null' || named === SELF_ORIGIN ? SELF_ORIGIN : '';
+  }
+
+  // Tell a same-origin embedding parent how tall the form is, so its frame can follow the content
+  // instead of scrolling inside a fixed box. Once at mount, then on every size change the browser
+  // reports — coalesced to one measurement per animation frame, and posted only when the measured
+  // height actually changed. Everything is torn down when the page goes away.
+  function reportHeight(el) {
+    var target = selfTarget();
+    if (!target || window.parent === window) { return; }
+    var last = -1;
+    var post = function () {
+      var height = measureHeight(el);
+      if (!(height > 0) || height === last) { return; }
+      last = height;
+      try {
+        window.parent.postMessage({ source: 'mj-forms', type: 'mjf-resize', slug: slug, height: height }, target);
+      } catch (err) {
+        console.warn('[mj-forms] could not tell the embedding page at ' + target + ' the height of ' + slug, err);
+      }
+    };
+    post();
+    var schedule = coalesce(post);
+    var observer = observeSize(el, schedule.request);
+    onPageExit(function () {
+      if (observer) { observer.disconnect(); observer = null; }
+      schedule.cancel();
+    });
+  }
+
+  // A burst of size changes (a whole page of questions laying out) becomes one measurement on the
+  // next frame. Without requestAnimationFrame, each change is measured directly.
+  function coalesce(fn) {
+    var hasRaf = typeof window.requestAnimationFrame === 'function';
+    var pending = null;
+    return {
+      request: function () {
+        if (!hasRaf) { fn(); return; }
+        if (pending !== null) { return; }
+        pending = window.requestAnimationFrame(function () { pending = null; fn(); });
+      },
+      cancel: function () {
+        if (pending !== null && typeof window.cancelAnimationFrame === 'function') { window.cancelAnimationFrame(pending); }
+        pending = null;
+      }
+    };
+  }
+
+  // A ResizeObserver, or null where the browser has none or refuses to create one: the mount-time
+  // height still went out, so a page that cannot observe degrades to a fixed frame, not a broken one.
+  function observeSize(el, callback) {
+    if (typeof window.ResizeObserver !== 'function') { return null; }
+    try {
+      var observer = new window.ResizeObserver(callback);
+      observer.observe(el);
+      return observer;
+    } catch (err) {
+      console.warn('[mj-forms] cannot watch the size of ' + slug + '; the embedding frame will not resize', err);
+      return null;
+    }
+  }
+
+  function onPageExit(fn) {
+    if (typeof window.addEventListener !== 'function') { return; }
+    window.addEventListener('pagehide', fn);
+    window.addEventListener('beforeunload', fn);
+  }
+
+  function measureHeight(el) {
+    var rect = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+    return Math.ceil(Math.max(rect ? rect.height : 0, el.scrollHeight || 0));
   }
 
   // Reopen before mounting, so the widget is built once, with the right session. On ANY failure the

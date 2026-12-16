@@ -1,0 +1,24 @@
+[
+  {
+    "fields": {
+      "Code": "mj-forms-embed",
+      "DisplayName": "MJ Form",
+      "Description": "Embed a published MJ Form with live validation, entity bindings, automations, and automatic Web Studio conversion tracking.",
+      "Category": "embed",
+      "Icon": "fa-solid fa-clipboard-list",
+      "IslandKind": "form",
+      "IslandScriptPath": "/forms/page-island.js",
+      "CustomElementTag": "mj-form",
+      "ConfigDriverClass": "MJFormsPageWidgetConfig",
+      "ConversionEventType": "Form Submit",
+      "Aliases": "MJForm,BizAppsForm",
+      "PackageName": "@mj-biz-apps/forms-ng",
+      "Status": "Active",
+      "PropsSchemaJSON": "{\"FormSlug\":{\"Kind\":\"string\",\"Label\":\"Form Slug\",\"Description\":\"Public distribution slug for the published MJ Form.\",\"Required\":true,\"MaxLength\":128},\"FormID\":{\"Kind\":\"string\",\"Label\":\"Form ID\",\"Description\":\"Linked MJ_BizApps_Forms: Forms record ID.\",\"Required\":false,\"MaxLength\":64},\"Headline\":{\"Kind\":\"string\",\"Label\":\"Headline\",\"Description\":\"Optional heading rendered above the embedded form.\",\"Required\":false,\"MaxLength\":200},\"Subheadline\":{\"Kind\":\"text\",\"Label\":\"Subheadline\",\"Description\":\"Optional introductory copy rendered beneath the headline.\",\"Required\":false,\"MaxLength\":600},\"HeightMode\":{\"Kind\":\"enum\",\"Label\":\"Height Mode\",\"Description\":\"Controls vertical sizing of the embedded form.\",\"EnumValues\":[\"auto\",\"compact\",\"tall\"],\"Default\":\"auto\"},\"ApiBaseUrl\":{\"Kind\":\"url\",\"Label\":\"API Base URL\",\"Description\":\"Optional MJAPI origin override serving the form (defaults to current origin).\",\"Required\":false}}",
+      "DefaultPropsJSON": "{\"Headline\":\"\",\"HeightMode\":\"auto\"}"
+    },
+    "primaryKey": {
+      "ID": "E2ED890D-2187-49FF-8359-300A777E41C6"
+    }
+  }
+]

@@ -66,6 +66,7 @@ import { matchesExactRoute, matchPersonalLinkRoute, matchSingleSegmentRoute } fr
 import { getRequestOrigin } from '../http/request-origin.js';
 import { getGraphqlUrlForRequest, getRespondentHostConfig, graphqlRootPathWarning } from './config.js';
 import { renderRespondentHostPage } from './host-page.js';
+import { PAGE_ISLAND_HEADERS, PAGE_ISLAND_ROUTE, renderPageIslandScript } from './page-island.js';
 import { redeemPersonalLinkToToken, redeemSlugToToken, type RedeemDeps, type RedeemOutcome } from './redeem.service.js';
 import { loadFormIdentity } from './form-identity.js';
 import {
@@ -257,7 +258,7 @@ export class RespondentHostMiddleware extends BaseServerMiddleware {
    * {@link hostPageHandler}).
    */
   public override GetPreAuthMiddleware(): RequestHandler[] {
-    return [this.hostPageHandler(), faviconHandler()];
+    return [this.hostPageHandler(), faviconHandler(), pageIslandHandler()];
   }
 
   /**
@@ -795,6 +796,23 @@ function redeemForPage(deps: RedeemDeps, page: HostPageRequest): Promise<RedeemO
   return page.personalToken === undefined
     ? redeemSlugToToken(deps, page.slug)
     : redeemPersonalLinkToToken(deps, page.slug, page.personalToken);
+}
+
+/**
+ * `GET /forms/page-island.js` — the MJ Pages island module for the `mj-forms-embed` widget.
+ *
+ * Pre-auth because an anonymous visitor's browser imports it from a public Web Studio page, and in
+ * this slot (behind MJ's `compression()`) for the same reason as the host page. Static: the body is
+ * the same string for every request, so it carries a short public cache rather than `no-store`.
+ */
+function pageIslandHandler(): RequestHandler {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    if ((req.method !== 'GET' && req.method !== 'HEAD') || !matchesExactRoute(req.path, PAGE_ISLAND_ROUTE)) {
+      next();
+      return;
+    }
+    res.status(200).set(PAGE_ISLAND_HEADERS).send(renderPageIslandScript());
+  };
 }
 
 function faviconHandler(): RequestHandler {

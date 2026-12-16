@@ -274,3 +274,216 @@ describe('boot script — a failed resume-pointer call is logged, not swallowed'
     ]);
   });
 });
+
+describe('boot script — ?embed=1, framed by the same-origin MJ Pages island', () => {
+  const self = 'https://api.forms.test';
+  const listed = 'https://careers.acme.com';
+  const embed = { search: '?embed=1', selfOrigin: self };
+  const submitted = { source: FORMS_PARENT_MESSAGE_SOURCE, type: FORMS_SUBMITTED_MESSAGE_TYPE, slug: 'share-1', responseId: 'R-1' };
+
+  it('marks the document and host as embedded, so the viewport-tall floor is dropped', async () => {
+    const page = await bootHostPage(base, { framed: true, parentOrigin: self, ancestorOrigin: self, ...embed });
+    expect(page.rootClassName()).toContain('mjf-host--embed');
+    expect(page.hostClassName()).toContain('mjf-host--embed');
+  });
+
+  it('leaves a page without ?embed=1 unmarked', async () => {
+    const page = await bootHostPage(base, { framed: true, parentOrigin: self, ancestorOrigin: self, selfOrigin: self });
+    expect(page.rootClassName()).not.toContain('mjf-host--embed');
+  });
+
+  it('tells a same-origin parent about a submit even when the link lists no origins', async () => {
+    // The default public distribution authors no AllowedOrigins, so #372 alone would tell nobody.
+    const page = await bootHostPage(base, { framed: true, parentOrigin: self, ancestorOrigin: self, ...embed });
+    await page.emit('mjf-submitted', { responseId: 'R-1' });
+    expect(page.posted).toEqual([{ message: submitted, targetOrigin: self }]);
+    expect(page.delivered).toEqual([submitted]);
+    expect(isFormsParentMessage(page.delivered[0])).toBe(true);
+  });
+
+  it('addresses its own origin when the browser cannot name the parent (Firefox)', async () => {
+    const page = await bootHostPage(base, { framed: true, parentOrigin: self, ...embed });
+    await page.emit('mjf-submitted', { responseId: 'R-1' });
+    expect(page.posted.map((p) => p.targetOrigin)).toEqual([self]);
+    expect(page.delivered).toEqual([submitted]);
+  });
+
+  it('posts to its own origin once, even when that origin is also listed', async () => {
+    const page = await bootHostPage(
+      { ...base, parentMessageOrigins: [self, listed] },
+      { framed: true, parentOrigin: self, ancestorOrigin: self, ...embed },
+    );
+    await page.emit('mjf-submitted', { responseId: 'R-1' });
+    expect(page.posted.map((p) => p.targetOrigin)).toEqual([self]);
+  });
+
+  it('still tells a listed cross-origin parent the #372 way, and adds nothing for itself', async () => {
+    const page = await bootHostPage(
+      { ...base, parentMessageOrigins: [listed] },
+      { framed: true, parentOrigin: listed, ancestorOrigin: listed, ...embed },
+    );
+    await page.emit('mjf-submitted', { responseId: 'R-1' });
+    expect(page.posted.map((p) => p.targetOrigin)).toEqual([listed]);
+    expect(page.delivered).toEqual([submitted]);
+  });
+
+  it('posts nothing of its own to a cross-origin parent the browser names', async () => {
+    const page = await bootHostPage(base, {
+      framed: true,
+      parentOrigin: 'https://evil.example',
+      ancestorOrigin: 'https://evil.example',
+      ...embed,
+      initialHeight: 700,
+    });
+    await page.emit('mjf-submitted', { responseId: 'R-1' });
+    expect(page.posted).toEqual([]);
+    expect(page.delivered).toEqual([]);
+  });
+
+  it('never uses a wildcard target, and posts nothing when its own origin is not concrete', async () => {
+    const page = await bootHostPage(base, { framed: true, parentOrigin: self, search: '?embed=1', selfOrigin: 'null', initialHeight: 700 });
+    await page.emit('mjf-submitted', { responseId: 'R-1' });
+    expect(page.posted).toEqual([]);
+  });
+
+  it('posts nothing when it is not framed', async () => {
+    const page = await bootHostPage(base, { framed: false, ...embed, initialHeight: 700 });
+    await page.emit('mjf-submitted', { responseId: 'R-1' });
+    expect(page.posted).toEqual([]);
+  });
+
+  it('reports its rendered height to its own origin at mount', async () => {
+    const page = await bootHostPage(base, { framed: true, parentOrigin: self, ancestorOrigin: self, ...embed, initialHeight: 712.4 });
+    expect(page.posted).toEqual([
+      { message: { source: 'mj-forms', type: 'mjf-resize', slug: 'share-1', height: 713 }, targetOrigin: self },
+    ]);
+  });
+
+  it('reports each height change, and only changes, when the browser has ResizeObserver', async () => {
+    const page = await bootHostPage(base, {
+      framed: true,
+      parentOrigin: self,
+      ancestorOrigin: self,
+      ...embed,
+      resizeObserver: true,
+    });
+    // Nothing rendered yet at mount: a zero height is not worth telling anyone.
+    expect(page.posted).toEqual([]);
+    await page.resize(640);
+    await page.resize(640);
+    await page.resize(910);
+    expect(page.posted.map((p) => (p.message as { height: number }).height)).toEqual([640, 910]);
+    expect(page.posted.every((p) => p.targetOrigin === self)).toBe(true);
+  });
+
+  it('reports no height without ?embed=1, even to a same-origin parent', async () => {
+    const page = await bootHostPage(base, {
+      framed: true,
+      parentOrigin: self,
+      ancestorOrigin: self,
+      selfOrigin: self,
+      resizeObserver: true,
+      initialHeight: 700,
+    });
+    await page.resize(800);
+    expect(page.posted).toEqual([]);
+  });
+
+  it('reports no height to a cross-origin parent the browser names', async () => {
+    const page = await bootHostPage(base, {
+      framed: true,
+      parentOrigin: listed,
+      ancestorOrigin: listed,
+      ...embed,
+      resizeObserver: true,
+      initialHeight: 700,
+    });
+    await page.resize(800);
+    expect(page.posted).toEqual([]);
+  });
+});
+
+describe('boot script — embed mode is read from the query string only', () => {
+  const self = 'https://api.forms.test';
+  const framedBySelf = { framed: true, parentOrigin: self, ancestorOrigin: self, selfOrigin: self };
+
+  it.each([
+    ['#embed=1 alone', { hash: '#embed=1' }],
+    ['?embed=0#embed=1', { search: '?embed=0', hash: '#embed=1' }],
+  ])('does not enter embed mode for %s', async (_label, location) => {
+    const page = await bootHostPage(base, { ...framedBySelf, ...location, initialHeight: 700 });
+    expect(page.rootClassName()).not.toContain('mjf-host--embed');
+    expect(page.hostClassName()).not.toContain('mjf-host--embed');
+    await page.emit('mjf-submitted', { responseId: 'R-1' });
+    expect(page.posted).toEqual([]);
+  });
+
+  it('enters embed mode for ?embed=1 whatever the fragment says', async () => {
+    const page = await bootHostPage(base, { ...framedBySelf, search: '?embed=1', hash: '#embed=0' });
+    expect(page.rootClassName()).toContain('mjf-host--embed');
+  });
+});
+
+describe('boot script — height reporting is coalesced and torn down', () => {
+  const self = 'https://api.forms.test';
+  const embedded = { framed: true, parentOrigin: self, ancestorOrigin: self, selfOrigin: self, search: '?embed=1', resizeObserver: true };
+  const heights = (page: { posted: { message: unknown }[] }) => page.posted.map((p) => (p.message as { height: number }).height);
+
+  it('measures a burst of size changes once, on the next animation frame', async () => {
+    const page = await bootHostPage(base, { ...embedded, animationFrames: true });
+    await page.resize(500);
+    await page.resize(640);
+    await page.resize(910);
+    expect(page.posted).toEqual([]);
+    expect(page.pendingFrames()).toBe(1);
+    await page.runFrames();
+    expect(heights(page)).toEqual([910]);
+    await page.resize(1000);
+    await page.runFrames();
+    expect(heights(page)).toEqual([910, 1000]);
+  });
+
+  it('disconnects the observer and cancels a pending frame on pagehide', async () => {
+    const page = await bootHostPage(base, { ...embedded, animationFrames: true });
+    expect(page.windowEvents()).toEqual(expect.arrayContaining(['pagehide', 'beforeunload']));
+    await page.resize(640);
+    expect(page.pendingFrames()).toBe(1);
+    expect(page.liveObservers()).toBe(1);
+    await page.fireWindowEvent('pagehide');
+    expect(page.pendingFrames()).toBe(0);
+    expect(page.liveObservers()).toBe(0);
+    await page.resize(900);
+    await page.runFrames();
+    expect(page.posted).toEqual([]);
+  });
+
+  it('tears down the same way on beforeunload', async () => {
+    const page = await bootHostPage(base, embedded);
+    await page.fireWindowEvent('beforeunload');
+    expect(page.liveObservers()).toBe(0);
+  });
+
+  it('still mounts and reports its mount-time height when ResizeObserver throws', async () => {
+    const page = await bootHostPage(base, { ...embedded, resizeObserverThrows: true, initialHeight: 700 });
+    expect(page.mountedAttributes()).toBeDefined();
+    expect(heights(page)).toEqual([700]);
+    expect(page.warnings.some((w) => String(w[0]).includes('cannot watch the size'))).toBe(true);
+    await page.emit('mjf-submitted', { responseId: 'R-1' });
+    expect(page.posted.map((p) => (p.message as { type: string }).type)).toEqual(['mjf-resize', 'mjf-submitted']);
+  });
+});
+
+describe('boot script — a personal link never reports a submit to a parent, even with ?embed=1', () => {
+  // Intentional: a personal link (/f/:slug/i/:token) is an invitation bound to one recipient, not an
+  // anonymous form placed on a page, so there is no page conversion for an embedding parent to count.
+  it('posts no mjf-submitted to a same-origin parent', async () => {
+    const self = 'https://api.forms.test';
+    const page = await bootHostPage(
+      { ...base, personalLink: true },
+      { framed: true, parentOrigin: self, ancestorOrigin: self, selfOrigin: self, search: '?embed=1' },
+    );
+    await page.emit('mjf-submitted', { responseId: 'R-1' });
+    expect(page.posted.filter((p) => (p.message as { type: string }).type === 'mjf-submitted')).toEqual([]);
+    expect(page.delivered).toEqual([]);
+  });
+});
