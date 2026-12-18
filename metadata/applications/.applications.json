@@ -180,6 +180,149 @@
           "primaryKey": {
             "ID": "27E62AC0-ECA6-4F6B-8471-0805FAA21D6B"
           }
+        },
+        {
+          "fields": {
+            "ApplicationID": "@parent:ID",
+            "Name": "FormsRecentSubmissions",
+            "Namespace": "Forms/Widgets",
+            "Version": "1.0.0",
+            "Title": "Recent Submissions",
+            "Description": "Latest form responses with completion status and relative submission time.",
+            "Type": "Widget",
+            "Status": "Published",
+            "ApprovalStatus": "Approved",
+            "ExecutionMode": "Compiled",
+            "DriverClass": "FormsRecentSubmissionsWidget",
+            "Icon": "fa-solid fa-inbox",
+            "Category": "Forms",
+            "SupportedSurfaces": "home,dashboard,desktop-widget",
+            "Specification": {
+              "name": "FormsRecentSubmissions",
+              "namespace": "Forms/Widgets",
+              "version": "1.0.0",
+              "title": "Recent Submissions",
+              "description": "Latest form responses with completion status and relative submission time.",
+              "type": "widget",
+              "driverClass": "FormsRecentSubmissionsWidget",
+              "defaultColSpan": 6,
+              "supportedSurfaces": [
+                "home",
+                "dashboard",
+                "desktop-widget"
+              ]
+            }
+          },
+          "primaryKey": {
+            "ID": "C102F584-258B-4733-B6B4-C6B58D8EC2A5"
+          }
+        },
+        {
+          "fields": {
+            "ApplicationID": "@parent:ID",
+            "Name": "FormsResponseStats",
+            "Namespace": "Forms/Widgets",
+            "Version": "1.0.0",
+            "Title": "Response Summary Stats",
+            "Description": "Completion breakdown, median time to finish, and recency powered by the Forms summary stats band.",
+            "Type": "Widget",
+            "Status": "Published",
+            "ApprovalStatus": "Approved",
+            "ExecutionMode": "Compiled",
+            "DriverClass": "FormsResponseStatsWidget",
+            "Icon": "fa-solid fa-chart-simple",
+            "Category": "Forms",
+            "SupportedSurfaces": "home,dashboard,desktop-widget",
+            "Specification": {
+              "name": "FormsResponseStats",
+              "namespace": "Forms/Widgets",
+              "version": "1.0.0",
+              "title": "Response Summary Stats",
+              "description": "Completion breakdown, median time to finish, and recency powered by the Forms summary stats band.",
+              "type": "widget",
+              "driverClass": "FormsResponseStatsWidget",
+              "defaultColSpan": 6,
+              "supportedSurfaces": [
+                "home",
+                "dashboard",
+                "desktop-widget"
+              ]
+            }
+          },
+          "primaryKey": {
+            "ID": "2417508E-BB42-4CAB-B46A-BED71153B00D"
+          }
+        },
+        {
+          "fields": {
+            "ApplicationID": "@parent:ID",
+            "Name": "FormsCompletionFunnel",
+            "Namespace": "Forms/Widgets",
+            "Version": "1.0.0",
+            "Title": "Form Completion Funnel",
+            "Description": "Page-by-page reach, retention, and drop-off funnel for a published form.",
+            "Type": "Widget",
+            "Status": "Published",
+            "ApprovalStatus": "Approved",
+            "ExecutionMode": "Compiled",
+            "DriverClass": "FormsCompletionFunnelWidget",
+            "Icon": "fa-solid fa-filter",
+            "Category": "Forms",
+            "SupportedSurfaces": "home,dashboard",
+            "Specification": {
+              "name": "FormsCompletionFunnel",
+              "namespace": "Forms/Widgets",
+              "version": "1.0.0",
+              "title": "Form Completion Funnel",
+              "description": "Page-by-page reach, retention, and drop-off funnel for a published form.",
+              "type": "widget",
+              "driverClass": "FormsCompletionFunnelWidget",
+              "defaultColSpan": 6,
+              "supportedSurfaces": [
+                "home",
+                "dashboard"
+              ]
+            }
+          },
+          "primaryKey": {
+            "ID": "6447E010-CBD1-4B04-BB1D-E4FBA53A0283"
+          }
+        },
+        {
+          "fields": {
+            "ApplicationID": "@parent:ID",
+            "Name": "FormsActiveDistributions",
+            "Namespace": "Forms/Widgets",
+            "Version": "1.0.0",
+            "Title": "Active Distributions",
+            "Description": "Response volume by distribution channel (public link, embed, QR, email) and top active links.",
+            "Type": "Widget",
+            "Status": "Published",
+            "ApprovalStatus": "Approved",
+            "ExecutionMode": "Compiled",
+            "DriverClass": "FormsActiveDistributionsWidget",
+            "Icon": "fa-solid fa-share-nodes",
+            "Category": "Forms",
+            "SupportedSurfaces": "home,dashboard,desktop-widget",
+            "Specification": {
+              "name": "FormsActiveDistributions",
+              "namespace": "Forms/Widgets",
+              "version": "1.0.0",
+              "title": "Active Distributions",
+              "description": "Response volume by distribution channel (public link, embed, QR, email) and top active links.",
+              "type": "widget",
+              "driverClass": "FormsActiveDistributionsWidget",
+              "defaultColSpan": 6,
+              "supportedSurfaces": [
+                "home",
+                "dashboard",
+                "desktop-widget"
+              ]
+            }
+          },
+          "primaryKey": {
+            "ID": "7F6DBD51-2A7C-472F-9072-4516079FF1B5"
+          }
         }
       ]
     },
