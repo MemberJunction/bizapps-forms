@@ -173,14 +173,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Must precede setup-node: `cache: 'pnpm'` needs pnpm already on PATH.
-      - uses: pnpm/action-setup@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 24
-          cache: 'pnpm'
-          cache-dependency-path: 'pnpm-lock.yaml'
+          node-version: '24'
 
       - name: Validate repository.url in packages
         run: ./.github/scripts/validate-package-repository.sh
@@ -218,8 +213,17 @@ jobs:
       # PRs into next (and next itself) build against MJ next and the sibling apps' next, from
       # source, in one generated pnpm workspace; release PRs and lts/* lines install the committed
       # lockfile. See .github/actions/ci-install/action.yml.
-      - name: Install dependencies
-        uses: ./.github/actions/ci-install
+      - name: Setup Open App workspace
+        id: setup
+        uses: MemberJunction/mj-ci/actions/open-app-setup@b5cfe9ccd6027fdacc2c22a1e81dd1a46348a351 # v1.0.1
+        with:
+          node-version: '24'
+          pnpm-version: '10.33.0'
+          mode: auto
+          hydrate-siblings: true
+
+      - name: Setup read-only Turbo cache seeds
+        uses: MemberJunction/mj-ci/actions/turbo-cache-setup@b5cfe9ccd6027fdacc2c22a1e81dd1a46348a351 # v1.0.1
 
       - name: Build all packages
         run: pnpm run build:packages
@@ -381,3 +385,42 @@ jobs:
       # S2) -- a failure whose whole character is that the seed run still looked like it passed.
       - name: Smoke grant merge builder tests
         run: node smoke/lib/grants.spec.mjs
+
+      - name: Package forms-dist artifact and dist-manifest.json
+        id: pack_dist
+        if: success() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        env:
+          MJ_SHA: ${{ steps.setup.outputs.mj-sha }}
+          UPSTREAM_SIBLINGS_JSON: ${{ steps.setup.outputs.upstream-siblings-json }}
+        run: |
+          OUT_DIR="${RUNNER_TEMP}/dist-artifact"
+          rm -rf "$OUT_DIR" && mkdir -p "$OUT_DIR"
+          node -e '
+            const fs = require("fs");
+            const upstreamSiblings = process.env.UPSTREAM_SIBLINGS_JSON
+              ? JSON.parse(process.env.UPSTREAM_SIBLINGS_JSON)
+              : {};
+            const manifest = {
+              repo: process.env.GITHUB_REPOSITORY,
+              commitSha: process.env.GITHUB_SHA,
+              branch: process.env.GITHUB_REF_NAME,
+              workflowRunId: process.env.GITHUB_RUN_ID,
+              upstreamMjSha: process.env.MJ_SHA || null,
+              upstreamSiblings,
+              nodeMajor: 24,
+              pnpmVersion: "10.33.0",
+              builtAt: new Date().toISOString()
+            };
+            fs.writeFileSync(process.argv[1] + "/dist-manifest.json", JSON.stringify(manifest, null, 2) + "\n");
+          ' "$OUT_DIR"
+          find packages -name node_modules -prune -o -name dist -type d -prune -print0 | tar --null -czf "${OUT_DIR}/forms-dist.tar.gz" -T -
+          echo "name=forms-dist" >> "$GITHUB_OUTPUT"
+
+      - name: Upload forms-dist artifact
+        if: success() && steps.pack_dist.outputs.name != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ${{ steps.pack_dist.outputs.name }}
+          path: ${{ runner.temp }}/dist-artifact/
+          retention-days: 14
+          compression-level: 0
