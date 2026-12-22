@@ -121,6 +121,10 @@ apps/MJAPI            # API-only harness; there is no MJExplorer here
   `migration-order-gate`, `ui-token-gate` — with "branch must be up to date with base" on, so a stale
   branch must be updated before it can merge. **Nobody can bypass it, including repo admins**
   (`current_user_can_bypass: never`, `bypass_actors: []`).
+  `next-protect` also requires `guard-mutants-result`, the guard-mutation gate's one result job in
+  `.github/workflows/guard-mutants.yml` (#411, #412). Add it to `protect-main` once that workflow is on
+  the release path, and to `protect-lts` only after it is backported to `lts/6.2`: a required check
+  whose workflow a branch does not have never reports, and blocks every PR into that branch.
   `build-and-test` also runs the family-shared one-copy guard, `.github/scripts/check-dependency-model.mjs`: MJ and other apps' `@mj-biz-apps/*` packages are caret peers, never `dependencies`.
 - **Every gate reports on every PR, by design.** Path filtering lives in a job- or step-level `if:`
   fed by `scripts/check-paths-touched.mjs` — **never** in `on: paths:` (`distribution-gate.yml` is
@@ -145,7 +149,7 @@ apps/MJAPI            # API-only harness; there is no MJExplorer here
     (`gh api repos/MemberJunction/bizapps-forms/rules/branches/<branch>` returns `[]` for those and
     three rules for `main`/`next`). Both rulesets keep `bypass_actors: []`. The App is needed for one
     reason only: GitHub does not start workflow runs from `GITHUB_TOKEN`-authored events, so the
-    seven required contexts would never report on a PR the default token opened.
+    required contexts would never report on a PR the default token opened.
   - **#177's "we lack the permission" conclusion was true when written and is now false** — do not
     re-derive it. `vars.APP_CLIENT_ID` and `secrets.APP_PRIVATE_KEY` are org-level and already
     visible to this repo; MJ core uses the same pair. The separate `422 — Actor GitHub Actions
