@@ -11,8 +11,8 @@
  * every ending a `Forms.SaveResponse` returns, and the live widget follows only that returned URL —
  * the respondent projection carries no endings. This half is still load-bearing rather than
  * belt-and-braces on two counts: it is the embedding page's last line of defence, and builder
- * Preview follows `outcome.screen.redirectURL` read straight from the author's DRAFT, without asking
- * the server, so on that path this check is the only one there is.
+ * Preview validates `outcome.screen.redirectURL` read straight from the author's DRAFT (rendering
+ * an inline preview notice instead of navigating the host window) without asking the server.
  *
  * Lives here, as a pure function, because the alternative is a private method on a component that
  * cannot be instantiated without the whole widget runtime — which is how it came to ship untested.
@@ -47,4 +47,22 @@ export function redirectRefusalMessage(url: string, refusal: NonNullable<Redirec
   return refusal.reason === 'unparseable'
     ? `[mj-form] ignoring an unparseable redirect URL: ${url}`
     : `[mj-form] ignoring a redirect URL with a disallowed scheme (${refusal.protocol}); only http(s) redirects are followed.`;
+}
+
+/**
+ * Return a canonical `http:` or `https:` URL safe to render as an external preview link
+ * (`target="_blank" rel="noopener noreferrer"`), or `null` for any relative, unparseable, or
+ * non-http(s) URL (such as `javascript:`, `data:`, `vbscript:`, or `file:`).
+ *
+ * Parsed WITHOUT a base URL on purpose: inside MJ Explorer or an Electron Desktop `BrowserWindow`,
+ * a relative URL like `/thanks` would resolve against the Explorer/Desktop origin rather than the
+ * author's published host.
+ */
+export function safeExternalRedirectHref(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    return ALLOWED_PROTOCOLS.includes(parsed.protocol) ? parsed.href : null;
+  } catch {
+    return null;
+  }
 }

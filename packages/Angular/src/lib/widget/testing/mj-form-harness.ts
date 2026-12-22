@@ -25,7 +25,7 @@ import {
   type PublishedFormQuestion,
 } from '@mj-biz-apps/forms-entities/contracts';
 
-import { MjFormComponent } from '../mj-form.component';
+import { MjFormComponent, type PreviewRedirectNotice } from '../mj-form.component';
 import { FORMS_API_SERVICE, type IFormsApiService, type RespondentFormLoad } from '../api/forms-api.interface';
 import { FORMS_API_CONFIG, normalizeApiConfig } from '../api/forms-api.config';
 import { FORMS_UPLOAD_SERVICE } from '../api/form-upload.interface';
@@ -120,6 +120,9 @@ export class MjFormHarness extends MjFormComponent {
   }
   public get endingMedia(): string | undefined {
     return this.activeEndingScreen()?.mediaURL;
+  }
+  public get previewRedirectShown(): PreviewRedirectNotice | null {
+    return this.previewRedirectNotice();
   }
   public get isScreenedOut(): boolean {
     return this.screenedOut();

@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { judgeRedirect, redirectRefusalMessage } from './safe-redirect';
+import { judgeRedirect, redirectRefusalMessage, safeExternalRedirectHref } from './safe-redirect';
 
 const PAGE = 'https://careers.example.com/jobs/apply';
 
@@ -87,5 +87,30 @@ describe('redirectRefusalMessage', () => {
     const refusal = judgeRedirect('http://[', PAGE);
     expect(refusal).not.toBeNull();
     expect(redirectRefusalMessage('http://[', refusal!)).toMatch(/unparseable/i);
+  });
+});
+
+describe('safeExternalRedirectHref', () => {
+  it.each([
+    ['https', 'https://example.com/thanks', 'https://example.com/thanks'],
+    ['http', 'http://example.com/thanks?ok=1#top', 'http://example.com/thanks?ok=1#top'],
+    ['upper-case scheme', 'HTTPS://EXAMPLE.COM/thanks', 'https://example.com/thanks'],
+    ['padded whitespace', '  https://example.com/thanks  ', 'https://example.com/thanks'],
+  ])('returns a canonical href for %s URLs', (_label, input, expected) => {
+    expect(safeExternalRedirectHref(input)).toBe(expected);
+  });
+
+  it.each([
+    ['javascript', 'javascript:alert(1)'],
+    ['obfuscated javascript', 'java\tscript:alert(1)'],
+    ['data', 'data:text/html,<script>alert(1)</script>'],
+    ['vbscript', 'vbscript:msgbox(1)'],
+    ['file', 'file:///etc/passwd'],
+    ['root-relative path', '/thanks'],
+    ['document-relative path', 'thanks'],
+    ['protocol-relative', '//example.com/thanks'],
+    ['unparseable', 'http://['],
+  ])('returns null for non-http(s) or relative URL (%s)', (_label, input) => {
+    expect(safeExternalRedirectHref(input)).toBeNull();
   });
 });

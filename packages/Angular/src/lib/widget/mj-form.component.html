@@ -134,6 +134,19 @@
           <p class="mjf-done__msg">{{ confirmationMessage() }}</p>
         </div>
       }
+      @if (previewRedirectNotice(); as pr) {
+        <p class="mjf-preview-redirect" role="status">
+          <mjf-icon name="circle-info" />
+          <span>
+            Preview mode: would redirect to
+            @if (pr.safeHref; as href) {
+              <a class="mjf-preview-redirect__link" [href]="href" target="_blank" rel="noopener noreferrer">{{ pr.url }}</a>
+            } @else {
+              <span class="mjf-preview-redirect__url">{{ pr.url }}</span>
+            }
+          </span>
+        </p>
+      }
       @if (canEdit()) {
         <div class="mjf-done__actions">
           <button
