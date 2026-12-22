@@ -244,13 +244,9 @@ jobs:
           FORMS_TEST_REDIS_URL: redis://localhost:6379
         run: npm test
 
-      # Product-code mutation gate. Seventeen guards this repo's comments call load-bearing could
-      # be deleted with the suite green — every one in a source-text spec. This runs each package
-      # suite under one neutralising edit per declared guard and fails if any stays green. After
-      # `Run tests` because it needs the baseline green, and after the build because the packages
-      # import each other's dist. Its own spec runs first and also checks every anchor still matches.
-      - name: Guard-mutation gate
-        run: npm run lint:guard-mutants:test && npm run lint:guard-mutants
+      # The product-code guard-mutation gate used to run here, and was 22–33 minutes of this job.
+      # It is its own workflow now, sharded and selected by diff: .github/workflows/guard-mutants.yml.
+      # Its `guard-mutants-result` job is the one check name to require.
 
       # Stdlib-only, like the gate specs under scripts/. The hook refuses hand edits of CodeGen
       # output, and its failure mode is SILENCE — it allows, and nothing says so. Two bypasses have

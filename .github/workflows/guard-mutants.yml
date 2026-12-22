@@ -1,0 +1,160 @@
+name: Guard Mutants
+
+# The product-code guard-mutation gate (scripts/check-guard-mutants.mjs): neutralise each guard the
+# code calls load-bearing, run the spec files named to kill it, and fail if any stays green.
+#
+# It used to be one step of build.yml's `build-and-test`, and past 200 mutants it was 22–33 minutes
+# of that job's 29–42 — every mutant, serially, on every pull request, including the 125
+# CoreEntitiesServer mutants on a widget-only change. Here it is three jobs:
+#
+#   guard-mutants-plan    No install. Runs the gate's own spec, then decides which mutants this
+#                         change can reach and how many shards to run them in (`--plan`).
+#   guard-mutants         One job per shard: install, build, run its slice (`--only … --shard i/n`).
+#                         Separate jobs are separate checkouts, so two mutants never share a tree.
+#   guard-mutants-result  The one stable name to require. Fails if the plan failed or any shard did,
+#                         passes when nothing was selected.
+#
+# A pull request runs the mutants its diff can reach — see "WHICH MUTANTS A CHANGE CAN REACH" in the
+# script for exactly what counts, and why every doubt runs more. A push, the nightly and a dispatch
+# run every mutant, so anything a selection missed is caught on the branch the moment it lands.
+on:
+  workflow_dispatch:
+  schedule:
+    # 07:30 UTC daily, on the default branch: a full run that does not wait for the next push.
+    - cron: '30 7 * * *'
+  # No `paths:` filter, for the reason build.yml gives: a workflow skipped by `on: paths:` creates no
+  # check run, and a required check that never reports blocks the pull request forever. Selection
+  # happens inside the plan job instead.
+  push:
+    branches: [next, main, 'lts/**']
+  pull_request:
+    branches: [next, main, 'lts/**']
+
+concurrency:
+  group: guard-mutants-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  guard-mutants-plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      selected: ${{ steps.plan.outputs.selected }}
+      shards: ${{ steps.plan.outputs.shards }}
+      shard-count: ${{ steps.plan.outputs.shard-count }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The selection is a diff against the merge base, which shallow history does not contain.
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      # Before it is trusted: the spec pins the selection policy, the shard slicing, and that every
+      # manifest anchor still matches its source and every `killedBy` spec still exists.
+      - name: Guard-mutation gate spec
+        run: npm run lint:guard-mutants:test
+
+      - name: Which mutants can this change reach?
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          # A pull request diffs from the merge base with its base branch. Everything else runs all.
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = pull_request ]; then
+            node scripts/check-guard-mutants.mjs --plan --base "$BASE_SHA" --head "$HEAD_SHA" > "$RUNNER_TEMP/plan.json"
+          else
+            node scripts/check-guard-mutants.mjs --plan --all > "$RUNNER_TEMP/plan.json"
+          fi
+          PLAN="$RUNNER_TEMP/plan.json"
+          SUMMARY=$(jq -r '"\(.selected | length) of \(.total) guard mutants selected in \(.shardCount) shard(s) — \(.mode): \(.reason)"' "$PLAN")
+          echo "$SUMMARY"
+          {
+            echo "### Guard mutants"
+            echo "$SUMMARY"
+            echo
+            jq -r '.selected[] | "- `\(.)`"' "$PLAN"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "selected=$(jq -c '.selected' "$PLAN")" >> "$GITHUB_OUTPUT"
+          echo "shards=$(jq -c '.shards' "$PLAN")" >> "$GITHUB_OUTPUT"
+          echo "shard-count=$(jq -r '.shardCount' "$PLAN")" >> "$GITHUB_OUTPUT"
+
+  guard-mutants:
+    needs: guard-mutants-plan
+    # Nothing selected → no shards. The job reports `skipped`, and guard-mutants-result passes.
+    if: ${{ needs.guard-mutants-plan.outputs.shard-count != '0' }}
+    name: guard-mutants (${{ matrix.shard }}/${{ needs.guard-mutants-plan.outputs.shard-count }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      # Every shard reports every survivor; stopping at the first would hide the rest.
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.guard-mutants-plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # Must precede setup-node: `cache: 'pnpm'` needs pnpm already on PATH.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: 'pnpm'
+          cache-dependency-path: 'pnpm-lock.yaml'
+
+      # The same install build-and-test uses: MJ next from source on next, the lockfile elsewhere.
+      - name: Install dependencies
+        uses: ./.github/actions/ci-install
+
+      # The package suites import each other's dist.
+      - name: Build all packages
+        run: pnpm run build:packages
+
+      - name: Guard-mutation gate (shard ${{ matrix.shard }} of ${{ needs.guard-mutants-plan.outputs.shard-count }})
+        env:
+          SELECTED: ${{ needs.guard-mutants-plan.outputs.selected }}
+          SHARD: ${{ matrix.shard }}
+          SHARD_COUNT: ${{ needs.guard-mutants-plan.outputs.shard-count }}
+        run: node scripts/check-guard-mutants.mjs --only "$SELECTED" --shard "$SHARD/$SHARD_COUNT"
+
+  guard-mutants-result:
+    needs: [guard-mutants-plan, guard-mutants]
+    # `always()`, not `!cancelled()` as build.yml uses for its 30-minute job: this job takes seconds,
+    # so the reason build.yml avoids `always()` (a long job that keeps running after a cancel) does
+    # not apply, and it closes the gap build.yml documents — a cancelled run reports this check as a
+    # FAILURE instead of `skipped`, which a required check would count as passing.
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Did every selected guard die?
+        env:
+          PLAN: ${{ needs.guard-mutants-plan.result }}
+          SHARDS: ${{ needs.guard-mutants.result }}
+          SHARD_COUNT: ${{ needs.guard-mutants-plan.outputs.shard-count }}
+        run: |
+          if [ "$PLAN" != success ]; then
+            echo "::error::guard-mutants-plan did not succeed ($PLAN), so nothing was measured."
+            exit 1
+          fi
+          case "$SHARD_COUNT" in
+            ''|*[!0-9]*) echo "::error::the plan reported no usable shard count ('$SHARD_COUNT')."; exit 1 ;;
+          esac
+          if [ "$SHARD_COUNT" = 0 ]; then
+            echo "No guard mutant can be reached by this change; nothing to measure."
+            exit 0
+          fi
+          if [ "$SHARDS" != success ]; then
+            echo "::error::guard-mutants shards reported '$SHARDS' — see the failing shard for the guard(s) that survived or did not apply."
+            exit 1
+          fi
+          echo "All $SHARD_COUNT shard(s) passed."

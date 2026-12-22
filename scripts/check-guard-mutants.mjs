@@ -37,13 +37,22 @@
  * 800ms, and the other ~89s is vitest collecting 78 spec files, of which one or two can possibly
  * observe an edit to one source file.
  *
+ * Serial per checkout, but not per pull request any more. Past 200 mutants the gate took 22–33
+ * minutes of `build-and-test`, so it moved to its own workflow (.github/workflows/guard-mutants.yml):
+ * a pull request runs only the mutants its diff can reach (`selectMutants`, below), split across
+ * parallel jobs with `--shard`, each in its own checkout; a push, the nightly and a dispatch run
+ * them all. Run locally with no arguments it still runs every mutant; `--base origin/next --head
+ * HEAD` runs what a branch's commits can reach. Any bad argument prints the usage and exits 2.
+ *
  * Node stdlib only and no build step, like its sibling, so CI runs it without an install step of
  * its own — but the package suites it runs DO need the workspace built, since they import each
- * other's dist. Run after `pnpm run build:packages`.
+ * other's dist. Run after `pnpm run build:packages`. Planning (`--plan`) reads only git and the
+ * source tree, so it needs neither the install nor the build.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { join, dirname } from 'node:path';
+import { createRequire } from 'node:module';
+import { join, dirname, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -2142,6 +2151,31 @@ export function parseSuiteSummary(out) {
 }
 
 /**
+ * How to start a suite's own vitest: `node <its vitest.mjs>`, or `npx vitest` when that cannot be
+ * found.
+ *
+ * `npx` is not free here. Before vitest prints anything, npm loads the workspace's installed tree to
+ * decide whether `vitest` is already in it: `npx vitest --version` alone took 3.2s, against 2.4s for
+ * a whole `vitest run` of a 50-test spec file started directly. At one run per mutant plus a baseline
+ * per suite, that was over ten minutes of the gate spent asking npm a question with one answer.
+ *
+ * The answer is resolved from the suite's own package.json, so it is the same vitest `npx` would
+ * have started, with the same arguments, environment and working directory. When it cannot be
+ * resolved the run falls back to `npx` — the previous behaviour, not a new one.
+ */
+export function vitestCommand(cwd) {
+  try {
+    const manifestPath = createRequire(join(cwd, 'package.json')).resolve('vitest/package.json');
+    const { bin } = JSON.parse(readFileSync(manifestPath, 'utf-8'));
+    const entry = typeof bin === 'string' ? bin : bin?.vitest;
+    if (entry) return { command: process.execPath, args: [join(dirname(manifestPath), entry)] };
+  } catch {
+    // Not installed where Node can see it from this suite; `npx` will look the way it always did.
+  }
+  return { command: 'npx', args: ['vitest'] };
+}
+
+/**
  * Run the named spec files of a package's vitest suite and read its summary line.
  *
  * `files` is not an optimisation bolted onto a full-suite runner — it IS the instrument. Vitest's
@@ -2154,7 +2188,8 @@ export function parseSuiteSummary(out) {
  * and no summary line, which `parseSuiteSummary` reports as CRASHED.
  */
 function runSuite(cwd, files) {
-  const res = spawnSync('npx', ['vitest', 'run', '--reporter=default', ...files], {
+  const vitest = vitestCommand(cwd);
+  const res = spawnSync(vitest.command, [...vitest.args, 'run', '--reporter=default', ...files], {
     cwd,
     encoding: 'utf-8',
     timeout: SUITE_TIMEOUT_MS,
@@ -2170,19 +2205,336 @@ function runSuite(cwd, files) {
   return parseSuiteSummary(`${res.stdout ?? ''}\n${res.stderr ?? ''}`);
 }
 
-function main() {
-  const suites = [...new Set(MUTANTS.map((m) => m.suite))];
-  for (const suite of suites) {
-    const baseline = runSuite(join(REPO_ROOT, suite), killFilesFor(MUTANTS, suite));
+// ── WHICH MUTANTS A CHANGE CAN REACH ─────────────────────────────────────────────────────────────
+//
+// Running every mutant on every pull request took 22–33 minutes once the manifest passed 200, and a
+// widget-only change paid for all 125 CoreEntitiesServer mutants. On a pull request the gate now
+// runs only the mutants whose verdict the diff can move; a push, the nightly and a dispatch still
+// run every one, so a mutant a selection missed is caught on `next` the moment the change lands.
+//
+// A mutant's verdict depends on: the file it edits, the spec files that must kill it, and what
+// those specs load. So a mutant is selected when the diff touches any of
+//   - its `file`;
+//   - its `killedBy` specs;
+//   - any file those specs import by relative path (one level), and, transitively, anything a test
+//     helper among them imports (harnesses, fixtures, fakes — `isTestSupport`);
+//   - any file a spec names as a string literal next to itself (`'mj-form.component.html'`): the
+//     source-text specs read their subject with readFileSync, not import;
+//   - anything under `src/` of a workspace package (`@mj-biz-apps/forms-*`) a spec or helper
+//     imports, because a suite runs against its siblings' BUILT dist.
+// And every mutant runs when the diff touches a global input (`isGlobalInput`): this gate and its
+// workflow, any package.json, the lockfile and workspace files, any tsconfig, any vitest/vite config
+// or setup file, turbo.json, and the CI install action.
+//
+// Every doubt resolves to running MORE. No base, an unreadable diff, or an import the scanner cannot
+// resolve all select — the whole manifest for the first two, that mutant for the third. A wrong
+// "run it" costs runner minutes; a wrong "skip it" is a green gate over a guard nobody measured.
+
+const ALL_ZEROES = /^0{40}$/;
+
+/** Paths a change to which can move the verdict of ANY mutant. */
+const GLOBAL_EXACT = new Set([
+  'scripts/check-guard-mutants.mjs',
+  'scripts/check-guard-mutants.spec.mjs',
+  '.github/workflows/guard-mutants.yml',
+  'pnpm-lock.yaml',
+  'pnpm-workspace.yaml',
+  'turbo.json',
+]);
+const GLOBAL_PREFIXES = ['.github/actions/'];
+const GLOBAL_BASENAMES = [
+  /^package\.json$/,
+  /^\.npmrc$/,
+  /^tsconfig[\w.-]*\.json$/,
+  /^(vite|vitest)\.(config|workspace)(\.[\w-]+)?\.[cm]?[jt]s$/,
+  /(^|[.-])setup\.[cm]?[jt]s$/,
+];
+
+export function isGlobalInput(path) {
+  if (GLOBAL_EXACT.has(path) || GLOBAL_PREFIXES.some((prefix) => path.startsWith(prefix))) return true;
+  const base = posix.basename(path);
+  return GLOBAL_BASENAMES.some((pattern) => pattern.test(base));
+}
+
+/** A file that exists to support specs: its own imports are followed, not just recorded. */
+export function isTestSupport(path) {
+  if (/\.spec\.[cm]?[jt]s$/.test(path)) return false;
+  if (/\/(__tests__|__mocks__|testing|fixtures)\//.test(path)) return true;
+  return /(harness|fixtures?|^fake-|^mock-|\.mock\.)/.test(posix.basename(path));
+}
+
+const RELATIVE_IMPORT =
+  /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\bvi\.(?:mock|doMock|importActual)\(\s*|\brequire\(\s*)['"](\.{1,2}\/[^'"\n]+)['"]/g;
+const WORKSPACE_IMPORT = /['"](@mj-biz-apps\/forms-[\w-]+)(?:\/[^'"\n]*)?['"]/g;
+const FILE_LITERAL = /['"`]([\w.-]+(?:\/[\w.-]+)*\.(?:ts|html|css|sql|json|mjs))['"`]/g;
+
+function resolveRelative(fromPath, specifier, isFile) {
+  const base = posix.join(posix.dirname(fromPath), specifier);
+  const candidates = [base, base.replace(/\.js$/, '.ts'), base.replace(/\.mjs$/, '.mts'), `${base}.ts`, `${base}.mjs`, `${base}/index.ts`];
+  return candidates.find(isFile) ?? null;
+}
+
+/**
+ * Everything one mutant's verdict reads, as repo-relative paths (`files`) and directory prefixes
+ * (`prefixes`), plus anything the scanner could not resolve (`unresolved`) — which selects the
+ * mutant on every diff rather than on none.
+ *
+ * `repo` is `{ read(path) → string | null, isFile(path) → boolean }`; `workspace` maps a package
+ * name to its directory.
+ */
+export function mutantInputs(entry, repo, workspace) {
+  const specs = entry.killedBy.map((spec) => posix.join(entry.suite, spec));
+  const files = new Set([entry.file, ...specs]);
+  const prefixes = new Set();
+  const unresolved = [];
+  const queue = [...specs];
+  while (queue.length > 0) {
+    const path = queue.shift();
+    const text = repo.read(path);
+    if (text === null) {
+      unresolved.push(path);
+      continue;
+    }
+    for (const [, specifier] of text.matchAll(RELATIVE_IMPORT)) {
+      const target = resolveRelative(path, specifier, repo.isFile);
+      if (target === null) unresolved.push(`${path} → ${specifier}`);
+      else if (!files.has(target)) {
+        files.add(target);
+        if (isTestSupport(target)) queue.push(target);
+      }
+    }
+    for (const [, name] of text.matchAll(WORKSPACE_IMPORT)) {
+      if (workspace.has(name)) prefixes.add(`${workspace.get(name)}/src/`);
+      else unresolved.push(`${path} → ${name}`);
+    }
+    for (const [, literal] of text.matchAll(FILE_LITERAL)) {
+      const target = posix.join(posix.dirname(path), literal);
+      if (repo.isFile(target)) files.add(target);
+    }
+  }
+  return { files, prefixes, unresolved };
+}
+
+function reaches(inputs, changed) {
+  return changed.some((path) => inputs.files.has(path) || [...inputs.prefixes].some((prefix) => path.startsWith(prefix)));
+}
+
+/**
+ * Pure. The whole selection policy, so the spec can pin it without git or a filesystem.
+ * `changedOrNull` is `null` when the diff could not be read; `inputsOf(mutant)` is `mutantInputs`.
+ */
+export function selectMutants({ all = false, baseSha, headSha, changedOrNull, mutants, inputsOf }) {
+  const everything = (reason) => ({ mode: 'all', reason, selected: mutants });
+  if (all) return everything('a full run was asked for');
+  if (!baseSha || !headSha || ALL_ZEROES.test(baseSha) || ALL_ZEROES.test(headSha)) {
+    return everything('there is no base and head to diff');
+  }
+  if (changedOrNull === null) return everything('the diff could not be read');
+  const global = changedOrNull.filter(isGlobalInput);
+  if (global.length > 0) return everything(`a global input changed: ${global.slice(0, 5).join(', ')}`);
+  const selected = mutants.filter((m) => {
+    const inputs = inputsOf(m);
+    return inputs.unresolved.length > 0 || reaches(inputs, changedOrNull);
+  });
+  return { mode: 'affected', reason: `${changedOrNull.length} changed file(s)`, selected };
+}
+
+/** The paths changed between the merge base of `baseSha` and `headSha`, or `null` if git cannot say. */
+function readChangedPaths(baseSha, headSha) {
+  // `--no-renames`: a rename reported as its new path alone would hide the old one, which is the
+  // path a manifest entry or an import may still name.
+  const res = spawnSync('git', ['diff', '--name-only', '--no-renames', `${baseSha}...${headSha}`], {
+    cwd: REPO_ROOT,
+    encoding: 'utf-8',
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  if (res.error || res.status !== 0) return null;
+  return res.stdout.split('\n').map((line) => line.trim()).filter(Boolean);
+}
+
+function repoReader(root) {
+  return {
+    read: (path) => {
+      try {
+        return readFileSync(join(root, path), 'utf-8');
+      } catch {
+        return null;
+      }
+    },
+    isFile: (path) => {
+      try {
+        return statSync(join(root, path)).isFile();
+      } catch {
+        return false;
+      }
+    },
+  };
+}
+
+/** `@mj-biz-apps/forms-*` package name → its directory, read from packages/<dir>/package.json. */
+function workspacePackages(root) {
+  const map = new Map();
+  for (const dir of readdirSync(join(root, 'packages'))) {
+    try {
+      map.set(JSON.parse(readFileSync(join(root, 'packages', dir, 'package.json'), 'utf-8')).name, `packages/${dir}`);
+    } catch {
+      // Not a package; nothing can import it by name.
+    }
+  }
+  return map;
+}
+
+// ── SHARDS ───────────────────────────────────────────────────────────────────────────────────────
+
+/** Selected mutants per CI shard; the shard count is capped, so the last few run a little longer. */
+export const MUTANTS_PER_SHARD = 35;
+export const MAX_SHARDS = 6;
+
+export function shardCountFor(selectedCount) {
+  return selectedCount === 0 ? 0 : Math.min(MAX_SHARDS, Math.ceil(selectedCount / MUTANTS_PER_SHARD));
+}
+
+/**
+ * Shard `index` of `count` (1-based): a contiguous slice of the selection ordered by suite, then
+ * manifest order. Every mutant lands in exactly one shard, and the same selection always slices the
+ * same way.
+ *
+ * By suite rather than round-robin because each shard pays one baseline per suite it touches, over
+ * the union of that suite's spec files. Round-robin hands every shard all five suites and nearly all
+ * 93 spec files; contiguous slices give most shards one or two suites and only the specs their own
+ * mutants use.
+ */
+export function shardSlice(mutants, { index, count }) {
+  const order = mutants
+    .map((m, position) => ({ m, position }))
+    .sort((a, b) => (a.m.suite === b.m.suite ? a.position - b.position : a.m.suite < b.m.suite ? -1 : 1))
+    .map(({ m }) => m);
+  return order.slice(Math.floor(((index - 1) * order.length) / count), Math.floor((index * order.length) / count));
+}
+
+/** One baseline per suite the given mutants use, over exactly their spec files. */
+export function baselinesFor(mutants) {
+  return [...new Set(mutants.map((m) => m.suite))].map((suite) => ({ suite, files: killFilesFor(mutants, suite) }));
+}
+
+// ── COMMAND LINE ─────────────────────────────────────────────────────────────────────────────────
+
+export class UsageError extends Error {}
+
+const USAGE = `usage: node scripts/check-guard-mutants.mjs [--all | --base <sha> --head <sha> | --only <json>] [--shard <i>/<n>] [--plan]
+
+  (no selection)       run every mutant — the local default
+  --base/--head        run only the mutants the diff base...head can reach (a missing base runs all)
+  --all                run every mutant, and say so
+  --only <json>        run exactly these mutant names (a JSON array, as --plan prints them)
+  --shard <i>/<n>      run the i-th of n slices of the selection (1-based)
+  --plan               print the selection and its shard count as JSON; run nothing`;
+
+export function parseShard(text) {
+  const match = /^([1-9]\d*)\/([1-9]\d*)$/.exec(text ?? '');
+  if (!match) throw new UsageError(`--shard wants <i>/<n> with 1 <= i <= n, got '${text}'`);
+  const shard = { index: Number(match[1]), count: Number(match[2]) };
+  if (shard.index > shard.count) throw new UsageError(`--shard ${text}: shard ${shard.index} of ${shard.count} does not exist`);
+  return shard;
+}
+
+function parseOnly(text) {
+  let names;
+  try {
+    names = JSON.parse(text);
+  } catch {
+    throw new UsageError('--only wants a JSON array of mutant names');
+  }
+  if (!Array.isArray(names) || !names.every((n) => typeof n === 'string')) {
+    throw new UsageError('--only wants a JSON array of mutant names');
+  }
+  return names;
+}
+
+export function parseArgs(argv) {
+  const opts = { plan: false, all: false, base: undefined, head: undefined, only: undefined, shard: undefined };
+  for (let i = 0; i < argv.length; i++) {
+    const flag = argv[i];
+    const value = () => {
+      if (i + 1 >= argv.length || argv[i + 1].startsWith('--')) throw new UsageError(`${flag} needs a value`);
+      return argv[++i];
+    };
+    if (flag === '--plan') opts.plan = true;
+    else if (flag === '--all') opts.all = true;
+    else if (flag === '--base') opts.base = value();
+    else if (flag === '--head') opts.head = value();
+    else if (flag === '--only') opts.only = parseOnly(value());
+    else if (flag === '--shard') opts.shard = parseShard(value());
+    else throw new UsageError(`unknown argument '${flag}'`);
+  }
+  const diffing = opts.base !== undefined || opts.head !== undefined;
+  if ([opts.all, diffing, opts.only !== undefined].filter(Boolean).length > 1) {
+    throw new UsageError('choose one of --all, --base/--head, --only');
+  }
+  if (opts.plan && (opts.only !== undefined || opts.shard !== undefined)) {
+    throw new UsageError('--plan computes a selection; it takes no --only or --shard');
+  }
+  return opts;
+}
+
+/** The manifest entries `names` picks, in manifest order. A name the manifest lacks is an error. */
+export function pickByName(mutants, names) {
+  const known = new Set(mutants.map((m) => m.name));
+  const missing = names.filter((n) => !known.has(n));
+  if (missing.length > 0) throw new UsageError(`--only names mutants this manifest does not have: ${missing.join(', ')}`);
+  const wanted = new Set(names);
+  return mutants.filter((m) => wanted.has(m.name));
+}
+
+function chooseMutants(opts) {
+  if (opts.only !== undefined) {
+    return { mode: 'named', reason: 'names given by --only', selected: pickByName(MUTANTS, opts.only) };
+  }
+  if (opts.base === undefined && opts.head === undefined) {
+    return selectMutants({ all: true, mutants: MUTANTS });
+  }
+  const repo = repoReader(REPO_ROOT);
+  const workspace = workspacePackages(REPO_ROOT);
+  return selectMutants({
+    baseSha: opts.base,
+    headSha: opts.head,
+    changedOrNull: opts.base && opts.head ? readChangedPaths(opts.base, opts.head) : null,
+    mutants: MUTANTS,
+    inputsOf: (m) => mutantInputs(m, repo, workspace),
+  });
+}
+
+/** What `--plan` prints: enough for a workflow to build its matrix and hand each shard its names. */
+export function planOf(selection, total) {
+  const shardCount = shardCountFor(selection.selected.length);
+  return {
+    mode: selection.mode,
+    reason: selection.reason,
+    total,
+    selected: selection.selected.map((m) => m.name),
+    shardCount,
+    shards: Array.from({ length: shardCount }, (_, i) => i + 1),
+  };
+}
+
+// ── THE RUN ──────────────────────────────────────────────────────────────────────────────────────
+
+function runBaselines(mutants) {
+  for (const { suite, files } of baselinesFor(mutants)) {
+    const baseline = runSuite(join(REPO_ROOT, suite), files);
     if (baseline.crashed || baseline.failed > 0) {
       console.error(`BASELINE FAILED for ${suite}: ${baseline.detail ?? `${baseline.failed} failing`} — nothing measured.`);
       process.exit(2);
     }
     console.log(`baseline ${suite}: ${baseline.passed} passing`);
   }
+}
+
+function runGate(mutants, label) {
+  runBaselines(mutants);
   let bad = 0;
   let stale = 0;
-  for (const entry of MUTANTS) {
+  for (const entry of mutants) {
     const { verdict, detail } = runMutant(entry);
     const ok = verdict === 'KILLED';
     if (!ok) bad++;
@@ -2210,7 +2562,40 @@ function main() {
     }
     process.exit(1);
   }
-  console.log(`\n✅ Guard-mutation check passed — all ${MUTANTS.length} load-bearing guards are killed by the spec each names.`);
+  console.log(`\n✅ Guard-mutation check passed — all ${mutants.length} load-bearing guards in ${label} are killed by the spec each names.`);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main();
+function main(argv) {
+  let opts;
+  try {
+    opts = parseArgs(argv);
+  } catch (error) {
+    if (!(error instanceof UsageError)) throw error;
+    console.error(`${error.message}\n\n${USAGE}`);
+    process.exit(2);
+  }
+  let selection;
+  try {
+    selection = chooseMutants(opts);
+  } catch (error) {
+    if (!(error instanceof UsageError)) throw error;
+    console.error(error.message);
+    process.exit(2);
+  }
+  if (opts.plan) {
+    process.stdout.write(`${JSON.stringify(planOf(selection, MUTANTS.length))}\n`);
+    return;
+  }
+  const mine = opts.shard ? shardSlice(selection.selected, opts.shard) : selection.selected;
+  const label = opts.shard
+    ? `shard ${opts.shard.index}/${opts.shard.count} (${mine.length} of ${selection.selected.length} selected)`
+    : `this run (${mine.length} of ${MUTANTS.length})`;
+  console.log(`guard mutants: ${selection.mode} — ${selection.reason}; running ${label}`);
+  if (mine.length === 0) {
+    console.log('\n✅ No guard mutant is selected for this run — nothing to measure.');
+    return;
+  }
+  runGate(mine, label);
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv.slice(2));
