@@ -262,6 +262,11 @@ Full detail in `.claude/rules/data-access.md`:
 ## UI / design tokens
 - All component CSS uses semantic `--mj-*` design tokens — **no hardcoded colors** (breaks dark mode). Use `@memberjunction/ng-ui-components` + AG Grid + `angular-split` + `<mj-loading>`. Dialog buttons: confirm LEFT, cancel RIGHT. Font Awesome for icons in Explorer-hosted surfaces (builder, dashboards); the **respondent widget draws its own inline SVG via `<mjf-icon name="…">`** (`packages/Angular/src/lib/widget/components/icon-glyphs.ts`) because its host page loads no icon font — a `fa-*` class there renders 0 × 0 (#115), and `icon.spec.ts` fails `pnpm test` on one. **Mobile-first or it doesn't ship** — hold every respondent-facing surface to the plan's §2 UX Quality Bar (WCAG AA, per-field mobile keyboards, large tap targets, progress signal).
 
+## L0→L4 & Desktop/Electron Compatibility
+- **UI layering (`L0` runtime → `L1` widget → `L2` composite → `L3` Explorer → `L4` host shell):** keep `<mj-form>` (`packages/Angular/src/lib/widget/`) shell-free and portable; Explorer-hosted builder/dashboard surfaces belong at L3 and must never assume a standalone browser tab.
+- **Never hijack `window.location` from Explorer/Desktop surfaces:** full-page redirects (`window.location.assign`/`href`) and reloads break MJ Explorer and replace the Electron Desktop `BrowserWindow`. In-app Preview (`form.kind === 'full'`) must show an inline notice with a protocol-validated (`http:`/`https:`) `target="_blank" rel="noopener noreferrer"` link instead of navigating the host window; reserve `window.location` navigation strictly for live published/embedded respondent pages.
+- **Host-safe defaults:** persist preferences via `UserInfoEngine` (never `localStorage`), and guard browser globals (`window`, `document`) for SSR/Node test safety.
+
 ## Functional decomposition
 - Small, focused functions (~30–40 lines max). Decompose complex logic. DRY via base classes/shared utilities.
 

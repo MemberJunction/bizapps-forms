@@ -528,6 +528,38 @@
   justify-content: center;
 }
 
+.mjf-preview-redirect {
+  margin: 1rem auto 0;
+  padding: 0.75rem 1rem;
+  max-width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--mjf-page-ink);
+  background: var(--mjf-page-sunken);
+  border: 1px solid var(--mjf-page-edge);
+  border-radius: var(--mjf-input-radius);
+  overflow-wrap: anywhere;
+}
+
+.mjf-preview-redirect__link {
+  color: var(--mjf-accent);
+  text-decoration: underline;
+  word-break: break-all;
+}
+
+.mjf-preview-redirect__link:focus-visible {
+  outline: 2px solid var(--mjf-accent);
+  outline-offset: 2px;
+}
+
+.mjf-preview-redirect__url {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  word-break: break-all;
+}
+
 /* ------------------------------------------------------------------ expired */
 
 /* The expired-session notice. Same anchoring as the sending scrim, for the same reason: it has to
