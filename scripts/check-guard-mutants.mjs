@@ -2275,14 +2275,6 @@ function resolveRelative(fromPath, specifier, isFile) {
 }
 
 /**
- * Everything one mutant's verdict reads, as repo-relative paths (`files`) and directory prefixes
- * (`prefixes`), plus anything the scanner could not resolve (`unresolved`) — which selects the
- * mutant on every diff rather than on none.
- *
- * `repo` is `{ read(path) → string | null, isFile(path) → boolean }`; `workspace` maps a package
- * name to its directory.
- */
-/**
  * The repo path a source-text spec's string literal names, or null. Specs and helpers name files four
  * ways: beside themselves (`join(__dirname, 'x.html')`), from their package root (vitest's cwd),
  * from the package's `src/` (doc references like `testing/write-through-entity.ts`), and from the
@@ -2300,6 +2292,14 @@ export function resolveFileLiteral(literal, specPath, suite, isFile, packageDirs
   return null;
 }
 
+/**
+ * Everything one mutant's verdict reads, as repo-relative paths (`files`) and directory prefixes
+ * (`prefixes`), plus anything the scanner could not resolve (`unresolved`) — which selects the
+ * mutant on every diff rather than on none.
+ *
+ * `repo` is `{ read(path) → string | null, isFile(path) → boolean }`; `workspace` maps a package
+ * name to its directory.
+ */
 export function mutantInputs(entry, repo, workspace) {
   const specs = entry.killedBy.map((spec) => posix.join(entry.suite, spec));
   const files = new Set([entry.file, ...specs]);
