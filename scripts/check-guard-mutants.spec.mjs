@@ -232,6 +232,53 @@ test('a file a source-text spec reads by name selects it', () => {
   assert.deepEqual(names(pick(['packages/P/src/view.html'])), ['m']);
 });
 
+test('a file a spec reads from its package root, its src/ or the repo root selects it too', () => {
+  // `join(__dirname, …)` is not the only form: specs read `path.join(REPO_ROOT, 'migrations/…')`,
+  // vitest runs with the package as cwd, and doc references name files from the package's src/.
+  const spec = [
+    "const sql = readFileSync(path.join(REPO_ROOT, 'migrations/V1__x.sql'), 'utf8');",
+    "const cfg = readFileSync('fixtures/cfg.json', 'utf8');",
+    "// see `testing/fake-store.ts` for the shape",
+  ].join('\n');
+  const tree = {
+    ...TREE,
+    'packages/P/src/__tests__/guarded.spec.ts': spec,
+    'migrations/V1__x.sql': '',
+    'packages/P/fixtures/cfg.json': '',
+  };
+  assert.deepEqual(names(pick(['migrations/V1__x.sql'], { tree })), ['m']);
+  assert.deepEqual(names(pick(['packages/P/fixtures/cfg.json'], { tree })), ['m']);
+  assert.deepEqual(names(pick(['packages/P/src/testing/fake-store.ts'], { tree })), ['m']);
+  assert.deepEqual(mutantInputs(mutant(), memRepo(tree), WORKSPACE).unresolved, []);
+});
+
+test('a doc reference to a sibling package file resolves; a wrong match only ever selects more', () => {
+  const tree = {
+    ...TREE,
+    'packages/P/src/__tests__/guarded.spec.ts': "// the other half of `contracts/precedence.ts`",
+    'packages/Entities/src/contracts/precedence.ts': '',
+  };
+  assert.deepEqual(names(pick(['packages/Entities/src/contracts/precedence.ts'], { tree })), ['m']);
+  assert.deepEqual(mutantInputs(mutant(), memRepo(tree), WORKSPACE).unresolved, []);
+});
+
+test('a quoted path a spec reads that resolves nowhere selects the mutant on every diff', () => {
+  // Silently dropping it would let a change to that file go unmeasured on the PR that made it.
+  const tree = { ...TREE, 'packages/P/src/__tests__/guarded.spec.ts': "readFileSync(path.join(REPO_ROOT, 'metadata/gone/.x.json'))" };
+  assert.deepEqual(names(pick(['README.md'], { tree })), ['m']);
+  assert.deepEqual(mutantInputs(mutant(), memRepo(tree), WORKSPACE).unresolved, ['packages/P/src/__tests__/guarded.spec.ts → metadata/gone/.x.json']);
+});
+
+test('a backtick doc reference to a file that no longer exists, or a bare name, is not a reason to run all', () => {
+  // "Moved from `widget/core/validation.spec.ts`" is history, not a read; 'config.json' is not a path.
+  const tree = {
+    ...TREE,
+    'packages/P/src/__tests__/guarded.spec.ts': "// moved from `widget/core/validation.spec.ts`\nconst name = 'config.json';",
+  };
+  assert.deepEqual(names(pick(['README.md'], { tree })), []);
+  assert.deepEqual(mutantInputs(mutant(), memRepo(tree), WORKSPACE).unresolved, []);
+});
+
 test('a sibling package the spec imports by name selects it on any change to that package source', () => {
   assert.deepEqual(names(pick(['packages/Entities/src/generated/entity_subclasses.ts'])), ['m']);
   assert.deepEqual(names(pick(['packages/Entities/README.md'])), []);

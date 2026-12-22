@@ -20,7 +20,10 @@ name: Guard Mutants
 on:
   workflow_dispatch:
   schedule:
-    # 07:30 UTC daily, on the default branch: a full run that does not wait for the next push.
+    # 07:30 UTC daily, on the default branch: a full run that does not wait for the next push. That is
+    # 23:30 Pacific / 02:30 Eastern, so it runs outside working hours and is done well before the US
+    # morning; it finishes before host-truth-gate.yml's 09:00 UTC run; and it is off the top of the
+    # hour, when GitHub's scheduler is busiest and most likely to delay a run.
     - cron: '30 7 * * *'
   # No `paths:` filter, for the reason build.yml gives: a workflow skipped by `on: paths:` creates no
   # check run, and a required check that never reports blocks the pull request forever. Selection
@@ -30,9 +33,14 @@ on:
   pull_request:
     branches: [next, main, 'lts/**']
 
+# A pull request's newer push supersedes its older run, so those cancel. A push, the nightly and a
+# dispatch are the full backstop a pull request's selection relies on, so every one of them must
+# finish: each gets its own group (keyed by event and commit) and is never cancelled. A shared group
+# with `cancel-in-progress: false` would not be enough — GitHub keeps one pending run per group and
+# cancels the older pending one when a newer arrives, so rapid merges would still drop backstops.
 concurrency:
-  group: guard-mutants-${{ github.ref }}
-  cancel-in-progress: true
+  group: guard-mutants-${{ github.event_name == 'pull_request' && format('pr-{0}', github.ref) || format('{0}-{1}', github.event_name, github.sha) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
