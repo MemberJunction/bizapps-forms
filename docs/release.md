@@ -117,7 +117,7 @@ could not be opened — which means no one is tracking the outstanding merge, an
 `release-lines.json` on `next`, e.g., `next` for v7.0.0+), opened for you in step 3. It carries the
 release merge commit and the version bump back to the branch the release was cut from.
 
-`publish.yml` enables GitHub auto-merge on it, so GitHub merges it (merge commit) when its seven
+`publish.yml` enables GitHub auto-merge on it, so GitHub merges it (merge commit) when its
 required checks are green. It is still a pull request and it
 still passes every gate; only the click is gone. A direct push to `next` is not an option, for the
 reason in [Why it looks like this](#why-it-looks-like-this).
@@ -158,7 +158,7 @@ release while `main` is not an ancestor of the line, and names this pull request
 
 **Why an App token.** GitHub deliberately does not start workflow runs from `GITHUB_TOKEN`-authored
 events. A branch or pull request created by the default token would therefore never have any of the
-seven required checks report on it, and could never merge — so the automation needs an identity that
+required checks report on it, and could never merge — so the automation needs an identity that
 is not `GITHUB_TOKEN`. This repo has no PAT; it has `vars.APP_CLIENT_ID` + `secrets.APP_PRIVATE_KEY`,
 an App already installed org-wide and used by MJ core for the same reason.
 

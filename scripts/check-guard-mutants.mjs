@@ -2275,6 +2275,24 @@ function resolveRelative(fromPath, specifier, isFile) {
 }
 
 /**
+ * The repo path a source-text spec's string literal names, or null. Specs and helpers name files four
+ * ways: beside themselves (`join(__dirname, 'x.html')`), from their package root (vitest's cwd),
+ * from the package's `src/` (doc references like `testing/write-through-entity.ts`), and from the
+ * repo root (`path.join(REPO_ROOT, 'migrations/…')`). Doc references can also name a sibling
+ * package's file (`contracts/link-precedence.ts` lives in Entities), so each workspace package's
+ * `src/` is tried last. Tried in that order; the first that exists wins. A wrong match can only
+ * select a mutant more often, never less.
+ */
+export function resolveFileLiteral(literal, specPath, suite, isFile, packageDirs = []) {
+  const bases = [posix.dirname(specPath), suite, posix.join(suite, 'src'), '', ...packageDirs.map((dir) => posix.join(dir, 'src'))];
+  for (const base of bases) {
+    const target = posix.normalize(posix.join(base, literal));
+    if (!target.startsWith('../') && isFile(target)) return target;
+  }
+  return null;
+}
+
+/**
  * Everything one mutant's verdict reads, as repo-relative paths (`files`) and directory prefixes
  * (`prefixes`), plus anything the scanner could not resolve (`unresolved`) — which selects the
  * mutant on every diff rather than on none.
@@ -2307,9 +2325,15 @@ export function mutantInputs(entry, repo, workspace) {
       if (workspace.has(name)) prefixes.add(`${workspace.get(name)}/src/`);
       else unresolved.push(`${path} → ${name}`);
     }
-    for (const [, literal] of text.matchAll(FILE_LITERAL)) {
-      const target = posix.join(posix.dirname(path), literal);
-      if (repo.isFile(target)) files.add(target);
+    for (const [quoted, literal] of text.matchAll(FILE_LITERAL)) {
+      const target = resolveFileLiteral(literal, path, entry.suite, repo.isFile, [...workspace.values()]);
+      if (target !== null) files.add(target);
+      // A quoted ('…' or "…") literal with a directory in it is a path some code reads, as in
+      // `path.join(REPO_ROOT, 'migrations/…')`; one that resolves nowhere would let a change to that
+      // file go unselected, so it selects this mutant on every diff instead. Backtick literals are
+      // left out: in these files they are Markdown in comments ("moved from `widget/core/x.spec.ts`"),
+      // often naming files that no longer exist. A bare name ('config.json') is most likely not a path.
+      else if (quoted[0] !== '`' && literal.includes('/')) unresolved.push(`${path} → ${literal}`);
     }
   }
   return { files, prefixes, unresolved };
