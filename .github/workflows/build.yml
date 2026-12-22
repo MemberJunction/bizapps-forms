@@ -215,7 +215,7 @@ jobs:
       # lockfile. See .github/actions/ci-install/action.yml.
       - name: Setup Open App workspace
         id: setup
-        uses: MemberJunction/mj-ci/actions/open-app-setup@b5cfe9ccd6027fdacc2c22a1e81dd1a46348a351 # v1.0.1
+        uses: MemberJunction/mj-ci/actions/open-app-setup@94a0491da83ecc0705d42778870d91d52e309c90 # v1.0.3
         with:
           node-version: '24'
           pnpm-version: '10.33.0'
@@ -223,7 +223,7 @@ jobs:
           hydrate-siblings: true
 
       - name: Setup read-only Turbo cache seeds
-        uses: MemberJunction/mj-ci/actions/turbo-cache-setup@b5cfe9ccd6027fdacc2c22a1e81dd1a46348a351 # v1.0.1
+        uses: MemberJunction/mj-ci/actions/turbo-cache-setup@94a0491da83ecc0705d42778870d91d52e309c90 # v1.0.3
 
       - name: Build all packages
         run: pnpm run build:packages
