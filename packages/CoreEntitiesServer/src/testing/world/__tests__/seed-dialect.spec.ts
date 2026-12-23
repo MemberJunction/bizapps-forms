@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -519,6 +519,53 @@ describe('scripts/seed-more-cheese-forms.mjs dialect dispatch (F-6)', () => {
     expect(result.loadedPackages).toEqual([]);
     expect(result.mssqlCalled).toBe(false);
   });
+
+  it('connect() with DB_PLATFORM=postgresql and the real loadPackage fails with a provider/connection error, not package resolution', () => {
+    const script = [
+      `import { createServer } from 'node:net';`,
+      `import { connect } from ${JSON.stringify(SEED_SCRIPT_URL)};`,
+      `const server = createServer();`,
+      `await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });`,
+      `const addr = server.address();`,
+      `if (!addr || typeof addr === 'string') throw new Error('Expected TCP address');`,
+      `const closedPort = addr.port;`,
+      `await new Promise((resolve, reject) => { server.close((err) => (err ? reject(err) : resolve())); });`,
+      `try {`,
+      `  await connect({`,
+      `    env: {`,
+      `      DB_PLATFORM: 'postgresql',`,
+      `      PG_HOST: '127.0.0.1',`,
+      `      PG_PORT: String(closedPort),`,
+      `      PG_DATABASE: 'forms_unreachable',`,
+      `      PG_USERNAME: 'postgres',`,
+      `      PG_PASSWORD: 'invalid',`,
+      `    },`,
+      `    loadMssql: () => { throw new Error('mssql must not be loaded for PostgreSQL'); },`,
+      `  });`,
+      `  throw new Error('Expected connect() to fail against unreachable port ' + closedPort);`,
+      `} catch (err) {`,
+      `  console.log(JSON.stringify({`,
+      `    errorMessage: err instanceof Error ? err.message : String(err),`,
+      `    closedPort,`,
+      `  }));`,
+      `}`,
+    ].join('\n');
+
+    const child = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+      timeout: 20_000,
+    });
+
+    expect(child.error).toBeUndefined();
+    expect(child.status, `Probe exited with ${child.status}: ${child.stderr}`).toBe(0);
+
+    const parsed = JSON.parse(child.stdout) as { errorMessage: string; closedPort: number };
+    expect(parsed.errorMessage).not.toMatch(/Could not resolve package|ERR_MODULE_NOT_FOUND|Cannot find package/i);
+    expect(parsed.errorMessage).not.toMatch(/mssql must not be loaded/i);
+    expect(parsed.errorMessage).toMatch(/PostgreSQLDataProvider\.Config failed|ECONNREFUSED|connect/i);
+    expect(child.stderr).toMatch(/PostgreSQLDataProvider\.Config failed|ECONNREFUSED/i);
+  }, 25_000);
 
   it('keeps ExtraFilter clauses dialect-neutral (source smoke check)', () => {
     const source = readFileSync(SEED_SCRIPT_PATH, 'utf8');
