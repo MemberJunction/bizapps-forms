@@ -116,6 +116,7 @@ describe('forms-world canonical manifest emitter (PascalCase WorldManifest v1)',
       version: string;
       certification?: {
         suiteNames?: string[];
+        suiteWaiverReason?: string;
         testMetadataDirs?: string[];
         worldSeedScript?: string;
         worldManifestPath?: string;
@@ -127,8 +128,11 @@ describe('forms-world canonical manifest emitter (PascalCase WorldManifest v1)',
     expect(FORMS_WORLD_APP_SLUG).toBe(mjApp.name);
     expect(FORMS_WORLD_APP_SLUG).toBe('mj-bizapps-forms');
     expect(FORMS_WORLD_DEPENDS_ON).toEqual(['core-mj', 'mj-bizapps-common', 'mj-bizapps-tasks']);
+    expect(mjApp.certification?.suiteWaiverReason?.trim().length).toBeGreaterThan(0);
     expect(mjApp.certification).toEqual({
       suiteNames: [],
+      suiteWaiverReason:
+        "IT-FORMS-0001 and IT-FORMS-0002 remain Status='Pending' with unregistered IntegrationTestDriver check bundles ('forms-world' and 'forms-submission-roundtrip'); @memberjunction/testing-integration is not wired into this repo yet. World seeding and manifest emission run via scripts/seed-more-cheese-forms.mjs, and live E2E checks (L1-L3, R1-R3, AI1) run via test-harnesses/integration-live.mjs (pnpm run test:integration:live).",
       testMetadataDirs: [
         'metadata-optional/integration-test',
         'metadata-optional/regression-test',
@@ -636,10 +640,18 @@ describe('forms-world canonical manifest emitter (PascalCase WorldManifest v1)',
     const mjApp = JSON.parse(readFileSync(resolve(REPO_ROOT, 'mj-app.json'), 'utf8')) as {
       certification: {
         suiteNames: string[];
+        suiteWaiverReason?: string;
         testMetadataDirs: string[];
         regressionSuiteName?: string;
       };
     };
+
+    if (mjApp.certification.suiteNames.length === 0) {
+      expect(
+        mjApp.certification.suiteWaiverReason?.trim().length ?? 0,
+        'Empty certification.suiteNames requires a non-empty certification.suiteWaiverReason',
+      ).toBeGreaterThan(0);
+    }
 
     const testIdsByPk = new Map<string, TestMetaRecord>();
     const suitesByName = new Map<string, SuiteMetaRecord>();

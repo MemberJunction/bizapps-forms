@@ -76,6 +76,7 @@
   },
   "certification": {
     "suiteNames": [],
+    "suiteWaiverReason": "IT-FORMS-0001 and IT-FORMS-0002 remain Status='Pending' with unregistered IntegrationTestDriver check bundles ('forms-world' and 'forms-submission-roundtrip'); @memberjunction/testing-integration is not wired into this repo yet. World seeding and manifest emission run via scripts/seed-more-cheese-forms.mjs, and live E2E checks (L1-L3, R1-R3, AI1) run via test-harnesses/integration-live.mjs (pnpm run test:integration:live).",
     "testMetadataDirs": [
       "metadata-optional/integration-test",
       "metadata-optional/regression-test"
