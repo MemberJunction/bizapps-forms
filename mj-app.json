@@ -75,8 +75,10 @@
     "sourceDirectory": "packages"
   },
   "certification": {
-    "suiteNames": [
-      "Forms Integration"
+    "suiteNames": [],
+    "testMetadataDirs": [
+      "metadata-optional/integration-test",
+      "metadata-optional/regression-test"
     ],
     "worldSeedScript": "scripts/seed-more-cheese-forms.mjs",
     "worldManifestPath": "world-manifest.forms.json",

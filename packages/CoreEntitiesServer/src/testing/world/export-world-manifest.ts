@@ -8,6 +8,7 @@
  * merges upstream PascalCase manifests (`core-mj`, `mj-bizapps-common`,
  * `mj-bizapps-tasks`), and fails closed on schema or uniqueness violations.
  */
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -35,6 +36,7 @@ export const NIL_UUID = '00000000-0000-0000-0000-000000000000';
 export const RFC4122_UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export const GIT_SHA_40_HEX_REGEX = /^[0-9a-fA-F]{40}$/;
+export const ZERO_GIT_SHA = '0000000000000000000000000000000000000000';
 export const CANONICAL_APP_SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const WORLD_PLACEHOLDER_PATTERN = /\{\{world\.([A-Za-z0-9_.-]+)\}\}/g;
@@ -133,10 +135,67 @@ export function IsStrictRFC4122UUID(value: string | null | undefined): boolean {
 }
 
 /**
- * Checks whether a value is a strict 40-character hexadecimal Git commit SHA.
+ * Checks whether a value is a strict, non-zero 40-character hexadecimal Git commit SHA.
  */
 export function IsStrictGitSha(value: string | null | undefined): boolean {
-  return typeof value === 'string' && GIT_SHA_40_HEX_REGEX.test(value);
+  return typeof value === 'string' && GIT_SHA_40_HEX_REGEX.test(value) && value !== ZERO_GIT_SHA;
+}
+
+export interface ResolveGitShaOptions {
+  ExplicitSha?: string | null;
+  RepoRoot?: string;
+}
+
+/**
+ * Resolves a strict, non-zero 40-character hexadecimal Git commit SHA from:
+ *   1. `options.ExplicitSha` (fails closed if provided and invalid/empty/zero),
+ *   2. `process.env.GIT_SHA` (fails closed if set and invalid/empty/zero),
+ *   3. `git rev-parse --verify HEAD` in `options.RepoRoot` (defaults to this repo root).
+ *
+ * Throws if no valid commit SHA can be resolved. Never falls back to a zero SHA.
+ */
+export function ResolveGitSha(options: ResolveGitShaOptions = {}): string {
+  if (options.ExplicitSha !== undefined && options.ExplicitSha !== null) {
+    const explicit = options.ExplicitSha.trim();
+    if (!IsStrictGitSha(explicit)) {
+      throw new Error(
+        `Invalid explicit GitSha '${options.ExplicitSha}': must be a non-zero 40-character hexadecimal SHA`,
+      );
+    }
+    return explicit;
+  }
+
+  if (process.env.GIT_SHA !== undefined) {
+    const envSha = process.env.GIT_SHA.trim();
+    if (!IsStrictGitSha(envSha)) {
+      throw new Error(
+        `Invalid GIT_SHA '${process.env.GIT_SHA}': must be a non-zero 40-character hexadecimal SHA`,
+      );
+    }
+    return envSha;
+  }
+
+  const repoRoot = options.RepoRoot ?? ResolveRepoRoot();
+  let headSha = '';
+  try {
+    headSha = execFileSync('git', ['rev-parse', '--verify', 'HEAD'], {
+      cwd: repoRoot,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    }).trim();
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    throw new Error(
+      `Could not resolve GitSha from --git-sha, GIT_SHA, or 'git rev-parse --verify HEAD' in '${repoRoot}': ${detail}`,
+    );
+  }
+
+  if (!IsStrictGitSha(headSha)) {
+    throw new Error(
+      `Resolved HEAD SHA '${headSha}' in '${repoRoot}' is not a valid non-zero 40-character hexadecimal SHA`,
+    );
+  }
+  return headSha;
 }
 
 /**
@@ -414,7 +473,7 @@ function validateLayer(layer: FormsWorldManifestLayer | null | undefined, label:
     errors.push(`${label}.Version must be a non-empty string`);
   }
   if (!IsStrictGitSha(layer.GitSha)) {
-    errors.push(`${label}.GitSha '${String(layer.GitSha)}' must be a 40-character hexadecimal SHA`);
+    errors.push(`${label}.GitSha '${String(layer.GitSha)}' must be a non-zero 40-character hexadecimal SHA`);
   }
   if (typeof layer.HasNewCommitsSincePriorEdge !== 'boolean') {
     errors.push(`${label}.HasNewCommitsSincePriorEdge must be a boolean`);
@@ -965,9 +1024,7 @@ function parseCliArgs(argv: string[]): CliArgs {
   let outPath = 'world-manifest.forms.json';
   const upstreamPaths: string[] = [];
   let version: string | null = process.env.APP_VERSION ?? null;
-  const hasEnvGitSha = process.env.GIT_SHA !== undefined;
-  let gitSha = process.env.GIT_SHA ?? '';
-  let hasExplicitGitSha = hasEnvGitSha;
+  let explicitGitSha: string | null = null;
   let hasNewCommits = process.env.HAS_NEW_COMMITS_SINCE_PRIOR_EDGE !== 'false';
   let generatedAt: string | null = null;
 
@@ -980,8 +1037,7 @@ function parseCliArgs(argv: string[]): CliArgs {
     } else if (arg === '--version' && argv[i + 1]) {
       version = argv[++i];
     } else if (arg === '--git-sha' && argv[i + 1] !== undefined) {
-      gitSha = argv[++i];
-      hasExplicitGitSha = true;
+      explicitGitSha = argv[++i];
     } else if (arg === '--generated-at' && argv[i + 1]) {
       generatedAt = argv[++i];
     } else if (arg === '--no-new-commits') {
@@ -991,14 +1047,10 @@ function parseCliArgs(argv: string[]): CliArgs {
     }
   }
 
-  if (!hasExplicitGitSha) {
-    process.stderr.write(
-      '[world-manifest] WARNING: GIT_SHA is unset; falling back to placeholder zero SHA. Pass --git-sha <40-hex-sha> or set GIT_SHA in CI.\n',
-    );
-    gitSha = '0000000000000000000000000000000000000000';
-  } else if (!IsStrictGitSha(gitSha)) {
-    throw new Error(`Invalid GitSha '${gitSha}': must be a 40-character hexadecimal SHA`);
-  }
+  const gitSha = ResolveGitSha({
+    ExplicitSha: explicitGitSha,
+    RepoRoot: ResolveRepoRoot(),
+  });
 
   return { OutPath: outPath, UpstreamPaths: upstreamPaths, Version: version, GitSha: gitSha, HasNewCommits: hasNewCommits, GeneratedAt: generatedAt };
 }

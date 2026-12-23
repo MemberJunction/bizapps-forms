@@ -9,8 +9,10 @@ Native `MJ: Tests` records for Release Fortress Layer 3b (`mj-bizapps-forms`). T
 
 ## Execution Status (Honest Note)
 
-- The live end-to-end pillars (`L1`, `L2`, `L3` CRUD/publish/response lifecycle; `R1`/`R2`/`R3` multi-persona GraphQL wire RLS; `AI1` Chief of Staff `Forms` skill) are implemented and executed today by `test-harnesses/integration-live.mjs` (`pnpm run test:integration:live`).
-- The `Configuration.checks` entries (`forms-world` and `forms-submission-roundtrip`) in these JSON files are **newly declared metadata descriptors** for MJ's `IntegrationTestDriver`; corresponding server check bundles are not yet registered in `@memberjunction/testing-integration`.
+- **No runnable `mj test suite` integration suite is declared yet** (`mj-app.json` sets `"certification.suiteNames": []`).
+- Both `IT-FORMS-0001` and `IT-FORMS-0002` are set to `"Status": "Pending"` and kept out of any certified suite because their `Configuration.checks` bundles (`forms-world` and `forms-submission-roundtrip`) are not yet implemented or registered in `mj.config.cjs` `testing.checkModules`.
+- Live end-to-end pillars (`L1`, `L2`, `L3` CRUD/publish/response lifecycle; `R1`/`R2`/`R3` multi-persona GraphQL wire RLS; `AI1` Chief of Staff `Forms` skill) are implemented and executed today by `test-harnesses/integration-live.mjs` (`pnpm run test:integration:live`).
+- World seeding and deterministic `world-manifest.forms.json` emission run via `scripts/seed-more-cheese-forms.mjs` (configured as `certification.worldSeedScript`).
 
 ## Rules
 

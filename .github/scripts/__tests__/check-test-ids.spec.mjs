@@ -204,3 +204,23 @@ test('rejects a base primaryKey.ID reused by a different test ID', (t) => {
   assert.ok(resShared.errors.some((e) => e.code === 'DUPLICATE_PRIMARY_KEY' && e.testId === 'IT-FORMS-0099'));
   assert.ok(resShared.errors.some((e) => e.code === 'TEST_ID_REUSED' && e.testId === 'IT-FORMS-0099'));
 });
+
+test('skips test-suites directories in both working tree and --base comparisons', (t) => {
+  const dir = makeRepo(t);
+  writeJson(dir, 'metadata-optional/regression-test/tests/REG-FORMS-0001.json', [
+    testRecord({ id: 'REG-FORMS-0001', pk: '11111111-1111-4111-8111-111111111111' }),
+  ]);
+  writeJson(dir, 'metadata-optional/regression-test/test-suites/.regression-suite.json', [
+    {
+      primaryKey: { ID: '22222222-2222-4222-8222-222222222222' },
+      fields: { Name: 'Forms Regression', Status: 'Active' },
+    },
+  ]);
+  commitAll(dir, 'base with suite');
+
+  const res = checkTestIds({ rootDir: dir, baseRef: 'HEAD' });
+  assert.equal(res.passed, true);
+  assert.equal(res.uniqueCount, 1);
+  assert.equal(res.baseCount, 1);
+  assert.deepEqual(res.scannedFiles, ['metadata-optional/regression-test/tests/REG-FORMS-0001.json']);
+});

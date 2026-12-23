@@ -24,7 +24,8 @@
  *   node scripts/seed-more-cheese-forms.mjs
  *   node scripts/seed-more-cheese-forms.mjs --presenter claire.dubois@morecheese.org
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -273,6 +274,76 @@ async function upsertById(provider, rv, contextUser, entityName, id, fields) {
     throw new Error(`Save failed for ${entityName}(${id}): ${entity.LatestResult?.CompleteMessage ?? 'unknown error'}`);
   }
   return entity;
+}
+
+/**
+ * Resolves output and upstream manifest paths for `world-manifest.forms.json` emission.
+ * Never treats the output file itself as an upstream manifest, and never overwrites
+ * `WORLD_MANIFEST_PATH` / `MJ_WORLD_MANIFEST_PATH` (the runner may point those at an
+ * upstream composed manifest).
+ */
+export function resolveFormsManifestPaths(env = process.env, root = repoRoot) {
+  const outOverride = typeof env.WORLD_MANIFEST_OUT === 'string' ? env.WORLD_MANIFEST_OUT.trim() : '';
+  const outputPath = resolve(root, outOverride || 'world-manifest.forms.json');
+  const upstreamPaths = [];
+  const seen = new Set();
+
+  const explicitUpstream = typeof env.UPSTREAM_WORLD_MANIFEST_PATH === 'string'
+    ? env.UPSTREAM_WORLD_MANIFEST_PATH.trim()
+    : '';
+  if (explicitUpstream) {
+    const absExplicit = resolve(root, explicitUpstream);
+    if (!existsSync(absExplicit)) {
+      throw new Error(`UPSTREAM_WORLD_MANIFEST_PATH does not exist: ${absExplicit}`);
+    }
+    if (absExplicit !== outputPath && !seen.has(absExplicit)) {
+      seen.add(absExplicit);
+      upstreamPaths.push(absExplicit);
+    }
+  }
+
+  for (const key of ['WORLD_MANIFEST_PATH', 'MJ_WORLD_MANIFEST_PATH']) {
+    const raw = typeof env[key] === 'string' ? env[key].trim() : '';
+    if (!raw) continue;
+    const absCandidate = resolve(root, raw);
+    if (absCandidate === outputPath || seen.has(absCandidate) || !existsSync(absCandidate)) continue;
+    seen.add(absCandidate);
+    upstreamPaths.push(absCandidate);
+  }
+
+  return { outputPath, upstreamPaths };
+}
+
+/**
+ * Emits `world-manifest.forms.json` using the built deterministic exporter,
+ * forwarding any upstream composed manifest supplied by the certification runner.
+ */
+export function emitFormsWorldManifest(options = {}) {
+  const env = options.env ?? process.env;
+  const root = options.repoRoot ?? repoRoot;
+  const emitterPath = resolve(root, 'packages/CoreEntitiesServer/dist/testing/world/export-world-manifest.js');
+  if (!existsSync(emitterPath)) {
+    throw new Error(
+      `World manifest emitter not built at '${emitterPath}'. Run 'pnpm --filter @mj-biz-apps/forms-core-entities-server run build' first.`,
+    );
+  }
+
+  const { outputPath, upstreamPaths } = resolveFormsManifestPaths(env, root);
+  const cliArgs = [emitterPath, '--out', outputPath];
+  for (const upstreamPath of upstreamPaths) {
+    cliArgs.push('--upstream', upstreamPath);
+  }
+  if (options.gitSha !== undefined) {
+    cliArgs.push('--git-sha', options.gitSha);
+  }
+
+  execFileSync(process.execPath, cliArgs, {
+    cwd: root,
+    env,
+    stdio: 'inherit',
+  });
+
+  return { outputPath, upstreamPaths };
 }
 
 async function main() {
@@ -1093,13 +1164,28 @@ async function main() {
     }
 
     console.log('  ✔ Seeded 28 Form Responses, Entity Binding Records & Automation Runs (incl. 1 Failed run for triage)');
+    const { outputPath: manifestOut, upstreamPaths: mergedUpstreams } = emitFormsWorldManifest();
+    console.log(
+      `  ✔ Emitted ${manifestOut}${mergedUpstreams.length > 0 ? ` (merged ${mergedUpstreams.length} upstream manifest(s))` : ''}`,
+    );
     console.log('\n=== More Cheese (ICF) MJ Forms Showcase Seed COMPLETE ===\n');
   } finally {
     await runtime.close();
   }
 }
 
-main().catch((err) => {
-  console.error('[SeedForms] FATAL:', err);
-  process.exit(1);
-});
+function isCliEntrypoint() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (isCliEntrypoint()) {
+  main().catch((err) => {
+    console.error('[SeedForms] FATAL:', err);
+    process.exit(1);
+  });
+}

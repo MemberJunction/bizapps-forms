@@ -7,7 +7,7 @@
       "Name": "IT-FORMS-0002 - Form Schema & Submission Round-Trip",
       "Description": "Exercises the full MJ Forms authoring-to-submission lifecycle against a live MJAPI instance: create a temporary Form with a Page and conditional FormQuestion, publish an immutable FormVersion snapshot via buildPublishedDefinition, create an active PublicLink Distribution, persist a FormResponse with typed FormResponseAnswer rows, verify GraphQL RunDynamicView readback, and cleanly delete all temporary records. Note: Configuration.checks entry 'forms-submission-roundtrip' is newly declared as a declarative MJ: Tests descriptor (not yet a registered IntegrationTestDriver bundle); the executable implementation currently lives in test-harnesses/integration-live.mjs checks L1, L2, and L3.",
       "TypeID": "@lookup:MJ: Test Types.Name=Integration Test",
-      "Status": "Active",
+      "Status": "Pending",
       "Tags": "release-fortress,integration-test,roundtrip,submission,bizapps-forms",
       "InputDefinition": {
         "worldManifestInput": "world-manifest.forms.json",
@@ -37,7 +37,7 @@
           "IT-FORMS-0001"
         ],
         "harnessScript": "test-harnesses/integration-live.mjs",
-        "bundleRegistrationStatus": "declarative-descriptor-pending-driver-bundle",
+        "bundleRegistrationStatus": "pending-driver-bundle-registration",
         "checks": [
           {
             "type": "forms-submission-roundtrip",

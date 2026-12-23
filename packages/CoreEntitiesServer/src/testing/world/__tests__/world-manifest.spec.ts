@@ -1,7 +1,8 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   CANONICAL_AUTOMATIONS,
@@ -27,10 +28,12 @@ import {
   NIL_UUID,
   ReadFormsAppVersion,
   ResolveFormsWorldVariables,
+  ResolveGitSha,
   ResolveRepoRoot,
   SerializeWorldManifest,
   ValidateFormsWorldManifest,
   WORLD_MANIFEST_SCHEMA_VERSION,
+  ZERO_GIT_SHA,
   type FormsWorldManifest,
 } from '../export-world-manifest.js';
 
@@ -113,6 +116,7 @@ describe('forms-world canonical manifest emitter (PascalCase WorldManifest v1)',
       version: string;
       certification?: {
         suiteNames?: string[];
+        testMetadataDirs?: string[];
         worldSeedScript?: string;
         worldManifestPath?: string;
         regressionSuiteName?: string;
@@ -124,18 +128,23 @@ describe('forms-world canonical manifest emitter (PascalCase WorldManifest v1)',
     expect(FORMS_WORLD_APP_SLUG).toBe('mj-bizapps-forms');
     expect(FORMS_WORLD_DEPENDS_ON).toEqual(['core-mj', 'mj-bizapps-common', 'mj-bizapps-tasks']);
     expect(mjApp.certification).toEqual({
-      suiteNames: ['Forms Integration'],
+      suiteNames: [],
+      testMetadataDirs: [
+        'metadata-optional/integration-test',
+        'metadata-optional/regression-test',
+      ],
       worldSeedScript: 'scripts/seed-more-cheese-forms.mjs',
       worldManifestPath: 'world-manifest.forms.json',
       regressionSuiteName: 'Forms Regression',
       uiRegressionEnabled: true,
     });
 
-    // Strict 40-hex GitSha checks.
+    // Strict non-zero 40-hex GitSha checks.
     expect(IsStrictGitSha(FIXED_GIT_SHA)).toBe(true);
     expect(IsStrictGitSha(FIXED_GIT_SHA.toUpperCase())).toBe(true);
     for (const badSha of [
       '',
+      ZERO_GIT_SHA,
       '7c47233c',
       'HEAD',
       'a'.repeat(39),
@@ -606,5 +615,185 @@ describe('forms-world canonical manifest emitter (PascalCase WorldManifest v1)',
     }>;
     expect(parsed[0].fields.ExpectedOutcomes.canonicalRecordCount).toBe(EXPECTED_RECORD_COUNT);
     expect(parsed[0].fields.ExpectedOutcomes.canonicalIdentityCount).toBe(CANONICAL_IDENTITIES.length);
+  });
+
+  it('resolves every mj-app.json certification suite to committed metadata records and keeps unregistered IT tests Pending', () => {
+    interface SyncManifest {
+      directoryOrder?: string[];
+    }
+    interface TestMetaRecord {
+      primaryKey: { ID: string };
+      fields: { Name: string; Status: string; Configuration?: { testId?: string } };
+    }
+    interface SuiteMetaRecord {
+      primaryKey: { ID: string };
+      fields: { Name: string; Status: string };
+      relatedEntities?: {
+        'MJ: Test Suite Tests'?: Array<{ fields: { TestID: string; Status: string; Sequence: number } }>;
+      };
+    }
+
+    const mjApp = JSON.parse(readFileSync(resolve(REPO_ROOT, 'mj-app.json'), 'utf8')) as {
+      certification: {
+        suiteNames: string[];
+        testMetadataDirs: string[];
+        regressionSuiteName?: string;
+      };
+    };
+
+    const testIdsByPk = new Map<string, TestMetaRecord>();
+    const suitesByName = new Map<string, SuiteMetaRecord>();
+
+    for (const relDir of mjApp.certification.testMetadataDirs) {
+      const absDir = resolve(REPO_ROOT, relDir);
+      expect(existsSync(absDir), `Missing testMetadataDir '${relDir}'`).toBe(true);
+      const sync = JSON.parse(readFileSync(resolve(absDir, '.mj-sync.json'), 'utf8')) as SyncManifest;
+      const testsDir = resolve(absDir, 'tests');
+      if (existsSync(testsDir)) {
+        for (const file of readdirSync(testsDir).filter((f) => f.endsWith('.json') && f !== '.mj-sync.json')) {
+          const rows = JSON.parse(readFileSync(resolve(testsDir, file), 'utf8')) as TestMetaRecord[];
+          for (const row of rows) {
+            testIdsByPk.set(row.primaryKey.ID.toUpperCase(), row);
+          }
+        }
+      }
+      const suitesDir = resolve(absDir, 'test-suites');
+      if (existsSync(suitesDir)) {
+        const order = sync.directoryOrder ?? [];
+        expect(order.indexOf('tests')).toBeGreaterThanOrEqual(0);
+        expect(order.indexOf('test-suites')).toBeGreaterThan(order.indexOf('tests'));
+        for (const file of readdirSync(suitesDir).filter((f) => f.endsWith('.json') && f !== '.mj-sync.json')) {
+          const rows = JSON.parse(readFileSync(resolve(suitesDir, file), 'utf8')) as SuiteMetaRecord[];
+          for (const row of rows) {
+            suitesByName.set(row.fields.Name, row);
+          }
+        }
+      }
+    }
+
+    const declaredSuites = [
+      ...mjApp.certification.suiteNames,
+      ...(mjApp.certification.regressionSuiteName ? [mjApp.certification.regressionSuiteName] : []),
+    ];
+    expect(declaredSuites.length).toBeGreaterThan(0);
+
+    for (const suiteName of declaredSuites) {
+      const suite = suitesByName.get(suiteName);
+      expect(suite, `Declared certification suite '${suiteName}' not found in testMetadataDirs`).toBeDefined();
+      expect(suite?.fields.Status).toBe('Active');
+      const members = suite?.relatedEntities?.['MJ: Test Suite Tests'] ?? [];
+      expect(members.length, `Suite '${suiteName}' must link at least one test`).toBeGreaterThan(0);
+      for (const member of members) {
+        const target = testIdsByPk.get(member.fields.TestID.toUpperCase());
+        expect(target, `Suite '${suiteName}' member TestID '${member.fields.TestID}' not found`).toBeDefined();
+        expect(target?.fields.Status, `Suite '${suiteName}' member '${target?.fields.Name}' must be Active`).toBe('Active');
+      }
+    }
+
+    // IT-FORMS-0001 and IT-FORMS-0002 remain Pending while their driver bundles are unregistered.
+    for (const pk of ['E6C42AC7-1212-430F-8FC1-2D77A74FBDE5', 'F170B528-8340-447F-BC18-0949BCAE0BE2']) {
+      expect(testIdsByPk.get(pk)?.fields.Status).toBe('Pending');
+    }
+  });
+
+  it('ResolveGitSha falls back to HEAD, rejects zero SHA, and fails closed outside a git repo', () => {
+    const expectedHead = execFileSync('git', ['rev-parse', '--verify', 'HEAD'], {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    }).trim();
+
+    const prevEnv = process.env.GIT_SHA;
+    try {
+      delete process.env.GIT_SHA;
+      expect(ResolveGitSha({ RepoRoot: REPO_ROOT })).toBe(expectedHead);
+      expect(ResolveGitSha({ ExplicitSha: FIXED_GIT_SHA, RepoRoot: REPO_ROOT })).toBe(FIXED_GIT_SHA);
+      expect(() => ResolveGitSha({ ExplicitSha: ZERO_GIT_SHA, RepoRoot: REPO_ROOT })).toThrow(/non-zero 40-character/);
+      expect(() => ResolveGitSha({ ExplicitSha: 'not-a-sha', RepoRoot: REPO_ROOT })).toThrow(/non-zero 40-character/);
+
+      process.env.GIT_SHA = ZERO_GIT_SHA;
+      expect(() => ResolveGitSha({ RepoRoot: REPO_ROOT })).toThrow(/non-zero 40-character/);
+
+      process.env.GIT_SHA = '';
+      expect(() => ResolveGitSha({ RepoRoot: REPO_ROOT })).toThrow(/non-zero 40-character/);
+
+      process.env.GIT_SHA = FIXED_GIT_SHA;
+      expect(ResolveGitSha({ RepoRoot: REPO_ROOT })).toBe(FIXED_GIT_SHA);
+
+      delete process.env.GIT_SHA;
+      const nonGitDir = mkdtempSync(join(tmpdir(), 'forms-nogit-'));
+      try {
+        expect(() => ResolveGitSha({ RepoRoot: nonGitDir })).toThrow(/Could not resolve GitSha/);
+      } finally {
+        rmSync(nonGitDir, { recursive: true, force: true });
+      }
+    } finally {
+      if (prevEnv === undefined) {
+        delete process.env.GIT_SHA;
+      } else {
+        process.env.GIT_SHA = prevEnv;
+      }
+    }
+
+    const badZeroManifest = buildBaselineManifest();
+    badZeroManifest.Layer.GitSha = ZERO_GIT_SHA;
+    expect(ValidateFormsWorldManifest(badZeroManifest).Valid).toBe(false);
+    expect(ValidateFormsWorldManifest(badZeroManifest).Errors.some((e) => e.includes('non-zero 40-character'))).toBe(true);
+  });
+
+  it('declared worldSeedScript emits a valid worldManifestPath with HEAD SHA and merges upstream without overwriting it', () => {
+    const mjApp = JSON.parse(readFileSync(resolve(REPO_ROOT, 'mj-app.json'), 'utf8')) as {
+      certification: { worldSeedScript: string; worldManifestPath: string };
+    };
+    const seedAbs = resolve(REPO_ROOT, mjApp.certification.worldSeedScript);
+    expect(existsSync(seedAbs)).toBe(true);
+
+    const expectedHead = execFileSync('git', ['rev-parse', '--verify', 'HEAD'], {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    }).trim();
+
+    const tempDir = mkdtempSync(join(tmpdir(), 'forms-seed-manifest-'));
+    try {
+      const upstreamCopy = join(tempDir, 'upstream.json');
+      const upstreamRaw = readFileSync(resolve(FIXTURES_DIR, 'upstream-common-pascal.json'), 'utf8');
+      writeFileSync(upstreamCopy, upstreamRaw, 'utf8');
+
+      const outPath = join(tempDir, mjApp.certification.worldManifestPath);
+      const seedUrl = pathToFileURL(seedAbs).href;
+      const script = [
+        `import { emitFormsWorldManifest, resolveFormsManifestPaths } from ${JSON.stringify(seedUrl)};`,
+        `const defaults = resolveFormsManifestPaths({}, ${JSON.stringify(REPO_ROOT)});`,
+        `if (defaults.outputPath !== ${JSON.stringify(resolve(REPO_ROOT, mjApp.certification.worldManifestPath))}) {`,
+        `  throw new Error('Unexpected default manifest output: ' + defaults.outputPath);`,
+        `}`,
+        `emitFormsWorldManifest({ repoRoot: ${JSON.stringify(REPO_ROOT)} });`,
+      ].join('\n');
+
+      const childEnv: NodeJS.ProcessEnv = {
+        ...process.env,
+        WORLD_MANIFEST_OUT: outPath,
+        WORLD_MANIFEST_PATH: upstreamCopy,
+      };
+      delete childEnv.GIT_SHA;
+
+      execFileSync(process.execPath, ['--input-type=module', '-e', script], {
+        cwd: REPO_ROOT,
+        env: childEnv,
+        stdio: 'pipe',
+      });
+
+      const emitted = JSON.parse(readFileSync(outPath, 'utf8')) as FormsWorldManifest;
+      expect(ValidateFormsWorldManifest(emitted)).toEqual({ Valid: true, Errors: [] });
+      expect(emitted.Layer.AppSlug).toBe('mj-bizapps-forms');
+      expect(emitted.Layer.GitSha).toBe(expectedHead);
+      expect(emitted.Layer.GitSha).not.toBe(ZERO_GIT_SHA);
+      // Upstream record merged and upstream file left untouched.
+      expect(emitted.Records['mj-bizapps-common.organizations.riv']).toBeDefined();
+      expect(readFileSync(upstreamCopy, 'utf8')).toBe(upstreamRaw);
+    } finally {
+      rmSync(tempDir, { recursive: true, force: true });
+    }
   });
 });
