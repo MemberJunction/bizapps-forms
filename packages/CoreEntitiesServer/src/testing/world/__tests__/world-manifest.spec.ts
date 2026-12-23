@@ -20,6 +20,8 @@ import {
 } from '../canonical-ids.js';
 import {
   BuildFormsWorldManifest,
+  IsCanonicalAppSlug,
+  IsStrictGitSha,
   IsStrictRFC4122UUID,
   LoadUpstreamManifest,
   NIL_UUID,
@@ -103,6 +105,88 @@ describe('forms-world canonical manifest emitter (PascalCase WorldManifest v1)',
       (rec) => rec.Entity === FORMS_ENTITIES.CommonPerson,
     );
     expect(peopleRecords).toHaveLength(CANONICAL_PEOPLE.length);
+  });
+
+  it('enforces strict 40-hex GitSha and canonical lowercase AppSlug matching mj-app.json', () => {
+    const mjApp = JSON.parse(readFileSync(resolve(REPO_ROOT, 'mj-app.json'), 'utf8')) as {
+      name: string;
+      version: string;
+      certification?: {
+        suiteNames?: string[];
+        worldSeedScript?: string;
+        worldManifestPath?: string;
+        regressionSuiteName?: string;
+        uiRegressionEnabled?: boolean;
+      };
+    };
+
+    expect(FORMS_WORLD_APP_SLUG).toBe(mjApp.name);
+    expect(FORMS_WORLD_APP_SLUG).toBe('mj-bizapps-forms');
+    expect(FORMS_WORLD_DEPENDS_ON).toEqual(['core-mj', 'mj-bizapps-common', 'mj-bizapps-tasks']);
+    expect(mjApp.certification).toEqual({
+      suiteNames: ['Forms Integration'],
+      worldSeedScript: 'scripts/seed-more-cheese-forms.mjs',
+      worldManifestPath: 'world-manifest.forms.json',
+      regressionSuiteName: 'Forms Regression',
+      uiRegressionEnabled: true,
+    });
+
+    // Strict 40-hex GitSha checks.
+    expect(IsStrictGitSha(FIXED_GIT_SHA)).toBe(true);
+    expect(IsStrictGitSha(FIXED_GIT_SHA.toUpperCase())).toBe(true);
+    for (const badSha of [
+      '',
+      '7c47233c',
+      'HEAD',
+      'a'.repeat(39),
+      'a'.repeat(41),
+      'g'.repeat(40),
+      ` ${FIXED_GIT_SHA}`,
+      `${FIXED_GIT_SHA} `,
+    ]) {
+      expect(IsStrictGitSha(badSha), `Expected GitSha '${badSha}' to fail`).toBe(false);
+      expect(() =>
+        BuildFormsWorldManifest({
+          Version: FIXED_FIXTURE_VERSION,
+          GitSha: badSha,
+          GeneratedAt: FIXED_GENERATED_AT,
+        }),
+      ).toThrow(/40-character hexadecimal SHA/);
+    }
+
+    // Strict canonical lowercase AppSlug checks.
+    expect(IsCanonicalAppSlug('mj-bizapps-forms')).toBe(true);
+    expect(IsCanonicalAppSlug('core-mj')).toBe(true);
+    for (const badSlug of ['', 'MJ-BizApps-Forms', 'bizapps_forms', 'mj/bizapps-forms', ' mj-bizapps-forms', 'mj--forms']) {
+      expect(IsCanonicalAppSlug(badSlug), `Expected AppSlug '${badSlug}' to fail`).toBe(false);
+    }
+
+    const badManifest = buildBaselineManifest();
+    badManifest.Layer.AppSlug = 'BizApps-Forms';
+    badManifest.Layer.DependsOn = ['core-mj', 'bad_dep'];
+    if (badManifest.Layers) {
+      badManifest.Layers[0].GitSha = 'short-sha';
+    }
+    badManifest.Identities['formsOwner'].AppSlug = 'BAD SLUG';
+    const firstRec = badManifest.Records['mj-bizapps-forms.forms.world-cheese-awards'];
+    firstRec.AppSlug = 'Invalid_Slug';
+    const validation = ValidateFormsWorldManifest(badManifest);
+    expect(validation.Valid).toBe(false);
+    expect(validation.Errors.some((e) => e.includes('Layer.AppSlug'))).toBe(true);
+    expect(validation.Errors.some((e) => e.includes('Layer.DependsOn[1]'))).toBe(true);
+    expect(validation.Errors.some((e) => e.includes('Layers[0].GitSha'))).toBe(true);
+    expect(validation.Errors.some((e) => e.includes('Identities.formsOwner.AppSlug'))).toBe(true);
+    expect(validation.Errors.some((e) => e.includes('.AppSlug') && e.includes('Invalid_Slug'))).toBe(true);
+
+    // Zero stale short slugs in baseline manifest.
+    const baseline = buildBaselineManifest();
+    expect(baseline.Layer.AppSlug).toBe('mj-bizapps-forms');
+    for (const layer of baseline.Layers ?? []) {
+      expect(['bizapps-forms', 'bizapps-common', 'bizapps-tasks']).not.toContain(layer.AppSlug);
+    }
+    for (const key of Object.keys(baseline.Records)) {
+      expect(key.startsWith('mj-bizapps-forms.')).toBe(true);
+    }
   });
 
   it('matches the committed byte-for-byte snapshot fixture', () => {
@@ -242,7 +326,7 @@ describe('forms-world canonical manifest emitter (PascalCase WorldManifest v1)',
     }
   });
 
-  it('merges real-shape upstream PascalCase bizapps-common and bizapps-tasks manifests cleanly', () => {
+  it('merges real-shape upstream PascalCase mj-bizapps-common and mj-bizapps-tasks manifests cleanly', () => {
     const commonUpstream = LoadUpstreamManifest(resolve(FIXTURES_DIR, 'upstream-common-pascal.json'));
     const tasksUpstream = LoadUpstreamManifest(resolve(FIXTURES_DIR, 'upstream-tasks-pascal.json'));
 
@@ -260,19 +344,19 @@ describe('forms-world canonical manifest emitter (PascalCase WorldManifest v1)',
     // Topologically sorted even when upstreams are passed in reverse order.
     expect(merged.Layers?.map((layer) => layer.AppSlug)).toEqual([
       'core-mj',
-      'bizapps-common',
-      'bizapps-tasks',
-      'bizapps-forms',
+      'mj-bizapps-common',
+      'mj-bizapps-tasks',
+      'mj-bizapps-forms',
     ]);
     expect(merged.Identities['viewer']?.UserId).toBe('10000001-0000-4000-8000-000000000001');
     expect(merged.Identities['tasksAssignee']?.UserId).toBe('D2B20002-D0B0-4E5F-8A10-2CF000000002');
     expect(merged.Identities['formsOwner']?.UserId).toBe('C1A10001-D0B0-4E5F-8A10-1CF000000001');
 
-    expect(merged.Records['bizapps-common.organizations.riv']?.Id).toBe('8FFC299A-0C80-4AF7-B3A8-AF491BA8A1EC');
-    expect(merged.Records['bizapps-tasks.tasks.website-redesign-portal-launch']?.Id).toBe(
+    expect(merged.Records['mj-bizapps-common.organizations.riv']?.Id).toBe('8FFC299A-0C80-4AF7-B3A8-AF491BA8A1EC');
+    expect(merged.Records['mj-bizapps-tasks.tasks.website-redesign-portal-launch']?.Id).toBe(
       '33333333-3333-4333-8333-333333333333',
     );
-    expect(merged.Records['bizapps-forms.forms.world-cheese-awards']?.Id).toBe(
+    expect(merged.Records['mj-bizapps-forms.forms.world-cheese-awards']?.Id).toBe(
       'F0100001-1CF0-4000-8000-000000000001',
     );
 
@@ -321,9 +405,9 @@ describe('forms-world canonical manifest emitter (PascalCase WorldManifest v1)',
 
     expect(merged.Layers?.map((layer) => layer.AppSlug)).toEqual([
       'core-mj',
-      'bizapps-common',
-      'bizapps-tasks',
-      'bizapps-forms',
+      'mj-bizapps-common',
+      'mj-bizapps-tasks',
+      'mj-bizapps-forms',
     ]);
   });
 
@@ -331,7 +415,7 @@ describe('forms-world canonical manifest emitter (PascalCase WorldManifest v1)',
     const commonUpstream = LoadUpstreamManifest(resolve(FIXTURES_DIR, 'upstream-common-pascal.json'));
     const conflictingIdentity: FormsWorldManifest = {
       ...commonUpstream,
-      Layer: { ...commonUpstream.Layer, AppSlug: 'bizapps-tasks', DependsOn: ['core-mj'] },
+      Layer: { ...commonUpstream.Layer, AppSlug: 'mj-bizapps-tasks', DependsOn: ['core-mj'] },
       Layers: undefined,
       Identities: {
         viewer: {
@@ -374,8 +458,8 @@ describe('forms-world canonical manifest emitter (PascalCase WorldManifest v1)',
       ...conflictingIdentity,
       Identities: {},
       Records: {
-        'bizapps-common.organizations.riv': {
-          ...commonUpstream.Records['bizapps-common.organizations.riv'],
+        'mj-bizapps-common.organizations.riv': {
+          ...commonUpstream.Records['mj-bizapps-common.organizations.riv'],
           Id: '99999999-9999-4999-8999-999999999992',
         },
       },
@@ -387,14 +471,14 @@ describe('forms-world canonical manifest emitter (PascalCase WorldManifest v1)',
         GeneratedAt: FIXED_GENERATED_AT,
         UpstreamManifests: [commonUpstream, conflictingRecord],
       }),
-    ).toThrow(/Record conflict for 'bizapps-common.organizations.riv'/);
+    ).toThrow(/Record conflict for 'mj-bizapps-common.organizations.riv'/);
 
     const conflictingRecordId: FormsWorldManifest = {
       ...conflictingIdentity,
       Identities: {},
       Records: {
-        'bizapps-common.organizations.riv-dup': {
-          ...commonUpstream.Records['bizapps-common.organizations.riv'],
+        'mj-bizapps-common.organizations.riv-dup': {
+          ...commonUpstream.Records['mj-bizapps-common.organizations.riv'],
         },
       },
     };
@@ -412,8 +496,8 @@ describe('forms-world canonical manifest emitter (PascalCase WorldManifest v1)',
       Identities: {},
       Records: {},
       Layers: [
-        { AppSlug: 'layer-a', Version: '1.0.0', GitSha: 'aaa', HasNewCommitsSincePriorEdge: true, DependsOn: ['layer-b'] },
-        { AppSlug: 'layer-b', Version: '1.0.0', GitSha: 'bbb', HasNewCommitsSincePriorEdge: true, DependsOn: ['layer-a'] },
+        { AppSlug: 'layer-a', Version: '1.0.0', GitSha: 'a'.repeat(40), HasNewCommitsSincePriorEdge: true, DependsOn: ['layer-b'] },
+        { AppSlug: 'layer-b', Version: '1.0.0', GitSha: 'b'.repeat(40), HasNewCommitsSincePriorEdge: true, DependsOn: ['layer-a'] },
       ],
     };
     expect(() =>
@@ -447,7 +531,7 @@ describe('forms-world canonical manifest emitter (PascalCase WorldManifest v1)',
         JSON.stringify({
           SchemaVersion: 1,
           Layer: {
-            AppSlug: 'bizapps-common',
+            AppSlug: 'mj-bizapps-common',
             Version: '1.0.0',
             GitSha: 'abc',
             HasNewCommitsSincePriorEdge: true,
@@ -458,7 +542,7 @@ describe('forms-world canonical manifest emitter (PascalCase WorldManifest v1)',
         'utf8',
       );
       expect(() => LoadUpstreamManifest(brokenPath)).toThrow(
-        /Invalid upstream manifest.*Identities must be an object.*Records must be an object.*SecurityExpectations must be an array.*UiCoverageMap must be an array/,
+        /Invalid upstream manifest.*40-character hexadecimal SHA.*Identities must be an object.*Records must be an object.*SecurityExpectations must be an array.*UiCoverageMap must be an array/,
       );
     } finally {
       rmSync(tempDir, { recursive: true, force: true });
@@ -467,8 +551,8 @@ describe('forms-world canonical manifest emitter (PascalCase WorldManifest v1)',
 
   it('rejects duplicate record IDs within the same entity and bad record key prefixes', () => {
     const manifest = buildBaselineManifest();
-    const first = manifest.Records['bizapps-forms.forms.world-cheese-awards'];
-    manifest.Records['bizapps-forms.forms.duplicate'] = {
+    const first = manifest.Records['mj-bizapps-forms.forms.world-cheese-awards'];
+    manifest.Records['mj-bizapps-forms.forms.duplicate'] = {
       ...first,
       Id: first.Id.toLowerCase(),
     };
@@ -480,10 +564,10 @@ describe('forms-world canonical manifest emitter (PascalCase WorldManifest v1)',
     const result = ValidateFormsWorldManifest(manifest);
     expect(result.Valid).toBe(false);
     expect(result.Errors.some((e) => e.includes('duplicates'))).toBe(true);
-    expect(result.Errors.some((e) => e.includes("must start with 'bizapps-forms.'"))).toBe(true);
+    expect(result.Errors.some((e) => e.includes("must start with 'mj-bizapps-forms.'"))).toBe(true);
   });
 
-  it('resolves every {{world.records.bizapps-forms.*}} placeholder in REG-FORMS-0001 and REG-FORMS-0002', () => {
+  it('resolves every {{world.records.mj-bizapps-forms.*}} placeholder in REG-FORMS-0001 and REG-FORMS-0002', () => {
     const manifest = buildBaselineManifest();
     for (const fileName of ['REG-FORMS-0001.json', 'REG-FORMS-0002.json']) {
       const raw = readFileSync(
@@ -496,16 +580,16 @@ describe('forms-world canonical manifest emitter (PascalCase WorldManifest v1)',
     }
 
     expect(
-      ResolveFormsWorldVariables('{{world.records.bizapps-forms.forms.world-cheese-awards}}', manifest),
+      ResolveFormsWorldVariables('{{world.records.mj-bizapps-forms.forms.world-cheese-awards}}', manifest),
     ).toBe('F0100001-1CF0-4000-8000-000000000001');
     expect(
       ResolveFormsWorldVariables(
-        '{{world.records.bizapps-forms.forms.world-cheese-awards.KeyFields.Name}}',
+        '{{world.records.mj-bizapps-forms.forms.world-cheese-awards.KeyFields.Name}}',
         manifest,
       ),
     ).toBe('2026 World Cheese Awards — Entry Intake');
     expect(() =>
-      ResolveFormsWorldVariables('{{world.records.bizapps-forms.forms.does-not-exist}}', manifest),
+      ResolveFormsWorldVariables('{{world.records.mj-bizapps-forms.forms.does-not-exist}}', manifest),
     ).toThrow(/Unresolved world manifest variable/);
   });
 

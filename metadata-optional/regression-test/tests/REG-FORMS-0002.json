@@ -10,7 +10,7 @@
       "Status": "Active",
       "Tags": "release-fortress,regression-test,ui-regression,analytics,bizapps-forms",
       "InputDefinition": {
-        "goal": "Open the Forms application in MJ Explorer and navigate to the Responses & Analytics tab (FormsReportingDashboard). Select {{world.records.bizapps-forms.forms.annual-artisan-dairy-census.KeyFields.Name}} ({{world.records.bizapps-forms.forms.annual-artisan-dairy-census}}) and verify summary stats and per-question breakdown charts render cleanly. Then switch to {{world.records.bizapps-forms.forms.world-cheese-awards.KeyFields.Name}} ({{world.records.bizapps-forms.forms.world-cheese-awards}}) and verify its Insights summary and Responses tab list render with zero errors.",
+        "goal": "Open the Forms application in MJ Explorer and navigate to the Responses & Analytics tab (FormsReportingDashboard). Select {{world.records.mj-bizapps-forms.forms.annual-artisan-dairy-census.KeyFields.Name}} ({{world.records.mj-bizapps-forms.forms.annual-artisan-dairy-census}}) and verify summary stats and per-question breakdown charts render cleanly. Then switch to {{world.records.mj-bizapps-forms.forms.world-cheese-awards.KeyFields.Name}} ({{world.records.mj-bizapps-forms.forms.world-cheese-awards}}) and verify its Insights summary and Responses tab list render with zero errors.",
         "startUrl": "{{baseUrl}}/app/Forms/Responses%20%26%20Analytics",
         "allowedDomains": [
           "localhost"
@@ -23,8 +23,8 @@
         "maxSteps": 25,
         "judgeValidationCriteria": [
           "The FormsReportingDashboard surface loads with summary metrics and per-question charts without blank screens or failed GraphQL alerts",
-          "{{world.records.bizapps-forms.forms.annual-artisan-dairy-census.KeyFields.Name}} displays aggregated survey responses",
-          "{{world.records.bizapps-forms.forms.world-cheese-awards.KeyFields.Name}} renders summary stats, question breakdowns, and its Responses list tab without errors",
+          "{{world.records.mj-bizapps-forms.forms.annual-artisan-dairy-census.KeyFields.Name}} displays aggregated survey responses",
+          "{{world.records.mj-bizapps-forms.forms.world-cheese-awards.KeyFields.Name}} renders summary stats, question breakdowns, and its Responses list tab without errors",
           "No error banner or uncaught console error appears"
         ]
       },
@@ -35,9 +35,9 @@
           "IT-FORMS-0001"
         ],
         "targetRecordRefs": [
-          "{{world.records.bizapps-forms.forms.annual-artisan-dairy-census}}",
-          "{{world.records.bizapps-forms.forms.world-cheese-awards}}",
-          "{{world.records.bizapps-forms.dashboards.forms-reporting}}"
+          "{{world.records.mj-bizapps-forms.forms.annual-artisan-dairy-census}}",
+          "{{world.records.mj-bizapps-forms.forms.world-cheese-awards}}",
+          "{{world.records.mj-bizapps-forms.dashboards.forms-reporting}}"
         ],
         "headless": true,
         "maxSteps": 25,

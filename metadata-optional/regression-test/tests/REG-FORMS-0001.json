@@ -10,7 +10,7 @@
       "Status": "Active",
       "Tags": "release-fortress,regression-test,ui-regression,smoke,bizapps-forms",
       "InputDefinition": {
-        "goal": "Open the Forms application in MJ Explorer on the default Forms tab (FormsHomeDashboard). Confirm the seeded form {{world.records.bizapps-forms.forms.world-cheese-awards.KeyFields.Name}} ({{world.records.bizapps-forms.forms.world-cheese-awards}}) and {{world.records.bizapps-forms.forms.raw-milk-compliance-audit.KeyFields.Name}} ({{world.records.bizapps-forms.forms.raw-milk-compliance-audit}}) are visible with their expected Published and Draft statuses. Open {{world.records.bizapps-forms.forms.world-cheese-awards.KeyFields.Name}} and confirm the visual Form Builder renders its pages and questions with zero console errors.",
+        "goal": "Open the Forms application in MJ Explorer on the default Forms tab (FormsHomeDashboard). Confirm the seeded form {{world.records.mj-bizapps-forms.forms.world-cheese-awards.KeyFields.Name}} ({{world.records.mj-bizapps-forms.forms.world-cheese-awards}}) and {{world.records.mj-bizapps-forms.forms.raw-milk-compliance-audit.KeyFields.Name}} ({{world.records.mj-bizapps-forms.forms.raw-milk-compliance-audit}}) are visible with their expected Published and Draft statuses. Open {{world.records.mj-bizapps-forms.forms.world-cheese-awards.KeyFields.Name}} and confirm the visual Form Builder renders its pages and questions with zero console errors.",
         "startUrl": "{{baseUrl}}/app/Forms/Forms",
         "allowedDomains": [
           "localhost"
@@ -22,9 +22,9 @@
         "minConfidence": 0.7,
         "maxSteps": 25,
         "judgeValidationCriteria": [
-          "The Forms home studio dashboard (FormsHomeDashboard) loads and displays {{world.records.bizapps-forms.forms.world-cheese-awards.KeyFields.Name}} with Published status",
-          "The Draft form requiring publish approval ({{world.records.bizapps-forms.forms.raw-milk-compliance-audit.KeyFields.Name}}) is visible in the portfolio",
-          "Opening {{world.records.bizapps-forms.forms.world-cheese-awards}} opens the visual Form Builder showing {{world.records.bizapps-forms.formPages.wca-page-1.KeyFields.Name}}, {{world.records.bizapps-forms.formPages.wca-page-2.KeyFields.Name}}, and {{world.records.bizapps-forms.formPages.wca-page-3.KeyFields.Name}} pages",
+          "The Forms home studio dashboard (FormsHomeDashboard) loads and displays {{world.records.mj-bizapps-forms.forms.world-cheese-awards.KeyFields.Name}} with Published status",
+          "The Draft form requiring publish approval ({{world.records.mj-bizapps-forms.forms.raw-milk-compliance-audit.KeyFields.Name}}) is visible in the portfolio",
+          "Opening {{world.records.mj-bizapps-forms.forms.world-cheese-awards}} opens the visual Form Builder showing {{world.records.mj-bizapps-forms.formPages.wca-page-1.KeyFields.Name}}, {{world.records.mj-bizapps-forms.formPages.wca-page-2.KeyFields.Name}}, and {{world.records.mj-bizapps-forms.formPages.wca-page-3.KeyFields.Name}} pages",
           "No error banner, failed GraphQL alert, or uncaught console error appears"
         ]
       },
@@ -35,12 +35,12 @@
           "IT-FORMS-0001"
         ],
         "targetRecordRefs": [
-          "{{world.records.bizapps-forms.forms.world-cheese-awards}}",
-          "{{world.records.bizapps-forms.forms.raw-milk-compliance-audit}}",
-          "{{world.records.bizapps-forms.formPages.wca-page-1}}",
-          "{{world.records.bizapps-forms.formPages.wca-page-2}}",
-          "{{world.records.bizapps-forms.formPages.wca-page-3}}",
-          "{{world.records.bizapps-forms.dashboards.forms-home}}"
+          "{{world.records.mj-bizapps-forms.forms.world-cheese-awards}}",
+          "{{world.records.mj-bizapps-forms.forms.raw-milk-compliance-audit}}",
+          "{{world.records.mj-bizapps-forms.formPages.wca-page-1}}",
+          "{{world.records.mj-bizapps-forms.formPages.wca-page-2}}",
+          "{{world.records.mj-bizapps-forms.formPages.wca-page-3}}",
+          "{{world.records.mj-bizapps-forms.dashboards.forms-home}}"
         ],
         "headless": true,
         "maxSteps": 25,

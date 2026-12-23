@@ -1,6 +1,6 @@
 /**
  * Canonical hardcoded RFC-4122 UUIDs and entity descriptors for the
- * `bizapps-forms` Release Fortress Layer 3b world (`forms-world`).
+ * `mj-bizapps-forms` Release Fortress Layer 3b world (`forms-world`).
  *
  * Every domain record ID below matches `scripts/seed-more-cheese-forms.mjs`
  * (International Cheese Federation showcase world) and shipped metadata under
@@ -8,8 +8,8 @@
  * `world-manifest.forms.json`, and `REG-FORMS-*` regression tests.
  */
 
-export const FORMS_WORLD_APP_SLUG = 'bizapps-forms' as const;
-export const FORMS_WORLD_DEPENDS_ON = ['core-mj', 'bizapps-common', 'bizapps-tasks'] as const;
+export const FORMS_WORLD_APP_SLUG = 'mj-bizapps-forms' as const;
+export const FORMS_WORLD_DEPENDS_ON = ['core-mj', 'mj-bizapps-common', 'mj-bizapps-tasks'] as const;
 export const FORMS_WORLD_SEED_TEST_ID = 'IT-FORMS-0001' as const;
 export const FORMS_APP_NAME = 'Forms' as const;
 

@@ -1,10 +1,10 @@
 # MJ Forms Integration Test Metadata (Optional)
 
-Native `MJ: Tests` records for Release Fortress Layer 3b (`bizapps-forms`). These records are kept under `metadata-optional/` so standard Open App installs do not automatically seed test metadata into production environments.
+Native `MJ: Tests` records for Release Fortress Layer 3b (`mj-bizapps-forms`). These records are kept under `metadata-optional/` so standard Open App installs do not automatically seed test metadata into production environments.
 
 ## Records
 
-- **`IT-FORMS-0001`** (`tests/IT-FORMS-0001.json`): Canonical `forms-world` descriptor (`noTeardown: true`). References upstream manifests `core-mj`, `bizapps-common`, and `bizapps-tasks`, and declares emission of `world-manifest.forms.json` (PascalCase `WorldManifest` v1). The deterministic emitter lives at `packages/CoreEntitiesServer/src/testing/world/export-world-manifest.ts` (CLI: `node packages/CoreEntitiesServer/dist/testing/world/export-world-manifest.js --out world-manifest.forms.json`).
+- **`IT-FORMS-0001`** (`tests/IT-FORMS-0001.json`): Canonical `forms-world` descriptor (`noTeardown: true`). References upstream manifests `core-mj`, `mj-bizapps-common`, and `mj-bizapps-tasks`, and declares emission of `world-manifest.forms.json` (PascalCase `WorldManifest` v1). The deterministic emitter lives at `packages/CoreEntitiesServer/src/testing/world/export-world-manifest.ts` (CLI: `node packages/CoreEntitiesServer/dist/testing/world/export-world-manifest.js --out world-manifest.forms.json`).
 - **`IT-FORMS-0002`** (`tests/IT-FORMS-0002.json`): Form schema, immutable `FormVersion` snapshot publish, distribution creation, response + answer persistence, GraphQL readback, and clean teardown round-trip.
 
 ## Execution Status (Honest Note)

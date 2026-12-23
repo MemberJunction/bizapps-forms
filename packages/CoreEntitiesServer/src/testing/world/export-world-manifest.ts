@@ -4,8 +4,9 @@
  * `@memberjunction/testing-engine` and `bizapps-common#574`).
  *
  * Enforces strict non-nil RFC-4122 UUID validation on every identity and record
- * ID, merges upstream PascalCase manifests (`core-mj`, `bizapps-common`,
- * `bizapps-tasks`), and fails closed on schema or uniqueness violations.
+ * ID, strict 40-hex `GitSha` and canonical lowercase `AppSlug` validation,
+ * merges upstream PascalCase manifests (`core-mj`, `mj-bizapps-common`,
+ * `mj-bizapps-tasks`), and fails closed on schema or uniqueness violations.
  */
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -33,6 +34,8 @@ export const WORLD_MANIFEST_SCHEMA_VERSION = 1 as const;
 export const NIL_UUID = '00000000-0000-0000-0000-000000000000';
 export const RFC4122_UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+export const GIT_SHA_40_HEX_REGEX = /^[0-9a-fA-F]{40}$/;
+export const CANONICAL_APP_SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const WORLD_PLACEHOLDER_PATTERN = /\{\{world\.([A-Za-z0-9_.-]+)\}\}/g;
 
@@ -127,6 +130,20 @@ export function IsStrictRFC4122UUID(value: string | null | undefined): boolean {
     return false;
   }
   return RFC4122_UUID_REGEX.test(trimmed);
+}
+
+/**
+ * Checks whether a value is a strict 40-character hexadecimal Git commit SHA.
+ */
+export function IsStrictGitSha(value: string | null | undefined): boolean {
+  return typeof value === 'string' && GIT_SHA_40_HEX_REGEX.test(value);
+}
+
+/**
+ * Checks whether a value is a canonical lowercase hyphenated AppSlug.
+ */
+export function IsCanonicalAppSlug(value: string | null | undefined): boolean {
+  return typeof value === 'string' && CANONICAL_APP_SLUG_REGEX.test(value);
 }
 
 /**
@@ -390,20 +407,26 @@ function validateLayer(layer: FormsWorldManifestLayer | null | undefined, label:
     errors.push(`${label} must be an object`);
     return;
   }
-  if (typeof layer.AppSlug !== 'string' || layer.AppSlug.trim().length === 0) {
-    errors.push(`${label}.AppSlug must be a non-empty string`);
+  if (!IsCanonicalAppSlug(layer.AppSlug)) {
+    errors.push(`${label}.AppSlug '${String(layer.AppSlug)}' must be a canonical lowercase slug`);
   }
   if (typeof layer.Version !== 'string' || layer.Version.trim().length === 0) {
     errors.push(`${label}.Version must be a non-empty string`);
   }
-  if (typeof layer.GitSha !== 'string' || layer.GitSha.trim().length === 0) {
-    errors.push(`${label}.GitSha must be a non-empty string`);
+  if (!IsStrictGitSha(layer.GitSha)) {
+    errors.push(`${label}.GitSha '${String(layer.GitSha)}' must be a 40-character hexadecimal SHA`);
   }
   if (typeof layer.HasNewCommitsSincePriorEdge !== 'boolean') {
     errors.push(`${label}.HasNewCommitsSincePriorEdge must be a boolean`);
   }
   if (!Array.isArray(layer.DependsOn)) {
     errors.push(`${label}.DependsOn must be an array`);
+  } else {
+    layer.DependsOn.forEach((dep, idx) => {
+      if (!IsCanonicalAppSlug(dep)) {
+        errors.push(`${label}.DependsOn[${idx}] '${String(dep)}' must be a canonical lowercase slug`);
+      }
+    });
   }
 }
 
@@ -434,8 +457,8 @@ function validateIdentities(
     if (typeof identity.Email !== 'string' || identity.Email.trim().length === 0) {
       errors.push(`${prefix}.Email must be a non-empty string`);
     }
-    if (typeof identity.AppSlug !== 'string' || identity.AppSlug.trim().length === 0) {
-      errors.push(`${prefix}.AppSlug must be a non-empty string`);
+    if (!IsCanonicalAppSlug(identity.AppSlug)) {
+      errors.push(`${prefix}.AppSlug '${String(identity.AppSlug)}' must be a canonical lowercase slug`);
     }
   }
 }
@@ -463,10 +486,9 @@ function validateRecords(
       errors.push(`${prefix}.Id '${record.Id}' must be a non-nil RFC-4122 UUID`);
       continue;
     }
-    if (typeof record.AppSlug !== 'string' || record.AppSlug.trim().length === 0) {
-      errors.push(`${prefix}.AppSlug must be a non-empty string`);
-    }
-    if (!key.startsWith(`${record.AppSlug}.`)) {
+    if (!IsCanonicalAppSlug(record.AppSlug)) {
+      errors.push(`${prefix}.AppSlug '${String(record.AppSlug)}' must be a canonical lowercase slug`);
+    } else if (!key.startsWith(`${record.AppSlug}.`)) {
       errors.push(`${prefix} key must start with '${record.AppSlug}.'`);
     }
     const normId = NormalizeUUID(record.Id);
@@ -757,7 +779,7 @@ function validateAndMergeUpstream(
 /**
  * Builds and validates the canonical `world-manifest.forms.json` document,
  * optionally composing on top of one or more upstream PascalCase manifests
- * (e.g., `core-mj`, `bizapps-common`, `bizapps-tasks`).
+ * (e.g., `core-mj`, `mj-bizapps-common`, `mj-bizapps-tasks`).
  */
 export function BuildFormsWorldManifest(options: BuildFormsWorldManifestOptions): FormsWorldManifest {
   const layer: FormsWorldManifestLayer = {
@@ -943,8 +965,9 @@ function parseCliArgs(argv: string[]): CliArgs {
   let outPath = 'world-manifest.forms.json';
   const upstreamPaths: string[] = [];
   let version: string | null = process.env.APP_VERSION ?? null;
-  const envGitSha = process.env.GIT_SHA?.trim() ?? '';
-  let gitSha = envGitSha;
+  const hasEnvGitSha = process.env.GIT_SHA !== undefined;
+  let gitSha = process.env.GIT_SHA ?? '';
+  let hasExplicitGitSha = hasEnvGitSha;
   let hasNewCommits = process.env.HAS_NEW_COMMITS_SINCE_PRIOR_EDGE !== 'false';
   let generatedAt: string | null = null;
 
@@ -956,8 +979,9 @@ function parseCliArgs(argv: string[]): CliArgs {
       upstreamPaths.push(argv[++i]);
     } else if (arg === '--version' && argv[i + 1]) {
       version = argv[++i];
-    } else if (arg === '--git-sha' && argv[i + 1]) {
+    } else if (arg === '--git-sha' && argv[i + 1] !== undefined) {
       gitSha = argv[++i];
+      hasExplicitGitSha = true;
     } else if (arg === '--generated-at' && argv[i + 1]) {
       generatedAt = argv[++i];
     } else if (arg === '--no-new-commits') {
@@ -967,11 +991,13 @@ function parseCliArgs(argv: string[]): CliArgs {
     }
   }
 
-  if (!gitSha) {
+  if (!hasExplicitGitSha) {
     process.stderr.write(
-      '[world-manifest] WARNING: GIT_SHA is unset; falling back to placeholder zero SHA. Pass --git-sha <sha> or set GIT_SHA in CI.\n',
+      '[world-manifest] WARNING: GIT_SHA is unset; falling back to placeholder zero SHA. Pass --git-sha <40-hex-sha> or set GIT_SHA in CI.\n',
     );
     gitSha = '0000000000000000000000000000000000000000';
+  } else if (!IsStrictGitSha(gitSha)) {
+    throw new Error(`Invalid GitSha '${gitSha}': must be a 40-character hexadecimal SHA`);
   }
 
   return { OutPath: outPath, UpstreamPaths: upstreamPaths, Version: version, GitSha: gitSha, HasNewCommits: hasNewCommits, GeneratedAt: generatedAt };

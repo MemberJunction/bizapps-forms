@@ -1,30 +1,30 @@
 {
   "SchemaVersion": 1,
   "Layer": {
-    "AppSlug": "bizapps-tasks",
+    "AppSlug": "mj-bizapps-tasks",
     "Version": "7.1.0",
     "GitSha": "2222222222222222222222222222222222222222",
     "HasNewCommitsSincePriorEdge": true,
     "DependsOn": [
       "core-mj",
-      "bizapps-common"
+      "mj-bizapps-common"
     ]
   },
   "Identities": {
     "tasksAssignee": {
       "UserId": "D2B20002-D0B0-4E5F-8A10-2CF000000002",
       "Email": "assignee@task-world.test",
-      "AppSlug": "bizapps-tasks",
+      "AppSlug": "mj-bizapps-tasks",
       "RoleNames": [
         "Tasks Assignee"
       ]
     }
   },
   "Records": {
-    "bizapps-tasks.tasks.website-redesign-portal-launch": {
+    "mj-bizapps-tasks.tasks.website-redesign-portal-launch": {
       "Entity": "MJ_BizApps_Tasks: Tasks",
       "Id": "33333333-3333-4333-8333-333333333333",
-      "AppSlug": "bizapps-tasks",
+      "AppSlug": "mj-bizapps-tasks",
       "KeyFields": {
         "Name": "Website Redesign & Portal Launch"
       },
@@ -51,13 +51,13 @@
   ],
   "Layers": [
     {
-      "AppSlug": "bizapps-tasks",
+      "AppSlug": "mj-bizapps-tasks",
       "Version": "7.1.0",
       "GitSha": "2222222222222222222222222222222222222222",
       "HasNewCommitsSincePriorEdge": true,
       "DependsOn": [
         "core-mj",
-        "bizapps-common"
+        "mj-bizapps-common"
       ]
     }
   ],

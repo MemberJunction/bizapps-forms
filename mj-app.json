@@ -74,6 +74,15 @@
     "visibility": "public",
     "sourceDirectory": "packages"
   },
+  "certification": {
+    "suiteNames": [
+      "Forms Integration"
+    ],
+    "worldSeedScript": "scripts/seed-more-cheese-forms.mjs",
+    "worldManifestPath": "world-manifest.forms.json",
+    "regressionSuiteName": "Forms Regression",
+    "uiRegressionEnabled": true
+  },
   "categories": [
     "Forms",
     "Surveys",

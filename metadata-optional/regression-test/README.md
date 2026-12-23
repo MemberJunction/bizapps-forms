@@ -1,13 +1,13 @@
 # MJ Forms Regression Test Metadata (Optional)
 
-Native `MJ: Tests` (`Computer Use`) UI regression definitions for Release Fortress Layer 3b (`bizapps-forms`). Kept under `metadata-optional/` so standard Open App installs do not load test records by default.
+Native `MJ: Tests` (`Computer Use`) UI regression definitions for Release Fortress Layer 3b (`mj-bizapps-forms`). Kept under `metadata-optional/` so standard Open App installs do not load test records by default.
 
 ## Placeholder Grammar
 
 All `REG-FORMS-*.json` files use the locked MemberJunction `ResolveWorldVariables` grammar against the PascalCase `WorldManifest` v1 emitted by `IT-FORMS-0001` (`world-manifest.forms.json`):
 
-- Record ID: `{{world.records.bizapps-forms.<bucket>.<slug>}}`
-- Record Name: `{{world.records.bizapps-forms.<bucket>.<slug>.KeyFields.Name}}`
+- Record ID: `{{world.records.mj-bizapps-forms.<bucket>.<slug>}}`
+- Record Name: `{{world.records.mj-bizapps-forms.<bucket>.<slug>.KeyFields.Name}}`
 
 ## Records
 
