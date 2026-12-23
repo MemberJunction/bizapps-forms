@@ -61,9 +61,9 @@ async function importPkg(specifier) {
   }
 }
 
-// Load .env from repo root, workspace root, or MJ sibling if DB_DATABASE not already set
+// Load .env from repo root, workspace root, or MJ sibling if neither DB_DATABASE nor PG_DATABASE is already set
 function loadEnvIfNeeded() {
-  if (process.env.DB_DATABASE) return;
+  if (process.env.DB_DATABASE || process.env.PG_DATABASE) return;
   const candidates = [
     join(repoRoot, '.env'),
     join(repoRoot, '..', '.env'),
@@ -81,7 +81,7 @@ function loadEnvIfNeeded() {
       }
       process.env[m[1]] = val;
     }
-    if (process.env.DB_DATABASE) return;
+    if (process.env.DB_DATABASE || process.env.PG_DATABASE) return;
   }
 }
 
@@ -222,34 +222,190 @@ const ICF_PEOPLE = [
   { id: '1CF00200-0000-4000-8000-000000000011', first: 'Catarina', last: 'Silva', email: 'catarina.silva@morecheese.org', title: 'External Respondent', orgId: ICF_ORGS[6].id },
 ];
 
-async function connect() {
+function firstNonEmpty(...values) {
+  for (const value of values) {
+    if (typeof value === 'string' && value.trim() !== '') {
+      return value.trim();
+    }
+  }
+  return undefined;
+}
+
+function parsePort(raw, defaultPort, label) {
+  if (raw === undefined || raw === null || String(raw).trim() === '') {
+    return defaultPort;
+  }
+  const trimmed = String(raw).trim();
+  if (!/^\d+$/.test(trimmed)) {
+    throw new Error(`Invalid port value '${raw}' for ${label}. Expected a positive integer (1-65535).`);
+  }
+  const parsed = Number.parseInt(trimmed, 10);
+  if (parsed < 1 || parsed > 65535) {
+    throw new Error(`Invalid port value '${raw}' for ${label}. Expected a positive integer (1-65535).`);
+  }
+  return parsed;
+}
+
+/**
+ * Resolves the database platform from `DB_PLATFORM`.
+ * - `sqlserver` / `mssql` / unset (empty or whitespace) -> `'sqlserver'`
+ * - `postgresql` / `postgres` / `pg` -> `'postgresql'`
+ * - Anything else throws explicitly.
+ */
+export function resolveDbPlatform(env = process.env) {
+  const raw = env.DB_PLATFORM;
+  if (raw === undefined || raw === null || String(raw).trim() === '') {
+    return 'sqlserver';
+  }
+  const normalized = String(raw).trim().toLowerCase();
+  switch (normalized) {
+    case 'sqlserver':
+    case 'mssql':
+      return 'sqlserver';
+    case 'postgresql':
+    case 'postgres':
+    case 'pg':
+      return 'postgresql';
+    default:
+      throw new Error(
+        `Unsupported DB_PLATFORM value '${raw}'. Expected one of: sqlserver, mssql, postgresql, postgres, pg.`,
+      );
+  }
+}
+
+/**
+ * Resolves connection settings for the selected platform.
+ * For PostgreSQL, prefers `PG_*` variables and falls back to `DB_*` (matching MJ convention).
+ */
+export function resolveConnectionConfig(env = process.env) {
+  const platform = resolveDbPlatform(env);
+  const schemaName = firstNonEmpty(env.MJ_CORE_SCHEMA) ?? '__mj';
+  if (platform === 'postgresql') {
+    return {
+      platform,
+      host: firstNonEmpty(env.PG_HOST, env.DB_HOST) ?? 'localhost',
+      port: parsePort(firstNonEmpty(env.PG_PORT, env.DB_PORT), 5432, 'PG_PORT/DB_PORT'),
+      database: firstNonEmpty(env.PG_DATABASE, env.DB_DATABASE) ?? '',
+      user: firstNonEmpty(env.PG_USERNAME, env.DB_USERNAME) ?? 'postgres',
+      password: env.PG_PASSWORD || env.DB_PASSWORD || '',
+      schemaName,
+    };
+  }
+  return {
+    platform,
+    host: firstNonEmpty(env.DB_HOST) ?? 'localhost',
+    port: parsePort(firstNonEmpty(env.DB_PORT), 1433, 'DB_PORT'),
+    database: env.DB_DATABASE,
+    user: env.DB_USERNAME,
+    password: env.DB_PASSWORD,
+    schemaName,
+  };
+}
+
+function defaultLoadMssql() {
   const sqlProviderEntry = resolveFromSearchPaths('@memberjunction/sqlserver-dataprovider');
-  const sql = createRequire(sqlProviderEntry)('mssql');
+  return createRequire(sqlProviderEntry)('mssql');
+}
+
+async function registerEntitySubclasses(loadPackage) {
+  // Register entity subclasses so BaseEntity validations & custom logic run cleanly
+  try {
+    const formsEnt = await loadPackage('@mj-biz-apps/forms-entities');
+    void formsEnt;
+  } catch { /* fallback to generic BaseEntity if not built */ }
+  try {
+    const commonEnt = await loadPackage('@mj-biz-apps/common-entities');
+    void commonEnt;
+  } catch { /* optional */ }
+}
+
+async function connectPostgreSQL(config, loadPackage) {
+  await registerEntitySubclasses(loadPackage);
+  const { PostgreSQLDataProvider, PostgreSQLProviderConfigData } = await loadPackage(
+    '@memberjunction/postgresql-dataprovider',
+  );
+  const { SetProvider } = await loadPackage('@memberjunction/core');
+  const { UserCache } = await loadPackage('@memberjunction/generic-database-provider');
+
+  const configData = new PostgreSQLProviderConfigData(
+    {
+      Host: config.host,
+      Port: config.port,
+      Database: config.database,
+      User: config.user,
+      Password: config.password,
+      MaxConnections: 10,
+      MinConnections: 1,
+      StatementTimeoutMs: 60_000,
+      MJCoreSchemaName: config.schemaName,
+    },
+    config.schemaName,
+  );
+
+  const provider = new PostgreSQLDataProvider();
+  const ok = await provider.Config(configData);
+  if (!ok) {
+    throw new Error('PostgreSQLDataProvider.Config failed');
+  }
+  SetProvider(provider);
+  await UserCache.Instance.Refresh(provider);
+
+  const pool = provider.DatabaseConnection;
+  return {
+    platform: 'postgresql',
+    provider,
+    pool,
+    users: UserCache.Users,
+    close: async () => {
+      if (pool && typeof pool.end === 'function') {
+        await pool.end();
+      }
+    },
+  };
+}
+
+async function connectSQLServer(config, loadPackage, loadMssql) {
+  const sql = await loadMssql();
   const pool = await new sql.ConnectionPool({
-    server: process.env.DB_HOST ?? 'localhost',
-    port: Number(process.env.DB_PORT ?? 1433),
-    database: process.env.DB_DATABASE,
-    user: process.env.DB_USERNAME,
-    password: process.env.DB_PASSWORD,
+    server: config.host,
+    port: config.port,
+    database: config.database,
+    user: config.user,
+    password: config.password,
     options: { trustServerCertificate: true, encrypt: false },
     pool: { max: 10, min: 1 },
     requestTimeout: 60_000,
   }).connect();
 
-  // Register entity subclasses so BaseEntity validations & custom logic run cleanly
-  try {
-    const formsEnt = await importPkg('@mj-biz-apps/forms-entities');
-    void formsEnt;
-  } catch { /* fallback to generic BaseEntity if not built */ }
-  try {
-    const commonEnt = await importPkg('@mj-biz-apps/common-entities');
-    void commonEnt;
-  } catch { /* optional */ }
+  await registerEntitySubclasses(loadPackage);
 
-  const { setupSQLServerClient, SQLServerProviderConfigData, UserCache } = await importPkg('@memberjunction/sqlserver-dataprovider');
-  const provider = await setupSQLServerClient(new SQLServerProviderConfigData(pool, coreSchema));
+  const { setupSQLServerClient, SQLServerProviderConfigData, UserCache } = await loadPackage(
+    '@memberjunction/sqlserver-dataprovider',
+  );
+  const provider = await setupSQLServerClient(new SQLServerProviderConfigData(pool, config.schemaName));
   await UserCache.Instance.Refresh(provider);
-  return { provider, pool, users: UserCache.Users, close: () => pool.close() };
+  return {
+    platform: 'sqlserver',
+    provider,
+    pool,
+    users: UserCache.Users,
+    close: () => pool.close(),
+  };
+}
+
+export async function connect(options = {}) {
+  const env = options.env ?? process.env;
+  const loadPackage = options.loadPackage ?? importPkg;
+  const loadMssql = options.loadMssql ?? defaultLoadMssql;
+  const config = resolveConnectionConfig(env);
+  if (options.schemaName) {
+    config.schemaName = options.schemaName;
+  }
+
+  if (config.platform === 'postgresql') {
+    return connectPostgreSQL(config, loadPackage);
+  }
+  return connectSQLServer(config, loadPackage, loadMssql);
 }
 
 async function upsertById(provider, rv, contextUser, entityName, id, fields) {
@@ -347,8 +503,9 @@ export function emitFormsWorldManifest(options = {}) {
 }
 
 async function main() {
-  console.log(`\n=== Seeding More Cheese (ICF) Showcase for MJ Forms (DB=${process.env.DB_DATABASE}) ===\n`);
-  const runtime = await connect();
+  const dbConfig = resolveConnectionConfig();
+  console.log(`\n=== Seeding More Cheese (ICF) Showcase for MJ Forms (Platform=${dbConfig.platform}, DB=${dbConfig.database}) ===\n`);
+  const runtime = await connect({ schemaName: coreSchema });
 
   try {
     const { RunView } = await importPkg('@memberjunction/core');
