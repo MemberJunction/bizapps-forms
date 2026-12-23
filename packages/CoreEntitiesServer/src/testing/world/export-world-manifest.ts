@@ -1,0 +1,747 @@
+/**
+ * Deterministic `world-manifest.forms.json` emitter conforming to the locked
+ * MemberJunction `WorldManifest` v1 contract (STRICT PascalCase, matching
+ * `@memberjunction/testing-engine` and `bizapps-common#574`).
+ *
+ * Enforces strict non-nil RFC-4122 UUID validation on every identity and record
+ * ID, merges upstream PascalCase manifests (`core-mj`, `bizapps-common`,
+ * `bizapps-tasks`), and fails closed on schema or uniqueness violations.
+ */
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { NormalizeUUID, UUIDsEqual } from '@memberjunction/global';
+import {
+  CANONICAL_AUTOMATIONS,
+  CANONICAL_BINDINGS,
+  CANONICAL_DASHBOARDS,
+  CANONICAL_DISTRIBUTIONS,
+  CANONICAL_FORMS,
+  CANONICAL_FORM_PAGES,
+  CANONICAL_IDENTITIES,
+  CANONICAL_ORGANIZATIONS,
+  CANONICAL_PEOPLE,
+  CANONICAL_ROLES,
+  FORMS_APP_NAME,
+  FORMS_ENTITIES,
+  FORMS_WORLD_APP_SLUG,
+  FORMS_WORLD_DEPENDS_ON,
+  FORMS_WORLD_SEED_TEST_ID,
+} from './canonical-ids.js';
+
+export const WORLD_MANIFEST_SCHEMA_VERSION = 1 as const;
+export const NIL_UUID = '00000000-0000-0000-0000-000000000000';
+export const RFC4122_UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+const WORLD_PLACEHOLDER_PATTERN = /\{\{world\.([A-Za-z0-9_.-]+)\}\}/g;
+
+export type FormsWorldSecurityOperation = 'read' | 'create' | 'update' | 'delete' | 'execute';
+
+export interface FormsWorldManifestLayer {
+  AppSlug: string;
+  Version: string;
+  GitSha: string;
+  HasNewCommitsSincePriorEdge: boolean;
+  DependsOn: string[];
+}
+
+export interface FormsWorldManifestIdentity {
+  UserId: string;
+  Email: string;
+  AppSlug: string;
+  Description?: string;
+  RoleNames?: string[];
+  TenantKey?: string;
+}
+
+export type FormsWorldKeyFieldValue = string | number | boolean | null;
+
+export interface FormsWorldManifestRecord {
+  Entity: string;
+  Id: string;
+  AppSlug: string;
+  KeyFields?: Record<string, FormsWorldKeyFieldValue>;
+  CreatedByTestId?: string;
+  Scratch?: boolean;
+}
+
+export interface FormsWorldManifestSecurityExpectation {
+  Identity: string;
+  Entity: string;
+  Field?: string;
+  Operation: FormsWorldSecurityOperation;
+  Expect: 'allow' | 'deny';
+}
+
+export interface FormsWorldManifestUiCoverageEntry {
+  AppName: string;
+  DashboardOrResource?: string;
+  RequiredTestIds: string[];
+}
+
+export interface FormsWorldManifest {
+  SchemaVersion: 1;
+  Layer: FormsWorldManifestLayer;
+  Identities: Record<string, FormsWorldManifestIdentity>;
+  Records: Record<string, FormsWorldManifestRecord>;
+  SecurityExpectations: FormsWorldManifestSecurityExpectation[];
+  UiCoverageMap: FormsWorldManifestUiCoverageEntry[];
+  Layers?: FormsWorldManifestLayer[];
+  GeneratedAt: string;
+}
+
+export interface BuildFormsWorldManifestOptions {
+  Version?: string;
+  GitSha: string;
+  HasNewCommitsSincePriorEdge?: boolean;
+  GeneratedAt?: string;
+  UpstreamManifest?: FormsWorldManifest;
+  UpstreamManifests?: FormsWorldManifest[];
+}
+
+export interface FormsManifestValidationResult {
+  Valid: boolean;
+  Errors: string[];
+}
+
+interface AppManifestFile {
+  version?: string;
+}
+
+interface FlatKeyLookupResult {
+  Found: boolean;
+  Key: string;
+  Rest: string[];
+}
+
+/**
+ * Checks whether a value is a non-nil RFC-4122 UUID (versions 1-5, RFC variant).
+ */
+export function IsStrictRFC4122UUID(value: string | null | undefined): boolean {
+  if (typeof value !== 'string') {
+    return false;
+  }
+  const trimmed = value.trim();
+  if (trimmed.length === 0 || UUIDsEqual(trimmed, NIL_UUID)) {
+    return false;
+  }
+  return RFC4122_UUID_REGEX.test(trimmed);
+}
+
+/**
+ * Resolves the repository root relative to this module (works from `src/` and `dist/`).
+ */
+export function ResolveRepoRoot(): string {
+  let dir = dirname(fileURLToPath(import.meta.url));
+  for (let depth = 0; depth < 8; depth += 1) {
+    if (existsSync(resolve(dir, 'mj-app.json'))) {
+      return dir;
+    }
+    const parent = dirname(dir);
+    if (parent === dir) {
+      break;
+    }
+    dir = parent;
+  }
+  throw new Error('Could not locate mj-app.json in parent directories');
+}
+
+/**
+ * Reads the canonical app version from `mj-app.json`, falling back to `package.json`.
+ */
+export function ReadFormsAppVersion(repoRoot: string = ResolveRepoRoot()): string {
+  for (const filename of ['mj-app.json', 'package.json']) {
+    const filePath = resolve(repoRoot, filename);
+    if (!existsSync(filePath)) {
+      continue;
+    }
+    const parsed = JSON.parse(readFileSync(filePath, 'utf8')) as AppManifestFile;
+    if (typeof parsed.version === 'string' && parsed.version.trim().length > 0) {
+      return parsed.version.trim();
+    }
+  }
+  throw new Error(`Could not read non-empty version from mj-app.json or package.json under '${repoRoot}'`);
+}
+
+function buildCanonicalIdentities(): Record<string, FormsWorldManifestIdentity> {
+  const identities: Record<string, FormsWorldManifestIdentity> = {};
+  for (const seed of CANONICAL_IDENTITIES) {
+    identities[seed.Key] = {
+      UserId: seed.UserId,
+      Email: seed.Email,
+      AppSlug: FORMS_WORLD_APP_SLUG,
+      Description: seed.Description,
+      RoleNames: [...seed.RoleNames],
+    };
+  }
+  return identities;
+}
+
+function addFormRecords(records: Record<string, FormsWorldManifestRecord>): void {
+  for (const form of CANONICAL_FORMS) {
+    records[`${FORMS_WORLD_APP_SLUG}.forms.${form.Slug}`] = {
+      Entity: FORMS_ENTITIES.Form,
+      Id: form.ID,
+      AppSlug: FORMS_WORLD_APP_SLUG,
+      KeyFields: {
+        Name: form.Name,
+        Status: form.Status,
+        RenderMode: form.RenderMode,
+        CategoryName: form.CategoryName,
+        StyleName: form.StyleName,
+        RequiresPublishApproval: form.RequiresPublishApproval,
+      },
+      CreatedByTestId: FORMS_WORLD_SEED_TEST_ID,
+      Scratch: false,
+    };
+
+    records[`${FORMS_WORLD_APP_SLUG}.formVersions.${form.VersionSlug}`] = {
+      Entity: FORMS_ENTITIES.FormVersion,
+      Id: form.VersionID,
+      AppSlug: FORMS_WORLD_APP_SLUG,
+      KeyFields: {
+        Name: `${form.Name} v1`,
+        FormID: form.ID,
+        VersionNumber: 1,
+        Status: form.VersionStatus,
+      },
+      CreatedByTestId: FORMS_WORLD_SEED_TEST_ID,
+      Scratch: false,
+    };
+  }
+}
+
+function addStructureAndDistributionRecords(records: Record<string, FormsWorldManifestRecord>): void {
+  for (const page of CANONICAL_FORM_PAGES) {
+    records[`${FORMS_WORLD_APP_SLUG}.formPages.${page.Slug}`] = {
+      Entity: FORMS_ENTITIES.FormPage,
+      Id: page.ID,
+      AppSlug: FORMS_WORLD_APP_SLUG,
+      KeyFields: {
+        Name: page.Title,
+        FormSlug: page.FormSlug,
+        DisplayOrder: page.DisplayOrder,
+      },
+      CreatedByTestId: FORMS_WORLD_SEED_TEST_ID,
+      Scratch: false,
+    };
+  }
+
+  for (const dist of CANONICAL_DISTRIBUTIONS) {
+    records[`${FORMS_WORLD_APP_SLUG}.distributions.${dist.Slug}`] = {
+      Entity: FORMS_ENTITIES.FormDistribution,
+      Id: dist.ID,
+      AppSlug: FORMS_WORLD_APP_SLUG,
+      KeyFields: {
+        Name: dist.Name,
+        Slug: dist.DistributionSlug,
+        ChannelType: dist.ChannelType,
+        Status: dist.Status,
+        MaxResponses: dist.MaxResponses,
+        ResponseCount: dist.ResponseCount,
+      },
+      CreatedByTestId: FORMS_WORLD_SEED_TEST_ID,
+      Scratch: false,
+    };
+  }
+}
+
+function addAutomationAndReferenceRecords(records: Record<string, FormsWorldManifestRecord>): void {
+  for (const binding of CANONICAL_BINDINGS) {
+    records[`${FORMS_WORLD_APP_SLUG}.entityBindings.${binding.Slug}`] = {
+      Entity: FORMS_ENTITIES.FormEntityBinding,
+      Id: binding.ID,
+      AppSlug: FORMS_WORLD_APP_SLUG,
+      KeyFields: {
+        Name: binding.Name,
+        TargetEntityName: binding.TargetEntityName,
+        Status: binding.Status,
+      },
+      CreatedByTestId: FORMS_WORLD_SEED_TEST_ID,
+      Scratch: false,
+    };
+  }
+
+  for (const automation of CANONICAL_AUTOMATIONS) {
+    records[`${FORMS_WORLD_APP_SLUG}.automations.${automation.Slug}`] = {
+      Entity: FORMS_ENTITIES.FormAutomation,
+      Id: automation.ID,
+      AppSlug: FORMS_WORLD_APP_SLUG,
+      KeyFields: {
+        Name: automation.Name,
+        TargetType: automation.TargetType,
+        Trigger: automation.Trigger,
+        ExecutionMode: automation.ExecutionMode,
+        IsActive: automation.IsActive,
+      },
+      CreatedByTestId: FORMS_WORLD_SEED_TEST_ID,
+      Scratch: false,
+    };
+  }
+
+  for (const dashboard of CANONICAL_DASHBOARDS) {
+    records[`${FORMS_WORLD_APP_SLUG}.dashboards.${dashboard.Slug}`] = {
+      Entity: FORMS_ENTITIES.Dashboard,
+      Id: dashboard.ID,
+      AppSlug: FORMS_WORLD_APP_SLUG,
+      KeyFields: { Name: dashboard.Name, DriverClass: dashboard.DriverClass },
+      CreatedByTestId: FORMS_WORLD_SEED_TEST_ID,
+      Scratch: false,
+    };
+  }
+
+  for (const role of CANONICAL_ROLES) {
+    records[`${FORMS_WORLD_APP_SLUG}.roles.${role.Slug}`] = {
+      Entity: FORMS_ENTITIES.Role,
+      Id: role.ID,
+      AppSlug: FORMS_WORLD_APP_SLUG,
+      KeyFields: { Name: role.Name },
+      CreatedByTestId: FORMS_WORLD_SEED_TEST_ID,
+      Scratch: false,
+    };
+  }
+}
+
+function addPartyRecords(records: Record<string, FormsWorldManifestRecord>): void {
+  for (const org of CANONICAL_ORGANIZATIONS) {
+    records[`${FORMS_WORLD_APP_SLUG}.organizations.${org.Slug}`] = {
+      Entity: FORMS_ENTITIES.CommonOrganization,
+      Id: org.ID,
+      AppSlug: FORMS_WORLD_APP_SLUG,
+      KeyFields: { Name: org.Name, Website: org.Website },
+      CreatedByTestId: FORMS_WORLD_SEED_TEST_ID,
+      Scratch: false,
+    };
+  }
+
+  for (const person of CANONICAL_PEOPLE) {
+    records[`${FORMS_WORLD_APP_SLUG}.people.${person.Slug}`] = {
+      Entity: FORMS_ENTITIES.CommonPerson,
+      Id: person.ID,
+      AppSlug: FORMS_WORLD_APP_SLUG,
+      KeyFields: {
+        Name: `${person.FirstName} ${person.LastName}`,
+        FirstName: person.FirstName,
+        LastName: person.LastName,
+        Email: person.Email,
+        Title: person.Title,
+        OrganizationID: person.OrganizationID,
+      },
+      CreatedByTestId: FORMS_WORLD_SEED_TEST_ID,
+      Scratch: false,
+    };
+  }
+}
+
+function buildCanonicalRecords(): Record<string, FormsWorldManifestRecord> {
+  const records: Record<string, FormsWorldManifestRecord> = {};
+  addFormRecords(records);
+  addStructureAndDistributionRecords(records);
+  addAutomationAndReferenceRecords(records);
+  addPartyRecords(records);
+  return records;
+}
+
+function buildSecurityExpectations(): FormsWorldManifestSecurityExpectation[] {
+  return [
+    { Identity: 'formsOwner', Entity: FORMS_ENTITIES.Form, Operation: 'read', Expect: 'allow' },
+    { Identity: 'formsOwner', Entity: FORMS_ENTITIES.FormDistribution, Operation: 'read', Expect: 'allow' },
+    { Identity: 'formsOwner', Entity: FORMS_ENTITIES.FormResponse, Operation: 'read', Expect: 'allow' },
+    { Identity: 'formsOwner', Entity: FORMS_ENTITIES.FormAutomationRun, Operation: 'read', Expect: 'allow' },
+    { Identity: 'formsAuthor', Entity: FORMS_ENTITIES.Form, Operation: 'read', Expect: 'allow' },
+    { Identity: 'formsAuthor', Entity: FORMS_ENTITIES.Form, Operation: 'create', Expect: 'allow' },
+    { Identity: 'formsRespondent', Entity: FORMS_ENTITIES.Form, Operation: 'read', Expect: 'deny' },
+    { Identity: 'formsRespondent', Entity: FORMS_ENTITIES.FormVersion, Operation: 'read', Expect: 'deny' },
+    { Identity: 'formsRespondent', Entity: FORMS_ENTITIES.FormAutomation, Operation: 'read', Expect: 'deny' },
+    { Identity: 'formsRespondent', Entity: FORMS_ENTITIES.FormEntityBinding, Operation: 'read', Expect: 'deny' },
+    { Identity: 'formsRespondent', Entity: FORMS_ENTITIES.FormResponse, Operation: 'update', Expect: 'deny' },
+    { Identity: 'formsRespondent', Entity: FORMS_ENTITIES.FormResponse, Operation: 'delete', Expect: 'deny' },
+    { Identity: 'formsAutomationService', Entity: FORMS_ENTITIES.Form, Operation: 'read', Expect: 'allow' },
+    { Identity: 'formsAutomationService', Entity: FORMS_ENTITIES.FormResponse, Operation: 'read', Expect: 'allow' },
+    { Identity: 'formsAutomationService', Entity: FORMS_ENTITIES.FormUpload, Operation: 'create', Expect: 'deny' },
+  ];
+}
+
+function buildUiCoverageMap(): FormsWorldManifestUiCoverageEntry[] {
+  return [
+    {
+      AppName: FORMS_APP_NAME,
+      DashboardOrResource: 'FormsHomeDashboard',
+      RequiredTestIds: ['REG-FORMS-0001'],
+    },
+    {
+      AppName: FORMS_APP_NAME,
+      DashboardOrResource: 'FormsReportingDashboard',
+      RequiredTestIds: ['REG-FORMS-0002'],
+    },
+  ];
+}
+
+function validateLayer(layer: FormsWorldManifestLayer, label: string, errors: string[]): void {
+  if (!layer.AppSlug || layer.AppSlug.trim().length === 0) {
+    errors.push(`${label}.AppSlug must be a non-empty string`);
+  }
+  if (!layer.Version || layer.Version.trim().length === 0) {
+    errors.push(`${label}.Version must be a non-empty string`);
+  }
+  if (!layer.GitSha || layer.GitSha.trim().length === 0) {
+    errors.push(`${label}.GitSha must be a non-empty string`);
+  }
+  if (typeof layer.HasNewCommitsSincePriorEdge !== 'boolean') {
+    errors.push(`${label}.HasNewCommitsSincePriorEdge must be a boolean`);
+  }
+  if (!Array.isArray(layer.DependsOn)) {
+    errors.push(`${label}.DependsOn must be an array`);
+  }
+}
+
+function validateIdentities(
+  identities: Record<string, FormsWorldManifestIdentity>,
+  errors: string[],
+): void {
+  const seenIds = new Set<string>();
+  for (const [key, identity] of Object.entries(identities)) {
+    const prefix = `Identities.${key}`;
+    if (!IsStrictRFC4122UUID(identity.UserId)) {
+      errors.push(`${prefix}.UserId '${identity.UserId}' must be a non-nil RFC-4122 UUID`);
+      continue;
+    }
+    const norm = NormalizeUUID(identity.UserId);
+    if (seenIds.has(norm)) {
+      errors.push(`${prefix}.UserId '${identity.UserId}' duplicates another identity UUID`);
+    }
+    seenIds.add(norm);
+    if (!identity.Email || identity.Email.trim().length === 0) {
+      errors.push(`${prefix}.Email must be a non-empty string`);
+    }
+    if (!identity.AppSlug || identity.AppSlug.trim().length === 0) {
+      errors.push(`${prefix}.AppSlug must be a non-empty string`);
+    }
+  }
+}
+
+function validateRecords(
+  records: Record<string, FormsWorldManifestRecord>,
+  errors: string[],
+): void {
+  const idsByEntity = new Map<string, Map<string, string>>();
+  for (const [key, record] of Object.entries(records)) {
+    const prefix = `Records.${key}`;
+    if (!record.Entity || record.Entity.trim().length === 0) {
+      errors.push(`${prefix}.Entity must be a non-empty string`);
+      continue;
+    }
+    if (!IsStrictRFC4122UUID(record.Id)) {
+      errors.push(`${prefix}.Id '${record.Id}' must be a non-nil RFC-4122 UUID`);
+      continue;
+    }
+    if (!record.AppSlug || record.AppSlug.trim().length === 0) {
+      errors.push(`${prefix}.AppSlug must be a non-empty string`);
+    }
+    if (!key.startsWith(`${record.AppSlug}.`)) {
+      errors.push(`${prefix} key must start with '${record.AppSlug}.'`);
+    }
+    const normId = NormalizeUUID(record.Id);
+    const entityMap = idsByEntity.get(record.Entity) ?? new Map<string, string>();
+    const existing = entityMap.get(normId);
+    if (existing !== undefined) {
+      errors.push(`${prefix}.Id '${record.Id}' duplicates '${existing}' within entity '${record.Entity}'`);
+    } else {
+      entityMap.set(normId, key);
+      idsByEntity.set(record.Entity, entityMap);
+    }
+  }
+}
+
+function validateUiCoverage(entries: FormsWorldManifestUiCoverageEntry[], errors: string[]): void {
+  if (!Array.isArray(entries)) {
+    errors.push('UiCoverageMap must be an array');
+    return;
+  }
+  entries.forEach((entry, idx) => {
+    if (!entry.AppName || entry.AppName.trim().length === 0) {
+      errors.push(`UiCoverageMap[${idx}].AppName must be a non-empty string`);
+    }
+    if (!Array.isArray(entry.RequiredTestIds) || entry.RequiredTestIds.length === 0) {
+      errors.push(`UiCoverageMap[${idx}].RequiredTestIds must be a non-empty array`);
+    }
+  });
+}
+
+/**
+ * Validates a `FormsWorldManifest` against the locked PascalCase v1 contract.
+ */
+export function ValidateFormsWorldManifest(manifest: FormsWorldManifest): FormsManifestValidationResult {
+  const errors: string[] = [];
+  if (manifest.SchemaVersion !== WORLD_MANIFEST_SCHEMA_VERSION) {
+    errors.push(`SchemaVersion must be ${WORLD_MANIFEST_SCHEMA_VERSION}`);
+  }
+  validateLayer(manifest.Layer, 'Layer', errors);
+  validateIdentities(manifest.Identities, errors);
+  validateRecords(manifest.Records, errors);
+  validateUiCoverage(manifest.UiCoverageMap, errors);
+  if (manifest.Layers) {
+    manifest.Layers.forEach((layer, idx) => validateLayer(layer, `Layers[${idx}]`, errors));
+  }
+  if (!manifest.GeneratedAt || Number.isNaN(Date.parse(manifest.GeneratedAt))) {
+    errors.push('GeneratedAt must be a valid ISO-8601 timestamp');
+  }
+  return { Valid: errors.length === 0, Errors: errors };
+}
+
+function mergeLayers(
+  upstreams: readonly FormsWorldManifest[],
+  currentLayer: FormsWorldManifestLayer,
+): FormsWorldManifestLayer[] {
+  const layers: FormsWorldManifestLayer[] = [];
+  const seen = new Set<string>();
+  for (const upstream of upstreams) {
+    const source = upstream.Layers ?? [upstream.Layer];
+    for (const layer of source) {
+      if (!seen.has(layer.AppSlug)) {
+        layers.push({ ...layer, DependsOn: [...layer.DependsOn] });
+        seen.add(layer.AppSlug);
+      }
+    }
+  }
+  if (!seen.has(currentLayer.AppSlug)) {
+    layers.push({ ...currentLayer, DependsOn: [...currentLayer.DependsOn] });
+  }
+  return layers;
+}
+
+/**
+ * Builds and validates the canonical `world-manifest.forms.json` document,
+ * optionally composing on top of one or more upstream PascalCase manifests
+ * (e.g., `core-mj`, `bizapps-common`, `bizapps-tasks`).
+ */
+export function BuildFormsWorldManifest(options: BuildFormsWorldManifestOptions): FormsWorldManifest {
+  const layer: FormsWorldManifestLayer = {
+    AppSlug: FORMS_WORLD_APP_SLUG,
+    Version: options.Version ?? ReadFormsAppVersion(),
+    GitSha: options.GitSha,
+    HasNewCommitsSincePriorEdge: options.HasNewCommitsSincePriorEdge ?? true,
+    DependsOn: [...FORMS_WORLD_DEPENDS_ON],
+  };
+
+  const upstreams: FormsWorldManifest[] = [
+    ...(options.UpstreamManifest ? [options.UpstreamManifest] : []),
+    ...(options.UpstreamManifests ?? []),
+  ];
+
+  const identities: Record<string, FormsWorldManifestIdentity> = {};
+  const records: Record<string, FormsWorldManifestRecord> = {};
+  const securityExpectations: FormsWorldManifestSecurityExpectation[] = [];
+  const uiCoverageMap: FormsWorldManifestUiCoverageEntry[] = [];
+
+  for (const upstream of upstreams) {
+    Object.assign(identities, upstream.Identities);
+    Object.assign(records, upstream.Records);
+    securityExpectations.push(...upstream.SecurityExpectations);
+    uiCoverageMap.push(...upstream.UiCoverageMap);
+  }
+
+  Object.assign(identities, buildCanonicalIdentities());
+  Object.assign(records, buildCanonicalRecords());
+  securityExpectations.push(...buildSecurityExpectations());
+  uiCoverageMap.push(...buildUiCoverageMap());
+
+  const manifest: FormsWorldManifest = {
+    SchemaVersion: WORLD_MANIFEST_SCHEMA_VERSION,
+    Layer: layer,
+    Identities: identities,
+    Records: records,
+    SecurityExpectations: securityExpectations,
+    UiCoverageMap: uiCoverageMap,
+    Layers: mergeLayers(upstreams, layer),
+    GeneratedAt: options.GeneratedAt ?? new Date().toISOString(),
+  };
+
+  const validation = ValidateFormsWorldManifest(manifest);
+  if (!validation.Valid) {
+    throw new Error(`Invalid FormsWorldManifest: ${validation.Errors.join('; ')}`);
+  }
+  return manifest;
+}
+
+/**
+ * Loads and validates an upstream PascalCase `WorldManifest` JSON file.
+ */
+export function LoadUpstreamManifest(filePath: string): FormsWorldManifest {
+  const parsed = JSON.parse(readFileSync(filePath, 'utf8')) as FormsWorldManifest;
+  const validation = ValidateFormsWorldManifest(parsed);
+  if (!validation.Valid) {
+    throw new Error(`Invalid upstream manifest at '${filePath}': ${validation.Errors.join('; ')}`);
+  }
+  return parsed;
+}
+
+function sortRecordMap<T>(map: Record<string, T>): Record<string, T> {
+  const sorted: Record<string, T> = {};
+  for (const key of Object.keys(map).sort()) {
+    sorted[key] = map[key];
+  }
+  return sorted;
+}
+
+/**
+ * Serializes a manifest deterministically with sorted identity and record keys.
+ */
+export function SerializeWorldManifest(manifest: FormsWorldManifest): string {
+  const normalized: FormsWorldManifest = {
+    SchemaVersion: manifest.SchemaVersion,
+    Layer: manifest.Layer,
+    Identities: sortRecordMap(manifest.Identities),
+    Records: sortRecordMap(manifest.Records),
+    SecurityExpectations: manifest.SecurityExpectations,
+    UiCoverageMap: manifest.UiCoverageMap,
+    ...(manifest.Layers ? { Layers: manifest.Layers } : {}),
+    GeneratedAt: manifest.GeneratedAt,
+  };
+  return `${JSON.stringify(normalized, null, 2)}\n`;
+}
+
+/**
+ * Writes the serialized `world-manifest.forms.json` document to disk.
+ */
+export function WriteFormsWorldManifest(outputPath: string, manifest: FormsWorldManifest): void {
+  const absPath = resolve(outputPath);
+  mkdirSync(dirname(absPath), { recursive: true });
+  writeFileSync(absPath, SerializeWorldManifest(manifest), 'utf8');
+}
+
+function matchFlatKey(keys: readonly string[], segments: readonly string[]): FlatKeyLookupResult | null {
+  for (let len = segments.length; len >= 1; len -= 1) {
+    const candidate = segments.slice(0, len).join('.');
+    if (keys.includes(candidate)) {
+      return { Found: true, Key: candidate, Rest: segments.slice(len) };
+    }
+  }
+  return null;
+}
+
+function lookupCaseInsensitive(obj: Record<string, FormsWorldKeyFieldValue | string | boolean | number | null | undefined>, key: string): FormsWorldKeyFieldValue | undefined {
+  const lower = key.toLowerCase();
+  for (const [k, v] of Object.entries(obj)) {
+    if (k.toLowerCase() === lower) {
+      return v;
+    }
+  }
+  return undefined;
+}
+
+function resolveRecordPlaceholder(manifest: FormsWorldManifest, segments: readonly string[]): string | undefined {
+  const match = matchFlatKey(Object.keys(manifest.Records), segments);
+  if (!match) {
+    return undefined;
+  }
+  const record = manifest.Records[match.Key];
+  if (match.Rest.length === 0) {
+    return record.Id;
+  }
+  const [first, second] = match.Rest;
+  if (match.Rest.length === 1) {
+    const lower = first.toLowerCase();
+    if (lower === 'id') return record.Id;
+    if (lower === 'entity') return record.Entity;
+    if (lower === 'appslug') return record.AppSlug;
+    return undefined;
+  }
+  if (match.Rest.length === 2 && first.toLowerCase() === 'keyfields' && record.KeyFields) {
+    const val = lookupCaseInsensitive(record.KeyFields, second);
+    return val === undefined || val === null ? undefined : String(val);
+  }
+  return undefined;
+}
+
+/**
+ * Resolves `{{world.records.<key>}}` and `{{world.records.<key>.KeyFields.<field>}}`
+ * placeholders matching MemberJunction's `ResolveWorldVariables` grammar.
+ * Throws when any placeholder cannot be resolved.
+ */
+export function ResolveFormsWorldVariables(template: string, manifest: FormsWorldManifest): string {
+  return template.replace(WORLD_PLACEHOLDER_PATTERN, (_match, dottedPath: string) => {
+    const segments = dottedPath.split('.');
+    const head = segments[0]?.toLowerCase();
+    const rest = segments.slice(1);
+    if (head === 'records' && rest.length > 0) {
+      const value = resolveRecordPlaceholder(manifest, rest);
+      if (value !== undefined) {
+        return value;
+      }
+    }
+    throw new Error(`Unresolved world manifest variable '{{world.${dottedPath}}}'`);
+  });
+}
+
+interface CliArgs {
+  OutPath: string;
+  UpstreamPaths: string[];
+  Version: string | null;
+  GitSha: string;
+  HasNewCommits: boolean;
+  GeneratedAt: string | null;
+}
+
+function parseCliArgs(argv: string[]): CliArgs {
+  let outPath = 'world-manifest.forms.json';
+  const upstreamPaths: string[] = [];
+  let version: string | null = process.env.APP_VERSION ?? null;
+  const envGitSha = process.env.GIT_SHA?.trim() ?? '';
+  let gitSha = envGitSha;
+  let hasNewCommits = process.env.HAS_NEW_COMMITS_SINCE_PRIOR_EDGE !== 'false';
+  let generatedAt: string | null = null;
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--out' && argv[i + 1]) {
+      outPath = argv[++i];
+    } else if (arg === '--upstream' && argv[i + 1]) {
+      upstreamPaths.push(argv[++i]);
+    } else if (arg === '--version' && argv[i + 1]) {
+      version = argv[++i];
+    } else if (arg === '--git-sha' && argv[i + 1]) {
+      gitSha = argv[++i];
+    } else if (arg === '--generated-at' && argv[i + 1]) {
+      generatedAt = argv[++i];
+    } else if (arg === '--no-new-commits') {
+      hasNewCommits = false;
+    } else {
+      throw new Error(`Unknown or incomplete argument: ${arg}`);
+    }
+  }
+
+  if (!gitSha) {
+    process.stderr.write(
+      '[world-manifest] WARNING: GIT_SHA is unset; falling back to placeholder zero SHA. Pass --git-sha <sha> or set GIT_SHA in CI.\n',
+    );
+    gitSha = '0000000000000000000000000000000000000000';
+  }
+
+  return { OutPath: outPath, UpstreamPaths: upstreamPaths, Version: version, GitSha: gitSha, HasNewCommits: hasNewCommits, GeneratedAt: generatedAt };
+}
+
+function isCliEntry(): boolean {
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (isCliEntry()) {
+  const args = parseCliArgs(process.argv.slice(2));
+  const upstreams = args.UpstreamPaths.map((p) => LoadUpstreamManifest(p));
+  const manifest = BuildFormsWorldManifest({
+    Version: args.Version ?? ReadFormsAppVersion(),
+    GitSha: args.GitSha,
+    HasNewCommitsSincePriorEdge: args.HasNewCommits,
+    GeneratedAt: args.GeneratedAt ?? undefined,
+    UpstreamManifests: upstreams,
+  });
+  WriteFormsWorldManifest(args.OutPath, manifest);
+  process.stdout.write(
+    `Wrote ${args.OutPath} (${Object.keys(manifest.Records).length} records, ${Object.keys(manifest.Identities).length} identities)\n`,
+  );
+}

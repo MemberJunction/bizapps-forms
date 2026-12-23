@@ -48,6 +48,7 @@
     "check:seed-cadence": "node scripts/check-release-seed-cadence.mjs",
     "check:host-truth": "node scripts/check-host-truth-codegen.mjs",
     "check:host-truth:test": "node --test scripts/check-host-truth-codegen.spec.mjs",
+    "check:test-ids": "node ./.github/scripts/check-test-ids.mjs",
     "smoke:respondent": "node smoke/respondent-path.mjs",
     "smoke:ownership": "node smoke/session-ownership-path.mjs",
     "smoke:scope": "node smoke/respondent-scope-path.mjs",

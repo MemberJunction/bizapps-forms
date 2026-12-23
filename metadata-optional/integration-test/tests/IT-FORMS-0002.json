@@ -1,0 +1,55 @@
+[
+  {
+    "primaryKey": {
+      "ID": "F170B528-8340-447F-BC18-0949BCAE0BE2"
+    },
+    "fields": {
+      "Name": "IT-FORMS-0002 - Form Schema & Submission Round-Trip",
+      "Description": "Exercises the full MJ Forms authoring-to-submission lifecycle against a live MJAPI instance: create a temporary Form with a Page and conditional FormQuestion, publish an immutable FormVersion snapshot via buildPublishedDefinition, create an active PublicLink Distribution, persist a FormResponse with typed FormResponseAnswer rows, verify GraphQL RunDynamicView readback, and cleanly delete all temporary records. Note: Configuration.checks entry 'forms-submission-roundtrip' is newly declared as a declarative MJ: Tests descriptor (not yet a registered IntegrationTestDriver bundle); the executable implementation currently lives in test-harnesses/integration-live.mjs checks L1, L2, and L3.",
+      "TypeID": "@lookup:MJ: Test Types.Name=Integration Test",
+      "Status": "Active",
+      "Tags": "release-fortress,integration-test,roundtrip,submission,bizapps-forms",
+      "InputDefinition": {
+        "worldManifestInput": "world-manifest.forms.json",
+        "harnessScript": "test-harnesses/integration-live.mjs",
+        "executedChecks": [
+          "L1",
+          "L2",
+          "L3"
+        ]
+      },
+      "ExpectedOutcomes": {
+        "summary": "Temporary Form, FormPage, conditional FormQuestion, published FormVersion snapshot, active FormDistribution, FormResponse, and 2 typed FormResponseAnswer rows persist, read back identically over GraphQL RunDynamicView, and tear down cleanly with zero leaked records.",
+        "checksPassed": [
+          "L1",
+          "L2",
+          "L3"
+        ],
+        "leakedRecordCount": 0
+      },
+      "Configuration": {
+        "testId": "IT-FORMS-0002",
+        "tier": "deterministic",
+        "transport": "server",
+        "noTeardown": false,
+        "requiresWorldManifest": "world-manifest.forms.json",
+        "dependsOnTests": [
+          "IT-FORMS-0001"
+        ],
+        "harnessScript": "test-harnesses/integration-live.mjs",
+        "bundleRegistrationStatus": "declarative-descriptor-pending-driver-bundle",
+        "checks": [
+          {
+            "type": "forms-submission-roundtrip",
+            "config": {
+              "verifyGraphQLReadback": true,
+              "verifyCleanTeardown": true,
+              "verifyConditionalQuestionRule": true,
+              "verifyPublishedSnapshot": true
+            }
+          }
+        ]
+      }
+    }
+  }
+]

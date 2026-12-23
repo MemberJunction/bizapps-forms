@@ -6,3 +6,5 @@
 export * from './fake-provider.js';
 export * from './write-through-entity.js';
 export * from './forms-world.js';
+export * from './world/canonical-ids.js';
+export * from './world/export-world-manifest.js';

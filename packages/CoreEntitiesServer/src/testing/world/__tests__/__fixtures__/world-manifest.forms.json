@@ -1,0 +1,868 @@
+{
+  "SchemaVersion": 1,
+  "Layer": {
+    "AppSlug": "bizapps-forms",
+    "Version": "7.1.0",
+    "GitSha": "7c47233c00000000000000000000000000000000",
+    "HasNewCommitsSincePriorEdge": true,
+    "DependsOn": [
+      "core-mj",
+      "bizapps-common",
+      "bizapps-tasks"
+    ]
+  },
+  "Identities": {
+    "formsAuthor": {
+      "UserId": "C1A10001-D0B0-4E5F-8A10-1CF000000002",
+      "Email": "bianca.fonseca@morecheese.org",
+      "AppSlug": "bizapps-forms",
+      "Description": "Master Affineur & Forms Author (internal UI role)",
+      "RoleNames": [
+        "UI"
+      ]
+    },
+    "formsAutomationService": {
+      "UserId": "9F2B7C41-6E8D-4A53-B1F0-3C7D5E9A2B84",
+      "Email": "forms-automation@localhost.invalid",
+      "AppSlug": "bizapps-forms",
+      "Description": "Shipped MJ Forms automation service principal (metadata/users/.users.json)",
+      "RoleNames": [
+        "Forms Automation Runner"
+      ]
+    },
+    "formsOwner": {
+      "UserId": "C1A10001-D0B0-4E5F-8A10-1CF000000001",
+      "Email": "claire.dubois@morecheese.org",
+      "AppSlug": "bizapps-forms",
+      "Description": "Managing Director, International Cheese Federation (owner persona)",
+      "RoleNames": [
+        "Developer",
+        "UI",
+        "Integration"
+      ]
+    },
+    "formsRespondent": {
+      "UserId": "C1A10001-D0B0-4E5F-8A10-1CF000000011",
+      "Email": "catarina.silva@morecheese.org",
+      "AppSlug": "bizapps-forms",
+      "Description": "Restricted external Form Respondent persona for RLS verification",
+      "RoleNames": [
+        "Form Respondent"
+      ]
+    }
+  },
+  "Records": {
+    "bizapps-forms.automations.wca-bind-exhibitor": {
+      "Entity": "MJ_BizApps_Forms: Form Automations",
+      "Id": "F0100008-1CF0-4000-8000-000000000001",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Bind Exhibitor to ICF People Directory",
+        "TargetType": "EntityBinding",
+        "Trigger": "OnComplete",
+        "ExecutionMode": "Sync",
+        "IsActive": true
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.automations.wca-cold-chain-task": {
+      "Entity": "MJ_BizApps_Forms: Form Automations",
+      "Id": "F0100008-1CF0-4000-8000-000000000002",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Create Geneva Cold-Chain Intake Task",
+        "TargetType": "Action",
+        "Trigger": "OnComplete",
+        "ExecutionMode": "Async",
+        "IsActive": true
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.automations.wca-sensory-scorer": {
+      "Entity": "MJ_BizApps_Forms: Form Automations",
+      "Id": "F0100008-1CF0-4000-8000-000000000003",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "AI Sensory Tasting Profile Scorer",
+        "TargetType": "Action",
+        "Trigger": "OnComplete",
+        "ExecutionMode": "Async",
+        "IsActive": true
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.dashboards.forms-home": {
+      "Entity": "MJ: Dashboards",
+      "Id": "3F8A6B12-9C4D-4E7A-B1F2-5A6D7E8C9012",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Forms",
+        "DriverClass": "FormsHomeDashboard"
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.dashboards.forms-reporting": {
+      "Entity": "MJ: Dashboards",
+      "Id": "EB23CCFD-AAF5-48BE-8B81-33A3944AD898",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Forms Reporting",
+        "DriverClass": "FormsReportingDashboard"
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.distributions.dairy-census-link": {
+      "Entity": "MJ_BizApps_Forms: Form Distributions",
+      "Id": "F0100006-1CF0-4000-8000-000000000004",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "2026 Member Creamery Census Link",
+        "Slug": "icf-dairy-census-2026",
+        "ChannelType": "PublicLink",
+        "Status": "Active",
+        "MaxResponses": 500,
+        "ResponseCount": 8
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.distributions.geneva-chapter-chair-email": {
+      "Entity": "MJ_BizApps_Forms: Form Distributions",
+      "Id": "F0100006-1CF0-4000-8000-000000000006",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Guild Chapter Chair Invitation Wave",
+        "Slug": "geneva-chairs-2026",
+        "ChannelType": "Email",
+        "Status": "Active",
+        "MaxResponses": 50,
+        "ResponseCount": 3
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.distributions.geneva-congress-link": {
+      "Entity": "MJ_BizApps_Forms: Form Distributions",
+      "Id": "F0100006-1CF0-4000-8000-000000000005",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Geneva Congress Registration Link",
+        "Slug": "geneva-congress-2026",
+        "ChannelType": "PublicLink",
+        "Status": "Active",
+        "MaxResponses": 300,
+        "ResponseCount": 6
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.distributions.lyon-symposium-closed": {
+      "Entity": "MJ_BizApps_Forms: Form Distributions",
+      "Id": "F0100006-1CF0-4000-8000-000000000007",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Lyon 2025 Attendee Survey (Closed)",
+        "Slug": "lyon-symposium-2025",
+        "ChannelType": "Email",
+        "Status": "Closed",
+        "MaxResponses": 200,
+        "ResponseCount": 4
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.distributions.wca-exhibitor-portal-link": {
+      "Entity": "MJ_BizApps_Forms: Form Distributions",
+      "Id": "F0100006-1CF0-4000-8000-000000000001",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "2026 Awards Exhibitor Portal Link",
+        "Slug": "wca-2026-entries",
+        "ChannelType": "PublicLink",
+        "Status": "Active",
+        "MaxResponses": 12,
+        "ResponseCount": 10
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.distributions.wca-tasting-booth-qr": {
+      "Entity": "MJ_BizApps_Forms: Form Distributions",
+      "Id": "F0100006-1CF0-4000-8000-000000000003",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Regional Tasting Booth QR Code",
+        "Slug": "wca-2026-qr",
+        "ChannelType": "QR",
+        "Status": "Active",
+        "MaxResponses": 100,
+        "ResponseCount": 2
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.distributions.wca-website-embed": {
+      "Entity": "MJ_BizApps_Forms: Form Distributions",
+      "Id": "F0100006-1CF0-4000-8000-000000000002",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "morecheese.org Website Embed",
+        "Slug": "wca-2026-embed",
+        "ChannelType": "Embed",
+        "Status": "Active",
+        "MaxResponses": 250,
+        "ResponseCount": 4
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.entityBindings.wca-exhibitor-person": {
+      "Entity": "MJ_BizApps_Forms: Form Entity Bindings",
+      "Id": "F0100007-1CF0-4000-8000-000000000001",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Upsert ICF Exhibitor Contact into People",
+        "TargetEntityName": "MJ_BizApps_Common: People",
+        "Status": "Active"
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.formPages.audit-page-1": {
+      "Entity": "MJ_BizApps_Forms: Form Pages",
+      "Id": "F0100003-1CF0-4000-8000-000000000007",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Facility Attestation",
+        "FormSlug": "raw-milk-compliance-audit",
+        "DisplayOrder": 0
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.formPages.census-page-1": {
+      "Entity": "MJ_BizApps_Forms: Form Pages",
+      "Id": "F0100003-1CF0-4000-8000-000000000004",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Production & Grazing",
+        "FormSlug": "annual-artisan-dairy-census",
+        "DisplayOrder": 0
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.formPages.census-page-2": {
+      "Entity": "MJ_BizApps_Forms: Form Pages",
+      "Id": "F0100003-1CF0-4000-8000-000000000005",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Federation NPS & Priorities",
+        "FormSlug": "annual-artisan-dairy-census",
+        "DisplayOrder": 1
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.formPages.congress-page-1": {
+      "Entity": "MJ_BizApps_Forms: Form Pages",
+      "Id": "F0100003-1CF0-4000-8000-000000000006",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Delegate Registration",
+        "FormSlug": "geneva-congress-rsvp",
+        "DisplayOrder": 0
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.formPages.csat-page-1": {
+      "Entity": "MJ_BizApps_Forms: Form Pages",
+      "Id": "F0100003-1CF0-4000-8000-000000000008",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Symposium Feedback",
+        "FormSlug": "affineur-symposium-csat",
+        "DisplayOrder": 0
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.formPages.wca-page-1": {
+      "Entity": "MJ_BizApps_Forms: Form Pages",
+      "Id": "F0100003-1CF0-4000-8000-000000000001",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Entry Identity",
+        "FormSlug": "world-cheese-awards",
+        "DisplayOrder": 0
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.formPages.wca-page-2": {
+      "Entity": "MJ_BizApps_Forms: Form Pages",
+      "Id": "F0100003-1CF0-4000-8000-000000000002",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Milk & Affinage",
+        "FormSlug": "world-cheese-awards",
+        "DisplayOrder": 1
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.formPages.wca-page-3": {
+      "Entity": "MJ_BizApps_Forms: Form Pages",
+      "Id": "F0100003-1CF0-4000-8000-000000000003",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Cold-Chain & Judging",
+        "FormSlug": "world-cheese-awards",
+        "DisplayOrder": 2
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.formVersions.affineur-symposium-csat-v1": {
+      "Entity": "MJ_BizApps_Forms: Form Versions",
+      "Id": "F0100002-1CF0-4000-8000-000000000005",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "2025 European Affineur Symposium — Post-Event CSAT v1",
+        "FormID": "F0100001-1CF0-4000-8000-000000000005",
+        "VersionNumber": 1,
+        "Status": "Published"
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.formVersions.annual-artisan-dairy-census-v1": {
+      "Entity": "MJ_BizApps_Forms: Form Versions",
+      "Id": "F0100002-1CF0-4000-8000-000000000002",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "2026 Annual Artisan Dairy Census v1",
+        "FormID": "F0100001-1CF0-4000-8000-000000000002",
+        "VersionNumber": 1,
+        "Status": "Published"
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.formVersions.geneva-congress-rsvp-v1": {
+      "Entity": "MJ_BizApps_Forms: Form Versions",
+      "Id": "F0100002-1CF0-4000-8000-000000000003",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "World Cheese Congress Geneva — Attendee & Tasting Pass RSVP v1",
+        "FormID": "F0100001-1CF0-4000-8000-000000000003",
+        "VersionNumber": 1,
+        "Status": "Published"
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.formVersions.raw-milk-compliance-audit-v1": {
+      "Entity": "MJ_BizApps_Forms: Form Versions",
+      "Id": "F0100002-1CF0-4000-8000-000000000004",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Raw-Milk Appellation Compliance Self-Audit (ICF-STD-202) v1",
+        "FormID": "F0100001-1CF0-4000-8000-000000000004",
+        "VersionNumber": 1,
+        "Status": "InReview"
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.formVersions.world-cheese-awards-v1": {
+      "Entity": "MJ_BizApps_Forms: Form Versions",
+      "Id": "F0100002-1CF0-4000-8000-000000000001",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "2026 World Cheese Awards — Entry Intake v1",
+        "FormID": "F0100001-1CF0-4000-8000-000000000001",
+        "VersionNumber": 1,
+        "Status": "Published"
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.forms.affineur-symposium-csat": {
+      "Entity": "MJ_BizApps_Forms: Forms",
+      "Id": "F0100001-1CF0-4000-8000-000000000005",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "2025 European Affineur Symposium — Post-Event CSAT",
+        "Status": "Closed",
+        "RenderMode": "Scroll",
+        "CategoryName": "Event Feedback",
+        "StyleName": "Minimal",
+        "RequiresPublishApproval": false
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.forms.annual-artisan-dairy-census": {
+      "Entity": "MJ_BizApps_Forms: Forms",
+      "Id": "F0100001-1CF0-4000-8000-000000000002",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "2026 Annual Artisan Dairy Census",
+        "Status": "Published",
+        "RenderMode": "OneQuestion",
+        "CategoryName": "Survey",
+        "StyleName": "Forest",
+        "RequiresPublishApproval": false
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.forms.geneva-congress-rsvp": {
+      "Entity": "MJ_BizApps_Forms: Forms",
+      "Id": "F0100001-1CF0-4000-8000-000000000003",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "World Cheese Congress Geneva — Attendee & Tasting Pass RSVP",
+        "Status": "Published",
+        "RenderMode": "Scroll",
+        "CategoryName": "Registration & RSVP",
+        "StyleName": "Editorial",
+        "RequiresPublishApproval": false
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.forms.raw-milk-compliance-audit": {
+      "Entity": "MJ_BizApps_Forms: Forms",
+      "Id": "F0100001-1CF0-4000-8000-000000000004",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Raw-Milk Appellation Compliance Self-Audit (ICF-STD-202)",
+        "Status": "Draft",
+        "RenderMode": "Scroll",
+        "CategoryName": "Membership Application",
+        "StyleName": "Ocean",
+        "RequiresPublishApproval": true
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.forms.world-cheese-awards": {
+      "Entity": "MJ_BizApps_Forms: Forms",
+      "Id": "F0100001-1CF0-4000-8000-000000000001",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "2026 World Cheese Awards — Entry Intake",
+        "Status": "Published",
+        "RenderMode": "Scroll",
+        "CategoryName": "Application",
+        "StyleName": "Warm",
+        "RequiresPublishApproval": false
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.organizations.caseificio-bellini": {
+      "Entity": "MJ_BizApps_Common: Organizations",
+      "Id": "1CF00100-0000-4000-8000-000000000003",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Caseificio Bellini S.r.l.",
+        "Website": "https://bellini-dairy.morecheese.org"
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.organizations.driftless-valley": {
+      "Entity": "MJ_BizApps_Common: Organizations",
+      "Id": "1CF00100-0000-4000-8000-000000000008",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Driftless Valley Creameries",
+        "Website": "https://driftless-cheese.morecheese.org"
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.organizations.fromagerie-du-jura": {
+      "Entity": "MJ_BizApps_Common: Organizations",
+      "Id": "1CF00100-0000-4000-8000-000000000006",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Fromagerie du Jura",
+        "Website": "https://jura-caves.morecheese.org"
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.organizations.hokkaido-guild": {
+      "Entity": "MJ_BizApps_Common: Organizations",
+      "Id": "1CF00100-0000-4000-8000-000000000004",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Hokkaido Alpine Dairy Guild",
+        "Website": "https://hokkaido-guild.morecheese.org"
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.organizations.icf": {
+      "Entity": "MJ_BizApps_Common: Organizations",
+      "Id": "1CF00100-0000-4000-8000-000000000001",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "International Cheese Federation",
+        "Website": "https://morecheese.org"
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.organizations.la-mancha-real": {
+      "Entity": "MJ_BizApps_Common: Organizations",
+      "Id": "1CF00100-0000-4000-8000-000000000007",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Quesería La Mancha Real",
+        "Website": "https://lamancha-real.morecheese.org"
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.organizations.nordic-pasture": {
+      "Entity": "MJ_BizApps_Common: Organizations",
+      "Id": "1CF00100-0000-4000-8000-000000000005",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Nordic Pasture Co-op",
+        "Website": "https://nordic-pasture.morecheese.org"
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.organizations.val-disere": {
+      "Entity": "MJ_BizApps_Common: Organizations",
+      "Id": "1CF00100-0000-4000-8000-000000000002",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Val d'Isère Alpine Creamery",
+        "Website": "https://valdisere-creamery.morecheese.org"
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.people.astrid-lindqvist": {
+      "Entity": "MJ_BizApps_Common: People",
+      "Id": "1CF00200-0000-4000-8000-000000000005",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Astrid Lindqvist",
+        "FirstName": "Astrid",
+        "LastName": "Lindqvist",
+        "Email": "astrid.lindqvist@morecheese.org",
+        "Title": "Cold-Chain & Quality Director",
+        "OrganizationID": "1CF00100-0000-4000-8000-000000000005"
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.people.bianca-fonseca": {
+      "Entity": "MJ_BizApps_Common: People",
+      "Id": "1CF00200-0000-4000-8000-000000000002",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Bianca Fonseca",
+        "FirstName": "Bianca",
+        "LastName": "Fonseca",
+        "Email": "bianca.fonseca@morecheese.org",
+        "Title": "Master Affineur & Standards Chair",
+        "OrganizationID": "1CF00100-0000-4000-8000-000000000002"
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.people.catarina-silva": {
+      "Entity": "MJ_BizApps_Common: People",
+      "Id": "1CF00200-0000-4000-8000-000000000011",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Catarina Silva",
+        "FirstName": "Catarina",
+        "LastName": "Silva",
+        "Email": "catarina.silva@morecheese.org",
+        "Title": "External Respondent",
+        "OrganizationID": "1CF00100-0000-4000-8000-000000000007"
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.people.claire-dubois": {
+      "Entity": "MJ_BizApps_Common: People",
+      "Id": "1CF00200-0000-4000-8000-000000000001",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Claire Dubois",
+        "FirstName": "Claire",
+        "LastName": "Dubois",
+        "Email": "claire.dubois@morecheese.org",
+        "Title": "Managing Director",
+        "OrganizationID": "1CF00100-0000-4000-8000-000000000001"
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.people.devon-kowalski": {
+      "Entity": "MJ_BizApps_Common: People",
+      "Id": "1CF00200-0000-4000-8000-000000000008",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Devon Kowalski",
+        "FirstName": "Devon",
+        "LastName": "Kowalski",
+        "Email": "devon.kowalski@morecheese.org",
+        "Title": "Regional Chapter Coordinator",
+        "OrganizationID": "1CF00100-0000-4000-8000-000000000008"
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.people.haruto-yamamoto": {
+      "Entity": "MJ_BizApps_Common: People",
+      "Id": "1CF00200-0000-4000-8000-000000000004",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Haruto Yamamoto",
+        "FirstName": "Haruto",
+        "LastName": "Yamamoto",
+        "Email": "haruto.yamamoto@morecheese.org",
+        "Title": "Sensory Evaluation Lead",
+        "OrganizationID": "1CF00100-0000-4000-8000-000000000004"
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.people.henri-moreau": {
+      "Entity": "MJ_BizApps_Common: People",
+      "Id": "1CF00200-0000-4000-8000-000000000006",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Henri Moreau",
+        "FirstName": "Henri",
+        "LastName": "Moreau",
+        "Email": "henri.moreau@morecheese.org",
+        "Title": "Cave Master",
+        "OrganizationID": "1CF00100-0000-4000-8000-000000000006"
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.people.liam-oconnor": {
+      "Entity": "MJ_BizApps_Common: People",
+      "Id": "1CF00200-0000-4000-8000-000000000009",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Liam O'Connor",
+        "FirstName": "Liam",
+        "LastName": "O'Connor",
+        "Email": "liam.oconnor@morecheese.org",
+        "Title": "Dairy Microbiologist",
+        "OrganizationID": "1CF00100-0000-4000-8000-000000000001"
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.people.marco-bellini": {
+      "Entity": "MJ_BizApps_Common: People",
+      "Id": "1CF00200-0000-4000-8000-000000000003",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Marco Bellini",
+        "FirstName": "Marco",
+        "LastName": "Bellini",
+        "Email": "marco.bellini@morecheese.org",
+        "Title": "Head Cheesemaker",
+        "OrganizationID": "1CF00100-0000-4000-8000-000000000003"
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.people.nadia-almansoor": {
+      "Entity": "MJ_BizApps_Common: People",
+      "Id": "1CF00200-0000-4000-8000-000000000010",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Nadia Al-Mansoor",
+        "FirstName": "Nadia",
+        "LastName": "Al-Mansoor",
+        "Email": "nadia.almansoor@morecheese.org",
+        "Title": "Sustainability Auditor",
+        "OrganizationID": "1CF00100-0000-4000-8000-000000000001"
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.people.sofia-morales": {
+      "Entity": "MJ_BizApps_Common: People",
+      "Id": "1CF00200-0000-4000-8000-000000000007",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Sofia Morales",
+        "FirstName": "Sofia",
+        "LastName": "Morales",
+        "Email": "sofia.morales@morecheese.org",
+        "Title": "Export & Guild Director",
+        "OrganizationID": "1CF00100-0000-4000-8000-000000000007"
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.roles.form-respondent": {
+      "Entity": "MJ: Roles",
+      "Id": "A18E13FC-B2C1-4E77-A3D7-EE775BDE098C",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Form Respondent"
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    },
+    "bizapps-forms.roles.forms-automation-runner": {
+      "Entity": "MJ: Roles",
+      "Id": "5154187D-0AB9-4C75-A444-CFC3D10E1BC0",
+      "AppSlug": "bizapps-forms",
+      "KeyFields": {
+        "Name": "Forms Automation Runner"
+      },
+      "CreatedByTestId": "IT-FORMS-0001",
+      "Scratch": false
+    }
+  },
+  "SecurityExpectations": [
+    {
+      "Identity": "formsOwner",
+      "Entity": "MJ_BizApps_Forms: Forms",
+      "Operation": "read",
+      "Expect": "allow"
+    },
+    {
+      "Identity": "formsOwner",
+      "Entity": "MJ_BizApps_Forms: Form Distributions",
+      "Operation": "read",
+      "Expect": "allow"
+    },
+    {
+      "Identity": "formsOwner",
+      "Entity": "MJ_BizApps_Forms: Form Responses",
+      "Operation": "read",
+      "Expect": "allow"
+    },
+    {
+      "Identity": "formsOwner",
+      "Entity": "MJ_BizApps_Forms: Form Automation Runs",
+      "Operation": "read",
+      "Expect": "allow"
+    },
+    {
+      "Identity": "formsAuthor",
+      "Entity": "MJ_BizApps_Forms: Forms",
+      "Operation": "read",
+      "Expect": "allow"
+    },
+    {
+      "Identity": "formsAuthor",
+      "Entity": "MJ_BizApps_Forms: Forms",
+      "Operation": "create",
+      "Expect": "allow"
+    },
+    {
+      "Identity": "formsRespondent",
+      "Entity": "MJ_BizApps_Forms: Forms",
+      "Operation": "read",
+      "Expect": "deny"
+    },
+    {
+      "Identity": "formsRespondent",
+      "Entity": "MJ_BizApps_Forms: Form Versions",
+      "Operation": "read",
+      "Expect": "deny"
+    },
+    {
+      "Identity": "formsRespondent",
+      "Entity": "MJ_BizApps_Forms: Form Automations",
+      "Operation": "read",
+      "Expect": "deny"
+    },
+    {
+      "Identity": "formsRespondent",
+      "Entity": "MJ_BizApps_Forms: Form Entity Bindings",
+      "Operation": "read",
+      "Expect": "deny"
+    },
+    {
+      "Identity": "formsRespondent",
+      "Entity": "MJ_BizApps_Forms: Form Responses",
+      "Operation": "update",
+      "Expect": "deny"
+    },
+    {
+      "Identity": "formsRespondent",
+      "Entity": "MJ_BizApps_Forms: Form Responses",
+      "Operation": "delete",
+      "Expect": "deny"
+    },
+    {
+      "Identity": "formsAutomationService",
+      "Entity": "MJ_BizApps_Forms: Forms",
+      "Operation": "read",
+      "Expect": "allow"
+    },
+    {
+      "Identity": "formsAutomationService",
+      "Entity": "MJ_BizApps_Forms: Form Responses",
+      "Operation": "read",
+      "Expect": "allow"
+    },
+    {
+      "Identity": "formsAutomationService",
+      "Entity": "MJ_BizApps_Forms: Form Uploads",
+      "Operation": "create",
+      "Expect": "deny"
+    }
+  ],
+  "UiCoverageMap": [
+    {
+      "AppName": "Forms",
+      "DashboardOrResource": "FormsHomeDashboard",
+      "RequiredTestIds": [
+        "REG-FORMS-0001"
+      ]
+    },
+    {
+      "AppName": "Forms",
+      "DashboardOrResource": "FormsReportingDashboard",
+      "RequiredTestIds": [
+        "REG-FORMS-0002"
+      ]
+    }
+  ],
+  "Layers": [
+    {
+      "AppSlug": "bizapps-forms",
+      "Version": "7.1.0",
+      "GitSha": "7c47233c00000000000000000000000000000000",
+      "HasNewCommitsSincePriorEdge": true,
+      "DependsOn": [
+        "core-mj",
+        "bizapps-common",
+        "bizapps-tasks"
+      ]
+    }
+  ],
+  "GeneratedAt": "2026-12-22T00:00:00.000Z"
+}
