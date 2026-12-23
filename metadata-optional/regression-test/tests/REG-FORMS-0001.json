@@ -24,7 +24,7 @@
         "judgeValidationCriteria": [
           "The Forms home studio dashboard (FormsHomeDashboard) loads and displays {{world.records.bizapps-forms.forms.world-cheese-awards.KeyFields.Name}} with Published status",
           "The Draft form requiring publish approval ({{world.records.bizapps-forms.forms.raw-milk-compliance-audit.KeyFields.Name}}) is visible in the portfolio",
-          "Opening {{world.records.bizapps-forms.forms.world-cheese-awards}} opens the visual Form Builder showing Entry Identity, Milk & Affinage, and Cold-Chain & Judging pages",
+          "Opening {{world.records.bizapps-forms.forms.world-cheese-awards}} opens the visual Form Builder showing {{world.records.bizapps-forms.formPages.wca-page-1.KeyFields.Name}}, {{world.records.bizapps-forms.formPages.wca-page-2.KeyFields.Name}}, and {{world.records.bizapps-forms.formPages.wca-page-3.KeyFields.Name}} pages",
           "No error banner, failed GraphQL alert, or uncaught console error appears"
         ]
       },
@@ -37,6 +37,9 @@
         "targetRecordRefs": [
           "{{world.records.bizapps-forms.forms.world-cheese-awards}}",
           "{{world.records.bizapps-forms.forms.raw-milk-compliance-audit}}",
+          "{{world.records.bizapps-forms.formPages.wca-page-1}}",
+          "{{world.records.bizapps-forms.formPages.wca-page-2}}",
+          "{{world.records.bizapps-forms.formPages.wca-page-3}}",
           "{{world.records.bizapps-forms.dashboards.forms-home}}"
         ],
         "headless": true,

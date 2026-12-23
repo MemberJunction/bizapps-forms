@@ -1,5 +1,6 @@
-import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
@@ -34,6 +35,7 @@ import {
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FIXTURES_DIR = resolve(HERE, '__fixtures__');
 const REPO_ROOT = ResolveRepoRoot();
+const FIXED_FIXTURE_VERSION = '0.0.0-fixture';
 const FIXED_GENERATED_AT = '2026-12-22T00:00:00.000Z';
 const FIXED_GIT_SHA = '7c47233c00000000000000000000000000000000';
 
@@ -50,7 +52,7 @@ const EXPECTED_RECORD_COUNT =
 
 function buildBaselineManifest(): FormsWorldManifest {
   return BuildFormsWorldManifest({
-    Version: ReadFormsAppVersion(REPO_ROOT),
+    Version: FIXED_FIXTURE_VERSION,
     GitSha: FIXED_GIT_SHA,
     HasNewCommitsSincePriorEdge: true,
     GeneratedAt: FIXED_GENERATED_AT,
@@ -76,7 +78,7 @@ describe('forms-world canonical manifest emitter (PascalCase WorldManifest v1)',
     expect(manifest.SchemaVersion).toBe(WORLD_MANIFEST_SCHEMA_VERSION);
     expect(manifest.Layer).toEqual({
       AppSlug: FORMS_WORLD_APP_SLUG,
-      Version: ReadFormsAppVersion(REPO_ROOT),
+      Version: FIXED_FIXTURE_VERSION,
       GitSha: FIXED_GIT_SHA,
       HasNewCommitsSincePriorEdge: true,
       DependsOn: [...FORMS_WORLD_DEPENDS_ON],
@@ -119,21 +121,143 @@ describe('forms-world canonical manifest emitter (PascalCase WorldManifest v1)',
     expect(manifest.Layer.HasNewCommitsSincePriorEdge).toBe(true);
   });
 
+  it('matches the shipped UI EntityPermission grant for formsAuthor (Form create = deny)', () => {
+    const manifest = buildBaselineManifest();
+    const authorRead = manifest.SecurityExpectations.find(
+      (s) => s.Identity === 'formsAuthor' && s.Entity === FORMS_ENTITIES.Form && s.Operation === 'read',
+    );
+    const authorCreate = manifest.SecurityExpectations.find(
+      (s) => s.Identity === 'formsAuthor' && s.Entity === FORMS_ENTITIES.Form && s.Operation === 'create',
+    );
+    expect(authorRead?.Expect).toBe('allow');
+    expect(authorCreate?.Expect).toBe('deny');
+  });
+
+  it('keeps canonical IDs, titles, and names in parity with scripts/seed-more-cheese-forms.mjs', () => {
+    const seedSource = readFileSync(resolve(REPO_ROOT, 'scripts/seed-more-cheese-forms.mjs'), 'utf8');
+
+    const idsByConst = new Map<string, string>();
+    for (const m of seedSource.matchAll(/^\s*([A-Z0-9_]+):\s*'([0-9A-Fa-f-]{36})',/gm)) {
+      idsByConst.set(m[1], m[2]);
+    }
+
+    const seedPages = new Map<string, string>();
+    for (const m of seedSource.matchAll(/id:\s*IDS\.(PG_[A-Z0-9_]+),\s*\n\s*title:\s*(['"])(.*?)\2/g)) {
+      const id = idsByConst.get(m[1]);
+      if (id) seedPages.set(id, m[3]);
+    }
+    expect(seedPages.size).toBe(CANONICAL_FORM_PAGES.length);
+    for (const page of CANONICAL_FORM_PAGES) {
+      expect(seedPages.get(page.ID), `Page ${page.Slug} title mismatch`).toBe(page.Title);
+    }
+
+    const seedForms = new Map<string, string>();
+    for (const m of seedSource.matchAll(/id:\s*IDS\.(FORM_[A-Z0-9_]+),[\s\S]{0,120}?name:\s*(['"])(.*?)\2/g)) {
+      const id = idsByConst.get(m[1]);
+      if (id) seedForms.set(id, m[3]);
+    }
+    expect(seedForms.size).toBe(CANONICAL_FORMS.length);
+    for (const form of CANONICAL_FORMS) {
+      expect(seedForms.get(form.ID), `Form ${form.Slug} name mismatch`).toBe(form.Name);
+    }
+
+    const seedDists = new Map<string, { name: string; slug: string; channel: string; status: string; max: number; count: number }>();
+    for (const m of seedSource.matchAll(/\{\s*id:\s*IDS\.(DIST_[A-Z0-9_]+),\s*formId:\s*IDS\.[A-Z0-9_]+,\s*name:\s*'([^']+)',\s*slug:\s*'([^']+)',\s*channel:\s*'([^']+)',\s*status:\s*'([^']+)',[\s\S]{0,80}?max:\s*(\d+),\s*count:\s*(\d+)/g)) {
+      const id = idsByConst.get(m[1]);
+      if (id) {
+        seedDists.set(id, {
+          name: m[2],
+          slug: m[3],
+          channel: m[4],
+          status: m[5],
+          max: Number(m[6]),
+          count: Number(m[7]),
+        });
+      }
+    }
+    expect(seedDists.size).toBe(CANONICAL_DISTRIBUTIONS.length);
+    for (const dist of CANONICAL_DISTRIBUTIONS) {
+      expect(seedDists.get(dist.ID), `Distribution ${dist.Slug} mismatch`).toEqual({
+        name: dist.Name,
+        slug: dist.DistributionSlug,
+        channel: dist.ChannelType,
+        status: dist.Status,
+        max: dist.MaxResponses,
+        count: dist.ResponseCount,
+      });
+    }
+
+    const seedNamedEntities = new Map<string, string>();
+    for (const m of seedSource.matchAll(/upsert\('MJ_BizApps_Forms: Form (?:Entity Bindings|Automations)',\s*IDS\.([A-Z0-9_]+),\s*\{[\s\S]{0,180}?Name:\s*'([^']+)'/g)) {
+      const id = idsByConst.get(m[1]);
+      if (id) seedNamedEntities.set(id, m[2]);
+    }
+    for (const binding of CANONICAL_BINDINGS) {
+      expect(seedNamedEntities.get(binding.ID), `Binding ${binding.Slug} mismatch`).toBe(binding.Name);
+    }
+    for (const automation of CANONICAL_AUTOMATIONS) {
+      expect(seedNamedEntities.get(automation.ID), `Automation ${automation.Slug} mismatch`).toBe(automation.Name);
+    }
+
+    const seedOrgs = new Map<string, { name: string; website: string }>();
+    for (const m of seedSource.matchAll(/\{\s*id:\s*'([0-9A-Fa-f-]{36})',\s*name:\s*(['"])(.*?)\2,\s*website:\s*'([^']+)'/g)) {
+      seedOrgs.set(m[1], { name: m[3], website: m[4] });
+    }
+    expect(seedOrgs.size).toBe(CANONICAL_ORGANIZATIONS.length);
+    for (const org of CANONICAL_ORGANIZATIONS) {
+      expect(seedOrgs.get(org.ID), `Organization ${org.Slug} mismatch`).toEqual({
+        name: org.Name,
+        website: org.Website,
+      });
+    }
+
+    const seedPeople = new Map<string, { first: string; last: string; title: string }>();
+    for (const m of seedSource.matchAll(/\{\s*id:\s*'([0-9A-Fa-f-]{36})',\s*first:\s*'([^']+)',\s*last:\s*(['"])(.*?)\3,[\s\S]{0,80}?title:\s*'([^']+)'/g)) {
+      seedPeople.set(m[1], { first: m[2], last: m[4], title: m[5] });
+    }
+    expect(seedPeople.size).toBe(CANONICAL_PEOPLE.length);
+    for (const person of CANONICAL_PEOPLE) {
+      expect(seedPeople.get(person.ID), `Person ${person.Slug} mismatch`).toEqual({
+        first: person.FirstName,
+        last: person.LastName,
+        title: person.Title,
+      });
+    }
+
+    const dashboards = JSON.parse(
+      readFileSync(resolve(REPO_ROOT, 'metadata/dashboards/.dashboards.json'), 'utf8'),
+    ) as Array<{ primaryKey: { ID: string }; fields: { Name: string; DriverClass: string } }>;
+    for (const dash of CANONICAL_DASHBOARDS) {
+      const match = dashboards.find((row) => row.primaryKey.ID === dash.ID);
+      expect(match?.fields.Name, `Dashboard ${dash.Slug} name mismatch`).toBe(dash.Name);
+      expect(match?.fields.DriverClass, `Dashboard ${dash.Slug} driver mismatch`).toBe(dash.DriverClass);
+    }
+
+    const roles = JSON.parse(
+      readFileSync(resolve(REPO_ROOT, 'metadata/roles/.roles.json'), 'utf8'),
+    ) as Array<{ primaryKey: { ID: string }; fields: { Name: string } }>;
+    for (const role of CANONICAL_ROLES) {
+      const match = roles.find((row) => row.primaryKey.ID === role.ID);
+      expect(match?.fields.Name, `Role ${role.Slug} name mismatch`).toBe(role.Name);
+    }
+  });
+
   it('merges real-shape upstream PascalCase bizapps-common and bizapps-tasks manifests cleanly', () => {
     const commonUpstream = LoadUpstreamManifest(resolve(FIXTURES_DIR, 'upstream-common-pascal.json'));
     const tasksUpstream = LoadUpstreamManifest(resolve(FIXTURES_DIR, 'upstream-tasks-pascal.json'));
 
     const merged = BuildFormsWorldManifest({
-      Version: ReadFormsAppVersion(REPO_ROOT),
+      Version: FIXED_FIXTURE_VERSION,
       GitSha: FIXED_GIT_SHA,
       GeneratedAt: FIXED_GENERATED_AT,
-      UpstreamManifests: [commonUpstream, tasksUpstream],
+      UpstreamManifests: [tasksUpstream, commonUpstream],
     });
 
     const validation = ValidateFormsWorldManifest(merged);
     expect(validation.Errors).toEqual([]);
     expect(validation.Valid).toBe(true);
 
+    // Topologically sorted even when upstreams are passed in reverse order.
     expect(merged.Layers?.map((layer) => layer.AppSlug)).toEqual([
       'core-mj',
       'bizapps-common',
@@ -160,6 +284,185 @@ describe('forms-world canonical manifest emitter (PascalCase WorldManifest v1)',
     expect(merged.SecurityExpectations.some((s) => s.Identity === 'viewer')).toBe(true);
     expect(merged.SecurityExpectations.some((s) => s.Identity === 'tasksAssignee')).toBe(true);
     expect(merged.SecurityExpectations.some((s) => s.Identity === 'formsRespondent' && s.Expect === 'deny')).toBe(true);
+  });
+
+  it('dedupes overlapping cumulative upstreams, unions UiCoverageMap test IDs, and sorts layers topologically', () => {
+    const commonUpstream = LoadUpstreamManifest(resolve(FIXTURES_DIR, 'upstream-common-pascal.json'));
+    const tasksBase = LoadUpstreamManifest(resolve(FIXTURES_DIR, 'upstream-tasks-pascal.json'));
+    const cumulativeTasks: FormsWorldManifest = {
+      ...tasksBase,
+      Identities: { ...commonUpstream.Identities, ...tasksBase.Identities },
+      Records: { ...commonUpstream.Records, ...tasksBase.Records },
+      SecurityExpectations: [...commonUpstream.SecurityExpectations, ...tasksBase.SecurityExpectations],
+      UiCoverageMap: [
+        { AppName: 'Common', DashboardOrResource: 'CommonPeopleResource', RequiredTestIds: ['REG-COMMON-0001', 'REG-COMMON-0002'] },
+        ...tasksBase.UiCoverageMap,
+      ],
+      Layers: [...(commonUpstream.Layers ?? []), ...(tasksBase.Layers ?? [])],
+    };
+
+    const merged = BuildFormsWorldManifest({
+      Version: FIXED_FIXTURE_VERSION,
+      GitSha: FIXED_GIT_SHA,
+      GeneratedAt: FIXED_GENERATED_AT,
+      UpstreamManifests: [cumulativeTasks, commonUpstream],
+    });
+
+    const expectationKeys = merged.SecurityExpectations.map(
+      (s) => `${s.Identity}|${s.Entity}|${s.Field ?? ''}|${s.Operation}|${s.Expect}`,
+    );
+    expect(new Set(expectationKeys).size).toBe(expectationKeys.length);
+
+    const commonUi = merged.UiCoverageMap.filter(
+      (e) => e.AppName === 'Common' && e.DashboardOrResource === 'CommonPeopleResource',
+    );
+    expect(commonUi).toHaveLength(1);
+    expect(commonUi[0].RequiredTestIds).toEqual(['REG-COMMON-0001', 'REG-COMMON-0002']);
+
+    expect(merged.Layers?.map((layer) => layer.AppSlug)).toEqual([
+      'core-mj',
+      'bizapps-common',
+      'bizapps-tasks',
+      'bizapps-forms',
+    ]);
+  });
+
+  it('throws on conflicting upstream identity or record entries and cyclic layer dependencies', () => {
+    const commonUpstream = LoadUpstreamManifest(resolve(FIXTURES_DIR, 'upstream-common-pascal.json'));
+    const conflictingIdentity: FormsWorldManifest = {
+      ...commonUpstream,
+      Layer: { ...commonUpstream.Layer, AppSlug: 'bizapps-tasks', DependsOn: ['core-mj'] },
+      Layers: undefined,
+      Identities: {
+        viewer: {
+          ...commonUpstream.Identities['viewer'],
+          UserId: '99999999-9999-4999-8999-999999999991',
+        },
+      },
+      Records: {},
+      SecurityExpectations: [],
+      UiCoverageMap: [],
+    };
+    expect(() =>
+      BuildFormsWorldManifest({
+        Version: FIXED_FIXTURE_VERSION,
+        GitSha: FIXED_GIT_SHA,
+        GeneratedAt: FIXED_GENERATED_AT,
+        UpstreamManifests: [commonUpstream, conflictingIdentity],
+      }),
+    ).toThrow(/Identity conflict for 'viewer'/);
+
+    const conflictingIdentityUuid: FormsWorldManifest = {
+      ...conflictingIdentity,
+      Identities: {
+        otherViewer: {
+          ...commonUpstream.Identities['viewer'],
+          Email: 'other@core-mj.test',
+        },
+      },
+    };
+    expect(() =>
+      BuildFormsWorldManifest({
+        Version: FIXED_FIXTURE_VERSION,
+        GitSha: FIXED_GIT_SHA,
+        GeneratedAt: FIXED_GENERATED_AT,
+        UpstreamManifests: [commonUpstream, conflictingIdentityUuid],
+      }),
+    ).toThrow(/Identity UUID conflict/);
+
+    const conflictingRecord: FormsWorldManifest = {
+      ...conflictingIdentity,
+      Identities: {},
+      Records: {
+        'bizapps-common.organizations.riv': {
+          ...commonUpstream.Records['bizapps-common.organizations.riv'],
+          Id: '99999999-9999-4999-8999-999999999992',
+        },
+      },
+    };
+    expect(() =>
+      BuildFormsWorldManifest({
+        Version: FIXED_FIXTURE_VERSION,
+        GitSha: FIXED_GIT_SHA,
+        GeneratedAt: FIXED_GENERATED_AT,
+        UpstreamManifests: [commonUpstream, conflictingRecord],
+      }),
+    ).toThrow(/Record conflict for 'bizapps-common.organizations.riv'/);
+
+    const conflictingRecordId: FormsWorldManifest = {
+      ...conflictingIdentity,
+      Identities: {},
+      Records: {
+        'bizapps-common.organizations.riv-dup': {
+          ...commonUpstream.Records['bizapps-common.organizations.riv'],
+        },
+      },
+    };
+    expect(() =>
+      BuildFormsWorldManifest({
+        Version: FIXED_FIXTURE_VERSION,
+        GitSha: FIXED_GIT_SHA,
+        GeneratedAt: FIXED_GENERATED_AT,
+        UpstreamManifests: [commonUpstream, conflictingRecordId],
+      }),
+    ).toThrow(/Record ID conflict/);
+
+    const cyclicManifest: FormsWorldManifest = {
+      ...conflictingIdentity,
+      Identities: {},
+      Records: {},
+      Layers: [
+        { AppSlug: 'layer-a', Version: '1.0.0', GitSha: 'aaa', HasNewCommitsSincePriorEdge: true, DependsOn: ['layer-b'] },
+        { AppSlug: 'layer-b', Version: '1.0.0', GitSha: 'bbb', HasNewCommitsSincePriorEdge: true, DependsOn: ['layer-a'] },
+      ],
+    };
+    expect(() =>
+      BuildFormsWorldManifest({
+        Version: FIXED_FIXTURE_VERSION,
+        GitSha: FIXED_GIT_SHA,
+        GeneratedAt: FIXED_GENERATED_AT,
+        UpstreamManifests: [cyclicManifest],
+      }),
+    ).toThrow(/Cyclic layer dependency/);
+  });
+
+  it('validates SecurityExpectations and rejects malformed manifests without throwing TypeError', () => {
+    const manifest = buildBaselineManifest();
+    manifest.SecurityExpectations.push({
+      Identity: '',
+      Entity: '',
+      Operation: 'read',
+      Expect: 'allow',
+    });
+    const invalidSec = ValidateFormsWorldManifest(manifest);
+    expect(invalidSec.Valid).toBe(false);
+    expect(invalidSec.Errors.some((e) => e.includes('SecurityExpectations') && e.includes('Identity'))).toBe(true);
+    expect(invalidSec.Errors.some((e) => e.includes('SecurityExpectations') && e.includes('Entity'))).toBe(true);
+
+    const tempDir = mkdtempSync(join(tmpdir(), 'forms-manifest-'));
+    try {
+      const brokenPath = join(tempDir, 'broken.json');
+      writeFileSync(
+        brokenPath,
+        JSON.stringify({
+          SchemaVersion: 1,
+          Layer: {
+            AppSlug: 'bizapps-common',
+            Version: '1.0.0',
+            GitSha: 'abc',
+            HasNewCommitsSincePriorEdge: true,
+            DependsOn: [],
+          },
+          GeneratedAt: FIXED_GENERATED_AT,
+        }),
+        'utf8',
+      );
+      expect(() => LoadUpstreamManifest(brokenPath)).toThrow(
+        /Invalid upstream manifest.*Identities must be an object.*Records must be an object.*SecurityExpectations must be an array.*UiCoverageMap must be an array/,
+      );
+    } finally {
+      rmSync(tempDir, { recursive: true, force: true });
+    }
   });
 
   it('rejects duplicate record IDs within the same entity and bad record key prefixes', () => {

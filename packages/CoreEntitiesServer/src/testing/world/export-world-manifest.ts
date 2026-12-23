@@ -350,7 +350,7 @@ function buildSecurityExpectations(): FormsWorldManifestSecurityExpectation[] {
     { Identity: 'formsOwner', Entity: FORMS_ENTITIES.FormResponse, Operation: 'read', Expect: 'allow' },
     { Identity: 'formsOwner', Entity: FORMS_ENTITIES.FormAutomationRun, Operation: 'read', Expect: 'allow' },
     { Identity: 'formsAuthor', Entity: FORMS_ENTITIES.Form, Operation: 'read', Expect: 'allow' },
-    { Identity: 'formsAuthor', Entity: FORMS_ENTITIES.Form, Operation: 'create', Expect: 'allow' },
+    { Identity: 'formsAuthor', Entity: FORMS_ENTITIES.Form, Operation: 'create', Expect: 'deny' },
     { Identity: 'formsRespondent', Entity: FORMS_ENTITIES.Form, Operation: 'read', Expect: 'deny' },
     { Identity: 'formsRespondent', Entity: FORMS_ENTITIES.FormVersion, Operation: 'read', Expect: 'deny' },
     { Identity: 'formsRespondent', Entity: FORMS_ENTITIES.FormAutomation, Operation: 'read', Expect: 'deny' },
@@ -378,14 +378,25 @@ function buildUiCoverageMap(): FormsWorldManifestUiCoverageEntry[] {
   ];
 }
 
-function validateLayer(layer: FormsWorldManifestLayer, label: string, errors: string[]): void {
-  if (!layer.AppSlug || layer.AppSlug.trim().length === 0) {
+const VALID_SECURITY_OPERATIONS = new Set<string>(['read', 'create', 'update', 'delete', 'execute']);
+const VALID_SECURITY_EXPECTS = new Set<string>(['allow', 'deny']);
+
+function isPlainRecord<T extends object>(value: T | null | undefined): value is T {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function validateLayer(layer: FormsWorldManifestLayer | null | undefined, label: string, errors: string[]): void {
+  if (!isPlainRecord(layer)) {
+    errors.push(`${label} must be an object`);
+    return;
+  }
+  if (typeof layer.AppSlug !== 'string' || layer.AppSlug.trim().length === 0) {
     errors.push(`${label}.AppSlug must be a non-empty string`);
   }
-  if (!layer.Version || layer.Version.trim().length === 0) {
+  if (typeof layer.Version !== 'string' || layer.Version.trim().length === 0) {
     errors.push(`${label}.Version must be a non-empty string`);
   }
-  if (!layer.GitSha || layer.GitSha.trim().length === 0) {
+  if (typeof layer.GitSha !== 'string' || layer.GitSha.trim().length === 0) {
     errors.push(`${label}.GitSha must be a non-empty string`);
   }
   if (typeof layer.HasNewCommitsSincePriorEdge !== 'boolean') {
@@ -397,12 +408,20 @@ function validateLayer(layer: FormsWorldManifestLayer, label: string, errors: st
 }
 
 function validateIdentities(
-  identities: Record<string, FormsWorldManifestIdentity>,
+  identities: Record<string, FormsWorldManifestIdentity> | null | undefined,
   errors: string[],
 ): void {
+  if (!isPlainRecord(identities)) {
+    errors.push('Identities must be an object');
+    return;
+  }
   const seenIds = new Set<string>();
   for (const [key, identity] of Object.entries(identities)) {
     const prefix = `Identities.${key}`;
+    if (!isPlainRecord(identity)) {
+      errors.push(`${prefix} must be an object`);
+      continue;
+    }
     if (!IsStrictRFC4122UUID(identity.UserId)) {
       errors.push(`${prefix}.UserId '${identity.UserId}' must be a non-nil RFC-4122 UUID`);
       continue;
@@ -412,23 +431,31 @@ function validateIdentities(
       errors.push(`${prefix}.UserId '${identity.UserId}' duplicates another identity UUID`);
     }
     seenIds.add(norm);
-    if (!identity.Email || identity.Email.trim().length === 0) {
+    if (typeof identity.Email !== 'string' || identity.Email.trim().length === 0) {
       errors.push(`${prefix}.Email must be a non-empty string`);
     }
-    if (!identity.AppSlug || identity.AppSlug.trim().length === 0) {
+    if (typeof identity.AppSlug !== 'string' || identity.AppSlug.trim().length === 0) {
       errors.push(`${prefix}.AppSlug must be a non-empty string`);
     }
   }
 }
 
 function validateRecords(
-  records: Record<string, FormsWorldManifestRecord>,
+  records: Record<string, FormsWorldManifestRecord> | null | undefined,
   errors: string[],
 ): void {
+  if (!isPlainRecord(records)) {
+    errors.push('Records must be an object');
+    return;
+  }
   const idsByEntity = new Map<string, Map<string, string>>();
   for (const [key, record] of Object.entries(records)) {
     const prefix = `Records.${key}`;
-    if (!record.Entity || record.Entity.trim().length === 0) {
+    if (!isPlainRecord(record)) {
+      errors.push(`${prefix} must be an object`);
+      continue;
+    }
+    if (typeof record.Entity !== 'string' || record.Entity.trim().length === 0) {
       errors.push(`${prefix}.Entity must be a non-empty string`);
       continue;
     }
@@ -436,7 +463,7 @@ function validateRecords(
       errors.push(`${prefix}.Id '${record.Id}' must be a non-nil RFC-4122 UUID`);
       continue;
     }
-    if (!record.AppSlug || record.AppSlug.trim().length === 0) {
+    if (typeof record.AppSlug !== 'string' || record.AppSlug.trim().length === 0) {
       errors.push(`${prefix}.AppSlug must be a non-empty string`);
     }
     if (!key.startsWith(`${record.AppSlug}.`)) {
@@ -454,17 +481,62 @@ function validateRecords(
   }
 }
 
-function validateUiCoverage(entries: FormsWorldManifestUiCoverageEntry[], errors: string[]): void {
+function validateSecurityExpectations(
+  expectations: FormsWorldManifestSecurityExpectation[] | null | undefined,
+  errors: string[],
+): void {
+  if (!Array.isArray(expectations)) {
+    errors.push('SecurityExpectations must be an array');
+    return;
+  }
+  expectations.forEach((entry, idx) => {
+    const prefix = `SecurityExpectations[${idx}]`;
+    if (!isPlainRecord(entry)) {
+      errors.push(`${prefix} must be an object`);
+      return;
+    }
+    if (typeof entry.Identity !== 'string' || entry.Identity.trim().length === 0) {
+      errors.push(`${prefix}.Identity must be a non-empty string`);
+    }
+    if (typeof entry.Entity !== 'string' || entry.Entity.trim().length === 0) {
+      errors.push(`${prefix}.Entity must be a non-empty string`);
+    }
+    if (entry.Field !== undefined && typeof entry.Field !== 'string') {
+      errors.push(`${prefix}.Field must be a string when specified`);
+    }
+    if (typeof entry.Operation !== 'string' || !VALID_SECURITY_OPERATIONS.has(entry.Operation)) {
+      errors.push(`${prefix}.Operation '${String(entry.Operation)}' must be one of read|create|update|delete|execute`);
+    }
+    if (typeof entry.Expect !== 'string' || !VALID_SECURITY_EXPECTS.has(entry.Expect)) {
+      errors.push(`${prefix}.Expect '${String(entry.Expect)}' must be one of allow|deny`);
+    }
+  });
+}
+
+function validateUiCoverage(
+  entries: FormsWorldManifestUiCoverageEntry[] | null | undefined,
+  errors: string[],
+): void {
   if (!Array.isArray(entries)) {
     errors.push('UiCoverageMap must be an array');
     return;
   }
   entries.forEach((entry, idx) => {
-    if (!entry.AppName || entry.AppName.trim().length === 0) {
-      errors.push(`UiCoverageMap[${idx}].AppName must be a non-empty string`);
+    const prefix = `UiCoverageMap[${idx}]`;
+    if (!isPlainRecord(entry)) {
+      errors.push(`${prefix} must be an object`);
+      return;
+    }
+    if (typeof entry.AppName !== 'string' || entry.AppName.trim().length === 0) {
+      errors.push(`${prefix}.AppName must be a non-empty string`);
+    }
+    if (entry.DashboardOrResource !== undefined && typeof entry.DashboardOrResource !== 'string') {
+      errors.push(`${prefix}.DashboardOrResource must be a string when specified`);
     }
     if (!Array.isArray(entry.RequiredTestIds) || entry.RequiredTestIds.length === 0) {
-      errors.push(`UiCoverageMap[${idx}].RequiredTestIds must be a non-empty array`);
+      errors.push(`${prefix}.RequiredTestIds must be a non-empty array`);
+    } else if (entry.RequiredTestIds.some((id) => typeof id !== 'string' || id.trim().length === 0)) {
+      errors.push(`${prefix}.RequiredTestIds must contain only non-empty strings`);
     }
   });
 }
@@ -474,41 +546,212 @@ function validateUiCoverage(entries: FormsWorldManifestUiCoverageEntry[], errors
  */
 export function ValidateFormsWorldManifest(manifest: FormsWorldManifest): FormsManifestValidationResult {
   const errors: string[] = [];
+  if (!isPlainRecord(manifest)) {
+    return { Valid: false, Errors: ['Manifest must be an object'] };
+  }
   if (manifest.SchemaVersion !== WORLD_MANIFEST_SCHEMA_VERSION) {
     errors.push(`SchemaVersion must be ${WORLD_MANIFEST_SCHEMA_VERSION}`);
   }
   validateLayer(manifest.Layer, 'Layer', errors);
   validateIdentities(manifest.Identities, errors);
   validateRecords(manifest.Records, errors);
+  validateSecurityExpectations(manifest.SecurityExpectations, errors);
   validateUiCoverage(manifest.UiCoverageMap, errors);
-  if (manifest.Layers) {
-    manifest.Layers.forEach((layer, idx) => validateLayer(layer, `Layers[${idx}]`, errors));
+  if (manifest.Layers !== undefined) {
+    if (!Array.isArray(manifest.Layers)) {
+      errors.push('Layers must be an array when specified');
+    } else {
+      manifest.Layers.forEach((layer, idx) => validateLayer(layer, `Layers[${idx}]`, errors));
+    }
   }
-  if (!manifest.GeneratedAt || Number.isNaN(Date.parse(manifest.GeneratedAt))) {
+  if (typeof manifest.GeneratedAt !== 'string' || Number.isNaN(Date.parse(manifest.GeneratedAt))) {
     errors.push('GeneratedAt must be a valid ISO-8601 timestamp');
   }
   return { Valid: errors.length === 0, Errors: errors };
+}
+
+function mergeIdentityMap(
+  target: Record<string, FormsWorldManifestIdentity>,
+  keyByUserId: Map<string, string>,
+  source: Record<string, FormsWorldManifestIdentity>,
+): void {
+  for (const [key, identity] of Object.entries(source)) {
+    const normId = NormalizeUUID(identity.UserId);
+    const existing = target[key];
+    if (existing !== undefined) {
+      const sameIdentity =
+        UUIDsEqual(existing.UserId, identity.UserId) &&
+        existing.Email.trim().toLowerCase() === identity.Email.trim().toLowerCase() &&
+        existing.AppSlug === identity.AppSlug;
+      if (!sameIdentity) {
+        throw new Error(
+          `Identity conflict for '${key}': existing (${existing.UserId}, ${existing.Email}, ${existing.AppSlug}) differs from incoming (${identity.UserId}, ${identity.Email}, ${identity.AppSlug})`,
+        );
+      }
+      continue;
+    }
+    const existingKeyForId = keyByUserId.get(normId);
+    if (existingKeyForId !== undefined) {
+      throw new Error(
+        `Identity UUID conflict: '${key}' and '${existingKeyForId}' both reference UserId '${identity.UserId}'`,
+      );
+    }
+    target[key] = {
+      ...identity,
+      ...(identity.RoleNames ? { RoleNames: [...identity.RoleNames] } : {}),
+    };
+    keyByUserId.set(normId, key);
+  }
+}
+
+function mergeRecordMap(
+  target: Record<string, FormsWorldManifestRecord>,
+  keysByEntityAndId: Map<string, Map<string, string>>,
+  source: Record<string, FormsWorldManifestRecord>,
+): void {
+  for (const [key, record] of Object.entries(source)) {
+    const normId = NormalizeUUID(record.Id);
+    const existing = target[key];
+    if (existing !== undefined) {
+      const sameRecord =
+        existing.Entity === record.Entity &&
+        UUIDsEqual(existing.Id, record.Id) &&
+        existing.AppSlug === record.AppSlug;
+      if (!sameRecord) {
+        throw new Error(
+          `Record conflict for '${key}': existing (${existing.Entity}, ${existing.Id}, ${existing.AppSlug}) differs from incoming (${record.Entity}, ${record.Id}, ${record.AppSlug})`,
+        );
+      }
+      continue;
+    }
+    const entityMap = keysByEntityAndId.get(record.Entity) ?? new Map<string, string>();
+    const existingKeyForId = entityMap.get(normId);
+    if (existingKeyForId !== undefined) {
+      throw new Error(
+        `Record ID conflict in entity '${record.Entity}': '${key}' and '${existingKeyForId}' both reference Id '${record.Id}'`,
+      );
+    }
+    target[key] = {
+      ...record,
+      ...(record.KeyFields ? { KeyFields: { ...record.KeyFields } } : {}),
+    };
+    entityMap.set(normId, key);
+    keysByEntityAndId.set(record.Entity, entityMap);
+  }
+}
+
+function mergeSecurityExpectations(
+  target: FormsWorldManifestSecurityExpectation[],
+  seenKeys: Set<string>,
+  source: readonly FormsWorldManifestSecurityExpectation[],
+): void {
+  for (const entry of source) {
+    const key = `${entry.Identity}|${entry.Entity}|${entry.Field ?? ''}|${entry.Operation}|${entry.Expect}`;
+    if (seenKeys.has(key)) {
+      continue;
+    }
+    seenKeys.add(key);
+    target.push({ ...entry });
+  }
+}
+
+function mergeUiCoverageMap(
+  target: FormsWorldManifestUiCoverageEntry[],
+  byKey: Map<string, FormsWorldManifestUiCoverageEntry>,
+  source: readonly FormsWorldManifestUiCoverageEntry[],
+): void {
+  for (const entry of source) {
+    const key = `${entry.AppName}|${entry.DashboardOrResource ?? ''}`;
+    const existing = byKey.get(key);
+    if (existing === undefined) {
+      const cloned: FormsWorldManifestUiCoverageEntry = {
+        ...entry,
+        RequiredTestIds: Array.from(new Set(entry.RequiredTestIds)),
+      };
+      byKey.set(key, cloned);
+      target.push(cloned);
+      continue;
+    }
+    const seenIds = new Set(existing.RequiredTestIds);
+    for (const testId of entry.RequiredTestIds) {
+      if (!seenIds.has(testId)) {
+        seenIds.add(testId);
+        existing.RequiredTestIds.push(testId);
+      }
+    }
+  }
+}
+
+function topologicallySortLayers(bySlug: Map<string, FormsWorldManifestLayer>): FormsWorldManifestLayer[] {
+  const ordered: FormsWorldManifestLayer[] = [];
+  const state = new Map<string, 'visiting' | 'visited'>();
+
+  const visit = (slug: string): void => {
+    const current = state.get(slug);
+    if (current === 'visited') {
+      return;
+    }
+    if (current === 'visiting') {
+      throw new Error(`Cyclic layer dependency detected involving '${slug}'`);
+    }
+    state.set(slug, 'visiting');
+    const layer = bySlug.get(slug);
+    if (layer !== undefined) {
+      for (const dep of layer.DependsOn) {
+        if (bySlug.has(dep)) {
+          visit(dep);
+        }
+      }
+      ordered.push(layer);
+    }
+    state.set(slug, 'visited');
+  };
+
+  for (const slug of bySlug.keys()) {
+    visit(slug);
+  }
+  return ordered;
 }
 
 function mergeLayers(
   upstreams: readonly FormsWorldManifest[],
   currentLayer: FormsWorldManifestLayer,
 ): FormsWorldManifestLayer[] {
-  const layers: FormsWorldManifestLayer[] = [];
-  const seen = new Set<string>();
+  const bySlug = new Map<string, FormsWorldManifestLayer>();
   for (const upstream of upstreams) {
     const source = upstream.Layers ?? [upstream.Layer];
     for (const layer of source) {
-      if (!seen.has(layer.AppSlug)) {
-        layers.push({ ...layer, DependsOn: [...layer.DependsOn] });
-        seen.add(layer.AppSlug);
+      if (!bySlug.has(layer.AppSlug)) {
+        bySlug.set(layer.AppSlug, { ...layer, DependsOn: [...layer.DependsOn] });
       }
     }
   }
-  if (!seen.has(currentLayer.AppSlug)) {
-    layers.push({ ...currentLayer, DependsOn: [...currentLayer.DependsOn] });
+  if (!bySlug.has(currentLayer.AppSlug)) {
+    bySlug.set(currentLayer.AppSlug, { ...currentLayer, DependsOn: [...currentLayer.DependsOn] });
   }
-  return layers;
+  return topologicallySortLayers(bySlug);
+}
+
+function validateAndMergeUpstream(
+  upstream: FormsWorldManifest,
+  idx: number,
+  identities: Record<string, FormsWorldManifestIdentity>,
+  keyByUserId: Map<string, string>,
+  records: Record<string, FormsWorldManifestRecord>,
+  keysByEntityAndId: Map<string, Map<string, string>>,
+  securityExpectations: FormsWorldManifestSecurityExpectation[],
+  seenExpectations: Set<string>,
+  uiCoverageMap: FormsWorldManifestUiCoverageEntry[],
+  uiByKey: Map<string, FormsWorldManifestUiCoverageEntry>,
+): void {
+  const validation = ValidateFormsWorldManifest(upstream);
+  if (!validation.Valid) {
+    throw new Error(`Invalid upstream manifest [${idx}]: ${validation.Errors.join('; ')}`);
+  }
+  mergeIdentityMap(identities, keyByUserId, upstream.Identities);
+  mergeRecordMap(records, keysByEntityAndId, upstream.Records);
+  mergeSecurityExpectations(securityExpectations, seenExpectations, upstream.SecurityExpectations);
+  mergeUiCoverageMap(uiCoverageMap, uiByKey, upstream.UiCoverageMap);
 }
 
 /**
@@ -531,21 +774,33 @@ export function BuildFormsWorldManifest(options: BuildFormsWorldManifestOptions)
   ];
 
   const identities: Record<string, FormsWorldManifestIdentity> = {};
+  const keyByUserId = new Map<string, string>();
   const records: Record<string, FormsWorldManifestRecord> = {};
+  const keysByEntityAndId = new Map<string, Map<string, string>>();
   const securityExpectations: FormsWorldManifestSecurityExpectation[] = [];
+  const seenExpectations = new Set<string>();
   const uiCoverageMap: FormsWorldManifestUiCoverageEntry[] = [];
+  const uiByKey = new Map<string, FormsWorldManifestUiCoverageEntry>();
 
-  for (const upstream of upstreams) {
-    Object.assign(identities, upstream.Identities);
-    Object.assign(records, upstream.Records);
-    securityExpectations.push(...upstream.SecurityExpectations);
-    uiCoverageMap.push(...upstream.UiCoverageMap);
-  }
+  upstreams.forEach((upstream, idx) =>
+    validateAndMergeUpstream(
+      upstream,
+      idx,
+      identities,
+      keyByUserId,
+      records,
+      keysByEntityAndId,
+      securityExpectations,
+      seenExpectations,
+      uiCoverageMap,
+      uiByKey,
+    ),
+  );
 
-  Object.assign(identities, buildCanonicalIdentities());
-  Object.assign(records, buildCanonicalRecords());
-  securityExpectations.push(...buildSecurityExpectations());
-  uiCoverageMap.push(...buildUiCoverageMap());
+  mergeIdentityMap(identities, keyByUserId, buildCanonicalIdentities());
+  mergeRecordMap(records, keysByEntityAndId, buildCanonicalRecords());
+  mergeSecurityExpectations(securityExpectations, seenExpectations, buildSecurityExpectations());
+  mergeUiCoverageMap(uiCoverageMap, uiByKey, buildUiCoverageMap());
 
   const manifest: FormsWorldManifest = {
     SchemaVersion: WORLD_MANIFEST_SCHEMA_VERSION,

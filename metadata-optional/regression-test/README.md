@@ -12,7 +12,7 @@ All `REG-FORMS-*.json` files use the locked MemberJunction `ResolveWorldVariable
 ## Records
 
 - **`REG-FORMS-0001`** (`tests/REG-FORMS-0001.json`): Verifies the `Forms` application home studio (`FormsHomeDashboard`) renders canonical forms (including `2026 World Cheese Awards — Entry Intake`) and opens the visual builder without errors.
-- **`REG-FORMS-0002`** (`tests/REG-FORMS-0002.json`): Verifies the `Forms` application `Responses & Analytics` dashboard (`FormsReportingDashboard`) renders response metrics for `2026 Annual Artisan Dairy Census` and surfaces distribution quota visibility for `2026 Awards Exhibitor Portal Link` (10/12).
+- **`REG-FORMS-0002`** (`tests/REG-FORMS-0002.json`): Verifies the `Forms` application `Responses & Analytics` dashboard (`FormsReportingDashboard`) renders summary stats, per-question breakdowns, and the `Responses` list tab for `2026 Annual Artisan Dairy Census` and `2026 World Cheese Awards — Entry Intake` without errors.
 
 ## Validation
 

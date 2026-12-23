@@ -262,14 +262,14 @@ export const CANONICAL_FORMS: readonly CanonicalFormSeed[] = [
 ];
 
 export const CANONICAL_FORM_PAGES: readonly CanonicalFormPageSeed[] = [
-  { Slug: 'wca-page-1', ID: 'F0100003-1CF0-4000-8000-000000000001', FormSlug: 'world-cheese-awards', Title: 'Entry Identity', DisplayOrder: 0 },
-  { Slug: 'wca-page-2', ID: 'F0100003-1CF0-4000-8000-000000000002', FormSlug: 'world-cheese-awards', Title: 'Milk & Affinage', DisplayOrder: 1 },
-  { Slug: 'wca-page-3', ID: 'F0100003-1CF0-4000-8000-000000000003', FormSlug: 'world-cheese-awards', Title: 'Cold-Chain & Judging', DisplayOrder: 2 },
-  { Slug: 'census-page-1', ID: 'F0100003-1CF0-4000-8000-000000000004', FormSlug: 'annual-artisan-dairy-census', Title: 'Production & Grazing', DisplayOrder: 0 },
-  { Slug: 'census-page-2', ID: 'F0100003-1CF0-4000-8000-000000000005', FormSlug: 'annual-artisan-dairy-census', Title: 'Federation NPS & Priorities', DisplayOrder: 1 },
-  { Slug: 'congress-page-1', ID: 'F0100003-1CF0-4000-8000-000000000006', FormSlug: 'geneva-congress-rsvp', Title: 'Delegate Registration', DisplayOrder: 0 },
-  { Slug: 'audit-page-1', ID: 'F0100003-1CF0-4000-8000-000000000007', FormSlug: 'raw-milk-compliance-audit', Title: 'Facility Attestation', DisplayOrder: 0 },
-  { Slug: 'csat-page-1', ID: 'F0100003-1CF0-4000-8000-000000000008', FormSlug: 'affineur-symposium-csat', Title: 'Symposium Feedback', DisplayOrder: 0 },
+  { Slug: 'wca-page-1', ID: 'F0100003-1CF0-4000-8000-000000000001', FormSlug: 'world-cheese-awards', Title: 'Creamery & Cheese Identity', DisplayOrder: 0 },
+  { Slug: 'wca-page-2', ID: 'F0100003-1CF0-4000-8000-000000000002', FormSlug: 'world-cheese-awards', Title: 'Milk Provenance & Cave Affinage', DisplayOrder: 1 },
+  { Slug: 'wca-page-3', ID: 'F0100003-1CF0-4000-8000-000000000003', FormSlug: 'world-cheese-awards', Title: 'Cold-Chain & Judging Readiness', DisplayOrder: 2 },
+  { Slug: 'census-page-1', ID: 'F0100003-1CF0-4000-8000-000000000004', FormSlug: 'annual-artisan-dairy-census', Title: 'Production & Grazing Profile', DisplayOrder: 0 },
+  { Slug: 'census-page-2', ID: 'F0100003-1CF0-4000-8000-000000000005', FormSlug: 'annual-artisan-dairy-census', Title: 'Federation Value & Policy Priorities', DisplayOrder: 1 },
+  { Slug: 'congress-page-1', ID: 'F0100003-1CF0-4000-8000-000000000006', FormSlug: 'geneva-congress-rsvp', Title: 'Delegate & Workshop Selection', DisplayOrder: 0 },
+  { Slug: 'audit-page-1', ID: 'F0100003-1CF0-4000-8000-000000000007', FormSlug: 'raw-milk-compliance-audit', Title: 'Cave Hygiene & Thermal Telemetry', DisplayOrder: 0 },
+  { Slug: 'csat-page-1', ID: 'F0100003-1CF0-4000-8000-000000000008', FormSlug: 'affineur-symposium-csat', Title: 'Symposium Satisfaction', DisplayOrder: 0 },
 ];
 
 export const CANONICAL_DISTRIBUTIONS: readonly CanonicalDistributionSeed[] = [
