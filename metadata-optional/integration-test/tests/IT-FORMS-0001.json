@@ -1,0 +1,57 @@
+[
+  {
+    "primaryKey": {
+      "ID": "E6C42AC7-1212-430F-8FC1-2D77A74FBDE5"
+    },
+    "fields": {
+      "Name": "IT-FORMS-0001 - Forms World Seed & Manifest Emission",
+      "Description": "Canonical Release Fortress Layer 3b descriptor for the International Cheese Federation (ICF) forms-world dataset (5 forms, 5 versions, 8 pages, 7 distributions, 1 entity binding, 3 automations, 2 dashboards, 2 roles, 8 organizations, 11 people, 4 MJ: Users identities). Keeps fixtures persisted (noTeardown: true), merges upstream PascalCase core-mj/mj-bizapps-common/mj-bizapps-tasks manifests, and emits world-manifest.forms.json via packages/CoreEntitiesServer/src/testing/world/export-world-manifest.ts. Note: Configuration.checks entry 'forms-world' is a declarative MJ: Tests descriptor; live seeding is currently run by scripts/seed-more-cheese-forms.mjs.",
+      "TypeID": "@lookup:MJ: Test Types.Name=Integration Test",
+      "Status": "Pending",
+      "Tags": "release-fortress,integration-test,world-seed,bizapps-forms",
+      "InputDefinition": {
+        "upstreamManifests": [
+          "world-manifest.core-mj.json",
+          "world-manifest.common.json",
+          "world-manifest.tasks.json"
+        ],
+        "seedMode": "additive-no-teardown"
+      },
+      "ExpectedOutcomes": {
+        "summary": "All canonical forms-world records exist with hardcoded RFC-4122 UUIDs matching scripts/seed-more-cheese-forms.mjs and world-manifest.forms.json validates strictly against the PascalCase WorldManifest v1 contract.",
+        "worldManifestWritten": "world-manifest.forms.json",
+        "canonicalRecordCount": 52,
+        "canonicalIdentityCount": 4
+      },
+      "Configuration": {
+        "testId": "IT-FORMS-0001",
+        "tier": "deterministic",
+        "transport": "server",
+        "noTeardown": true,
+        "emitsWorldManifest": "world-manifest.forms.json",
+        "upstreamManifests": [
+          "core-mj",
+          "mj-bizapps-common",
+          "mj-bizapps-tasks"
+        ],
+        "emitterModule": "packages/CoreEntitiesServer/src/testing/world/export-world-manifest.ts",
+        "seedScript": "scripts/seed-more-cheese-forms.mjs",
+        "bundleRegistrationStatus": "pending-driver-bundle-registration",
+        "checks": [
+          {
+            "type": "forms-world",
+            "config": {
+              "runMutationTests": true,
+              "worldManifestOut": "world-manifest.forms.json",
+              "upstreamManifestPaths": [
+                "world-manifest.core-mj.json",
+                "world-manifest.common.json",
+                "world-manifest.tasks.json"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+]

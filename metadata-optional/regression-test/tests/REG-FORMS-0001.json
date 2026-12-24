@@ -1,0 +1,84 @@
+[
+  {
+    "primaryKey": {
+      "ID": "6EDE924B-2DC4-4806-A37C-126C1E2E411D"
+    },
+    "fields": {
+      "Name": "REG-FORMS-0001 - Forms Home Studio & Visual Builder Smoke",
+      "Description": "Verifies that the Forms application's default Forms tab (FormsHomeDashboard, ID 3F8A6B12-9C4D-4E7A-B1F2-5A6D7E8C9012) renders persisted Layer 3b ICF forms from world-manifest.forms.json and opens the visual Form Builder without console or GraphQL errors.",
+      "TypeID": "@lookup:MJ: Test Types.Name=Computer Use",
+      "Status": "Active",
+      "Tags": "release-fortress,regression-test,ui-regression,smoke,bizapps-forms",
+      "InputDefinition": {
+        "goal": "Open the Forms application in MJ Explorer on the default Forms tab (FormsHomeDashboard). Confirm the seeded form {{world.records.mj-bizapps-forms.forms.world-cheese-awards.KeyFields.Name}} ({{world.records.mj-bizapps-forms.forms.world-cheese-awards}}) and {{world.records.mj-bizapps-forms.forms.raw-milk-compliance-audit.KeyFields.Name}} ({{world.records.mj-bizapps-forms.forms.raw-milk-compliance-audit}}) are visible with their expected Published and Draft statuses. Open {{world.records.mj-bizapps-forms.forms.world-cheese-awards.KeyFields.Name}} and confirm the visual Form Builder renders its pages and questions with zero console errors.",
+        "startUrl": "{{baseUrl}}/app/Forms/Forms",
+        "allowedDomains": [
+          "localhost"
+        ]
+      },
+      "ExpectedOutcomes": {
+        "goalCompleted": true,
+        "finalUrlPattern": "{{baseUrl}}",
+        "minConfidence": 0.7,
+        "maxSteps": 25,
+        "judgeValidationCriteria": [
+          "The Forms home studio dashboard (FormsHomeDashboard) loads and displays {{world.records.mj-bizapps-forms.forms.world-cheese-awards.KeyFields.Name}} with Published status",
+          "The Draft form requiring publish approval ({{world.records.mj-bizapps-forms.forms.raw-milk-compliance-audit.KeyFields.Name}}) is visible in the portfolio",
+          "Opening {{world.records.mj-bizapps-forms.forms.world-cheese-awards}} opens the visual Form Builder showing {{world.records.mj-bizapps-forms.formPages.wca-page-1.KeyFields.Name}}, {{world.records.mj-bizapps-forms.formPages.wca-page-2.KeyFields.Name}}, and {{world.records.mj-bizapps-forms.formPages.wca-page-3.KeyFields.Name}} pages",
+          "No error banner, failed GraphQL alert, or uncaught console error appears"
+        ]
+      },
+      "Configuration": {
+        "testId": "REG-FORMS-0001",
+        "worldManifestInput": "world-manifest.forms.json",
+        "dependsOnTests": [
+          "IT-FORMS-0001"
+        ],
+        "targetRecordRefs": [
+          "{{world.records.mj-bizapps-forms.forms.world-cheese-awards}}",
+          "{{world.records.mj-bizapps-forms.forms.raw-milk-compliance-audit}}",
+          "{{world.records.mj-bizapps-forms.formPages.wca-page-1}}",
+          "{{world.records.mj-bizapps-forms.formPages.wca-page-2}}",
+          "{{world.records.mj-bizapps-forms.formPages.wca-page-3}}",
+          "{{world.records.mj-bizapps-forms.dashboards.forms-home}}"
+        ],
+        "headless": true,
+        "maxSteps": 25,
+        "maxExecutionTime": 240000,
+        "viewportWidth": 1280,
+        "viewportHeight": 720,
+        "controllerPromptName": "Computer Use - Controller",
+        "judgePromptName": "Computer Use - Judge",
+        "judgeFrequency": "EveryNSteps:3",
+        "oracles": [
+          {
+            "type": "goal-completion",
+            "weight": 0.5,
+            "config": {
+              "minConfidence": 0.7
+            }
+          },
+          {
+            "type": "url-match",
+            "weight": 0.3,
+            "config": {
+              "pattern": "{{baseUrl}}"
+            }
+          },
+          {
+            "type": "step-count",
+            "weight": 0.2,
+            "config": {
+              "maxSteps": 25
+            }
+          }
+        ],
+        "scoringWeights": {
+          "goal-completion": 0.5,
+          "url-match": 0.3,
+          "step-count": 0.2
+        }
+      }
+    }
+  }
+]

@@ -120,6 +120,7 @@ jobs:
             smoke/ \
             migrations/ \
             metadata/ \
+            metadata-optional/ \
             mj-app.json \
             mj.config.cjs \
             .github/scripts/ \
@@ -214,6 +215,20 @@ jobs:
         run: |
           ./.github/scripts/__tests__/validate-package-lock-case.test.sh
           node --test .github/scripts/__tests__/release-lines.spec.mjs
+          node --test .github/scripts/__tests__/check-test-ids.spec.mjs
+
+      # Append-only Test ID guard (Release Fortress). Uses env var to avoid raw
+      # template interpolation inside shell commands.
+      - name: Check append-only test IDs
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ -n "$BASE_REF" ]; then
+            git fetch --no-tags --depth=1 origin "$BASE_REF"
+            node ./.github/scripts/check-test-ids.mjs --base "origin/$BASE_REF"
+          else
+            node ./.github/scripts/check-test-ids.mjs
+          fi
 
       # PRs into next (and next itself) build against MJ next and the sibling apps' next, from
       # source, in one generated pnpm workspace; release PRs and lts/* lines install the committed

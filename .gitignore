@@ -31,3 +31,6 @@ apps/MJAPI/schema.graphql
 
 # superpowers SDD scratch (ledger, briefs, review packages) — never shipped
 .superpowers/
+
+# Release Fortress generated world manifests (root-anchored so committed test fixtures are kept)
+/world-manifest.*.json
