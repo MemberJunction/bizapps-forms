@@ -739,4 +739,48 @@ describe('a knockout that stores no answers', () => {
     expect(result.status).toBe('Complete');
     expect(metadataOf(saved())).not.toHaveProperty('disqualifiedByScreenId');
   });
+
+  // #192: autosave creates the Partial row with AnonymousSessionID and first-sitting SourceMetadata
+  // before the respondent reaches the knockout screen. The disqualifying write must stamp
+  // disqualifiedByScreenId onto SourceMetadata while keeping the write-once first-sitting fields.
+  it('records disqualifiedByScreenId even when the respondent autosaved a Partial first (#192)', async () => {
+    const partialId = '11111111-2222-4333-8444-555555555555';
+    const fake = makeFakeProvider({
+      distribution: makeDistribution({
+        CaptchaRequired: false,
+        MaxResponses: null,
+        ResponseCount: 0,
+      }),
+      version: makeVersion(visibleKnockoutDefinition()),
+      createPermissions: respondentPermissions(),
+      existingResponses: [
+        {
+          ID: partialId,
+          Status: 'Partial',
+          FormVersionID: 'ver-1',
+          AnonymousSessionID: 'sess-1',
+          SourceMetadata: JSON.stringify({ clientResponseId: partialId, userAgent: 'first-sitting' }),
+        },
+      ],
+    });
+    const ctx: EngineSaveContext = {
+      provider: fake.provider,
+      contextUser: makeContextUser(),
+      elevatedUser: makeContextUser(),
+      sessionId: 'sess-1',
+    };
+
+    const result = await saveThroughEngine(ctx, {
+      distributionSlug: 'slug-1',
+      formVersionId: 'ver-1',
+      clientResponseId: partialId,
+      answers: [{ questionId: 'gate', textValue: 'No' }],
+    });
+
+    expect(result.status).toBe('Disqualified');
+    const meta = metadataOf(fake.saved);
+    expect(meta.disqualifiedByScreenId).toBe('end-ko');
+    expect(meta.clientResponseId).toBe(partialId);
+    expect(meta.userAgent).toBe('first-sitting');
+  });
 });

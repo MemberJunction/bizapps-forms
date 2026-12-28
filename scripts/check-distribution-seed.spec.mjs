@@ -26,6 +26,7 @@ import {
     findMaxTypedExtendedPropertyValues,
     findSeededEntityIds,
     findEntityIdReferences,
+    findEntityFieldIdReferences,
     findForeignSchemaWrites,
     RESPONDENT_GUARDED_GRANTS,
 } from './check-distribution-seed.mjs';
@@ -2278,6 +2279,61 @@ withBareRoot((root) => {
 }, (violations) =>
     check('case 139: `.sql` only in a subfolder of `migrations/` fails the same way — the read is not recursive',
         violations.some((v) => /no shipped migration/i.test(v)), JSON.stringify(violations)));
+
+// 140–141. #170: PostgreSQL dollar-quoted function bodies ($$ and $tag$) are definitions, not
+//          executed seeds, so an INSERT INTO __mj."Entity" inside one must not be credited as a
+//          seed; an anonymous DO $$ ... END $$; block IS executed and stays visible.
+const PG_FN_WITH_ENTITY_INSERT = `
+CREATE OR REPLACE FUNCTION __mj_BizAppsForms.fn_seed_example() RETURNS void AS $$
+BEGIN
+    INSERT INTO "\${mjSchema}"."Entity" ("ID", "Name") VALUES ('CAFEBABE-1111-4111-8111-111111111111', 'Fake');
+END;
+$$ LANGUAGE plpgsql;
+CREATE OR REPLACE FUNCTION __mj_BizAppsForms.fn_tagged() RETURNS void AS $body$
+BEGIN
+    INSERT INTO "\${mjSchema}"."Entity" ("ID", "Name") VALUES ('DEADBEEF-2222-4222-8222-222222222222', 'Fake2');
+END;
+$body$ LANGUAGE plpgsql;
+`;
+check('case 140: maskSql ignores [Entity] inserts inside PostgreSQL $$ / $tag$ function bodies (#170)',
+    findSeededEntityIds(PG_FN_WITH_ENTITY_INSERT).size === 0,
+    JSON.stringify([...findSeededEntityIds(PG_FN_WITH_ENTITY_INSERT)]));
+
+const PG_DO_BLOCK_WITH_ENTITY_INSERT = `
+DO $$
+BEGIN
+    INSERT INTO "\${mjSchema}"."Entity" ("ID", "Name") VALUES ('11111111-2222-4333-8444-555555555555', 'Real');
+END $$;
+`;
+check('case 141: maskSql keeps executable PostgreSQL DO $$ ... END $$ blocks visible (#170)',
+    findSeededEntityIds(PG_DO_BLOCK_WITH_ENTITY_INSERT).has('11111111-2222-4333-8444-555555555555'),
+    JSON.stringify([...findSeededEntityIds(PG_DO_BLOCK_WITH_ENTITY_INSERT)]));
+
+// 142–143. #172: host-local EntityFieldID literals are caught in migrations after the watershed.
+const ENTITY_FIELD_ID_LITERAL = `
+EXEC [\${mjSchema}].spCreateEntityFieldValue @EntityFieldID='AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE', @Value='X';
+UPDATE [\${mjSchema}].[EntityFieldValue] SET [Value] = 'Y' WHERE [EntityFieldID] = 'BBBBBBBB-CCCC-4DDD-8EEE-FFFFFFFFFFFF';
+`;
+check('case 142: findEntityFieldIdReferences catches both @EntityFieldID and [EntityFieldID] literals (#172)',
+    findEntityFieldIdReferences(ENTITY_FIELD_ID_LITERAL).length === 2,
+    JSON.stringify(findEntityFieldIdReferences(ENTITY_FIELD_ID_LITERAL)));
+
+withFixture(
+    (root) => {
+        writeFileSync(
+            join(root, 'migrations', 'V202612290000__v7.1.x__Post_Watershed_Field_Literal.sql'),
+            ENTITY_FIELD_ID_LITERAL,
+        );
+    },
+    (violations) => {
+        const mine = violations.filter((v) => v.includes('#172'));
+        check(
+            'case 143: post-watershed migrations with literal EntityFieldID fail CHECK 7 (#172)',
+            mine.length === 2,
+            JSON.stringify(mine),
+        );
+    },
+);
 
 if (failures > 0) {
     console.error(`\n${failures} gate self-test(s) failed.`);

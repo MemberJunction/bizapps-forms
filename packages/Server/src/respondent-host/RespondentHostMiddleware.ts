@@ -640,6 +640,7 @@ export class RespondentHostMiddleware extends BaseServerMiddleware {
         // The emailed link's interstitial hands its token over here rather than through a route of
         // its own, so both channels share one redeem — and one rotation.
         bodyToken: typeof body.token === 'string' ? body.token : undefined,
+        requestOrigin: typeof req.headers.origin === 'string' ? req.headers.origin : undefined,
       }),
     );
     this.sendResumeOutcome(res, outcome);

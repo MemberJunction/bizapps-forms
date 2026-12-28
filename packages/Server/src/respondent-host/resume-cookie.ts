@@ -38,17 +38,27 @@ export interface ResumeCookieOptions {
    * is config-driven rather than sniffed so it cannot silently degrade in production.
    */
   secure: boolean;
+  /**
+   * Emit a CHIPS partitioned cross-site cookie (`SameSite=None; Secure; Partitioned`) so same-device
+   * resume survives inside a cross-site embed iframe (#209). Only applied when `secure` is true
+   * (browsers reject `SameSite=None` / `Partitioned` without `Secure`). Callers enabling this MUST
+   * enforce an explicit `Origin` gate (`checkEmbedOrigin`) on the resume route because `SameSite=Lax`
+   * CSRF protection is replaced by that gate.
+   */
+  partitioned?: boolean;
 }
 
 /** The `Set-Cookie` header value that plants the pointer. */
 export function buildResumeCookie(options: ResumeCookieOptions): string {
+  const usePartitioned = Boolean(options.partitioned && options.secure);
   return [
     `${RESUME_COOKIE_NAME}=${encodeURIComponent(options.token)}`,
     `Path=${cookiePathFor(options.slug)}`,
     `Max-Age=${Math.max(0, Math.floor(options.maxAgeSeconds))}`,
     'HttpOnly',
     ...(options.secure ? ['Secure'] : []),
-    'SameSite=Lax',
+    usePartitioned ? 'SameSite=None' : 'SameSite=Lax',
+    ...(usePartitioned ? ['Partitioned'] : []),
   ].join('; ');
 }
 
@@ -60,8 +70,8 @@ export function buildResumeCookie(options: ResumeCookieOptions): string {
  * the live one and leaves the pointer exactly where it was. That is why the slug is required here
  * rather than optional.
  */
-export function clearResumeCookieHeader(slug: string, secure: boolean): string {
-  return buildResumeCookie({ token: '', slug, maxAgeSeconds: 0, secure });
+export function clearResumeCookieHeader(slug: string, secure: boolean, partitioned = false): string {
+  return buildResumeCookie({ token: '', slug, maxAgeSeconds: 0, secure, partitioned });
 }
 
 /**

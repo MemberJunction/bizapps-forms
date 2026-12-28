@@ -321,10 +321,10 @@ const TOKEN_RULES = [
   },
   {
     rule: 'undefined-token',
-    re: /var\(\s*--mj-overlay-scrim\b/,
+    re: /var\(\s*--mj-(?:overlay-scrim|bg|text|error|warning|font-body)(?![a-zA-Z0-9-])/,
     appliesTo: () => true,
     allowedSelector: () => false,
-    message: 'MJ defines no --mj-overlay-scrim, so the fallback always applies; use var(--mj-bg-overlay)',
+    message: 'MJ defines no such --mj-* token (use --mj-bg-overlay, --mj-bg-page, --mj-text-primary, --mj-status-error-text, --mj-status-warning-text, or --mj-font-family)',
   },
   {
     rule: 'palette-primitive',

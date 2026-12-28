@@ -64,16 +64,27 @@ const FORM_DISTRIBUTION_ENTITY = 'MJ_BizApps_Forms: Form Distributions';
 const FORM_VERSION_ENTITY = 'MJ_BizApps_Forms: Form Versions';
 const FORM_ENTITY = 'MJ_BizApps_Forms: Forms';
 
+const VALID_SNAPSHOT = JSON.stringify({
+  formId: 'form-1',
+  formVersionId: 'version-1',
+  name: 'Customer Survey',
+  renderMode: 'Scroll',
+  settings: { anonymousAllowed: true, captchaRequired: false },
+  styleTokens: {},
+  pages: [],
+});
+
 /**
  * A RunView provider fake that answers per entity: the distribution row(s) for the slug read and
  * the published-version row(s) for the door's existence read. The default is one published
- * version, so a test that says nothing about publishing exercises an ordinary open link.
+ * version with a parseable snapshot, so a test that says nothing about publishing exercises an
+ * ordinary open link.
  */
 function fakeProvider(opts: {
   success?: boolean;
   rows?: mjBizAppsFormsFormDistributionEntityType[];
   /** Rows the version read returns; `[]` means the form has no published version. */
-  versions?: Array<{ ID: string }>;
+  versions?: Array<{ ID: string; DefinitionSnapshot?: string | null }>;
   /** Make the version read fail (`Success: false`) while the distribution read succeeds. */
   versionReadFails?: boolean;
   /** The form's own `Status` (#303 Task 8 fix round 1); defaults to Published. */
@@ -98,7 +109,7 @@ function fakeProvider(opts: {
           ? !(opts.formReadFails ?? false)
           : (opts.success ?? true);
       const rows: unknown[] = isVersionRead
-        ? (opts.versions ?? [{ ID: 'version-1' }])
+        ? (opts.versions ?? [{ ID: 'version-1', DefinitionSnapshot: VALID_SNAPSHOT }])
         : isFormRead
           ? [{ ID: 'form-1', Status: opts.formStatus ?? 'Published' }]
           : (opts.rows ?? []);
@@ -355,16 +366,30 @@ describe('redeemSlugToToken', () => {
     expect(out.reason).toBe('redeem-failed');
   });
 
-  // The door needs a yes/no, not the snapshot: the read asks for the ID only and stops at one row.
-  it('checks for a published version with a narrow existence read', async () => {
+  // The door checks both existence and snapshot parseability (#146), stopping at one row.
+  it('checks for a published version and reads DefinitionSnapshot to verify parseability', async () => {
     const { provider, calls } = fakeProvider({ rows: [fakeDistribution()] });
     await redeemSlugToToken(deps({ provider }), 'customer-survey');
     const versionRead = calls.find((c) => c.EntityName === FORM_VERSION_ENTITY);
     expect(versionRead).toBeDefined();
     expect(versionRead?.ExtraFilter).toBe(publishedVersionFilter('form-1'));
-    expect(versionRead?.Fields).toEqual(['ID']);
+    expect(versionRead?.Fields).toEqual(['ID', 'DefinitionSnapshot']);
     expect(versionRead?.MaxRows).toBe(1);
     expect(versionRead?.ResultType).toBe('simple');
+  });
+
+  it('refuses as redeem-failed without minting a token when the published snapshot does not parse (#146)', async () => {
+    for (const bad of ['{', null, JSON.stringify({ formId: 'only-id' })]) {
+      const provider = fakeProvider({
+        rows: [fakeDistribution()],
+        versions: [{ ID: 'version-1', DefinitionSnapshot: bad }],
+      }).provider;
+      const fetchImpl = fakeFetch({ success: true, token: 'redeemed-jwt' });
+      const out = await redeemSlugToToken(deps({ provider, fetchImpl }), 'customer-survey');
+      expect(out.ok).toBe(false);
+      expect(out.reason).toBe('redeem-failed');
+      expect(fetchImpl).not.toHaveBeenCalled();
+    }
   });
 
   // The window and the cap are decided from the row already in hand; the version read costs a

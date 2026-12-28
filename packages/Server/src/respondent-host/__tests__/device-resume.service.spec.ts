@@ -204,6 +204,55 @@ describe('runResume', () => {
     expect(out.setCookie).toBeUndefined();
   });
 
+  it('does NOT clear the cookie when reading the distribution failed transiently (#189)', async () => {
+    const { deps, rec } = makeDeps();
+    deps.loadDistribution = async () => 'read-failed';
+
+    const out = await runResume(deps, { slug: SLUG, cookieToken: TOKEN });
+
+    expect(out.status).toBe(503);
+    expect(out.reason).toBe('redeem-failed');
+    expect(out.setCookie).toBeUndefined();
+    expect(rec.redeems).toHaveLength(0);
+  });
+
+  it('refuses cross-site resume from an unlisted Origin BEFORE redeeming when embeddable (#209)', async () => {
+    const { deps, rec } = makeDeps({
+      distribution: { embeddable: true, allowedOrigins: '["https://careers.acme.com"]' },
+    });
+
+    const out = await runResume(deps, {
+      slug: SLUG,
+      cookieToken: TOKEN,
+      requestOrigin: 'https://evil.example',
+    });
+
+    expect(out.status).toBe(403);
+    expect(out.setCookie).toBeUndefined();
+    expect(rec.redeems).toHaveLength(0);
+  });
+
+  it('allows cross-site resume from an authored Origin and rotates with partitioned cookie (#209)', async () => {
+    const seenPartitioned: Array<boolean | undefined> = [];
+    const { deps } = makeDeps({
+      distribution: { embeddable: true, allowedOrigins: '["https://careers.acme.com"]' },
+    });
+    const origCookieFor = deps.cookieFor;
+    deps.cookieFor = (token, maxAge, partitioned) => {
+      seenPartitioned.push(partitioned);
+      return origCookieFor(token, maxAge, partitioned);
+    };
+
+    const out = await runResume(deps, {
+      slug: SLUG,
+      cookieToken: TOKEN,
+      requestOrigin: 'https://careers.acme.com',
+    });
+
+    expect(out.status).toBe(200);
+    expect(seenPartitioned).toEqual([true]);
+  });
+
   it('does NOT clear the cookie when the redeem failed for a reason that may not last', async () => {
     // 5xx and a transport failure are the same shape of mistake as the rate limit: the pointer has
     // not been shown to be dead, so destroying it is a guess in the destructive direction. Only a

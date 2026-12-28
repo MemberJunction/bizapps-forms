@@ -791,8 +791,19 @@ export class FormBuilderComponent extends BaseFormComponent {
       return;
     }
     this.busy = true;
-    const node = await this.state.addQuestion(this.tree, target.page, type, this.defaultPrompt(type));
+    // #343: when a question is selected, insert directly after it rather than appending at the end.
+    const sel = this.selection;
+    const selectedIndex =
+      sel.kind === 'question'
+        ? target.page.questions.findIndex((q) => q.entity.ID === sel.id)
+        : -1;
+    const at = selectedIndex >= 0 ? selectedIndex + 1 : undefined;
+    const before = at !== undefined ? this.ruleEntries : undefined;
+    const node = await this.state.addQuestion(this.tree, target.page, type, this.defaultPrompt(type), at);
     if (node) {
+      if (before) {
+        this.noteAnyDamage(before, node.entity.ID, node.entity.Prompt, target.page);
+      }
       // Selecting the new question is what clears any screen selection. The author asked for a
       // question; the pane has to show them the question they just got.
       this.selection = questionSelection(node.entity.ID);

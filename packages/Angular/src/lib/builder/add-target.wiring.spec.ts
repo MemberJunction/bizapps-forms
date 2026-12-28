@@ -87,6 +87,9 @@ describe('the builder writes where it says it writes', () => {
     expect(untilNextMember).toContain('targetPageFor(this.selection, this.pages)');
     expect(untilNextMember).toContain('target.page');
     expect(untilNextMember).not.toContain('targetPageForNewQuestion()');
+    // #343: when a question is selected, insert directly after it rather than always appending.
+    expect(untilNextMember).toContain('selectedIndex + 1');
+    expect(untilNextMember).toContain('this.state.addQuestion(this.tree, target.page, type, this.defaultPrompt(type), at)');
   });
 
   it('announces on the section the rule picked, and nowhere else', () => {

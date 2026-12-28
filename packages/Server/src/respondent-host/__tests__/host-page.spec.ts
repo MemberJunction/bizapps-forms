@@ -136,9 +136,9 @@ describe('renderRespondentHostPage', () => {
   it('uses only --mj-* design tokens for color (no hardcoded color outside fallbacks)', () => {
     const out = html();
     // Every color value must come through a var(--mj-*, fallback) — assert the tokens are present.
-    expect(out).toContain('var(--mj-bg');
-    expect(out).toContain('var(--mj-text');
-    expect(out).toContain('var(--mj-error');
+    expect(out).toContain('var(--mj-bg-page');
+    expect(out).toContain('var(--mj-text-primary');
+    expect(out).toContain('var(--mj-status-error-text');
   });
 
   it('bakes in the GraphQL endpoint and the widget bundle url', () => {
@@ -217,7 +217,7 @@ describe('renderRespondentHostErrorPage', () => {
   it('keeps the error page out of search indexes and uses --mj-* tokens', () => {
     const out = renderRespondentHostErrorPage({ message: 'closed' });
     expect(out).toContain('name="robots" content="noindex"');
-    expect(out).toContain('var(--mj-error');
+    expect(out).toContain('var(--mj-status-error-text');
   });
 
   it('escapes an HTML-bearing error message (XSS regression)', () => {

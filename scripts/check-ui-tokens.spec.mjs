@@ -60,9 +60,19 @@ test('disabled-for-content: a marker without a reason does not', () => {
   );
 });
 
-test('undefined-token: --mj-overlay-scrim is not an MJ token, so its fallback always applies', () => {
+test('undefined-token: undefined --mj-* names are rejected while real MJ tokens pass (#308)', () => {
   assert.deepEqual(rules(['  background: var(--mj-overlay-scrim, rgba(9, 17, 24, 0.55));']), ['undefined-token']);
+  assert.deepEqual(rules(['  background: var(--mj-bg, #f6f7f9);']), ['undefined-token']);
+  assert.deepEqual(rules(['  color: var(--mj-text, #1a1a1a);']), ['undefined-token']);
+  assert.deepEqual(rules(['  color: var(--mj-error, #b3261e);']), ['undefined-token']);
+  assert.deepEqual(rules(['  color: var(--mj-warning, var(--mj-text-secondary));']), ['undefined-token']);
+  assert.deepEqual(rules(['  font-family: var(--mj-font-body, sans-serif);']), ['undefined-token']);
   assert.deepEqual(rules(['  background: var(--mj-bg-overlay);']), []);
+  assert.deepEqual(rules(['  background: var(--mj-bg-page);']), []);
+  assert.deepEqual(rules(['  color: var(--mj-text-primary);']), []);
+  assert.deepEqual(rules(['  color: var(--mj-status-error-text);']), []);
+  assert.deepEqual(rules(['  color: var(--mj-status-warning-text);']), []);
+  assert.deepEqual(rules(['  font-family: var(--mj-font-family);']), []);
 });
 
 test('palette-primitive: a --mj-color-* step is a palette value, not a theme decision', () => {

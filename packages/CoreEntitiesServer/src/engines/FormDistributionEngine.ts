@@ -220,7 +220,11 @@ export class FormDistributionEngine extends BaseSingleton<FormDistributionEngine
       link.MaxResponses = request.maxResponses ?? null;
       link.OpenAt = request.openAt ?? null;
       link.CloseAt = request.closeAt ?? null;
-      await saveWithFreeSlug(link, request.slug ?? slugify(name, randomSlugSuffix), provider, user);
+      // #344: derive the default slug from the form's name when the link carries only a provisional
+      // placeholder name ("Share link", "Share link 2", "Personal invitations"), so public URLs
+      // read `/f/<form-name>` instead of `/f/share-link-xxxxx`.
+      const slugSource = isProvisionalLinkName(name) ? form.Name : name;
+      await saveWithFreeSlug(link, request.slug ?? slugify(slugSource, randomSlugSuffix), provider, user);
       return linkOf(link);
     }));
   }
@@ -609,6 +613,15 @@ function linkOf(link: FormDistributionEntityServer): DistributionLink {
     status: link.Status,
     respondentUrl: respondentUrlOf(link),
   };
+}
+
+/**
+ * True when `name` is one of the builder's provisional placeholder names ("Share link",
+ * "Share link 2", "Personal invitations", ...), which should stay as the editable link label
+ * without becoming the permanent public URL slug (#344).
+ */
+function isProvisionalLinkName(name: string): boolean {
+  return /^(?:share link|personal invitations)(?:\s+\d+)?$/i.test(name.trim());
 }
 
 /**

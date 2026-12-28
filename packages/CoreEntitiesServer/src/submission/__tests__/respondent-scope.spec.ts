@@ -15,13 +15,16 @@ describe('checkRespondentScope', () => {
     expect(checkRespondentScope(provider, makeContextUser()).allowed).toBe(false);
   });
 
-  it('denies privilege accretion (create on a definition entity)', () => {
+  it('denies privilege accretion (create on a definition entity) without leaking entity name in reason (#141)', () => {
     const perms = respondentPermissions();
     perms['MJ_BizApps_Forms: Form Versions'] = true;
     const { provider } = makeFakeProvider({ createPermissions: perms });
     const result = checkRespondentScope(provider, makeContextUser());
     expect(result.allowed).toBe(false);
-    expect(result.reason).toMatch(/privilege accretion/i);
+    expect(result.reason).not.toMatch(/privilege accretion/i);
+    expect(result.reason).not.toContain('Form Versions');
+    expect(result.logDetail).toMatch(/privilege accretion/i);
+    expect(result.logDetail).toContain('MJ_BizApps_Forms: Form Versions');
   });
 
   it('denies create access on ANY entity outside the respondent allow-list, not just form definitions', () => {
@@ -32,6 +35,7 @@ describe('checkRespondentScope', () => {
     const { provider } = makeFakeProvider({ createPermissions: perms });
     const result = checkRespondentScope(provider, makeContextUser());
     expect(result.allowed).toBe(false);
-    expect(result.reason).toContain('MJ: Users');
+    expect(result.reason).not.toContain('MJ: Users');
+    expect(result.logDetail).toContain('MJ: Users');
   });
 });

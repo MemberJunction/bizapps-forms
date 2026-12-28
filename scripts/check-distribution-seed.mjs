@@ -669,6 +669,27 @@ function maskSql(sql) {
             while (j < sql.length && !(sql[j] === "'" && sql[j + 1] !== "'")) j += sql[j] === "'" ? 2 : 1;
             blankStructureOnly(i + 1, j); // quotes stay, so offsets and token shape are preserved
             i = Math.min(j + 1, sql.length);
+        } else if (sql[i] === '$') {
+            // PostgreSQL dollar-quoting (`$$ … $$` or `$tag$ … $tag$`, #170).
+            // Anonymous `DO $$ … END $$;` blocks execute immediately on migration run, so their body
+            // stays visible to structural checks; every other dollar-quoted body (e.g. `CREATE
+            // FUNCTION … AS $$ … $$` or a dollar-quoted string literal) is blanked on `structure` so
+            // `findSeededEntityIds` never invents a seed from inside a function body or string.
+            const tagMatch = /^\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/.exec(sql.slice(i));
+            if (tagMatch) {
+                const tag = tagMatch[0];
+                const isAnonymousDo = /\bDO\s*$/i.test(sql.slice(Math.max(0, i - 16), i));
+                if (isAnonymousDo) {
+                    i += tag.length;
+                } else {
+                    const close = sql.indexOf(tag, i + tag.length);
+                    const end = close === -1 ? sql.length : close;
+                    blankStructureOnly(i + tag.length, end);
+                    i = close === -1 ? sql.length : close + tag.length;
+                }
+            } else {
+                i++;
+            }
         } else {
             i++;
         }
@@ -1720,8 +1741,9 @@ const ENTITY_REFERENCE_SHAPES = [
  * Read off the `values` mask: comments are blanked there, so prose about an id — the provenance note
  * the fixed migration carries, or this file's own examples if they ever moved into SQL — cannot be
  * mistaken for a reference. String BODIES survive, which is the deliberate cost: an id quoted inside
- * a description would read as a reference. That is a false positive in the loud direction, and this
- * file prefers loud. Pure read; exported for the spec.
+ * a dollar-quoted body (valid T-SQL doubles inner quotes, so `'… EntityID = ''<guid>'' …'` does not
+ * match) would read as a reference. That is a false positive in the loud direction, and this file
+ * prefers loud. Pure read; exported for the spec.
  */
 export function findEntityIdReferences(sql) {
     const { values } = maskSql(sql);
@@ -1734,6 +1756,48 @@ export function findEntityIdReferences(sql) {
         }
     }
     return found;
+}
+
+/**
+ * Last already-shipped migration carrying legacy CodeGen `@EntityFieldID='...'` literals
+ * (`V202612021200__v1.1.x__Identified_Respondents.sql`). Every migration after this watershed
+ * (and every teardown script) must resolve `EntityFieldID` by natural key rather than hardcoding
+ * a host-local UUID (#172).
+ */
+const ENTITY_FIELD_ID_WATERSHED = 202612021200;
+
+const ENTITY_FIELD_ID_COLUMN_REFERENCE = new RegExp(
+    `${NOT_PART_OF_A_LONGER_NAME}(?:\\[|")?EntityFieldID(?:\\]|")?\\s*=\\s*N?'(${UUID_PATTERN})'`,
+    'gi',
+);
+
+const GENERATED_ENTITY_FIELD_ID_VARIABLE = new RegExp(
+    `(?<!\\w)@EntityFieldID(?:_\\w+)?\\s*=\\s*N?'(${UUID_PATTERN})'`,
+    'gi',
+);
+
+/**
+ * Every host-local `EntityFieldID` literal `sql` references (#172).
+ *
+ * `__mj.EntityField.ID` is minted per host just like `__mj.Entity.ID`, and `EntityFieldValue`
+ * enforces a real FK to it. Pure read; exported for the spec.
+ */
+export function findEntityFieldIdReferences(sql) {
+    const { values } = maskSql(sql);
+    const found = [];
+    for (const pattern of [ENTITY_FIELD_ID_COLUMN_REFERENCE, GENERATED_ENTITY_FIELD_ID_VARIABLE]) {
+        for (const match of values.matchAll(pattern)) {
+            const line = values.slice(0, match.index).split('\n').length;
+            found.push({ id: match[1].toUpperCase(), line });
+        }
+    }
+    return found;
+}
+
+function landsAfterEntityFieldWatershed(filePath) {
+    const name = filePath.split(/[\\/]/).pop() ?? filePath;
+    const stamp = name.match(/^[VB](\d{12})__/);
+    return stamp === null || Number(stamp[1]) > ENTITY_FIELD_ID_WATERSHED;
 }
 
 /**
@@ -1800,6 +1864,22 @@ function checkEntityIdReferences(repoRoot, violations) {
                     'id genuinely belongs to an entity this repo does not own — MJ core, or a sibling Open App — it ' +
                     'still may not be a literal, because that host minted its own too: look it up by name the same way.',
             );
+        }
+        if (landsAfterEntityFieldWatershed(path)) {
+            const unseededFields = new Map();
+            for (const { id, line } of findEntityFieldIdReferences(sql)) {
+                if (!unseededFields.has(id)) unseededFields.set(id, new Set());
+                unseededFields.get(id).add(line);
+            }
+            for (const [id, lines] of unseededFields) {
+                violations.push(
+                    `${relative(repoRoot, path)}:${[...lines].sort((a, b) => a - b).join(',')} hardcodes host-local ` +
+                        `\`__mj.EntityField\` id ${id} (#172). \`EntityField\` IDs are minted per host; resolve ` +
+                        '`EntityFieldID` by natural key (`SELECT TOP 1 ef.[ID] FROM [${mjSchema}].[EntityField] ef ' +
+                        "JOIN [${mjSchema}].[Entity] e ON e.[ID] = ef.[EntityID] WHERE e.[BaseTable] = '<Table>' AND ef.[Name] = '<Field>'`) " +
+                        'instead of hardcoding a UUID literal.',
+                );
+            }
         }
     }
 }

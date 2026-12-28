@@ -118,7 +118,7 @@ describe('SaveResponse', () => {
     expect(saved()).toHaveLength(0);
   });
 
-  it('rejects on privilege accretion (create access on a definition entity)', async () => {
+  it('rejects on privilege accretion without leaking the entity name to the respondent (#141)', async () => {
     const perms = respondentPermissions();
     perms['MJ_BizApps_Forms: Forms'] = true;
     const { ctx } = makeContext(perms);
@@ -126,7 +126,9 @@ describe('SaveResponse', () => {
     const result = await saveThroughEngine(ctx, validSubmission());
 
     expect(result.success).toBe(false);
-    expect(result.errors?.[0].message).toMatch(/privilege accretion/i);
+    expect(result.errors?.[0].message).toMatch(/not authorized/i);
+    expect(result.errors?.[0].message).not.toContain('MJ_BizApps_Forms');
+    expect(result.errors?.[0].message).not.toMatch(/privilege accretion/i);
   });
 
   it('rejects when the distribution quota is already reached (quota exceeded)', async () => {

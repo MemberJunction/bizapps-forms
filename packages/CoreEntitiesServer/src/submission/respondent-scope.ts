@@ -41,10 +41,13 @@ export interface ScopeMetadataProvider {
   readonly Entities: EntityInfo[];
 }
 
-/** Outcome of the scope check; `reason` is set only on denial. */
+/** Outcome of the scope check; `reason` is respondent-safe and `logDetail` carries operator diagnostics. */
 export interface ScopeCheckResult {
   allowed: boolean;
+  /** Safe to surface to an anonymous respondent (contains no internal MJ entity names). */
   reason?: string;
+  /** Operator-facing detail for server logs only (names the offending entity on accretion). */
+  logDetail?: string;
 }
 
 /** True if the user holds CanCreate on the named entity, per aggregated permissions. */
@@ -78,7 +81,8 @@ export function checkRespondentScope(provider: ScopeMetadataProvider, user: User
     if (entity.GetUserPermisions(user).CanCreate) {
       return {
         allowed: false,
-        reason: `Privilege accretion detected: session has create access on "${entity.Name}".`,
+        reason: 'Session is not authorized to submit this form.',
+        logDetail: `Privilege accretion detected: session has create access on "${entity.Name}".`,
       };
     }
   }

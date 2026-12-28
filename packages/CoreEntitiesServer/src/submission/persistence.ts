@@ -527,6 +527,13 @@ function applyResponseIdentity(
       response.StartedAt = new Date(inputs.startedAt);
     }
     response.SourceMetadata = JSON.stringify(inputs.sourceMetadata);
+  } else {
+    const disqualifiedByScreenId = readDisqualifiedByScreenId(inputs.sourceMetadata);
+    if (disqualifiedByScreenId) {
+      // Disqualification is unknown at first write when the respondent autosaved a Partial first
+      // (#192). Preserve the write-once first-sitting metadata while stamping the knockout screen.
+      response.SourceMetadata = mergeDisqualifiedByScreenId(response.SourceMetadata, disqualifiedByScreenId);
+    }
   }
   stampFormDistribution(response, inputs.distributionId);
   // Write-once like the owner: a response attributed to a person stays attributed to them.
@@ -534,6 +541,33 @@ function applyResponseIdentity(
     response.RespondentPersonID = inputs.respondentPersonId;
   }
   return { ok: true };
+}
+
+/** Extract a non-empty `disqualifiedByScreenId` from a `JSONValue` metadata payload. */
+function readDisqualifiedByScreenId(sourceMetadata: JSONValue): string | undefined {
+  if (!sourceMetadata || typeof sourceMetadata !== 'object' || Array.isArray(sourceMetadata)) {
+    return undefined;
+  }
+  const value = sourceMetadata.disqualifiedByScreenId;
+  return typeof value === 'string' && value.trim() !== '' ? value : undefined;
+}
+
+/**
+ * Stamp `disqualifiedByScreenId` onto an existing row's `SourceMetadata` without overwriting the
+ * write-once first-sitting fields (`clientResponseId`, `ipHash`, `userAgent`, etc.).
+ */
+function mergeDisqualifiedByScreenId(existing: string | null | undefined, screenId: string): string {
+  if (existing) {
+    try {
+      const parsed: unknown = JSON.parse(existing);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return JSON.stringify({ ...(parsed as Record<string, unknown>), disqualifiedByScreenId: screenId });
+      }
+    } catch {
+      // Unparseable existing blob — replace with the minimal object carrying the knockout screen.
+    }
+  }
+  return JSON.stringify({ disqualifiedByScreenId: screenId });
 }
 
 /**

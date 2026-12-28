@@ -237,6 +237,19 @@ describe('Issue', () => {
     expect(onlyLink(db).Slug).toBe('spring-member-survey');
   });
 
+  it('derives the slug from the form name when the link name is the provisional "Share link" (#344)', async () => {
+    const db = world();
+
+    const link = await engine.Issue(
+      { formId: '4d81af18-d0fe-5b39-b7de-6a0eb70c5766', name: 'Share link' },
+      db.provider,
+      AUTHOR,
+    );
+
+    expect(onlyLink(db).Name).toBe('Share link');
+    expect(link.slug).toBe('intake');
+  });
+
   it('appends a random suffix when the preferred slug is already taken', async () => {
     const db = world([distributionRow({ ID: 'other', FormID: 'e9d89f6f-e43c-5d1d-aef7-c46815bbb36a', Slug: 'lobby' })]);
 

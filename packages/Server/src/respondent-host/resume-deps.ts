@@ -12,7 +12,7 @@
  * `Metadata.Provider` — see {@link ResumeDepsContext.acquireProvider}.
  */
 import { LogError, RunView, type DatabaseProviderBase, type UserInfo } from '@memberjunction/core';
-import { quoteSqlString } from '@mj-biz-apps/forms-entities';
+import { embedPermissions, quoteSqlString } from '@mj-biz-apps/forms-entities';
 import type {
   mjBizAppsFormsFormDistributionEntityType,
   mjBizAppsFormsFormResponseEntityType,
@@ -99,9 +99,9 @@ export function makeDeviceResumeDeps(ctx: ResumeDepsContext): DeviceResumeDeps {
     },
     scopeOf: readScopeClaim,
     allowRequest: async (key) => (await FormsRateLimiter.Instance.charge([{ key, max: RESUME_RATE_MAX }])).allowed,
-    cookieFor: (token, maxAgeSeconds) =>
-      buildResumeCookie({ token, slug: ctx.slug, maxAgeSeconds, secure: config.resumeCookieSecure }),
-    clearCookie: () => clearResumeCookieHeader(ctx.slug, config.resumeCookieSecure),
+    cookieFor: (token, maxAgeSeconds, partitioned) =>
+      buildResumeCookie({ token, slug: ctx.slug, maxAgeSeconds, secure: config.resumeCookieSecure, partitioned }),
+    clearCookie: (partitioned) => clearResumeCookieHeader(ctx.slug, config.resumeCookieSecure, partitioned),
     callerKey: ctx.callerKey,
   };
 }
@@ -120,7 +120,7 @@ async function loadDistribution(
   slug: string,
   contextUser: UserInfo,
   provider: DatabaseProviderBase,
-): Promise<ResumeDistribution | undefined> {
+): Promise<ResumeDistribution | 'read-failed' | undefined> {
   const result = await new RunView(provider).RunView<mjBizAppsFormsFormDistributionEntityType>(
     {
       EntityName: FORMS_ENTITY.FormDistribution,
@@ -132,13 +132,15 @@ async function loadDistribution(
   );
   if (!result.Success) {
     LogError(`[Forms] resume routes could not read distribution ${JSON.stringify(slug)}: ${result.ErrorMessage}`);
-    return undefined;
+    return 'read-failed';
   }
   const row = result.Results[0];
   if (!row) {
     return undefined;
   }
   const window = distributionWindowRefusal(row, new Date());
+  const embed = embedPermissions(row.AllowedOrigins);
+  const embeddable = embed.parentMessageOrigins.length > 0;
   return {
     id: row.ID,
     // BOTH switches: the operator's host-wide one and the owner's per-link one. The per-link read
@@ -149,6 +151,8 @@ async function loadDistribution(
     // resumed into either, and finding that out here costs no redeem.
     doorRefusal: window ?? (distributionQuotaExceeded(row) ? 'distribution-full' : undefined),
     closeAt: row.CloseAt ? new Date(row.CloseAt) : null,
+    allowedOrigins: row.AllowedOrigins,
+    embeddable,
   };
 }
 
