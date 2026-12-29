@@ -22,6 +22,7 @@ import {
   runResume,
   type DeviceResumeDeps,
   type ResumeDistribution,
+  type ResumeDistributionLookup,
   type ResumeResponseRow,
 } from '../device-resume.service';
 import { matchResumeRoute } from '../resume-routes';
@@ -43,7 +44,7 @@ interface Recorder {
 }
 
 interface DepsConfig {
-  distribution?: Partial<ResumeDistribution> | null;
+  distribution?: Partial<ResumeDistribution> | null | 'unavailable';
   response?: Partial<ResumeResponseRow> | null;
   /** The response a second, differently-scoped lookup returns (the cookie-conflict case). */
   otherResponse?: Partial<ResumeResponseRow> | null;
@@ -60,10 +61,15 @@ interface DepsConfig {
 
 function makeDeps(config: DepsConfig = {}): { deps: DeviceResumeDeps; rec: Recorder } {
   const rec: Recorder = { redeems: [], mints: [], revokes: [], revokedInvites: [] };
-  const distribution: ResumeDistribution | undefined =
-    config.distribution === null
-      ? undefined
-      : { id: DIST_ID, allowDeviceResume: true, closeAt: null, ...config.distribution };
+  const distributionLookup: ResumeDistributionLookup =
+    config.distribution === 'unavailable'
+      ? { lookup: 'unavailable' }
+      : config.distribution === null
+        ? { lookup: 'absent' }
+        : {
+            lookup: 'found',
+            distribution: { id: DIST_ID, allowDeviceResume: true, closeAt: null, ...config.distribution },
+          };
   const response: ResumeResponseRow | undefined =
     config.response === null
       ? undefined
@@ -90,7 +96,7 @@ function makeDeps(config: DepsConfig = {}): { deps: DeviceResumeDeps; rec: Recor
           };
 
   const deps: DeviceResumeDeps = {
-    loadDistribution: async () => distribution,
+    loadDistribution: async () => distributionLookup,
     loadResponse: async (id) => (id === ROW_ID ? response : other),
     redeem: async (token) => {
       rec.redeems.push(token);
@@ -234,6 +240,31 @@ describe('runResume', () => {
 
     expect(out.reason).toBe('disabled');
     expect(out.setCookie).toContain('Max-Age=0');
+    expect(rec.redeems).toHaveLength(0);
+  });
+
+  it('clears the cookie without redeeming when the distribution does not exist', async () => {
+    const { deps, rec } = makeDeps({ distribution: null });
+
+    const out = await runResume(deps, { slug: SLUG, cookieToken: TOKEN });
+
+    expect(out.status).toBe(410);
+    expect(out.reason).toBe('disabled');
+    expect(out.setCookie).toContain('Max-Age=0');
+    expect(rec.redeems).toHaveLength(0);
+  });
+
+  it('does NOT clear the cookie when reading the distribution failed (#189)', async () => {
+    // A transient RunView failure (connection blip, deadlock victim) proves nothing about the
+    // pointer. Clearing here destroys the browser's only copy of the raw resume token and orphans
+    // the respondent's live draft.
+    const { deps, rec } = makeDeps({ distribution: 'unavailable' });
+
+    const out = await runResume(deps, { slug: SLUG, cookieToken: TOKEN });
+
+    expect(out.status).toBe(410);
+    expect(out.reason).toBe('redeem-failed');
+    expect(out.setCookie).toBeUndefined();
     expect(rec.redeems).toHaveLength(0);
   });
 
@@ -413,6 +444,16 @@ describe('runRemember', () => {
     const { deps, rec } = makeDeps({ distribution: { allowDeviceResume: false } });
 
     const out = await runRemember(deps, args);
+
+    expect(out.status).toBe(204);
+    expect(out.setCookie).toBeUndefined();
+    expect(rec.mints).toHaveLength(0);
+  });
+
+  it('mints nothing and leaves any existing cookie untouched when reading the distribution failed (#189)', async () => {
+    const { deps, rec } = makeDeps({ distribution: 'unavailable' });
+
+    const out = await runRemember(deps, { ...args, cookieToken: TOKEN });
 
     expect(out.status).toBe(204);
     expect(out.setCookie).toBeUndefined();
