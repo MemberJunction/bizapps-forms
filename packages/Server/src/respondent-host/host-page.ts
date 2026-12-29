@@ -203,9 +203,9 @@ html, body {
   min-height: 100%;
 }
 body {
-  background: var(--mj-bg, #f6f7f9);
-  color: var(--mj-text, #1a1a1a);
-  font-family: var(--mj-font-body, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  background: var(--mj-bg-page, #f6f7f9);
+  color: var(--mj-text-primary, #1a1a1a);
+  font-family: var(--mj-font-family, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
   -webkit-text-size-adjust: 100%;
 }
 /* The host is full-bleed: the mounted form element paints the FormStyle page background
@@ -227,10 +227,10 @@ body {
   line-height: 1.5;
 }
 .mjf-host__error {
-  color: var(--mj-error, #b3261e);
+  color: var(--mj-status-error-text, #b3261e);
 }
 .mjf-host__notice {
-  color: var(--mj-text, #1a1a1a);
+  color: var(--mj-text-primary, #1a1a1a);
 }
 mj-form {
   display: block;
