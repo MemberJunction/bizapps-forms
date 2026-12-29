@@ -32,7 +32,11 @@ import {
 } from '@mj-biz-apps/forms-core-entities-server';
 import { findInviteByRawToken, mintResponseInvite, revokeInviteById } from '../magic-link/resume-invites.service.js';
 import { getRespondentHostConfig } from './config.js';
-import type { DeviceResumeDeps, ResumeDistribution, ResumeResponseRow } from './device-resume.service.js';
+import type {
+  DeviceResumeDeps,
+  ResumeDistributionLookup,
+  ResumeResponseRow,
+} from './device-resume.service.js';
 import { redeemRawToken } from './redeem.service.js';
 import { buildResumeCookie, clearResumeCookieHeader } from './resume-cookie.js';
 
@@ -120,7 +124,7 @@ async function loadDistribution(
   slug: string,
   contextUser: UserInfo,
   provider: DatabaseProviderBase,
-): Promise<ResumeDistribution | undefined> {
+): Promise<ResumeDistributionLookup> {
   const result = await new RunView(provider).RunView<mjBizAppsFormsFormDistributionEntityType>(
     {
       EntityName: FORMS_ENTITY.FormDistribution,
@@ -132,23 +136,26 @@ async function loadDistribution(
   );
   if (!result.Success) {
     LogError(`[Forms] resume routes could not read distribution ${JSON.stringify(slug)}: ${result.ErrorMessage}`);
-    return undefined;
+    return { lookup: 'unavailable' };
   }
   const row = result.Results[0];
   if (!row) {
-    return undefined;
+    return { lookup: 'absent' };
   }
   const window = distributionWindowRefusal(row, new Date());
   return {
-    id: row.ID,
-    // BOTH switches: the operator's host-wide one and the owner's per-link one. The per-link read
-    // is the CodeGen-blocked seam, which answers false until the migration lands — so device resume
-    // is inactive rather than silently ignoring an owner who turned it off.
-    allowDeviceResume: getRespondentHostConfig().deviceResumeEnabled && deviceResumeAllowed(row),
-    // The door's own reasons, not a second spelling of them. A link that cannot be opened cannot be
-    // resumed into either, and finding that out here costs no redeem.
-    doorRefusal: window ?? (distributionQuotaExceeded(row) ? 'distribution-full' : undefined),
-    closeAt: row.CloseAt ? new Date(row.CloseAt) : null,
+    lookup: 'found',
+    distribution: {
+      id: row.ID,
+      // BOTH switches: the operator's host-wide one and the owner's per-link one. The per-link read
+      // is the CodeGen-blocked seam, which answers false until the migration lands — so device resume
+      // is inactive rather than silently ignoring an owner who turned it off.
+      allowDeviceResume: getRespondentHostConfig().deviceResumeEnabled && deviceResumeAllowed(row),
+      // The door's own reasons, not a second spelling of them. A link that cannot be opened cannot be
+      // resumed into either, and finding that out here costs no redeem.
+      doorRefusal: window ?? (distributionQuotaExceeded(row) ? 'distribution-full' : undefined),
+      closeAt: row.CloseAt ? new Date(row.CloseAt) : null,
+    },
   };
 }
 

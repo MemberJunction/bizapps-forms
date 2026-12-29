@@ -237,6 +237,131 @@ describe('Issue', () => {
     expect(onlyLink(db).Slug).toBe('spring-member-survey');
   });
 
+  it('derives the slug from the form name when the link name is the provisional "Share link" placeholder (#344)', async () => {
+    const db = world([], {}, { Name: 'Software Engineer Application' });
+
+    const link = await engine.Issue(
+      { formId: '4d81af18-d0fe-5b39-b7de-6a0eb70c5766', name: 'Share link' },
+      db.provider,
+      AUTHOR,
+    );
+
+    expect(onlyLink(db)).toMatchObject({
+      Name: 'Share link',
+      Slug: 'software-engineer-application',
+    });
+    expect(link).toMatchObject({
+      slug: 'software-engineer-application',
+      respondentUrl: `${PUBLIC_URL}/f/software-engineer-application`,
+    });
+  });
+
+  it('derives subsequent provisional "Share link N" slugs from the form name and suffixes on collision (#344)', async () => {
+    const db = world(
+      [
+        distributionRow({
+          ID: 'existing-link',
+          FormID: '4d81af18-d0fe-5b39-b7de-6a0eb70c5766',
+          Name: 'Share link',
+          Slug: 'software-engineer-application',
+        }),
+      ],
+      {},
+      { Name: 'Software Engineer Application' },
+    );
+
+    const second = await engine.Issue(
+      { formId: '4d81af18-d0fe-5b39-b7de-6a0eb70c5766', name: 'Share link 2' },
+      db.provider,
+      AUTHOR,
+    );
+
+    const created = linkRow(db, second.distributionId);
+    expect(created?.Name).toBe('Share link 2');
+    expect(second.slug).toMatch(/^software-engineer-application-[a-z0-9]{5}$/);
+    expect(second.respondentUrl).toBe(`${PUBLIC_URL}/f/${second.slug}`);
+  });
+
+  it('derives personal-invitation placeholder slugs from the form name while keeping the editable name (#344)', async () => {
+    const db = world([], {}, { Name: 'Software Engineer Application' });
+
+    const first = await engine.Issue(
+      { formId: '4d81af18-d0fe-5b39-b7de-6a0eb70c5766', name: 'Personal invitations', channelType: 'Email' },
+      db.provider,
+      AUTHOR,
+    );
+    const second = await engine.Issue(
+      { formId: '4d81af18-d0fe-5b39-b7de-6a0eb70c5766', name: 'Personal invitations 2', channelType: 'Email' },
+      db.provider,
+      AUTHOR,
+    );
+
+    expect(linkRow(db, first.distributionId)).toMatchObject({
+      Name: 'Personal invitations',
+      Slug: 'software-engineer-application',
+    });
+    expect(linkRow(db, second.distributionId)?.Name).toBe('Personal invitations 2');
+    expect(second.slug).toMatch(/^software-engineer-application-[a-z0-9]{5}$/);
+  });
+
+  it('honors an explicit slug even when the link name is the provisional "Share link" placeholder (#344)', async () => {
+    const db = world([], {}, { Name: 'Software Engineer Application' });
+
+    const link = await engine.Issue(
+      { formId: '4d81af18-d0fe-5b39-b7de-6a0eb70c5766', name: 'Share link', slug: 'careers-eng' },
+      db.provider,
+      AUTHOR,
+    );
+
+    expect(onlyLink(db)).toMatchObject({ Name: 'Share link', Slug: 'careers-eng' });
+    expect(link.slug).toBe('careers-eng');
+  });
+
+  it('falls back to a random form-* slug rather than share-link when a provisional link belongs to an un-slugifiable form name (#344)', async () => {
+    const db = world([], {}, { Name: '!!!' });
+
+    const link = await engine.Issue(
+      { formId: '4d81af18-d0fe-5b39-b7de-6a0eb70c5766', name: '  share LINK  ' },
+      db.provider,
+      AUTHOR,
+    );
+
+    expect(link.slug).toMatch(/^form-[a-z0-9]{5}$/);
+  });
+
+  it('still derives the slug from a custom link name that happens to include the words "share link"', async () => {
+    const db = world([], {}, { Name: 'Software Engineer Application' });
+
+    const link = await engine.Issue(
+      { formId: '4d81af18-d0fe-5b39-b7de-6a0eb70c5766', name: 'Careers share link' },
+      db.provider,
+      AUTHOR,
+    );
+
+    expect(link.slug).toBe('careers-share-link');
+  });
+
+  it('gives distinct forms distinct form-derived slugs even when every form uses the default "Share link" name (#344)', async () => {
+    const formA = '4d81af18-d0fe-5b39-b7de-6a0eb70c5766';
+    const formB = 'e9d89f6f-e43c-5d1d-aef7-c46815bbb36a';
+    const db = formsWorld(SUBCLASSES, {
+      ...draftTables(),
+      [FORMS]: [
+        formRow({ ID: formA, Name: 'Software Engineer Application' }),
+        formRow({ ID: formB, Name: 'Product Manager Application' }),
+      ],
+      [DISTRIBUTIONS]: [],
+    });
+
+    const linkA = await engine.Issue({ formId: formA, name: 'Share link' }, db.provider, AUTHOR);
+    const linkB = await engine.Issue({ formId: formB, name: 'Share link' }, db.provider, AUTHOR);
+
+    expect(linkA.slug).toBe('software-engineer-application');
+    expect(linkB.slug).toBe('product-manager-application');
+    expect(linkRow(db, linkA.distributionId)?.Name).toBe('Share link');
+    expect(linkRow(db, linkB.distributionId)?.Name).toBe('Share link');
+  });
+
   it('appends a random suffix when the preferred slug is already taken', async () => {
     const db = world([distributionRow({ ID: 'other', FormID: 'e9d89f6f-e43c-5d1d-aef7-c46815bbb36a', Slug: 'lobby' })]);
 

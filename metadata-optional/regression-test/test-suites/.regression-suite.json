@@ -1,0 +1,38 @@
+[
+  {
+    "primaryKey": {
+      "ID": "88A650E6-3347-4ABD-9D1A-D735D8D39462"
+    },
+    "fields": {
+      "Name": "Forms Regression",
+      "Description": "Release Fortress Layer 3b UI regression test suite for MJ Forms covering FormsHomeDashboard and FormsReportingDashboard against persisted forms-world records emitted in world-manifest.forms.json.",
+      "Status": "Active"
+    },
+    "relatedEntities": {
+      "MJ: Test Suite Tests": [
+        {
+          "primaryKey": {
+            "ID": "BC34157B-1D13-4D1C-B4B7-E2F6681985E9"
+          },
+          "fields": {
+            "SuiteID": "@parent:ID",
+            "TestID": "6EDE924B-2DC4-4806-A37C-126C1E2E411D",
+            "Sequence": 1,
+            "Status": "Active"
+          }
+        },
+        {
+          "primaryKey": {
+            "ID": "71D13DD2-07E9-4D61-BDC5-FC8EFA159454"
+          },
+          "fields": {
+            "SuiteID": "@parent:ID",
+            "TestID": "079A0DD5-A33B-48A2-BB26-553749B05455",
+            "Sequence": 2,
+            "Status": "Active"
+          }
+        }
+      ]
+    }
+  }
+]

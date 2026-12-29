@@ -73,7 +73,7 @@ vi.mock('../resume-deps', () => ({
     // Every member of `DeviceResumeDeps`, read off the interface rather than guessed — the build
     // typechecks specs, and an incomplete stub fails there rather than here.
     return {
-      loadDistribution: async () => undefined,
+      loadDistribution: async () => ({ lookup: 'absent' as const }),
       loadResponse: async () => undefined,
       redeem: async () => ({ ok: false }),
       mint: async () => ({ ok: false }),

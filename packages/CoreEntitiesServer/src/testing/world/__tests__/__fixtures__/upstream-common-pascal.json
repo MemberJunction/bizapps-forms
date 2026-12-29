@@ -1,0 +1,80 @@
+{
+  "SchemaVersion": 1,
+  "Layer": {
+    "AppSlug": "mj-bizapps-common",
+    "Version": "7.1.0",
+    "GitSha": "7ffe30e000000000000000000000000000000000",
+    "HasNewCommitsSincePriorEdge": true,
+    "DependsOn": [
+      "core-mj"
+    ]
+  },
+  "Identities": {
+    "viewer": {
+      "UserId": "10000001-0000-4000-8000-000000000001",
+      "Email": "viewer@core-mj.test",
+      "AppSlug": "core-mj",
+      "Description": "Core viewer identity propagated through mj-bizapps-common"
+    }
+  },
+  "Records": {
+    "mj-bizapps-common.organizations.riv": {
+      "Entity": "MJ_BizApps_Common: Organizations",
+      "Id": "8FFC299A-0C80-4AF7-B3A8-AF491BA8A1EC",
+      "AppSlug": "mj-bizapps-common",
+      "KeyFields": {
+        "Code": "RIV",
+        "Name": "Riverside Library"
+      },
+      "CreatedByTestId": "IT-COMMON-0001",
+      "Scratch": false
+    },
+    "mj-bizapps-common.people.nora-calhoun": {
+      "Entity": "MJ_BizApps_Common: People",
+      "Id": "11111111-1111-4111-8111-111111111111",
+      "AppSlug": "mj-bizapps-common",
+      "KeyFields": {
+        "Name": "Nora Calhoun",
+        "Email": "nora.calhoun@common-world.test"
+      },
+      "CreatedByTestId": "IT-COMMON-0001",
+      "Scratch": false
+    }
+  },
+  "SecurityExpectations": [
+    {
+      "Identity": "viewer",
+      "Entity": "MJ_BizApps_Common: People",
+      "Operation": "read",
+      "Expect": "allow"
+    }
+  ],
+  "UiCoverageMap": [
+    {
+      "AppName": "Common",
+      "DashboardOrResource": "CommonPeopleResource",
+      "RequiredTestIds": [
+        "REG-COMMON-0001"
+      ]
+    }
+  ],
+  "Layers": [
+    {
+      "AppSlug": "core-mj",
+      "Version": "6.3.0",
+      "GitSha": "1111111111111111111111111111111111111111",
+      "HasNewCommitsSincePriorEdge": true,
+      "DependsOn": []
+    },
+    {
+      "AppSlug": "mj-bizapps-common",
+      "Version": "7.1.0",
+      "GitSha": "7ffe30e000000000000000000000000000000000",
+      "HasNewCommitsSincePriorEdge": true,
+      "DependsOn": [
+        "core-mj"
+      ]
+    }
+  ],
+  "GeneratedAt": "2026-12-22T00:00:00.000Z"
+}

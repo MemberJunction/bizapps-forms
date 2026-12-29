@@ -174,6 +174,7 @@ pnpm run seed:showcase
 pnpm run screenshots:refresh -- --url http://localhost:4207 --out docs/images/readme
 ```
 
+- **Built-In Data Explorer Views**: [`docs/BUILT_IN_VIEWS.md`](docs/BUILT_IN_VIEWS.md)
 - **Interactive Walkthrough**: [`docs/SHOWCASE_GUIDE.md`](docs/SHOWCASE_GUIDE.md)
 - **Agent Skill**: [`.claude/skills/refresh-readme-screenshots/SKILL.md`](.claude/skills/refresh-readme-screenshots/SKILL.md) (mirrored in [`.agents/skills/refresh-readme-screenshots/SKILL.md`](.agents/skills/refresh-readme-screenshots/SKILL.md))
 - **Playbook**: [`docs/README_SCREENSHOTS_PLAYBOOK.md`](docs/README_SCREENSHOTS_PLAYBOOK.md)
