@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { SLUG_MAX_LENGTH, isOpenToResponses, respondentUrl, slugRefusal, slugify, suffixedSlug } from './share-link';
+import {
+  DEFAULT_PERSONAL_INVITE_NAME,
+  DEFAULT_SHARE_LINK_NAME,
+  SLUG_MAX_LENGTH,
+  defaultSlugSource,
+  isOpenToResponses,
+  isProvisionalShareName,
+  respondentUrl,
+  slugRefusal,
+  slugify,
+  suffixedSlug,
+} from './share-link';
 
 describe('respondentUrl', () => {
   it('joins base + /f/ + slug', () => {
@@ -95,5 +106,48 @@ describe('isOpenToResponses', () => {
     expect(isOpenToResponses({ Status: 'Active', IsActive: false })).toBe(false);
     expect(isOpenToResponses({ Status: 'Closed', IsActive: true })).toBe(false);
     expect(isOpenToResponses({ Status: 'Draft', IsActive: true })).toBe(false);
+  });
+});
+
+describe('isProvisionalShareName', () => {
+  it.each([
+    DEFAULT_SHARE_LINK_NAME,
+    `${DEFAULT_SHARE_LINK_NAME} 2`,
+    `${DEFAULT_SHARE_LINK_NAME} 12`,
+    '  share LINK  ',
+    DEFAULT_PERSONAL_INVITE_NAME,
+    `${DEFAULT_PERSONAL_INVITE_NAME} 2`,
+    '  PERSONAL invitations 3 ',
+  ])('recognises builder placeholder %j as provisional (#344)', (name) => {
+    expect(isProvisionalShareName(name)).toBe(true);
+  });
+
+  it.each([
+    '',
+    '   ',
+    'Lobby poster',
+    'Spring Member Survey!',
+    'Intake — Public link',
+    'Careers share link',
+    'Share link — Careers',
+    'Share links',
+    'Personal invitations for Board',
+  ])('does not treat chosen name %j as provisional', (name) => {
+    expect(isProvisionalShareName(name)).toBe(false);
+  });
+});
+
+describe('defaultSlugSource', () => {
+  it('uses the form name when the link name is a provisional placeholder (#344)', () => {
+    expect(defaultSlugSource('Share link', 'Software Engineer Application')).toBe('Software Engineer Application');
+    expect(defaultSlugSource('Share link 2', 'Software Engineer Application')).toBe('Software Engineer Application');
+    expect(defaultSlugSource('Personal invitations', 'Software Engineer Application')).toBe(
+      'Software Engineer Application',
+    );
+  });
+
+  it('keeps an explicit, meaningful link name as the slug source', () => {
+    expect(defaultSlugSource('Lobby poster', 'Software Engineer Application')).toBe('Lobby poster');
+    expect(defaultSlugSource('Intake — Public link', 'Intake')).toBe('Intake — Public link');
   });
 });

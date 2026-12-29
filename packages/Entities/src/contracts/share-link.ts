@@ -26,6 +26,42 @@ export const SLUG_MAX_LENGTH = 60;
 /** Lowercase words of letters and digits joined by single hyphens. */
 const SLUG_GRAMMAR = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+/** Default provisional display name the builder assigns to a newly created shared link. */
+export const DEFAULT_SHARE_LINK_NAME = 'Share link';
+
+/** Default provisional display name the builder assigns to a newly created personal-invitation link. */
+export const DEFAULT_PERSONAL_INVITE_NAME = 'Personal invitations';
+
+/**
+ * Matches the builder's provisional placeholder names (`"Share link"`, `"Share link 2"`,
+ * `"Personal invitations"`, `"Personal invitations 2"`, ...), case-insensitively.
+ *
+ * These names exist only to look provisional and invite a rename in the Distribute tab; they carry
+ * no information about the form and must never become the permanent `/f/:slug` URL when no explicit
+ * slug is supplied (bizapps-forms#344).
+ */
+const PROVISIONAL_SHARE_NAME = /^(?:share link|personal invitations)(?:\s+\d+)?$/i;
+
+/**
+ * Whether `name` is one of the builder's provisional placeholder names rather than a chosen link
+ * name.
+ */
+export function isProvisionalShareName(name: string): boolean {
+  return PROVISIONAL_SHARE_NAME.test(name.trim());
+}
+
+/**
+ * Choose the text from which a newly issued link's default slug is derived.
+ *
+ * A meaningful link name still drives its own slug (e.g. `"Lobby poster"` -> `lobby-poster`), while
+ * a provisional placeholder (`"Share link"`, `"Share link 2"`, `"Personal invitations"`, ...) falls
+ * back to `formName` so the public URL identifies the form rather than reading `/f/share-link-xxxxx`
+ * (bizapps-forms#344).
+ */
+export function defaultSlugSource(linkName: string, formName: string): string {
+  return isProvisionalShareName(linkName) ? formName : linkName;
+}
+
 /**
  * The address a respondent opens: the `/f/:slug` host page, which redeems the link's anonymous
  * credential server-side and renders the shell-free widget. Never the raw
