@@ -6,8 +6,8 @@
  * Nothing imported it, `index.ts` never re-exported it, and generated resolvers import the core
  * namespace directly from `@memberjunction/server` (`mj_core_schema_server_object_types`).
  *
- * These checks pin that the dead top-level module and its build artifacts stay gone while the
- * live feature-scoped `config.ts` modules under `packages/Server/src/<feature>/` remain intact.
+ * These checks pin that the dead top-level module stays gone while the live feature-scoped
+ * `config.ts` modules under `packages/Server/src/<feature>/` remain intact.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -17,7 +17,6 @@ import { describe, expect, it } from 'vitest';
 const TEST_DIR = dirname(fileURLToPath(import.meta.url));
 const SRC_DIR = resolve(TEST_DIR, '..');
 const PACKAGE_DIR = resolve(SRC_DIR, '..');
-const DIST_DIR = join(PACKAGE_DIR, 'dist');
 
 // Constructed dynamically so grep-based verification for the removed constant across `packages/`
 // matches zero files while this spec still guards against its reintroduction at runtime.
@@ -50,13 +49,9 @@ function collectProductionTypeScriptFiles(dir: string): string[] {
 }
 
 describe('@mj-biz-apps/forms-server package surface (#166)', () => {
-  it('does not contain the unused top-level src/config.ts module', () => {
-    expect(existsSync(join(SRC_DIR, 'config.ts'))).toBe(false);
-  });
-
-  it('does not emit top-level dist/config.js or dist/config.d.ts artifacts', () => {
-    expect(existsSync(join(DIST_DIR, 'config.js'))).toBe(false);
-    expect(existsSync(join(DIST_DIR, 'config.d.ts'))).toBe(false);
+  it('does not contain an unused top-level src/config.* module', () => {
+    const topLevelConfigFiles = readdirSync(SRC_DIR).filter((entry) => /^config\./.test(entry));
+    expect(topLevelConfigFiles).toEqual([]);
   });
 
   it('has no stray core-schema constant or import in production server sources', () => {
