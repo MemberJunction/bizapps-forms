@@ -67,7 +67,7 @@ const LOGIC_EDITOR_CSS = /* css */ `
   font-size: var(--mjf-meta);
   color: var(--mj-text-muted);
 }
-.le-reach.is-warning { color: var(--mj-status-warning-text, var(--mj-text-secondary)); }
+.le-reach.is-warning { color: var(--mj-status-warning-text); }
 .le-reach i { opacity: 0.8; }
 
 /* The form's catch-all, stated. A plain paragraph rather than the .le-reach flex row: that one

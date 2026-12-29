@@ -41,8 +41,8 @@ export interface ResumeRouteOutcome {
    * {@link RespondentHostMiddleware.ConfigureExpressApp}.
    */
   body?: Record<string, unknown>;
-  /** A `Set-Cookie` header value to apply, when the pointer changed. */
-  setCookie?: string;
+  /** One or more `Set-Cookie` header values to apply, when the pointer changed. */
+  setCookie?: string | string[];
   /** Machine-readable reason, echoed to the page so it can pick its one line. */
   reason?: ResumeRefusal;
 }
@@ -61,6 +61,19 @@ export interface ResumeDistribution {
   /** True when the distribution has authored `AllowedOrigins` and opts into CHIPS partitioned cookies (#209). */
   embeddable?: boolean;
 }
+
+/**
+ * The three outcomes of reading a distribution for the resume routes (#189).
+ *
+ * `absent` and `unavailable` used to collapse to `undefined`, so a transient `RunView` failure
+ * (a connection blip, a deadlock victim) looked identical to "the link no longer exists" and
+ * `runResume` cleared the browser's only pointer to a live draft. A string discriminant keeps
+ * the three apart even when compiled without `strictNullChecks`.
+ */
+export type ResumeDistributionLookup =
+  | { lookup: 'found'; distribution: ResumeDistribution }
+  | { lookup: 'absent' }
+  | { lookup: 'unavailable' };
 
 /** The stored draft `/remember` is being asked to mint a pointer for. */
 export interface ResumeResponseRow {
@@ -85,10 +98,10 @@ export interface ResumeResponseRow {
 /** Everything the three bodies need from the world. */
 export interface DeviceResumeDeps {
   /**
-   * The distribution behind the slug, `undefined` when no such slug exists, or `'read-failed'`
-   * when the database read itself failed transiently (must not clear the browser's cookie, #189).
+   * The distribution behind the slug: `found` with the row's facts, `absent` when the read
+   * succeeded with no matching slug, or `unavailable` when the read itself failed.
    */
-  loadDistribution(slug: string): Promise<ResumeDistribution | 'read-failed' | undefined>;
+  loadDistribution(slug: string): Promise<ResumeDistributionLookup>;
   /** The stored draft, for the `/remember` ownership checks. */
   loadResponse(responseId: string): Promise<ResumeResponseRow | undefined>;
   /**
@@ -152,17 +165,28 @@ export async function runResume(deps: DeviceResumeDeps, args: ResumeArgs): Promi
   if (!(await deps.allowRequest(`resume:${deps.callerKey}`))) {
     return { status: 429, reason: 'rate-limited' };
   }
-  const distribution = await deps.loadDistribution(args.slug);
-  if (distribution === 'read-failed') {
-    // Transient database failure — NOT proof that the link is gone or disabled (#189).
-    // Leave the browser's resume cookie untouched.
-    return { status: 503, reason: 'redeem-failed' };
+  const found = await deps.loadDistribution(args.slug);
+  // A failed distribution read proves NOTHING about the pointer — a connection blip or a deadlock
+  // victim is not evidence that the link vanished or that device resume was turned off. Same rule
+  // as `refusedRedeem` below: never destroy the browser's only pointer to a live draft on a
+  // transient failure (#189).
+  if (found.lookup === 'unavailable') {
+    return { status: 410, reason: 'redeem-failed' };
   }
-  if (!distribution || !distribution.allowDeviceResume) {
-    // The owner switched device resume off after this browser was given a pointer. Clear it — the
-    // pointer is not going to work again — but redeem NOTHING, so no use is spent proving it.
-    return { status: 410, reason: 'disabled', setCookie: deps.clearCookie(Boolean(distribution?.embeddable)) };
+  if (found.lookup === 'absent' || !found.distribution.allowDeviceResume) {
+    // The link no longer exists, or the owner switched device resume off after this browser was
+    // given a pointer. Clear it — the pointer is not going to work again — but redeem NOTHING, so
+    // no use is spent proving it.
+    return {
+      status: 410,
+      reason: 'disabled',
+      setCookie:
+        found.lookup === 'found'
+          ? deps.clearCookie(Boolean(found.distribution.embeddable))
+          : clearCookieVariants(deps),
+    };
   }
+  const { distribution } = found;
   const partitioned = Boolean(distribution.embeddable);
   if (partitioned) {
     // Replacement CSRF control for `SameSite=None; Secure; Partitioned` (#209): verify the caller
@@ -266,6 +290,8 @@ export interface RememberArgs {
   scopeId: string;
   /** The pointer this browser already holds, if any. */
   cookieToken?: string;
+  /** The HTTP `Origin` header from the request, checked when the distribution opts into cross-site embeds (#209). */
+  requestOrigin?: string;
 }
 
 /**
@@ -283,14 +309,20 @@ export async function runRemember(deps: DeviceResumeDeps, args: RememberArgs): P
   if (!(await deps.allowRequest(`remember:${deps.callerKey}`))) {
     return { status: 429, reason: 'rate-limited' };
   }
-  const distribution = await deps.loadDistribution(args.slug);
-  if (distribution === 'read-failed') {
-    return { status: 503, reason: 'redeem-failed' };
-  }
-  if (!distribution || !distribution.allowDeviceResume) {
+  const found = await deps.loadDistribution(args.slug);
+  if (found.lookup !== 'found' || !found.distribution.allowDeviceResume) {
     // Not an error to the respondent: their answers are saved, and this browser simply gets no
-    // pointer. 204 with no cookie is exactly "nothing happened".
+    // pointer — with no `setCookie`, so an existing pointer also survives a transient read
+    // failure. 204 with no cookie is exactly "nothing happened".
     return { status: 204 };
+  }
+  const { distribution } = found;
+  if (distribution.embeddable) {
+    const originCheck = checkEmbedOrigin(distribution.allowedOrigins, args.requestOrigin);
+    if (!originCheck.allowed) {
+      LogError(`[Forms] remember refused for ${args.slug}: ${originCheck.reason ?? 'origin not allowed'}`);
+      return { status: 403, reason: 'door-closed' };
+    }
   }
 
   const response = await deps.loadResponse(args.responseId);
@@ -455,8 +487,19 @@ export interface ForgetArgs {
  * owner — that is the entire situation the control exists for — so killing the owner's emailed link
  * from here would let a stranger on a shared device lock them out of their own draft.
  */
+/**
+ * Emit both unpartitioned (`SameSite=Lax`) and CHIPS partitioned (`SameSite=None; Secure; Partitioned`)
+ * clear headers when they differ so `/forget` clears the browser's pointer regardless of whether it
+ * was planted in a first-party page or a cross-site embed iframe (#209).
+ */
+function clearCookieVariants(deps: DeviceResumeDeps): string | string[] {
+  const unpartitioned = deps.clearCookie(false);
+  const partitioned = deps.clearCookie(true);
+  return partitioned === unpartitioned ? unpartitioned : [unpartitioned, partitioned];
+}
+
 export async function runForget(deps: DeviceResumeDeps, args: ForgetArgs): Promise<ResumeRouteOutcome> {
-  const cleared = { status: 204, setCookie: deps.clearCookie() };
+  const cleared: ResumeRouteOutcome = { status: 204, setCookie: clearCookieVariants(deps) };
   if (!args.cookieToken) {
     return cleared;
   }

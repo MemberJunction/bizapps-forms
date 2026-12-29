@@ -27,7 +27,6 @@ import {
   distributionQuotaExceeded,
   distributionWindowRefusal,
   FORMS_ENTITY,
-  parsePublishedDefinition,
   publishedVersionFilter,
   readFormPublication,
 } from '@mj-biz-apps/forms-core-entities-server';
@@ -288,42 +287,15 @@ async function loadDistribution(
  * gates. `undefined` means the read itself failed — that is a database problem, not an unpublished
  * form, and the caller must not report it as one; it is logged here with what was being read.
  */
-/** Narrow row returned by the door's published-version check. */
-interface PublishedVersionProbeRow {
-  ID: string;
-  DefinitionSnapshot?: string | null;
-}
-
-/**
- * Evaluate the published-version probe row: absent → `'unpublished'`, unparseable snapshot →
- * `'invalid-snapshot'` (logged; #146), valid snapshot → `'published'`.
- */
-function judgePublishedVersionRow(
-  row: PublishedVersionProbeRow | undefined,
-  dist: mjBizAppsFormsFormDistributionEntityType,
-): 'published' | 'unpublished' | 'invalid-snapshot' {
-  if (!row) {
-    return 'unpublished';
-  }
-  if (!parsePublishedDefinition(row.DefinitionSnapshot ?? null)) {
-    LogError(
-      `[Forms] Published version '${row.ID}' for distribution '${dist.Slug}' (form ${dist.FormID}) has an unparseable DefinitionSnapshot.`,
-    );
-    return 'invalid-snapshot';
-  }
-  return 'published';
-}
-
 async function hasPublishedVersion(
   deps: RedeemDeps,
   dist: mjBizAppsFormsFormDistributionEntityType,
-): Promise<'published' | 'unpublished' | 'invalid-snapshot' | undefined> {
-  const result = await deps.provider.RunView<PublishedVersionProbeRow>(
+): Promise<boolean | undefined> {
+  const result = await deps.provider.RunView<{ ID: string }>(
     {
       EntityName: FORMS_ENTITY.FormVersion,
       ExtraFilter: publishedVersionFilter(dist.FormID),
-      Fields: ['ID', 'DefinitionSnapshot'],
-      OrderBy: 'VersionNumber DESC',
+      Fields: ['ID'],
       ResultType: 'simple',
       MaxRows: 1,
     },
@@ -336,18 +308,18 @@ async function hasPublishedVersion(
     );
     return undefined;
   }
-  return judgePublishedVersionRow(result.Results[0], dist);
+  return result.Results.length > 0;
 }
 
 interface PublishedGateReads {
-  published: 'published' | 'unpublished' | 'invalid-snapshot' | undefined;
+  published: boolean | undefined;
   publication: 'published' | 'not-published' | 'unreadable' | undefined;
 }
 
 /**
- * Read both whether the form has a Published version (with a parseable snapshot, #146) AND whether
- * the Form row itself has `Status = 'Published'` in a single `RunViews` batch when the provider
- * supports batching, falling back to sequential `RunView`s for minimal test fakes.
+ * Read both whether the form has a Published version AND whether the Form row itself has
+ * `Status = 'Published'` in a single `RunViews` batch when the provider supports batching,
+ * falling back to sequential `RunView`s for minimal test fakes.
  */
 async function readPublishedGate(
   deps: RedeemDeps,
@@ -360,8 +332,7 @@ async function readPublishedGate(
         {
           EntityName: FORMS_ENTITY.FormVersion,
           ExtraFilter: publishedVersionFilter(dist.FormID),
-          Fields: ['ID', 'DefinitionSnapshot'],
-          OrderBy: 'VersionNumber DESC',
+          Fields: ['ID'],
           ResultType: 'simple',
           MaxRows: 1,
         },
@@ -381,26 +352,25 @@ async function readPublishedGate(
       );
       return { published: undefined, publication: undefined };
     }
-    const versionRow = (versionResult.Results as PublishedVersionProbeRow[] | undefined)?.[0];
-    const published = judgePublishedVersionRow(versionRow, dist);
-    if (published !== 'published') {
-      return { published, publication: undefined };
+    const published = (versionResult.Results?.length ?? 0) > 0;
+    if (!published) {
+      return { published: false, publication: undefined };
     }
     if (!formResult?.Success) {
       LogError(
         `[Forms] Could not read the status of form ${dist.FormID} (the /f/${slug} door): ${formResult?.ErrorMessage}`,
       );
-      return { published: 'published', publication: 'unreadable' };
+      return { published: true, publication: 'unreadable' };
     }
     const formRow = (formResult.Results as { Status: string }[] | undefined)?.[0];
     return {
-      published: 'published',
+      published: true,
       publication: formRow?.Status === 'Published' ? 'published' : 'not-published',
     };
   }
 
   const published = await hasPublishedVersion(deps, dist);
-  if (published !== 'published') {
+  if (!published) {
     return { published, publication: undefined };
   }
   const publication = await readFormPublication(deps.provider, dist.FormID, deps.contextUser, `the /f/${slug} door`);
@@ -813,10 +783,7 @@ async function redeemForOpenRow(
   if (published === undefined) {
     return { ok: false, reason: 'redeem-failed' };
   }
-  if (published === 'invalid-snapshot') {
-    return { ok: false, reason: 'redeem-failed' };
-  }
-  if (published === 'unpublished') {
+  if (!published) {
     return { ok: false, reason: 'form-unpublished' };
   }
   if (publication === 'unreadable') {

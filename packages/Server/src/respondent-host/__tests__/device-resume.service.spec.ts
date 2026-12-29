@@ -22,6 +22,7 @@ import {
   runResume,
   type DeviceResumeDeps,
   type ResumeDistribution,
+  type ResumeDistributionLookup,
   type ResumeResponseRow,
 } from '../device-resume.service';
 import { matchResumeRoute } from '../resume-routes';
@@ -43,7 +44,7 @@ interface Recorder {
 }
 
 interface DepsConfig {
-  distribution?: Partial<ResumeDistribution> | null;
+  distribution?: Partial<ResumeDistribution> | null | 'unavailable';
   response?: Partial<ResumeResponseRow> | null;
   /** The response a second, differently-scoped lookup returns (the cookie-conflict case). */
   otherResponse?: Partial<ResumeResponseRow> | null;
@@ -60,10 +61,15 @@ interface DepsConfig {
 
 function makeDeps(config: DepsConfig = {}): { deps: DeviceResumeDeps; rec: Recorder } {
   const rec: Recorder = { redeems: [], mints: [], revokes: [], revokedInvites: [] };
-  const distribution: ResumeDistribution | undefined =
-    config.distribution === null
-      ? undefined
-      : { id: DIST_ID, allowDeviceResume: true, closeAt: null, ...config.distribution };
+  const distributionLookup: ResumeDistributionLookup =
+    config.distribution === 'unavailable'
+      ? { lookup: 'unavailable' }
+      : config.distribution === null
+        ? { lookup: 'absent' }
+        : {
+            lookup: 'found',
+            distribution: { id: DIST_ID, allowDeviceResume: true, closeAt: null, ...config.distribution },
+          };
   const response: ResumeResponseRow | undefined =
     config.response === null
       ? undefined
@@ -90,7 +96,7 @@ function makeDeps(config: DepsConfig = {}): { deps: DeviceResumeDeps; rec: Recor
           };
 
   const deps: DeviceResumeDeps = {
-    loadDistribution: async () => distribution,
+    loadDistribution: async () => distributionLookup,
     loadResponse: async (id) => (id === ROW_ID ? response : other),
     redeem: async (token) => {
       rec.redeems.push(token);
@@ -204,18 +210,6 @@ describe('runResume', () => {
     expect(out.setCookie).toBeUndefined();
   });
 
-  it('does NOT clear the cookie when reading the distribution failed transiently (#189)', async () => {
-    const { deps, rec } = makeDeps();
-    deps.loadDistribution = async () => 'read-failed';
-
-    const out = await runResume(deps, { slug: SLUG, cookieToken: TOKEN });
-
-    expect(out.status).toBe(503);
-    expect(out.reason).toBe('redeem-failed');
-    expect(out.setCookie).toBeUndefined();
-    expect(rec.redeems).toHaveLength(0);
-  });
-
   it('refuses cross-site resume from an unlisted Origin BEFORE redeeming when embeddable (#209)', async () => {
     const { deps, rec } = makeDeps({
       distribution: { embeddable: true, allowedOrigins: '["https://careers.acme.com"]' },
@@ -283,6 +277,31 @@ describe('runResume', () => {
 
     expect(out.reason).toBe('disabled');
     expect(out.setCookie).toContain('Max-Age=0');
+    expect(rec.redeems).toHaveLength(0);
+  });
+
+  it('clears the cookie without redeeming when the distribution does not exist', async () => {
+    const { deps, rec } = makeDeps({ distribution: null });
+
+    const out = await runResume(deps, { slug: SLUG, cookieToken: TOKEN });
+
+    expect(out.status).toBe(410);
+    expect(out.reason).toBe('disabled');
+    expect(out.setCookie).toContain('Max-Age=0');
+    expect(rec.redeems).toHaveLength(0);
+  });
+
+  it('does NOT clear the cookie when reading the distribution failed (#189)', async () => {
+    // A transient RunView failure (connection blip, deadlock victim) proves nothing about the
+    // pointer. Clearing here destroys the browser's only copy of the raw resume token and orphans
+    // the respondent's live draft.
+    const { deps, rec } = makeDeps({ distribution: 'unavailable' });
+
+    const out = await runResume(deps, { slug: SLUG, cookieToken: TOKEN });
+
+    expect(out.status).toBe(410);
+    expect(out.reason).toBe('redeem-failed');
+    expect(out.setCookie).toBeUndefined();
     expect(rec.redeems).toHaveLength(0);
   });
 
@@ -468,6 +487,16 @@ describe('runRemember', () => {
     expect(rec.mints).toHaveLength(0);
   });
 
+  it('mints nothing and leaves any existing cookie untouched when reading the distribution failed (#189)', async () => {
+    const { deps, rec } = makeDeps({ distribution: 'unavailable' });
+
+    const out = await runRemember(deps, { ...args, cookieToken: TOKEN });
+
+    expect(out.status).toBe(204);
+    expect(out.setCookie).toBeUndefined();
+    expect(rec.mints).toHaveLength(0);
+  });
+
   it('leaves the respondent unaffected when the mint itself fails', async () => {
     const { deps } = makeDeps({ mintFails: true });
 
@@ -606,6 +635,18 @@ describe('runRemember', () => {
     expect(out.setCookie).toBeUndefined();
     expect(rec.revokedInvites).toHaveLength(0);
   });
+
+  it('refuses /remember from an unlisted Origin when the distribution is embeddable (#209)', async () => {
+    const { deps, rec } = makeDeps({
+      distribution: { embeddable: true, allowedOrigins: '["https://careers.acme.com"]' },
+    });
+
+    const out = await runRemember(deps, { ...args, requestOrigin: 'https://evil.example' });
+
+    expect(out.status).toBe(403);
+    expect(out.setCookie).toBeUndefined();
+    expect(rec.mints).toHaveLength(0);
+  });
 });
 
 describe('runForget', () => {
@@ -655,5 +696,22 @@ describe('runForget', () => {
     expect(out.status).toBe(204);
     expect(out.setCookie).toContain('Max-Age=0');
     expect(rec.revokes).toHaveLength(0);
+  });
+
+  it('clears BOTH unpartitioned and CHIPS partitioned cookie variants on a secure host (#209)', async () => {
+    const { deps } = makeDeps({ inviteResourceId: ROW_ID });
+    deps.clearCookie = (partitioned) =>
+      partitioned
+        ? 'mjf_resume=; Path=/f/s; Max-Age=0; HttpOnly; Secure; SameSite=None; Partitioned'
+        : 'mjf_resume=; Path=/f/s; Max-Age=0; HttpOnly; Secure; SameSite=Lax';
+
+    const out = await runForget(deps, { slug: SLUG, cookieToken: TOKEN });
+
+    expect(out.status).toBe(204);
+    expect(Array.isArray(out.setCookie)).toBe(true);
+    expect(out.setCookie).toEqual([
+      'mjf_resume=; Path=/f/s; Max-Age=0; HttpOnly; Secure; SameSite=Lax',
+      'mjf_resume=; Path=/f/s; Max-Age=0; HttpOnly; Secure; SameSite=None; Partitioned',
+    ]);
   });
 });

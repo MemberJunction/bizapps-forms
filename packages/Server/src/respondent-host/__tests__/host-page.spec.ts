@@ -133,12 +133,14 @@ describe('renderRespondentHostPage', () => {
     expect(out).toContain('&lt;/script&gt;&lt;script&gt;alert(1)');
   });
 
-  it('uses only --mj-* design tokens for color (no hardcoded color outside fallbacks)', () => {
+  it('uses only defined --mj-* design tokens for color and typography (no hardcoded color outside fallbacks)', () => {
     const out = html();
-    // Every color value must come through a var(--mj-*, fallback) — assert the tokens are present.
-    expect(out).toContain('var(--mj-bg-page');
-    expect(out).toContain('var(--mj-text-primary');
-    expect(out).toContain('var(--mj-status-error-text');
+    // Every color/font value must come through a defined MJ var(--mj-*, fallback) (#308).
+    expect(out).toContain('var(--mj-bg-page,');
+    expect(out).toContain('var(--mj-text-primary,');
+    expect(out).toContain('var(--mj-font-family,');
+    expect(out).toContain('var(--mj-status-error-text,');
+    expect(out).not.toMatch(/var\(\s*--mj-(?:bg|text|font-body|error)\s*[,)]/);
   });
 
   it('bakes in the GraphQL endpoint and the widget bundle url', () => {
@@ -214,10 +216,11 @@ describe('renderRespondentHostErrorPage', () => {
     expect(out).not.toContain('<script');
   });
 
-  it('keeps the error page out of search indexes and uses --mj-* tokens', () => {
+  it('keeps the error page out of search indexes and uses defined --mj-* tokens', () => {
     const out = renderRespondentHostErrorPage({ message: 'closed' });
     expect(out).toContain('name="robots" content="noindex"');
-    expect(out).toContain('var(--mj-status-error-text');
+    expect(out).toContain('var(--mj-status-error-text,');
+    expect(out).not.toMatch(/var\(\s*--mj-error\s*[,)]/);
   });
 
   it('escapes an HTML-bearing error message (XSS regression)', () => {

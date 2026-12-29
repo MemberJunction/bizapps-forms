@@ -18,6 +18,8 @@
  * have to be exactly right, and a dependency would hide them behind defaults that change.
  */
 
+import { LogStatus } from '@memberjunction/core';
+
 /** One cookie per form path, so the name never has to be qualified. */
 export const RESUME_COOKIE_NAME = 'mjf_resume';
 
@@ -51,6 +53,11 @@ export interface ResumeCookieOptions {
 /** The `Set-Cookie` header value that plants the pointer. */
 export function buildResumeCookie(options: ResumeCookieOptions): string {
   const usePartitioned = Boolean(options.partitioned && options.secure);
+  if (options.partitioned && !options.secure && options.maxAgeSeconds > 0) {
+    LogStatus(
+      `[Forms] partitioned resume cookie requested for slug ${JSON.stringify(options.slug)} on a non-Secure host; falling back to SameSite=Lax (#209).`,
+    );
+  }
   return [
     `${RESUME_COOKIE_NAME}=${encodeURIComponent(options.token)}`,
     `Path=${cookiePathFor(options.slug)}`,

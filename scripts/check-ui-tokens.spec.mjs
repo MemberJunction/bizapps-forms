@@ -1,21 +1,29 @@
 /**
- * The token rules of the UI gate (`npm run lint:ui`).
+ * The token rules and undefined `--mj-*` allowlist gate (`npm run lint:ui`).
  *
- * Both rules come from the 2026-10-28 UI audit, where each one was a measured WCAG failure:
- *  - `on-primary`: MJ's dark theme keeps `--mj-brand-on-primary` at #fff on a lighter #4095d2,
- *    which is 3.25:1. Explorer surfaces read `--mjf-on-primary` instead, which Forms controls.
- *    The widget is exempt: it defines its own `--mj-brand-on-primary` for its own palette.
- *  - `disabled-for-content`: `--mj-text-disabled` is #445766 on #1a2b38 in dark (1.93:1). It is
- *    for disabled controls and placeholders only; anything else needs a written reason.
+ * Covers the 2026-10-28 UI audit rules (`on-primary`, `disabled-for-content`, palette primitives,
+ * focus ring, type & spacing scales) plus the full MemberJunction token allowlist (`scripts/mj-tokens.json`,
+ * #308) enforced across every `packages/<pkg>/src` root.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { tokenRuleViolations } from './check-ui-tokens.mjs';
+import {
+  mjFloor,
+  readMjTokenAllowlist,
+  scanUndefinedMjTokens,
+  tokenRuleViolations,
+  unknownMjTokensOnLine,
+} from './check-ui-tokens.mjs';
 
 const EXPLORER = 'packages/Angular/src/lib/shared/x.ts';
 const WIDGET = 'packages/Angular/src/lib/widget/mj-form.component.css';
+const PAGE_ISLAND = 'packages/Server/src/respondent-host/page-island.ts';
+const HOST_PAGE = 'packages/Server/src/respondent-host/host-page.ts';
 
 const rules = (lines, path = EXPLORER) => tokenRuleViolations(lines, path).map((v) => v.rule);
 
@@ -60,19 +68,71 @@ test('disabled-for-content: a marker without a reason does not', () => {
   );
 });
 
-test('undefined-token: undefined --mj-* names are rejected while real MJ tokens pass (#308)', () => {
+test('undefined-token: --mj-overlay-scrim is not an MJ token, so its fallback always applies', () => {
   assert.deepEqual(rules(['  background: var(--mj-overlay-scrim, rgba(9, 17, 24, 0.55));']), ['undefined-token']);
-  assert.deepEqual(rules(['  background: var(--mj-bg, #f6f7f9);']), ['undefined-token']);
-  assert.deepEqual(rules(['  color: var(--mj-text, #1a1a1a);']), ['undefined-token']);
-  assert.deepEqual(rules(['  color: var(--mj-error, #b3261e);']), ['undefined-token']);
-  assert.deepEqual(rules(['  color: var(--mj-warning, var(--mj-text-secondary));']), ['undefined-token']);
-  assert.deepEqual(rules(['  font-family: var(--mj-font-body, sans-serif);']), ['undefined-token']);
   assert.deepEqual(rules(['  background: var(--mj-bg-overlay);']), []);
-  assert.deepEqual(rules(['  background: var(--mj-bg-page);']), []);
-  assert.deepEqual(rules(['  color: var(--mj-text-primary);']), []);
-  assert.deepEqual(rules(['  color: var(--mj-status-error-text);']), []);
-  assert.deepEqual(rules(['  color: var(--mj-status-warning-text);']), []);
-  assert.deepEqual(rules(['  font-family: var(--mj-font-family);']), []);
+});
+
+test('undefined-token: every undefined --mj-* token is caught, with or without fallback (#308)', () => {
+  for (const [line, expected] of [
+    ['  color: var(--mj-warning, var(--mj-text-secondary));', '--mj-warning'],
+    ['  font-family: var(--mj-font-mono, monospace);', '--mj-font-mono'],
+    ['  background: var(--mj-bg, #f6f7f9);', '--mj-bg'],
+    ['  color: var(--mj-text, #1a1a1a);', '--mj-text'],
+    ['  font-family: var(--mj-font-body, sans-serif);', '--mj-font-body'],
+    ['  color: var(--mj-error, #b3261e);', '--mj-error'],
+    ['  color: var(--mj-text-primary, var(--mj-nope));', '--mj-nope'],
+  ]) {
+    const violations = tokenRuleViolations([line], EXPLORER);
+    assert.deepEqual(
+      violations.map((v) => ({ rule: v.rule, token: v.token })),
+      [{ rule: 'undefined-token', token: expected }],
+      line,
+    );
+  }
+});
+
+test('undefined-token: --mj-page-* is exempted only in page-island.ts (MJ Pages host tokens)', () => {
+  const known = new Set(['--mj-text-primary']);
+  assert.deepEqual(unknownMjTokensOnLine('color: var(--mj-page-text, inherit);', PAGE_ISLAND, known), []);
+  assert.deepEqual(unknownMjTokensOnLine('color: var(--mj-bogus, inherit);', PAGE_ISLAND, known), ['--mj-bogus']);
+  assert.deepEqual(unknownMjTokensOnLine('color: var(--mj-page-text, inherit);', EXPLORER, known), ['--mj-page-text']);
+  assert.deepEqual(unknownMjTokensOnLine('color: var(--mj-page-text, inherit);', HOST_PAGE, known), ['--mj-page-text']);
+});
+
+test('mjFloor: parses caret, exact, prerelease, and comparator ranges and rejects unsupported ones', () => {
+  assert.equal(mjFloor('^6.1.5'), '6.1.5');
+  assert.equal(mjFloor('6.2.0'), '6.2.0');
+  assert.equal(mjFloor('^6.3.0-edge.1'), '6.3.0');
+  assert.equal(mjFloor('6.3.0-rc.2'), '6.3.0');
+  assert.equal(mjFloor('>=6.3.0-edge.4 <6.4.0'), '6.3.0');
+  assert.equal(mjFloor('>= 6.3.0 <7.0.0'), '6.3.0');
+  assert.throws(() => mjFloor('^6.3.0-'));
+  assert.throws(() => mjFloor('~6.1.5'));
+  assert.throws(() => mjFloor('^6.2.0 || ^6.3.0'));
+  assert.throws(() => mjFloor(undefined));
+});
+
+test('readMjTokenAllowlist: fails loudly when scripts/mj-tokens.json drifts from packages/Angular MJ floor', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mj-tokens-drift-'));
+  try {
+    mkdirSync(join(dir, 'scripts'), { recursive: true });
+    mkdirSync(join(dir, 'packages/Angular'), { recursive: true });
+    writeFileSync(join(dir, 'scripts/mj-tokens.json'), JSON.stringify({ mjVersion: '6.2.0', tokens: ['--mj-text-primary'] }));
+    writeFileSync(
+      join(dir, 'packages/Angular/package.json'),
+      JSON.stringify({ peerDependencies: { '@memberjunction/core': '>=6.3.0-edge.4 <6.4.0' } }),
+    );
+    assert.throws(() => readMjTokenAllowlist(dir), /scripts\/mj-tokens\.json is for MJ 6\.2\.0, but packages\/Angular floors at 6\.3\.0/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('every package source root uses only --mj-* tokens MemberJunction defines (#308)', () => {
+  const { violations, emptyRoots } = scanUndefinedMjTokens();
+  assert.deepEqual(emptyRoots, []);
+  assert.deepEqual(violations, []);
 });
 
 test('palette-primitive: a --mj-color-* step is a palette value, not a theme decision', () => {

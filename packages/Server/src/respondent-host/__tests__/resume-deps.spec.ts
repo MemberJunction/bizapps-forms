@@ -17,13 +17,14 @@ import type { ResumeDepsContext } from '../resume-deps';
 const isolated = { name: 'isolated' } as unknown as DatabaseProviderBase;
 const SYSTEM_USER = { ID: 'system-user-id' } as unknown as UserInfo;
 
-const { mintSpy, revokeSpy, inviteForSpy, revokeInviteSpy, recordedProviders, scripted } = vi.hoisted(() => ({
+const { mintSpy, revokeSpy, inviteForSpy, revokeInviteSpy, recordedProviders, scripted, loggedErrors } = vi.hoisted(() => ({
   mintSpy: vi.fn(),
   revokeSpy: vi.fn(),
   inviteForSpy: vi.fn(),
   revokeInviteSpy: vi.fn(),
   recordedProviders: [] as unknown[],
-  scripted: { rows: [] as unknown[] },
+  scripted: { rows: [] as unknown[], success: true, errorMessage: '' },
+  loggedErrors: [] as string[],
 }));
 
 vi.mock('../../magic-link/resume-invites.service', () => ({
@@ -47,18 +48,25 @@ vi.mock('@memberjunction/core', async (importOriginal) => {
     }
     async RunView<T>(_params: RunViewParams, _user?: UserInfo): Promise<RunViewResult<T>> {
       return {
-        Success: true,
-        Results: scripted.rows as T[],
-        RowCount: scripted.rows.length,
-        TotalRowCount: scripted.rows.length,
+        Success: scripted.success,
+        Results: (scripted.success ? scripted.rows : []) as T[],
+        RowCount: scripted.success ? scripted.rows.length : 0,
+        TotalRowCount: scripted.success ? scripted.rows.length : 0,
         ExecutionTime: 0,
-        ErrorMessage: '',
+        ErrorMessage: scripted.errorMessage,
       } as RunViewResult<T>;
     }
   }
-  return { ...actual, RunView: FakeRunView };
+  return {
+    ...actual,
+    RunView: FakeRunView,
+    LogError: (message: string) => {
+      loggedErrors.push(message);
+    },
+  };
 });
 
+import { runResume } from '../device-resume.service';
 import { makeDeviceResumeDeps } from '../resume-deps';
 
 function buildCtx(acquireProvider: () => Promise<DatabaseProviderBase>): ResumeDepsContext {
@@ -71,7 +79,10 @@ beforeEach(() => {
   inviteForSpy.mockReset().mockResolvedValue({ ok: true });
   revokeInviteSpy.mockReset().mockResolvedValue(undefined);
   recordedProviders.length = 0;
+  loggedErrors.length = 0;
   scripted.rows = [];
+  scripted.success = true;
+  scripted.errorMessage = '';
 });
 
 describe('makeDeviceResumeDeps — each DB-touching dependency runs on the request\'s isolated provider', () => {
@@ -159,5 +170,53 @@ describe('makeDeviceResumeDeps — an isolation failure is never swallowed', () 
     // about. The dependency must reject, and the ROUTE decides what a rejection means.
     await expect(deps.inviteFor('mj_ml_token')).rejects.toBe(outage);
     expect(inviteForSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe('makeDeviceResumeDeps — a failed distribution read never clears the browser pointer (#189)', () => {
+  const acquireIsolated = vi.fn(async () => isolated);
+
+  it('distinguishes a failed RunView from an absent slug, and leaves the cookie intact in runResume', async () => {
+    scripted.success = false;
+    scripted.errorMessage = 'Transaction was deadlocked and has been chosen as the deadlock victim';
+    const deps = makeDeviceResumeDeps(buildCtx(acquireIsolated));
+
+    expect(await deps.loadDistribution('s')).toEqual({ lookup: 'unavailable' });
+
+    const outcome = await runResume(deps, { slug: 's', cookieToken: 'mj_ml_live_pointer' });
+
+    expect(outcome.status).toBe(410);
+    expect(outcome.reason).toBe('redeem-failed');
+    expect(outcome.setCookie).toBeUndefined();
+    expect(loggedErrors.some((message) => message.includes('"s"') && message.includes('deadlock victim'))).toBe(true);
+  });
+
+  it('still clears the cookie when RunView succeeds with no matching distribution row', async () => {
+    scripted.success = true;
+    scripted.rows = [];
+    const deps = makeDeviceResumeDeps(buildCtx(acquireIsolated));
+
+    expect(await deps.loadDistribution('s')).toEqual({ lookup: 'absent' });
+
+    const outcome = await runResume(deps, { slug: 's', cookieToken: 'mj_ml_live_pointer' });
+
+    expect(outcome.status).toBe(410);
+    expect(outcome.reason).toBe('disabled');
+    expect(outcome.setCookie).toContain('Max-Age=0');
+  });
+
+  it('returns found with the distribution facts when RunView succeeds with a row', async () => {
+    scripted.success = true;
+    scripted.rows = [
+      { ID: 'd1', Slug: 's', AllowDeviceResume: true, CloseAt: null, Status: 'Active', IsActive: true, OpenAt: null, MaxResponses: null, ResponseCount: 0 },
+    ];
+    const deps = makeDeviceResumeDeps(buildCtx(acquireIsolated));
+
+    const found = await deps.loadDistribution('s');
+
+    expect(found).toEqual({
+      lookup: 'found',
+      distribution: expect.objectContaining({ id: 'd1', allowDeviceResume: true, closeAt: null }),
+    });
   });
 });

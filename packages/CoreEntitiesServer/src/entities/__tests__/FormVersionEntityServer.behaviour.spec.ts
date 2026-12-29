@@ -121,6 +121,28 @@ describe('ValidateAsync reads the row the way the rules expect (DW5)', () => {
     expect((await s.ValidateAsync()).Success).toBe(true);
     expect((await created({ Status: 'Draft' }).ValidateAsync()).Success).toBe(true);
   });
+
+  it('refuses inserting or promoting a Published version with an unparseable DefinitionSnapshot, even for the engine (#146)', async () => {
+    const badInsert = created({ Status: 'Published', DefinitionSnapshot: '{' });
+    badInsert.AuthorizedByEngine = true;
+    const insertResult = await badInsert.ValidateAsync();
+    expect(insertResult.Success).toBe(false);
+    expect(insertResult.Errors.map((e) => e.Source)).toEqual(['DefinitionSnapshot']);
+
+    const badPromote = loaded({ Status: 'Draft', DefinitionSnapshot: '{' });
+    badPromote.Status = 'Published';
+    badPromote.AuthorizedByEngine = true;
+    const promoteResult = await badPromote.ValidateAsync();
+    expect(promoteResult.Success).toBe(false);
+    expect(promoteResult.Errors.map((e) => e.Source)).toEqual(['DefinitionSnapshot']);
+  });
+
+  it('still allows the engine to retire a Published row whose stored snapshot is corrupt', async () => {
+    const corrupt = loaded({ Status: 'Published', DefinitionSnapshot: '{' });
+    corrupt.Status = 'Retired';
+    corrupt.AuthorizedByEngine = true;
+    expect((await corrupt.ValidateAsync()).Success).toBe(true);
+  });
 });
 
 describe('a save MJ does not validate (ReplayOnly, SkipAsyncValidation) is validated here', () => {

@@ -23,6 +23,7 @@ import {
     findPermissionCalls,
     countPermissionProcedureMentions,
     findIdOnlyGuardedInserts,
+    findUnguardedCoreInserts,
     findMaxTypedExtendedPropertyValues,
     findSeededEntityIds,
     findEntityIdReferences,
@@ -2280,41 +2281,146 @@ withBareRoot((root) => {
     check('case 139: `.sql` only in a subfolder of `migrations/` fails the same way — the read is not recursive',
         violations.some((v) => /no shipped migration/i.test(v)), JSON.stringify(violations)));
 
-// 140–141. #170: PostgreSQL dollar-quoted function bodies ($$ and $tag$) are definitions, not
-//          executed seeds, so an INSERT INTO __mj."Entity" inside one must not be credited as a
-//          seed; an anonymous DO $$ ... END $$; block IS executed and stays visible.
-const PG_FN_WITH_ENTITY_INSERT = `
-CREATE OR REPLACE FUNCTION __mj_BizAppsForms.fn_seed_example() RETURNS void AS $$
-BEGIN
-    INSERT INTO "\${mjSchema}"."Entity" ("ID", "Name") VALUES ('CAFEBABE-1111-4111-8111-111111111111', 'Fake');
-END;
-$$ LANGUAGE plpgsql;
-CREATE OR REPLACE FUNCTION __mj_BizAppsForms.fn_tagged() RETURNS void AS $body$
-BEGIN
-    INSERT INTO "\${mjSchema}"."Entity" ("ID", "Name") VALUES ('DEADBEEF-2222-4222-8222-222222222222', 'Fake2');
-END;
-$body$ LANGUAGE plpgsql;
-`;
-check('case 140: maskSql ignores [Entity] inserts inside PostgreSQL $$ / $tag$ function bodies (#170)',
-    findSeededEntityIds(PG_FN_WITH_ENTITY_INSERT).size === 0,
-    JSON.stringify([...findSeededEntityIds(PG_FN_WITH_ENTITY_INSERT)]));
+// 140–150. PostgreSQL dollar-quoting in `maskSql` (#170). Dollar-quoted bodies (`$$ … $$` and
+//          `$tag$ … $tag$`) are blanked on `structure` so a function body defining an
+//          `INSERT INTO __mj.Entity` cannot invent a seed, while nested scanning inside the body
+//          exposes executable PG SQL (`DO $$ … END $$;`, `$vw_regen$`/`$vsql$`) on `code` for
+//          CHECK 4 and CHECK 8 and keeps blanking comments on `values` and `code` (and `'…'`
+//          strings on `code`). On an unterminated opener, advance without blanking — the same
+//          loud-over-silent trade-off case 22 pins for unbalanced `/*`.
+check(
+    'case 140: an `[Entity]` insert inside a PostgreSQL `$$ … $$` function body seeds nothing — a function definition is not an execution (#170)',
+    findSeededEntityIds(
+        `CREATE FUNCTION f() RETURNS void AS $$ INSERT INTO __mj.Entity ("ID", "Name") VALUES ('${CAPTURED_ENTITY}','x'); $$ LANGUAGE sql;`,
+    ).size === 0,
+    'an invented seed silently licenses every reference to that id; dollar-quoted bodies must be blanked on the structure mask',
+);
 
-const PG_DO_BLOCK_WITH_ENTITY_INSERT = `
-DO $$
-BEGIN
-    INSERT INTO "\${mjSchema}"."Entity" ("ID", "Name") VALUES ('11111111-2222-4333-8444-555555555555', 'Real');
-END $$;
-`;
-check('case 141: maskSql keeps executable PostgreSQL DO $$ ... END $$ blocks visible (#170)',
-    findSeededEntityIds(PG_DO_BLOCK_WITH_ENTITY_INSERT).has('11111111-2222-4333-8444-555555555555'),
-    JSON.stringify([...findSeededEntityIds(PG_DO_BLOCK_WITH_ENTITY_INSERT)]));
+check(
+    'case 141: an `[Entity]` insert inside a tagged `$tag$ … $tag$` body seeds nothing (even with nested inner tags), and a seed after its closing tag is still read',
+    (() => {
+        const seeds = findSeededEntityIds(
+            `CREATE FUNCTION f() RETURNS void AS $fn$ SELECT $inner$hi$inner$; INSERT INTO __mj.Entity ("ID", "Name") VALUES ('${CAPTURED_ENTITY}','x'); $fn$ LANGUAGE sql;\n` +
+                `INSERT INTO __mj.Entity ("ID", "Name") VALUES ('${SEEDED_ENTITY}','y');`,
+        );
+        return !seeds.has(CAPTURED_ENTITY) && seeds.has(SEEDED_ENTITY);
+    })(),
+    'migrations-pg/ uses named tags ($function$, $fn$, $do$, $mj$, $vsql$) as well as bare $$',
+);
 
-// 142–143. #172: host-local EntityFieldID literals are caught in migrations after the watershed.
+check(
+    'case 142: an unterminated dollar-quote opener does not blank the rest of the file — loud over silent',
+    findPermissionCalls(
+        `SELECT $$unterminated;\nEXEC [\${mjSchema}].[spCreateEntityPermission] @RoleID = 'A18E13FC-B2C1-4E77-A3D7-EE775BDE098C', @CanCreate = 1;\n`,
+    ).length === 1 &&
+        findSeededEntityIds(
+            `SELECT $$unterminated;\nINSERT INTO __mj.Entity ("ID", "Name") VALUES ('${SEEDED_ENTITY}','x');\n`,
+        ).has(SEEDED_ENTITY),
+    'blanking to EOF on an unmatched opener would blindfold CHECK 3 and drop every seed below it',
+);
+
+check(
+    'case 143: dollar-quoted bodies stay intact on `values`, so CHECK 7 still reads `DO $$ … END $$;` references and CHECK 3\'s backstop still counts `DO $mj$` calls',
+    idsIn(
+        `DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM "\${mjSchema}"."EntityField" WHERE "EntityID" = '${CAPTURED_ENTITY}') THEN NULL; END IF; END $$;`,
+    ).includes(CAPTURED_ENTITY) &&
+        countPermissionProcedureMentions(
+            `DO $mj$ BEGIN PERFORM "\${mjSchema}"."spCreateEntityPermission"(NULL); END $mj$;`,
+        ) === 1,
+    'blanking dollar-quoted bodies on `values` would blind CHECK 7 to DO $$ blocks and CHECK 3\'s backstop to DO $mj$ blocks in migrations-pg/',
+);
+
+check(
+    'case 144: an EntityID quoted inside a valid T-SQL description (doubled quotes) is not reported as a reference',
+    idsIn(
+        `EXEC sp_addextendedproperty @name = N'MS_Description', @value = N'See EntityID = ''${CAPTURED_ENTITY}'' for context';`,
+    ).length === 0,
+    'doubled quotes break `\'<uuid>\'` adjacency — only dollar-quoted strings keep single quotes un-doubled on `values`',
+);
+
+check(
+    'case 145: a foreign `CREATE OR REPLACE VIEW` inside a PostgreSQL `DO $vw_regen$` / `$vsql$` body is still caught by CHECK 8',
+    (() => {
+        const hits = findForeignSchemaWrites(
+            'DO $vw_regen$\nDECLARE\n' +
+                '  vsql CONSTANT TEXT := $vsql$CREATE OR REPLACE VIEW __mj_BizAppsCommon."vwRelationships" AS SELECT 1$vsql$;\n' +
+                'BEGIN\n  EXECUTE vsql;\nEND $vw_regen$;\n',
+        );
+        return hits.length === 1 && hits[0].schema === '__mj_bizappscommon' && hits[0].verb === 'CREATE OR REPLACE VIEW';
+    })(),
+    'DO / $vsql$ blocks execute at install time; CHECK 8 must read the `code` mask rather than blanking dollar-quoted bodies',
+);
+
+check(
+    'case 146: a foreign `GRANT` inside a PostgreSQL `DO $$ … END $$;` block is still caught by CHECK 8',
+    (() => {
+        const hits = findForeignSchemaWrites(
+            'DO $$ BEGIN GRANT SELECT ON __mj_BizAppsCommon."vwRelationships" TO "cdp_UI"; EXCEPTION WHEN others THEN NULL; END $$;',
+        );
+        return hits.length === 1 && hits[0].schema === '__mj_bizappscommon' && hits[0].verb === 'GRANT';
+    })(),
+    'migrations-pg/ wraps grants in DO $$ blocks; blanking them on CHECK 8\'s mask would let foreign grants ship silently',
+);
+
+check(
+    'case 147: an unguarded core-metadata INSERT inside a PostgreSQL `DO $$ … END $$;` block is still caught by CHECK 4',
+    (() => {
+        const hits = findUnguardedCoreInserts(
+            'DO $$ BEGIN INSERT INTO __mj.EntityField (ID) VALUES (1); END $$;',
+        );
+        return hits.length === 1 && hits[0].table === 'EntityField';
+    })(),
+    'DO $$ blocks execute at install time; CHECK 4 must still see unguarded core inserts inside them',
+);
+
+check(
+    'case 148: an ID-only guarded core-metadata INSERT inside a PostgreSQL `DO $$ … END $$;` block is still caught by CHECK 4',
+    (() => {
+        const hits = findIdOnlyGuardedInserts(
+            `DO $$ BEGIN\n  IF NOT EXISTS (SELECT 1 FROM __mj.EntityField WHERE ID = '${CAPTURED_ENTITY}') THEN\n` +
+                `    INSERT INTO __mj.EntityField (ID) VALUES ('${CAPTURED_ENTITY}');\n  END IF;\nEND $$;`,
+        );
+        return hits.length === 1 && hits[0].table === 'EntityField';
+    })(),
+    'CHECK 4 must still see ID-only guarded core inserts inside DO $$ blocks',
+);
+
+check(
+    'case 149: comments inside a PostgreSQL `DO $$` / `DO $mj$` block are blanked on `values` and `code` — prose inside a dollar-quoted body is not SQL',
+    idsIn(
+        `DO $$ BEGIN\n  -- never write EntityID = '${CAPTURED_ENTITY}' here\n  /* or EntityID = '${CAPTURED_ENTITY}' */\n  NULL;\nEND $$;`,
+    ).length === 0 &&
+        countPermissionProcedureMentions(
+            'DO $mj$ BEGIN\n  -- spCreateEntityPermission was replaced here\n  NULL;\nEND $mj$;',
+        ) === 0 &&
+        findForeignSchemaWrites(
+            'DO $$ BEGIN\n  -- CREATE VIEW __mj_BizAppsCommon."vwFake" AS SELECT 1;\n  RAISE NOTICE \'GRANT SELECT ON __mj_BizAppsCommon."vwFake" TO cdp_UI\';\nEND $$;',
+        ).length === 0,
+    'maskSql must keep scanning inside dollar-quoted bodies so comments are blanked on `values` and `code` and single-quoted strings are blanked on `code`',
+);
+
+check(
+    'case 150: an unmatched inner `$tag$` or apostrophe inside a dollar-quoted body cannot escape past the outer closing delimiter',
+    (() => {
+        const innerTagEscape = findSeededEntityIds(
+            `SELECT $outer$stray $inner$ text$outer$;\n` +
+                `INSERT INTO __mj.Entity ("ID", "Name") VALUES ('${SEEDED_ENTITY}','y');\n` +
+                `SELECT $inner$later$inner$;`,
+        );
+        const apostropheEscape = findForeignSchemaWrites(
+            `SELECT $$don't panic$$;\nCREATE VIEW __mj_BizAppsCommon."vwX" AS SELECT 1;\n`,
+        );
+        return innerTagEscape.has(SEEDED_ENTITY) && apostropheEscape.length === 1;
+    })(),
+    'nested scanning inside a dollar-quoted body must stay bounded to the outer closing delimiter',
+);
+
+// 151–152. #172: host-local EntityFieldID literals are caught in migrations after the watershed.
 const ENTITY_FIELD_ID_LITERAL = `
 EXEC [\${mjSchema}].spCreateEntityFieldValue @EntityFieldID='AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE', @Value='X';
 UPDATE [\${mjSchema}].[EntityFieldValue] SET [Value] = 'Y' WHERE [EntityFieldID] = 'BBBBBBBB-CCCC-4DDD-8EEE-FFFFFFFFFFFF';
 `;
-check('case 142: findEntityFieldIdReferences catches both @EntityFieldID and [EntityFieldID] literals (#172)',
+check('case 151: findEntityFieldIdReferences catches both @EntityFieldID and [EntityFieldID] literals (#172)',
     findEntityFieldIdReferences(ENTITY_FIELD_ID_LITERAL).length === 2,
     JSON.stringify(findEntityFieldIdReferences(ENTITY_FIELD_ID_LITERAL)));
 
@@ -2328,7 +2434,7 @@ withFixture(
     (violations) => {
         const mine = violations.filter((v) => v.includes('#172'));
         check(
-            'case 143: post-watershed migrations with literal EntityFieldID fail CHECK 7 (#172)',
+            'case 152: post-watershed migrations with literal EntityFieldID fail CHECK 7 (#172)',
             mine.length === 2,
             JSON.stringify(mine),
         );

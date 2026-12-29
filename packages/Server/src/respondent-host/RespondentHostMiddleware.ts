@@ -680,6 +680,7 @@ export class RespondentHostMiddleware extends BaseServerMiddleware {
             sessionId: typeof body.sessionId === 'string' ? body.sessionId : (payload?.sessionId ?? ''),
             scopeId: contextUser.MagicLinkScope?.ResourceID ?? '',
             cookieToken,
+            requestOrigin: typeof req.headers.origin === 'string' ? req.headers.origin : undefined,
           });
     });
     this.sendResumeOutcome(res, outcome);

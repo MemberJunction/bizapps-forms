@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import * as mjCore from '@memberjunction/core';
 
 import { buildResumeCookie, clearResumeCookieHeader, readResumeCookie } from '../resume-cookie';
 
@@ -35,12 +36,18 @@ describe('buildResumeCookie', () => {
     ).toBe('mjf_resume=mj_ml_abc; Path=/f/share-link-3gc41; Max-Age=1296000; HttpOnly; Secure; SameSite=None; Partitioned');
   });
 
-  it('falls back to SameSite=Lax without Partitioned when secure is false (#209)', () => {
-    const header = buildResumeCookie({ token: 't', slug: 's', maxAgeSeconds: 60, secure: false, partitioned: true });
-    expect(header).toContain('SameSite=Lax');
-    expect(header).not.toContain('SameSite=None');
-    expect(header).not.toContain('Partitioned');
-    expect(header).not.toContain('Secure');
+  it('falls back to SameSite=Lax without Partitioned and logs when secure is false (#209)', () => {
+    const statusSpy = vi.spyOn(mjCore, 'LogStatus').mockImplementation(() => {});
+    try {
+      const header = buildResumeCookie({ token: 't', slug: 's', maxAgeSeconds: 60, secure: false, partitioned: true });
+      expect(header).toContain('SameSite=Lax');
+      expect(header).not.toContain('SameSite=None');
+      expect(header).not.toContain('Partitioned');
+      expect(header).not.toContain('Secure');
+      expect(statusSpy).toHaveBeenCalledWith(expect.stringContaining('falling back to SameSite=Lax'));
+    } finally {
+      statusSpy.mockRestore();
+    }
   });
 });
 

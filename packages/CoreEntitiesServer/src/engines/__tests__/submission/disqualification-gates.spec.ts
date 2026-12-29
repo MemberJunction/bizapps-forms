@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { PublishedFormDefinition } from '@mj-biz-apps/forms-entities';
+import type { JSONObject, PublishedFormDefinition } from '@mj-biz-apps/forms-entities';
 import { saveThroughEngine, recordingQueue, type EngineSaveContext, type EngineSaveSubmission } from './harness.js';
 import { FormsRateLimiter } from '../../../submission/rate-limit.js';
 import { resetPublicSubmitConfigForTests } from '../../../submission/config.js';
+import { hashSessionId } from '../../../submission/source-metadata.js';
+import { FORMS_ENTITY } from '../../../shared/entity-names.js';
 import {
   makeContextUser,
   makeDistribution,
@@ -739,27 +741,163 @@ describe('a knockout that stores no answers', () => {
     expect(result.status).toBe('Complete');
     expect(metadataOf(saved())).not.toHaveProperty('disqualifiedByScreenId');
   });
+});
 
-  // #192: autosave creates the Partial row with AnonymousSessionID and first-sitting SourceMetadata
-  // before the respondent reaches the knockout screen. The disqualifying write must stamp
-  // disqualifiedByScreenId onto SourceMetadata while keeping the write-once first-sitting fields.
-  it('records disqualifiedByScreenId even when the respondent autosaved a Partial first (#192)', async () => {
-    const partialId = '11111111-2222-4333-8444-555555555555';
+/**
+ * TWO-WRITE AUTOSAVE -> KNOCKOUT (#192).
+ *
+ * The widget sends `x-session-id` on every request and autosaves a `Partial` row before the
+ * respondent reaches the knockout screen. On the second write (`updateResponse` ->
+ * `applyResponseIdentity`), `AnonymousSessionID` is already stamped, so gating `SourceMetadata`
+ * inside the write-once owner check skipped it completely and sealed a `Disqualified` row with
+ * no `disqualifiedByScreenId`.
+ *
+ * Backed by a live `Form Responses` table so Write 1 genuinely inserts the row and Write 2
+ * genuinely resolves it through `findOwnedResponseById` -> `updateResponse` (and Write 3 reads
+ * the sealed row back through `checkDuplicate` -> `storedEndingFor`).
+ */
+describe('a knockout after an earlier autosave (#192)', () => {
+  const CLIENT_ID = '22222222-3333-4444-8555-666666666666';
+  const FIRST_SESSION = 'sess-widget-first';
+  const SECOND_SESSION = 'sess-widget-resumed';
+  const FIRST_STARTED_AT = '2026-09-09T10:00:00.000Z';
+  const SECOND_STARTED_AT = '2026-09-09T14:30:00.000Z';
+
+  function liveTableWorld() {
     const fake = makeFakeProvider({
-      distribution: makeDistribution({
-        CaptchaRequired: false,
-        MaxResponses: null,
-        ResponseCount: 0,
-      }),
-      version: makeVersion(visibleKnockoutDefinition()),
+      distribution: makeDistribution({ CaptchaRequired: false, MaxResponses: null, ResponseCount: 0 }),
+      version: makeVersion(knockoutDefinition()),
       createPermissions: respondentPermissions(),
-      existingResponses: [
+      tables: { [FORMS_ENTITY.FormResponse]: [] },
+    });
+    const baseCtx: EngineSaveContext = {
+      provider: fake.provider,
+      contextUser: makeContextUser(),
+      elevatedUser: makeContextUser(),
+      sessionId: FIRST_SESSION,
+      clientIpHash: 'ip-hash-ko',
+    };
+    const storedRow = () => fake.tables[FORMS_ENTITY.FormResponse].find((r) => r.ID === CLIENT_ID);
+    const storedMetadata = () => JSON.parse(String(storedRow()?.SourceMetadata)) as JSONObject;
+    return { fake, baseCtx, storedRow, storedMetadata };
+  }
+
+  it('persists disqualifiedByScreenId when the respondent autosaved first with a session header', async () => {
+    const { baseCtx, storedRow, storedMetadata } = liveTableWorld();
+
+    // 1. Autosave creates the Partial row and stamps the owning session + first-sitting provenance.
+    const partial = await saveThroughEngine(baseCtx, {
+      distributionSlug: 'slug-1',
+      formVersionId: 'ver-1',
+      partial: true,
+      clientResponseId: CLIENT_ID,
+      startedAt: FIRST_STARTED_AT,
+      clientMeta: { userAgent: 'WidgetBrowser/1.0', referrer: 'https://campaign.example/promo' },
+      answers: [{ questionId: 'age', textValue: 'Yes' }],
+    });
+    expect(partial.success).toBe(true);
+    expect(partial.status).toBe('Partial');
+    expect(storedRow()?.AnonymousSessionID).toBe(FIRST_SESSION);
+    expect(storedMetadata().disqualifiedByScreenId).toBeUndefined();
+
+    // 2. Final submit knocks the respondent out on the SAME owned row.
+    const knocked = await saveThroughEngine(baseCtx, {
+      distributionSlug: 'slug-1',
+      formVersionId: 'ver-1',
+      partial: false,
+      clientResponseId: CLIENT_ID,
+      startedAt: SECOND_STARTED_AT,
+      clientMeta: { userAgent: 'WidgetBrowser/1.0', referrer: 'https://campaign.example/promo' },
+      answers: [{ questionId: 'age', textValue: 'No' }],
+    });
+    expect(knocked.success).toBe(true);
+    expect(knocked.status).toBe('Disqualified');
+    expect(storedRow()?.Status).toBe('Disqualified');
+
+    // The knockout screen MUST be persisted in SourceMetadata, while write-once identity columns stay fixed.
+    const meta = storedMetadata();
+    expect(meta.disqualifiedByScreenId).toBe('end-ko');
+    expect(meta.clientResponseId).toBe(CLIENT_ID);
+    expect(meta.sessionHash).toBe(hashSessionId(FIRST_SESSION));
+    expect(meta.userAgent).toBe('WidgetBrowser/1.0');
+    expect(meta.referrer).toBe('https://campaign.example/promo');
+    expect(storedRow()?.AnonymousSessionID).toBe(FIRST_SESSION);
+    expect(storedRow()?.StartedAt).toEqual(new Date(FIRST_STARTED_AT));
+
+    // 3. A retry of that sealed row reads `disqualifiedByScreenId` back and shows the knockout screen copy.
+    const retry = await saveThroughEngine(baseCtx, {
+      distributionSlug: 'slug-1',
+      formVersionId: 'ver-1',
+      partial: false,
+      clientResponseId: CLIENT_ID,
+      answers: [{ questionId: 'age', textValue: 'Yes' }],
+    });
+    expect(retry.success).toBe(true);
+    expect(retry.status).toBe('Disqualified');
+    expect(retry.confirmationMessage).toBe('Not eligible');
+  });
+
+  it('records disqualifiedByScreenId on a resumed-sitting knockout while preserving first-sitting provenance', async () => {
+    const { baseCtx, storedRow, storedMetadata } = liveTableWorld();
+
+    // Sitting 1: autosave on mobile from the original campaign referrer.
+    const first = await saveThroughEngine(baseCtx, {
+      distributionSlug: 'slug-1',
+      formVersionId: 'ver-1',
+      partial: true,
+      clientResponseId: CLIENT_ID,
+      startedAt: FIRST_STARTED_AT,
+      clientMeta: { userAgent: 'MobileSafari/18.0', referrer: 'https://origin.example/ad' },
+      answers: [{ questionId: 'age', textValue: 'Yes' }],
+    });
+    expect(first.success).toBe(true);
+
+    // Sitting 2: resumed via response-scoped magic link on desktop from email, then knocked out.
+    const resumedCtx: EngineSaveContext = {
+      ...baseCtx,
+      sessionId: SECOND_SESSION,
+      scopeResourceId: CLIENT_ID,
+    };
+    const knocked = await saveThroughEngine(resumedCtx, {
+      distributionSlug: 'slug-1',
+      formVersionId: 'ver-1',
+      partial: false,
+      clientResponseId: CLIENT_ID,
+      startedAt: SECOND_STARTED_AT,
+      clientMeta: { userAgent: 'DesktopChrome/130.0', referrer: 'https://mail.example/resume' },
+      answers: [{ questionId: 'age', textValue: 'No' }],
+    });
+    expect(knocked.success).toBe(true);
+    expect(knocked.status).toBe('Disqualified');
+
+    const meta = storedMetadata();
+    expect(meta.disqualifiedByScreenId).toBe('end-ko');
+    expect(meta.sessionHash).toBe(hashSessionId(FIRST_SESSION));
+    expect(meta.distributionId).toBe('dist-1');
+    expect(meta.clientResponseId).toBe(CLIENT_ID);
+    expect(meta.userAgent).toBe('MobileSafari/18.0');
+    expect(meta.referrer).toBe('https://origin.example/ad');
+    expect(storedRow()?.AnonymousSessionID).toBe(FIRST_SESSION);
+    expect(storedRow()?.StartedAt).toEqual(new Date(FIRST_STARTED_AT));
+  });
+
+  it('also persists disqualifiedByScreenId through duplicate-key recovery against a concurrent owned Partial', async () => {
+    const fake = makeFakeProvider({
+      distribution: makeDistribution({ CaptchaRequired: false, MaxResponses: null, ResponseCount: 0 }),
+      version: makeVersion(knockoutDefinition()),
+      createPermissions: respondentPermissions(),
+      concurrentlyCreated: [
         {
-          ID: partialId,
+          ID: CLIENT_ID,
           Status: 'Partial',
           FormVersionID: 'ver-1',
-          AnonymousSessionID: 'sess-1',
-          SourceMetadata: JSON.stringify({ clientResponseId: partialId, userAgent: 'first-sitting' }),
+          AnonymousSessionID: FIRST_SESSION,
+          SourceMetadata: JSON.stringify({
+            sessionHash: hashSessionId(FIRST_SESSION),
+            distributionId: 'dist-1',
+            clientResponseId: CLIENT_ID,
+            userAgent: 'WidgetBrowser/1.0',
+          }),
         },
       ],
     });
@@ -767,20 +905,58 @@ describe('a knockout that stores no answers', () => {
       provider: fake.provider,
       contextUser: makeContextUser(),
       elevatedUser: makeContextUser(),
-      sessionId: 'sess-1',
+      sessionId: FIRST_SESSION,
+      clientIpHash: 'ip-hash-ko',
     };
 
     const result = await saveThroughEngine(ctx, {
       distributionSlug: 'slug-1',
       formVersionId: 'ver-1',
-      clientResponseId: partialId,
-      answers: [{ questionId: 'gate', textValue: 'No' }],
+      partial: false,
+      clientResponseId: CLIENT_ID,
+      clientMeta: { userAgent: 'LaterBrowser/2.0', referrer: 'https://later.example' },
+      answers: [{ questionId: 'age', textValue: 'No' }],
     });
 
+    expect(result.success).toBe(true);
     expect(result.status).toBe('Disqualified');
-    const meta = metadataOf(fake.saved);
+    const persistedMeta = JSON.parse(String(fake.responses.get(CLIENT_ID)?.SourceMetadata)) as JSONObject;
+    expect(persistedMeta.disqualifiedByScreenId).toBe('end-ko');
+    expect(persistedMeta.userAgent).toBe('WidgetBrowser/1.0');
+    expect(persistedMeta).not.toHaveProperty('referrer');
+  });
+
+  it('keeps StartedAt and first-sitting provenance sticky even for a headerless client across autosave and knockout', async () => {
+    const { baseCtx, storedRow, storedMetadata } = liveTableWorld();
+    const headerlessCtx: EngineSaveContext = { ...baseCtx, sessionId: '' };
+
+    const first = await saveThroughEngine(headerlessCtx, {
+      distributionSlug: 'slug-1',
+      formVersionId: 'ver-1',
+      partial: true,
+      clientResponseId: CLIENT_ID,
+      startedAt: FIRST_STARTED_AT,
+      clientMeta: { userAgent: 'HeaderlessClient/1.0', referrer: 'https://orig.example' },
+      answers: [{ questionId: 'age', textValue: 'Yes' }],
+    });
+    expect(first.success).toBe(true);
+
+    const knocked = await saveThroughEngine(headerlessCtx, {
+      distributionSlug: 'slug-1',
+      formVersionId: 'ver-1',
+      partial: false,
+      clientResponseId: CLIENT_ID,
+      startedAt: SECOND_STARTED_AT,
+      clientMeta: { userAgent: 'HeaderlessClient/2.0', referrer: 'https://later.example' },
+      answers: [{ questionId: 'age', textValue: 'No' }],
+    });
+    expect(knocked.success).toBe(true);
+    expect(knocked.status).toBe('Disqualified');
+
+    expect(storedRow()?.StartedAt).toEqual(new Date(FIRST_STARTED_AT));
+    const meta = storedMetadata();
     expect(meta.disqualifiedByScreenId).toBe('end-ko');
-    expect(meta.clientResponseId).toBe(partialId);
-    expect(meta.userAgent).toBe('first-sitting');
+    expect(meta.userAgent).toBe('HeaderlessClient/1.0');
+    expect(meta.referrer).toBe('https://orig.example');
   });
 });

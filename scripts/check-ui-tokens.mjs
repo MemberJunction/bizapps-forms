@@ -11,7 +11,13 @@
  *      supplies its own token values because it renders outside the Explorer
  *      shell) or as the fallback in `var(--token, <fallback>)`.
  *
- *   2. RAW-BUTTON GATE (informational / disabled by default — see BUTTON_GATE)
+ *   2. TOKEN-RULE & UNDEFINED-TOKEN GATE
+ *      Verifies every `var(--mj-*)` across all `packages/<pkg>/src` roots is a real
+ *      token defined by MemberJunction (`scripts/mj-tokens.json`, kept in lockstep
+ *      with `packages/Angular`'s `@memberjunction/core` floor via
+ *      `scripts/refresh-mj-tokens.mjs`), plus WCAG / scale rules in Explorer CSS.
+ *
+ *   3. RAW-BUTTON GATE (informational / disabled by default — see BUTTON_GATE)
  *      CLAUDE.md prefers mj-btn for dialog/action buttons. The current tree uses
  *      raw `<button class="btn|mjf-btn">` by deliberate convention (the widget is
  *      a framework-free custom element; the builder/dashboard haven't adopted
@@ -36,8 +42,24 @@ const REPO_ROOT = join(__dirname, '..');
 // CONFIG — tunable rule arrays
 // ---------------------------------------------------------------------------
 
-/** Directories scanned for component styles/templates. */
+/** Directories scanned for component styles/templates (color + Explorer UI rules). */
 const SCAN_ROOTS = ['packages/Angular/src'];
+
+/**
+ * Directories scanned for undefined `var(--mj-*)` custom properties (#308).
+ * Server-rendered respondent surfaces (`packages/Server/src/respondent-host/host-page.ts`) also
+ * consume `--mj-*` tokens, so scanning Angular alone misses half the repo's styles.
+ */
+export const MJ_TOKEN_SCAN_ROOTS = [
+  'packages/Angular/src',
+  'packages/Server/src',
+  'packages/Entities/src',
+  'packages/Actions/src',
+  'packages/CoreEntitiesServer/src',
+];
+
+const MJ_TOKEN_USE = /var\(\s*(--mj-[A-Za-z0-9_-]+)/g;
+const PAGE_ISLAND_REL = 'packages/Server/src/respondent-host/page-island.ts';
 
 /** Path fragments that exclude a file from ALL gates. */
 const EXCLUDE_PATH_FRAGMENTS = [
@@ -292,6 +314,106 @@ function isAllowed(raw, lines, i) {
 // ---------------------------------------------------------------------------
 
 /**
+ * The MJ `major.minor.patch` floor a manifest range names:
+ * `^6.1.5`, `6.2.0`, `^6.3.0-edge.1`, `>=6.3.0-edge.4 <6.4.0` → `6.1.5` / `6.2.0` / `6.3.0`.
+ */
+export function mjFloor(range) {
+  if (typeof range !== 'string' || range.includes('||')) {
+    throw new Error(`packages/Angular has no supported @memberjunction/core floor (found "${range}")`);
+  }
+  const first = range.trim().replace(/^>=\s*/, '>=').split(/\s+/)[0];
+  const match = /^(?:\^|>=)?(\d+\.\d+\.\d+)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/.exec(first);
+  if (!match) {
+    throw new Error(`packages/Angular has no supported @memberjunction/core floor (found "${range}")`);
+  }
+  return match[1];
+}
+
+/** Reads the MJ floor declared by `packages/Angular/package.json`. */
+export function readAngularMjFloor(root = REPO_ROOT) {
+  const pkg = JSON.parse(readFileSync(join(root, 'packages/Angular/package.json'), 'utf8'));
+  const range = pkg.peerDependencies?.['@memberjunction/core'] ?? pkg.devDependencies?.['@memberjunction/core'];
+  return mjFloor(range);
+}
+
+/**
+ * The accepted `--mj-*` token names from `scripts/mj-tokens.json`, after checking that the list
+ * matches `packages/Angular`'s `@memberjunction/core` floor so an MJ upgrade cannot leave it stale.
+ */
+export function readMjTokenAllowlist(root = REPO_ROOT) {
+  const list = JSON.parse(readFileSync(join(root, 'scripts/mj-tokens.json'), 'utf8'));
+  const floor = readAngularMjFloor(root);
+  if (list.mjVersion !== floor) {
+    throw new Error(
+      `scripts/mj-tokens.json is for MJ ${list.mjVersion}, but packages/Angular floors at ${floor}. ` +
+        'Run `node scripts/refresh-mj-tokens.mjs` and commit the result.',
+    );
+  }
+  if (!Array.isArray(list.tokens) || list.tokens.length === 0) {
+    throw new Error('scripts/mj-tokens.json contains no tokens.');
+  }
+  return new Set(list.tokens);
+}
+
+let cachedKnownMjTokens = null;
+function getKnownMjTokens() {
+  if (cachedKnownMjTokens === null) cachedKnownMjTokens = readMjTokenAllowlist(REPO_ROOT);
+  return cachedKnownMjTokens;
+}
+
+/**
+ * Unknown `var(--mj-*)` token names on a comment-stripped line.
+ *
+ * MJ Pages (`page-island.ts`) consumes `--mj-page-*` host-site variables supplied by
+ * `@memberjunction/public-pages-core` rather than Explorer's `_tokens.scss`, so that prefix is
+ * exempted in that file alone.
+ */
+export function unknownMjTokensOnLine(line, relPath, known) {
+  const normalizedPath = relPath.split('\\').join('/');
+  const unknown = [];
+  for (const [, name] of line.matchAll(MJ_TOKEN_USE)) {
+    if (normalizedPath === PAGE_ISLAND_REL && name.startsWith('--mj-page-')) continue;
+    if (!known.has(name)) unknown.push(name);
+  }
+  return unknown;
+}
+
+/**
+ * Scans every root in `MJ_TOKEN_SCAN_ROOTS` for undefined `var(--mj-*)` uses.
+ * Returns violations plus any declared roots that matched zero files.
+ */
+export function scanUndefinedMjTokens(root = REPO_ROOT, known = readMjTokenAllowlist(root), roots = MJ_TOKEN_SCAN_ROOTS) {
+  const violations = [];
+  const emptyRoots = [];
+  for (const scanRoot of roots) {
+    const walked = walk(join(root, scanRoot), []).filter(
+      (f) => !isExcluded(f) && !f.endsWith('.d.ts') && COLOR_GATE_EXTS.has(extname(f)),
+    );
+    if (walked.length === 0) {
+      emptyRoots.push(scanRoot);
+      continue;
+    }
+    for (const abs of walked) {
+      const rel = relative(root, abs).split('\\').join('/');
+      const raw = readFileSync(abs, 'utf8').split(/\r?\n/);
+      const lines = stripComments(raw);
+      for (let i = 0; i < lines.length; i++) {
+        for (const name of unknownMjTokensOnLine(lines[i], rel, known)) {
+          violations.push({
+            file: rel,
+            rule: 'undefined-token',
+            token: name,
+            line: i + 1,
+            text: raw[i].trim().slice(0, 120),
+          });
+        }
+      }
+    }
+  }
+  return { violations, emptyRoots };
+}
+
+/**
  * Each rule was a measured WCAG failure in the 2026-10-28 UI audit (F02, F04).
  *  - on-primary: MJ's dark theme keeps --mj-brand-on-primary at #fff on #4095d2 (3.25:1).
  *    Explorer surfaces read --mjf-on-primary, which forms-ui.ts points at a token that passes.
@@ -299,7 +421,8 @@ function isAllowed(raw, lines, i) {
  *  - disabled-for-content: --mj-text-disabled is for disabled controls and placeholders. On
  *    readable text it measured 1.93:1 in dark.
  * F23 added three that are about tokens doing nothing rather than contrast:
- *  - undefined-token: a var() of a name MJ never defines always takes its raw fallback.
+ *  - undefined-token: checked against `scripts/mj-tokens.json` (#308) — any `var(--mj-*)` MJ
+ *    never defines is either dropped (no fallback) or stuck on its fallback.
  *  - palette-primitive: a --mj-color-* step is one fixed colour in both themes.
  *  - focus-ring-is-a-color: the shipped Contrast style sets --mjf-focus-ring to a colour, and a
  *    colour inside box-shadow is invalid, so the widget's focus indicator disappeared.
@@ -318,13 +441,6 @@ const TOKEN_RULES = [
     appliesTo: () => true,
     allowedSelector: (selector) => /:disabled|\[disabled\]|\[aria-disabled|::?placeholder|\.is-disabled\b/.test(selector),
     message: '--mj-text-disabled is for disabled controls and placeholders; use --mj-text-muted, or mark a decorative glyph',
-  },
-  {
-    rule: 'undefined-token',
-    re: /var\(\s*--mj-(?:overlay-scrim|bg|text|error|warning|font-body)(?![a-zA-Z0-9-])/,
-    appliesTo: () => true,
-    allowedSelector: () => false,
-    message: 'MJ defines no such --mj-* token (use --mj-bg-overlay, --mj-bg-page, --mj-text-primary, --mj-status-error-text, --mj-status-warning-text, or --mj-font-family)',
   },
   {
     rule: 'palette-primitive',
@@ -394,9 +510,14 @@ function selectorFor(lines, i) {
 }
 
 /** Token-rule violations in one file's lines. `relPath` decides which rules apply. */
-export function tokenRuleViolations(rawLines, relPath) {
+export function tokenRuleViolations(rawLines, relPath, known = getKnownMjTokens()) {
   const lines = stripComments(rawLines);
   const violations = [];
+  for (let i = 0; i < lines.length; i++) {
+    for (const token of unknownMjTokensOnLine(lines[i], relPath, known)) {
+      violations.push({ rule: 'undefined-token', token, line: i + 1, text: rawLines[i].trim().slice(0, 120) });
+    }
+  }
   for (const { rule, re, matches, appliesTo, allowedSelector } of TOKEN_RULES) {
     if (!appliesTo(relPath)) continue;
     for (let i = 0; i < lines.length; i++) {
@@ -419,12 +540,12 @@ function markedAbove(rawLines, i) {
   return false;
 }
 
-function runTokenRules(files) {
+function runTokenRules(files, known) {
   const violations = [];
   for (const abs of files) {
-    if (!COLOR_GATE_EXTS.has(extname(abs))) continue;
+    if (!COLOR_GATE_EXTS.has(extname(abs)) || abs.endsWith('.d.ts')) continue;
     const rel = relative(REPO_ROOT, abs);
-    for (const v of tokenRuleViolations(readFileSync(abs, 'utf8').split(/\r?\n/), rel)) {
+    for (const v of tokenRuleViolations(readFileSync(abs, 'utf8').split(/\r?\n/), rel, known)) {
       violations.push({ file: rel, ...v });
     }
   }
@@ -462,6 +583,13 @@ function annotate(v, message) {
   console.log(`::error file=${v.file},line=${v.line}::${message}: ${v.text}`);
 }
 
+function tokenViolationMessage(v) {
+  if (v.rule === 'undefined-token') {
+    return `undefined-token: MJ defines no ${v.token} — rule is dropped or stuck on its fallback (see scripts/mj-tokens.json)`;
+  }
+  return `${v.rule}: ${TOKEN_RULES.find((r) => r.rule === v.rule).message}`;
+}
+
 function main() {
   // Optional self-test: `--self-test` injects a synthetic violation line to
   // prove the matcher fires (used by CI / local sanity checks). It does not
@@ -470,6 +598,7 @@ function main() {
     const bad = '  color: #ff0000;';
     const good = '  --mj-text-primary: #1a1d21;';
     const fallback = '  color: var(--mj-text-primary, #000);';
+    const sampleKnown = new Set(['--mj-text-primary']);
     // An HTML comment is prose. `#149` is a valid three-digit hex colour, so an Angular template
     // citing a three-digit issue number used to fail this gate while a two-digit one passed.
     const htmlProse = stripComments(['  <!-- connects the lists (issue #149). -->'])[0];
@@ -483,15 +612,25 @@ function main() {
       !hasRawColorLiteral(htmlProse) &&
       !hasRawColorLiteral(spanning[1]) &&
       // Not over-stripping: a real literal AFTER a closed comment is still caught.
-      hasRawColorLiteral(afterComment);
+      hasRawColorLiteral(afterComment) &&
+      unknownMjTokensOnLine('  color: var(--mj-warning, #000);', 'packages/Angular/src/x.ts', sampleKnown).includes('--mj-warning') &&
+      unknownMjTokensOnLine('  color: var(--mj-text-primary);', 'packages/Angular/src/x.ts', sampleKnown).length === 0;
     if (!ok) {
       console.error('SELF-TEST FAILED');
       process.exit(2);
     }
     console.log(
-      'SELF-TEST PASS: literal flagged, token-def + var() fallback allowed, comment prose ignored.',
+      'SELF-TEST PASS: literal + undefined-token flagged, token-def + var() fallback allowed, comment prose ignored.',
     );
     process.exit(0);
+  }
+
+  let knownMjTokens;
+  try {
+    knownMjTokens = readMjTokenAllowlist(REPO_ROOT);
+  } catch (error) {
+    console.error(`FAIL — ${error.message}`);
+    process.exit(1);
   }
 
   const files = [];
@@ -502,11 +641,20 @@ function main() {
 
   const colorViolations = runColorGate(scanned);
   const buttonViolations = runButtonGate(scanned);
-  const tokenViolations = runTokenRules(scanned);
+  const tokenViolations = runTokenRules(scanned, knownMjTokens);
+
+  const extraMjRoots = MJ_TOKEN_SCAN_ROOTS.filter((r) => !SCAN_ROOTS.includes(r));
+  const extraMjScan = scanUndefinedMjTokens(REPO_ROOT, knownMjTokens, extraMjRoots);
+  if (extraMjScan.emptyRoots.length > 0) {
+    console.error(`FAIL — MJ token scan root(s) matched no files: ${extraMjScan.emptyRoots.join(', ')}.`);
+    process.exit(1);
+  }
+  tokenViolations.push(...extraMjScan.violations);
 
   console.log('UI token gate');
   console.log('-------------');
   console.log(`Scanned ${scanned.length} file(s) under: ${SCAN_ROOTS.join(', ')}`);
+  console.log(`MJ token allowlist: ${knownMjTokens.size} token(s); extra roots checked: ${extraMjRoots.join(', ')}`);
   console.log(`Excluded: ${EXCLUDE_PATH_FRAGMENTS.join(', ')}`);
   console.log('');
 
@@ -519,8 +667,9 @@ function main() {
   console.log('');
   console.log(`[token] token-rule gate: ${tokenViolations.length} violation(s)`);
   for (const v of tokenViolations) {
-    annotate(v, `${v.rule}: ${TOKEN_RULES.find((r) => r.rule === v.rule).message}`);
-    console.log(`  ${v.file}:${v.line}  [${v.rule}] ${v.text}`);
+    annotate(v, tokenViolationMessage(v));
+    const detail = v.token ? `${v.rule} (${v.token})` : v.rule;
+    console.log(`  ${v.file}:${v.line}  [${detail}] ${v.text}`);
   }
 
   console.log('');

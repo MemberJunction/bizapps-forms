@@ -3,11 +3,11 @@
  * row shapes, and the one way they are run.
  *
  * RUN AS THE SYSTEM USER, after the operation's `Authorize()`. The queries carry run permissions for
- * Developer, Integration and UI only, because `RunQuery` bypasses row-level security: open to every
+ * Developer and Integration only, because `RunQuery` bypasses row-level security: open to every
  * role, the value-counts query would hand any role the raw answer values of any form. The engine
  * decides who may see a form's report (the reading rule, and no row filter on responses or answers —
- * `responseRowFilterRefusal`), then runs the SQL as the principal that holds all three roles — so an
- * author whose roles are none of those three still gets a report, and nothing that is not an
+ * `responseRowFilterRefusal`), then runs the SQL as the principal that holds those roles — so an
+ * author whose roles are none of those still gets a report, and nothing that is not an
  * aggregate leaves the engine.
  *
  * Every row is parsed into its declared shape here (`RunQuery` returns untyped rows): a column that

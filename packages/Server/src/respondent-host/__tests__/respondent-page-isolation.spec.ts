@@ -204,20 +204,7 @@ beforeEach(() => {
   identityProviderSeen = undefined;
   acquireBehavior = async () => LEASED_INSTANCE;
   rowsByEntity[FORMS_ENTITY.FormDistribution] = [DISTRIBUTION];
-  rowsByEntity[FORMS_ENTITY.FormVersion] = [
-    {
-      ID: 'version-1',
-      DefinitionSnapshot: JSON.stringify({
-        formId: 'form-1',
-        formVersionId: 'version-1',
-        name: 'Survey',
-        renderMode: 'Scroll',
-        settings: { anonymousAllowed: true, captchaRequired: false },
-        styleTokens: {},
-        pages: [],
-      }),
-    },
-  ];
+  rowsByEntity[FORMS_ENTITY.FormVersion] = [{ ID: 'version-1' }];
   // `Status` because the door now refuses a form that is not Published (#303 Task 8 fix round 1).
   rowsByEntity[FORMS_ENTITY.Form] = [{ Description: 'Tell us how we did.', Status: 'Published' }];
   // `redeemSlugToToken` runs for real in this suite (see file header), so its `postRedeem` step
