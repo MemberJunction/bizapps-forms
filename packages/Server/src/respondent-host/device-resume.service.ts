@@ -58,6 +58,19 @@ export interface ResumeDistribution {
   closeAt?: Date | null;
 }
 
+/**
+ * The three outcomes of reading a distribution for the resume routes (#189).
+ *
+ * `absent` and `unavailable` used to collapse to `undefined`, so a transient `RunView` failure
+ * (a connection blip, a deadlock victim) looked identical to "the link no longer exists" and
+ * `runResume` cleared the browser's only pointer to a live draft. A string discriminant keeps
+ * the three apart even when compiled without `strictNullChecks`.
+ */
+export type ResumeDistributionLookup =
+  | { lookup: 'found'; distribution: ResumeDistribution }
+  | { lookup: 'absent' }
+  | { lookup: 'unavailable' };
+
 /** The stored draft `/remember` is being asked to mint a pointer for. */
 export interface ResumeResponseRow {
   id: string;
@@ -80,8 +93,11 @@ export interface ResumeResponseRow {
 
 /** Everything the three bodies need from the world. */
 export interface DeviceResumeDeps {
-  /** The distribution behind the slug, or undefined when there is none. */
-  loadDistribution(slug: string): Promise<ResumeDistribution | undefined>;
+  /**
+   * The distribution behind the slug: `found` with the row's facts, `absent` when the read
+   * succeeded with no matching slug, or `unavailable` when the read itself failed.
+   */
+  loadDistribution(slug: string): Promise<ResumeDistributionLookup>;
   /** The stored draft, for the `/remember` ownership checks. */
   loadResponse(responseId: string): Promise<ResumeResponseRow | undefined>;
   /**
@@ -143,12 +159,21 @@ export async function runResume(deps: DeviceResumeDeps, args: ResumeArgs): Promi
   if (!(await deps.allowRequest(`resume:${deps.callerKey}`))) {
     return { status: 429, reason: 'rate-limited' };
   }
-  const distribution = await deps.loadDistribution(args.slug);
-  if (!distribution || !distribution.allowDeviceResume) {
-    // The owner switched device resume off after this browser was given a pointer. Clear it — the
-    // pointer is not going to work again — but redeem NOTHING, so no use is spent proving it.
+  const found = await deps.loadDistribution(args.slug);
+  // A failed distribution read proves NOTHING about the pointer — a connection blip or a deadlock
+  // victim is not evidence that the link vanished or that device resume was turned off. Same rule
+  // as `refusedRedeem` below: never destroy the browser's only pointer to a live draft on a
+  // transient failure (#189).
+  if (found.lookup === 'unavailable') {
+    return { status: 410, reason: 'redeem-failed' };
+  }
+  if (found.lookup === 'absent' || !found.distribution.allowDeviceResume) {
+    // The link no longer exists, or the owner switched device resume off after this browser was
+    // given a pointer. Clear it — the pointer is not going to work again — but redeem NOTHING, so
+    // no use is spent proving it.
     return { status: 410, reason: 'disabled', setCookie: deps.clearCookie() };
   }
+  const { distribution } = found;
   if (distribution.doorRefusal) {
     // The door's own predicates, unchanged. No cookie change: the form may reopen, and the draft
     // and its pointer both outlive a temporary closure.
@@ -258,12 +283,14 @@ export async function runRemember(deps: DeviceResumeDeps, args: RememberArgs): P
   if (!(await deps.allowRequest(`remember:${deps.callerKey}`))) {
     return { status: 429, reason: 'rate-limited' };
   }
-  const distribution = await deps.loadDistribution(args.slug);
-  if (!distribution || !distribution.allowDeviceResume) {
+  const found = await deps.loadDistribution(args.slug);
+  if (found.lookup !== 'found' || !found.distribution.allowDeviceResume) {
     // Not an error to the respondent: their answers are saved, and this browser simply gets no
-    // pointer. 204 with no cookie is exactly "nothing happened".
+    // pointer — with no `setCookie`, so an existing pointer also survives a transient read
+    // failure. 204 with no cookie is exactly "nothing happened".
     return { status: 204 };
   }
+  const { distribution } = found;
 
   const response = await deps.loadResponse(args.responseId);
   if (!response || response.status !== 'Partial') {
