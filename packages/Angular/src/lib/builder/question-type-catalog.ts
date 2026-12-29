@@ -27,7 +27,7 @@ export type QuestionPaletteGroup =
   | 'Text'
   | 'Choice'
   | 'Scale'
-  | 'Date'
+  | 'Date & time'
   | 'Upload'
   | 'Structure';
 
@@ -80,8 +80,8 @@ const PRESENTATION: Record<FormQuestionType, Omit<QuestionTypeMeta, 'type'>> = {
   Matrix: { label: 'Matrix', icon: 'fa-solid fa-table-cells', group: 'Scale', hint: 'A grid — one answer per row' },
 
   // --- Date & time ---
-  Date: { label: 'Date', icon: 'fa-regular fa-calendar', group: 'Date', hint: 'A calendar date' },
-  Time: { label: 'Time', icon: 'fa-regular fa-clock', group: 'Date', hint: 'A time of day' },
+  Date: { label: 'Date', icon: 'fa-regular fa-calendar', group: 'Date & time', hint: 'A calendar date' },
+  Time: { label: 'Time', icon: 'fa-regular fa-clock', group: 'Date & time', hint: 'A time of day' },
 
   // --- Uploads ---
   FileUpload: { label: 'File upload', icon: 'fa-solid fa-paperclip', group: 'Upload', hint: 'A file the respondent attaches' },
@@ -110,7 +110,7 @@ export const QUESTION_PALETTE_GROUPS: ReadonlyArray<QuestionPaletteGroup> = [
   'Text',
   'Choice',
   'Scale',
-  'Date',
+  'Date & time',
   'Upload',
   'Structure',
 ];
@@ -150,7 +150,7 @@ const GROUP_COLOR: Record<QuestionPaletteGroup, string> = {
   Text: 'mjf-viz-5',
   Choice: 'mjf-viz-2',
   Scale: 'mjf-viz-4',
-  Date: 'mjf-viz-6',
+  'Date & time': 'mjf-viz-6',
   Upload: 'mjf-viz-3',
   Structure: 'mjf-viz-8',
 };

@@ -391,6 +391,9 @@ export class FormSubmissionEngine extends BaseSingleton<FormSubmissionEngine> {
     }
     const scopeCheck = checkRespondentScope(provider, user);
     if (!scopeCheck.allowed) {
+      if (scopeCheck.logDetail) {
+        LogError(`[Forms] ReopenResponse(${slug}) refused: ${scopeCheck.logDetail}`);
+      }
       return { success: false, message: REOPEN_REFUSED_MESSAGE };
     }
     const system = this.systemUserFor(seams);
@@ -509,6 +512,9 @@ export class FormSubmissionEngine extends BaseSingleton<FormSubmissionEngine> {
     // respondent session at all.
     const scope = checkRespondentScope(provider, user);
     if (!scope.allowed) {
+      if (scope.logDetail) {
+        LogError(`[Forms] SaveResponse refused: ${scope.logDetail}`);
+      }
       return report(refusal(scope.reason ?? 'Not authorized.'));
     }
     timer.mark('scope');

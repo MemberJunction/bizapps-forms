@@ -190,6 +190,9 @@ export async function runUpload(ctx: UploadContext, req: UploadRequest): Promise
   // 1. Anonymous scope: must be able to create response answers (same guard as submit).
   const scope = checkRespondentScope(ctx.metadataProvider, ctx.contextUser);
   if (!scope.allowed) {
+    if (scope.logDetail) {
+      LogError(`[Forms] Upload refused: ${scope.logDetail}`);
+    }
     return fail(403, scope.reason ?? 'Not authorized to upload.');
   }
 

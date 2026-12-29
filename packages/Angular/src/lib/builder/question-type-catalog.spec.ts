@@ -91,6 +91,13 @@ describe('question type catalog', () => {
     expect(new Set(grouped.map((m) => m.type)).size).toBe(FORM_QUESTION_TYPES.length);
   });
 
+  it('never gives a palette group the same visible name as any item label (#342)', () => {
+    const labels = new Set(QUESTION_TYPE_CATALOG.map((m) => m.label.toLowerCase()));
+    for (const group of QUESTION_PALETTE_GROUPS) {
+      expect(labels.has(group.toLowerCase()), `group "${group}" collides with an item label`).toBe(false);
+    }
+  });
+
   it('throws for a type outside the union rather than returning a blank entry', () => {
     expect(() => questionTypeMeta('Payment' as FormQuestionType)).toThrow(/Unknown FormQuestionType/);
   });

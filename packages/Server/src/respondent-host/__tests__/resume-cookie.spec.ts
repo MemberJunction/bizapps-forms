@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import * as mjCore from '@memberjunction/core';
 
 import { buildResumeCookie, clearResumeCookieHeader, readResumeCookie } from '../resume-cookie';
 
@@ -28,6 +29,26 @@ describe('buildResumeCookie', () => {
     expect(buildResumeCookie({ token: 't', slug: 's', maxAgeSeconds: -5, secure: true })).toContain('Max-Age=0');
     expect(buildResumeCookie({ token: 't', slug: 's', maxAgeSeconds: 90.7, secure: true })).toContain('Max-Age=90');
   });
+
+  it('emits SameSite=None; Secure; Partitioned for cross-site embeds when secure (#209)', () => {
+    expect(
+      buildResumeCookie({ token: 'mj_ml_abc', slug: 'share-link-3gc41', maxAgeSeconds: 1296000, secure: true, partitioned: true }),
+    ).toBe('mjf_resume=mj_ml_abc; Path=/f/share-link-3gc41; Max-Age=1296000; HttpOnly; Secure; SameSite=None; Partitioned');
+  });
+
+  it('falls back to SameSite=Lax without Partitioned and logs when secure is false (#209)', () => {
+    const statusSpy = vi.spyOn(mjCore, 'LogStatus').mockImplementation(() => {});
+    try {
+      const header = buildResumeCookie({ token: 't', slug: 's', maxAgeSeconds: 60, secure: false, partitioned: true });
+      expect(header).toContain('SameSite=Lax');
+      expect(header).not.toContain('SameSite=None');
+      expect(header).not.toContain('Partitioned');
+      expect(header).not.toContain('Secure');
+      expect(statusSpy).toHaveBeenCalledWith(expect.stringContaining('falling back to SameSite=Lax'));
+    } finally {
+      statusSpy.mockRestore();
+    }
+  });
 });
 
 describe('clearResumeCookieHeader', () => {
@@ -36,6 +57,12 @@ describe('clearResumeCookieHeader', () => {
     // second, empty cookie beside the live one and leaves the pointer exactly where it was.
     expect(clearResumeCookieHeader('share-link-3gc41', true)).toBe(
       'mjf_resume=; Path=/f/share-link-3gc41; Max-Age=0; HttpOnly; Secure; SameSite=Lax',
+    );
+  });
+
+  it('emits SameSite=None; Secure; Partitioned when clearing a partitioned cookie (#209)', () => {
+    expect(clearResumeCookieHeader('share-link-3gc41', true, true)).toBe(
+      'mjf_resume=; Path=/f/share-link-3gc41; Max-Age=0; HttpOnly; Secure; SameSite=None; Partitioned',
     );
   });
 });

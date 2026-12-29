@@ -1536,11 +1536,10 @@ function checkExtendedPropertyValueTypes(repoRoot, violations) {
  * literal. Closing it means teaching the seed reader the guard analysis CHECK 4 already does, plus
  * its own case and mutant — see the issue filed from the #163 review.
  *
- * HOLE 3 — ONLY `EntityID` COLUMNS ARE IN SCOPE. `ENTITY_ID_COLUMNS` is `(?:Related)?EntityID`, so a
- * host-local `EntityFieldID` literal is invisible, and 28 of them ship today
- * (`grep -c "@EntityFieldID='" migrations/*.sql`). `EntityFieldValue.EntityFieldID` is a real foreign
- * key and fails the same way; this file's scope note at ENTITY_ID_COLUMNS says why the column list is
- * deliberately short, and the answer is not "because the other columns are safe".
+ * HOLE 3 (CLOSED FOR POST-WATERSHED MIGRATIONS, #172) — `findEntityFieldIdReferences` now refuses
+ * hardcoded `[EntityFieldID] = '<guid>'` and `@EntityFieldID='...'` literals in every teardown
+ * script and every migration after the `V202612021200` watershed. Pre-watershed shipped migrations
+ * still carry 28 legacy CodeGen `@EntityFieldID='...'` literals that cannot be edited in place.
  *
  * HOLE 1 — A positional `[EntityID]` in a column-list INSERT with no
  * `-- Entity:` annotation is NOT read. That is not an oversight: `V202608081200` ships
@@ -1795,6 +1794,48 @@ export function findEntityIdReferences(sql) {
 }
 
 /**
+ * Last already-shipped migration carrying legacy CodeGen `@EntityFieldID='...'` literals
+ * (`V202612021200__v1.1.x__Identified_Respondents.sql`). Every migration after this watershed
+ * (and every teardown script) must resolve `EntityFieldID` by natural key rather than hardcoding
+ * a host-local UUID (#172).
+ */
+const ENTITY_FIELD_ID_WATERSHED = 202612021200;
+
+const ENTITY_FIELD_ID_COLUMN_REFERENCE = new RegExp(
+    `${NOT_PART_OF_A_LONGER_NAME}(?:\\[|")?EntityFieldID(?:\\]|")?\\s*=\\s*N?'(${UUID_PATTERN})'`,
+    'gi',
+);
+
+const GENERATED_ENTITY_FIELD_ID_VARIABLE = new RegExp(
+    `(?<!\\w)@EntityFieldID(?:_\\w+)?\\s*=\\s*N?'(${UUID_PATTERN})'`,
+    'gi',
+);
+
+/**
+ * Every host-local `EntityFieldID` literal `sql` references (#172).
+ *
+ * `__mj.EntityField.ID` is minted per host just like `__mj.Entity.ID`, and `EntityFieldValue`
+ * enforces a real FK to it. Pure read; exported for the spec.
+ */
+export function findEntityFieldIdReferences(sql) {
+    const { values } = maskSql(sql);
+    const found = [];
+    for (const pattern of [ENTITY_FIELD_ID_COLUMN_REFERENCE, GENERATED_ENTITY_FIELD_ID_VARIABLE]) {
+        for (const match of values.matchAll(pattern)) {
+            const line = values.slice(0, match.index).split('\n').length;
+            found.push({ id: match[1].toUpperCase(), line });
+        }
+    }
+    return found;
+}
+
+function landsAfterEntityFieldWatershed(filePath) {
+    const name = filePath.split(/[\\/]/).pop() ?? filePath;
+    const stamp = name.match(/^[VB](\d{12})__/);
+    return stamp === null || Number(stamp[1]) > ENTITY_FIELD_ID_WATERSHED;
+}
+
+/**
  * The `.sql` files of `dirNames`, read once each.
  *
  * `readdirSync` is not recursive, and that is load-bearing rather than incidental:
@@ -1858,6 +1899,22 @@ function checkEntityIdReferences(repoRoot, violations) {
                     'id genuinely belongs to an entity this repo does not own — MJ core, or a sibling Open App — it ' +
                     'still may not be a literal, because that host minted its own too: look it up by name the same way.',
             );
+        }
+        if (landsAfterEntityFieldWatershed(path)) {
+            const unseededFields = new Map();
+            for (const { id, line } of findEntityFieldIdReferences(sql)) {
+                if (!unseededFields.has(id)) unseededFields.set(id, new Set());
+                unseededFields.get(id).add(line);
+            }
+            for (const [id, lines] of unseededFields) {
+                violations.push(
+                    `${relative(repoRoot, path)}:${[...lines].sort((a, b) => a - b).join(',')} hardcodes host-local ` +
+                        `\`__mj.EntityField\` id ${id} (#172). \`EntityField\` IDs are minted per host; resolve ` +
+                        '`EntityFieldID` by natural key (`SELECT TOP 1 ef.[ID] FROM [${mjSchema}].[EntityField] ef ' +
+                        "JOIN [${mjSchema}].[Entity] e ON e.[ID] = ef.[EntityID] WHERE e.[BaseTable] = '<Table>' AND ef.[Name] = '<Field>'`) " +
+                        'instead of hardcoding a UUID literal.',
+                );
+            }
         }
     }
 }

@@ -394,6 +394,12 @@ jobs:
           # A second remote rather than re-pointing `origin`: `origin` keeps the job's own token for
           # the fetches and the tag push above, and the App credential stays attached to the one
           # write that needs it.
+          #
+          # Clear checkout's persisted `http.https://github.com/.extraheader` on these two commands
+          # (#229): `actions/checkout` defaults to `persist-credentials: true` (needed by the tag
+          # push through `origin` above), and a config `extraheader` outranks credentials embedded
+          # in a remote URL — without `-c http.https://github.com/.extraheader=`, git sends
+          # `GITHUB_TOKEN` (`github-actions[bot]`) instead of `$APP_TOKEN`.
           git remote remove app-push 2>/dev/null || true
           git remote add app-push "https://x-access-token:$APP_TOKEN@github.com/$GITHUB_REPOSITORY"
 
@@ -401,11 +407,11 @@ jobs:
           # remote still exits 128 and, with pipefail, stops the step. Conflating the two would read
           # a dead credential as "the branch does not exist yet" and then attempt a push that cannot
           # succeed — a misleading error from the step whose job is to report one clearly.
-          REMOTE_SHA=$(git ls-remote app-push "refs/heads/$BRANCH" | cut -f1)
+          REMOTE_SHA=$(git -c http.https://github.com/.extraheader= ls-remote app-push "refs/heads/$BRANCH" | cut -f1)
           if [ -z "$REMOTE_SHA" ]; then
             # Push main's tip straight to the new ref — no checkout, so nothing here depends on
             # what the working tree looks like after a build and a publish.
-            git push app-push "$MAIN_SHA:refs/heads/$BRANCH"
+            git -c http.https://github.com/.extraheader= push app-push "$MAIN_SHA:refs/heads/$BRANCH"
             echo "pushed $BRANCH at $MAIN_SHA"
           elif [ "$REMOTE_SHA" != "$MAIN_SHA" ]; then
             # Branch present, no PR open, and it is not what we would push. Every way out of this is

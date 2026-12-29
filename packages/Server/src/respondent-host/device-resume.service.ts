@@ -12,7 +12,7 @@
  *   2. A resume failure never harms the draft row. Nothing here writes to a response, ever.
  */
 import { LogError, LogStatus } from '@memberjunction/core';
-import { foldId, responseIsOurs, scopeNamesResponse } from '@mj-biz-apps/forms-core-entities-server';
+import { checkEmbedOrigin, foldId, responseIsOurs, scopeNamesResponse } from '@mj-biz-apps/forms-core-entities-server';
 
 
 /** Why a resume could not happen. The page maps these to copy; the respondent sees no code. */
@@ -41,8 +41,8 @@ export interface ResumeRouteOutcome {
    * {@link RespondentHostMiddleware.ConfigureExpressApp}.
    */
   body?: Record<string, unknown>;
-  /** A `Set-Cookie` header value to apply, when the pointer changed. */
-  setCookie?: string;
+  /** One or more `Set-Cookie` header values to apply, when the pointer changed. */
+  setCookie?: string | string[];
   /** Machine-readable reason, echoed to the page so it can pick its one line. */
   reason?: ResumeRefusal;
 }
@@ -56,6 +56,10 @@ export interface ResumeDistribution {
   doorRefusal?: string;
   /** The link's closing date, so a minted invite never outlives it. */
   closeAt?: Date | null;
+  /** Raw `AllowedOrigins` column when authored; gates cross-site resume when `embeddable` is true (#209). */
+  allowedOrigins?: string | null;
+  /** True when the distribution has authored `AllowedOrigins` and opts into CHIPS partitioned cookies (#209). */
+  embeddable?: boolean;
 }
 
 /**
@@ -128,8 +132,8 @@ export interface DeviceResumeDeps {
   /** Resolves false when this caller has spent their budget for these routes. Async because the limiter's store may be shared (Redis). */
   allowRequest(key: string): Promise<boolean>;
   /** Cookie writers, closed over the slug and the host's Secure setting by the caller. */
-  cookieFor(token: string, maxAgeSeconds: number): string;
-  clearCookie(): string;
+  cookieFor(token: string, maxAgeSeconds: number, partitioned?: boolean): string;
+  clearCookie(partitioned?: boolean): string;
   /** A caller key for the rate limit — the resolved peer, never anything the caller chose. */
   callerKey: string;
 }
@@ -141,6 +145,8 @@ export interface ResumeArgs {
   cookieToken?: string;
   /** A token the emailed link's interstitial read out of the URL fragment. Wins when both exist. */
   bodyToken?: string;
+  /** The HTTP `Origin` header from the request, checked when the distribution opts into cross-site embeds (#209). */
+  requestOrigin?: string;
 }
 
 /**
@@ -171,9 +177,26 @@ export async function runResume(deps: DeviceResumeDeps, args: ResumeArgs): Promi
     // The link no longer exists, or the owner switched device resume off after this browser was
     // given a pointer. Clear it — the pointer is not going to work again — but redeem NOTHING, so
     // no use is spent proving it.
-    return { status: 410, reason: 'disabled', setCookie: deps.clearCookie() };
+    return {
+      status: 410,
+      reason: 'disabled',
+      setCookie:
+        found.lookup === 'found'
+          ? deps.clearCookie(Boolean(found.distribution.embeddable))
+          : clearCookieVariants(deps),
+    };
   }
   const { distribution } = found;
+  const partitioned = Boolean(distribution.embeddable);
+  if (partitioned) {
+    // Replacement CSRF control for `SameSite=None; Secure; Partitioned` (#209): verify the caller
+    // origin against the distribution's authored `AllowedOrigins` BEFORE redeeming or rotating.
+    const originCheck = checkEmbedOrigin(distribution.allowedOrigins, args.requestOrigin);
+    if (!originCheck.allowed) {
+      LogError(`[Forms] resume refused for ${args.slug}: ${originCheck.reason ?? 'origin not allowed'}`);
+      return { status: 403, reason: 'door-closed' };
+    }
+  }
   if (distribution.doorRefusal) {
     // The door's own predicates, unchanged. No cookie change: the form may reopen, and the draft
     // and its pointer both outlive a temporary closure.
@@ -182,7 +205,7 @@ export async function runResume(deps: DeviceResumeDeps, args: ResumeArgs): Promi
 
   const redeemed = await deps.redeem(rawToken);
   if (!redeemed.ok || !redeemed.token) {
-    return refusedRedeem(deps, redeemed.errorCode, redeemed.status);
+    return refusedRedeem(deps, redeemed.errorCode, redeemed.status, partitioned);
   }
 
   const responseId = deps.scopeOf(redeemed.token);
@@ -200,12 +223,12 @@ export async function runResume(deps: DeviceResumeDeps, args: ResumeArgs): Promi
     // The resume itself SUCCEEDED. Hand back the session — the respondent gets their answers — and
     // clear the spent pointer rather than leaving a token that will 410 on the next load.
     LogStatus(`[Forms] resumed response ${responseId} but could not mint its next pointer; device resume ends here.`);
-    return { status: 200, body: { token: redeemed.token }, setCookie: deps.clearCookie() };
+    return { status: 200, body: { token: redeemed.token }, setCookie: deps.clearCookie(partitioned) };
   }
   return {
     status: 200,
     body: { token: redeemed.token },
-    setCookie: deps.cookieFor(minted.rawToken, secondsUntil(minted.expiresAt)),
+    setCookie: deps.cookieFor(minted.rawToken, secondsUntil(minted.expiresAt), partitioned),
   };
 }
 
@@ -226,6 +249,7 @@ function refusedRedeem(
   deps: DeviceResumeDeps,
   errorCode: string | undefined,
   status: number | undefined,
+  partitioned = false,
 ): ResumeRouteOutcome {
   if (errorCode === 'consumed') {
     return { status: 410, reason: 'open-elsewhere' };
@@ -245,7 +269,7 @@ function refusedRedeem(
     // transient failure became an unrecoverable one.
     return { status: 410, reason: 'redeem-failed' };
   }
-  return { status: 410, reason: 'dead-pointer', setCookie: deps.clearCookie() };
+  return { status: 410, reason: 'dead-pointer', setCookie: deps.clearCookie(partitioned) };
 }
 
 /** `POST /f/:slug/remember` — mint the first pointer, after proving the draft is the caller's. */
@@ -266,6 +290,8 @@ export interface RememberArgs {
   scopeId: string;
   /** The pointer this browser already holds, if any. */
   cookieToken?: string;
+  /** The HTTP `Origin` header from the request, checked when the distribution opts into cross-site embeds (#209). */
+  requestOrigin?: string;
 }
 
 /**
@@ -291,6 +317,13 @@ export async function runRemember(deps: DeviceResumeDeps, args: RememberArgs): P
     return { status: 204 };
   }
   const { distribution } = found;
+  if (distribution.embeddable) {
+    const originCheck = checkEmbedOrigin(distribution.allowedOrigins, args.requestOrigin);
+    if (!originCheck.allowed) {
+      LogError(`[Forms] remember refused for ${args.slug}: ${originCheck.reason ?? 'origin not allowed'}`);
+      return { status: 403, reason: 'door-closed' };
+    }
+  }
 
   const response = await deps.loadResponse(args.responseId);
   if (!response || response.status !== 'Partial') {
@@ -325,7 +358,7 @@ export async function runRemember(deps: DeviceResumeDeps, args: RememberArgs): P
     // cookie exactly when minting is already broken.
     await deps.revokeInvite({ inviteId: held.supersededInviteId, responseId: args.responseId });
   }
-  return { status: 204, setCookie: deps.cookieFor(minted.rawToken, secondsUntil(minted.expiresAt)) };
+  return { status: 204, setCookie: deps.cookieFor(minted.rawToken, secondsUntil(minted.expiresAt), Boolean(distribution.embeddable)) };
 }
 
 /**
@@ -454,8 +487,19 @@ export interface ForgetArgs {
  * owner — that is the entire situation the control exists for — so killing the owner's emailed link
  * from here would let a stranger on a shared device lock them out of their own draft.
  */
+/**
+ * Emit both unpartitioned (`SameSite=Lax`) and CHIPS partitioned (`SameSite=None; Secure; Partitioned`)
+ * clear headers when they differ so `/forget` clears the browser's pointer regardless of whether it
+ * was planted in a first-party page or a cross-site embed iframe (#209).
+ */
+function clearCookieVariants(deps: DeviceResumeDeps): string | string[] {
+  const unpartitioned = deps.clearCookie(false);
+  const partitioned = deps.clearCookie(true);
+  return partitioned === unpartitioned ? unpartitioned : [unpartitioned, partitioned];
+}
+
 export async function runForget(deps: DeviceResumeDeps, args: ForgetArgs): Promise<ResumeRouteOutcome> {
-  const cleared = { status: 204, setCookie: deps.clearCookie() };
+  const cleared: ResumeRouteOutcome = { status: 204, setCookie: clearCookieVariants(deps) };
   if (!args.cookieToken) {
     return cleared;
   }

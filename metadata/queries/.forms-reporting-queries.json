@@ -10,15 +10,13 @@
       "the PR, not user-authored. Names carry the 'Forms: ' prefix, as bizapps-common's do, so a",
       "name lookup cannot collide with another app's query.",
       "",
-      "Run permission: Developer, Integration and UI only, the roles that already read answer rows",
-      "unfiltered. A query with NO permission rows is open to every role (QueryInfo.UserHasRunPermissions),",
-      "and RunQuery bypasses row-level security, so without these the value-counts query would hand",
-      "raw answer values for any FormID to every role, Form Respondent included, whose entity reads",
-      "are row-filtered to the respondent's own response. Forms Automation Runner is left out too,",
-      "although its entity reads on Form Responses and Form Response Answers are UNFILTERED: it never",
-      "runs these queries -- nothing but FormReportingEngine does -- so a grant would only widen what a",
-      "leaked runner credential reaches. The engine runs these under the System user (which holds all",
-      "three) after its own Authorize()."
+      "Run permission: Developer and Integration only (#366). The UI role is deliberately excluded:",
+      "a query with NO permission rows is open to every role (QueryInfo.UserHasRunPermissions), and",
+      "RunQuery bypasses row-level security, so granting UI would let any signed-in user call",
+      "RunQuery directly with an arbitrary FormID and read response statistics and free-text answer",
+      "values. Forms Automation Runner is left out too: it never runs these queries, so a grant would",
+      "only widen what a leaked runner credential reaches. FormReportingEngine runs these queries",
+      "under the System user after its own Authorize() and per-form access check."
     ],
     "fields": {
       "Name": "Forms: Response Completion Stats",
@@ -50,15 +48,6 @@
           },
           "primaryKey": {
             "ID": "67760AF4-07FC-4CC8-8B51-AE3A3F1AF725"
-          }
-        },
-        {
-          "fields": {
-            "QueryID": "@parent:ID",
-            "RoleID": "@lookup:MJ: Roles.Name=UI"
-          },
-          "primaryKey": {
-            "ID": "C8768CAF-4613-46D6-B0F8-0624EE8D5B79"
           }
         }
       ]
@@ -99,15 +88,6 @@
           "primaryKey": {
             "ID": "F4C56BD9-FC37-4C66-8F22-2B467B53E550"
           }
-        },
-        {
-          "fields": {
-            "QueryID": "@parent:ID",
-            "RoleID": "@lookup:MJ: Roles.Name=UI"
-          },
-          "primaryKey": {
-            "ID": "7633BEFC-1941-43A6-84BA-D4F14FB19AF8"
-          }
         }
       ]
     },
@@ -146,15 +126,6 @@
           },
           "primaryKey": {
             "ID": "3BDE1A93-2798-4962-A1D1-DEF5E373BA6D"
-          }
-        },
-        {
-          "fields": {
-            "QueryID": "@parent:ID",
-            "RoleID": "@lookup:MJ: Roles.Name=UI"
-          },
-          "primaryKey": {
-            "ID": "94B1BFDB-6521-48D3-A5F1-A786FBCF15C2"
           }
         }
       ]

@@ -27,6 +27,7 @@ import {
     findMaxTypedExtendedPropertyValues,
     findSeededEntityIds,
     findEntityIdReferences,
+    findEntityFieldIdReferences,
     findForeignSchemaWrites,
     RESPONDENT_GUARDED_GRANTS,
 } from './check-distribution-seed.mjs';
@@ -2412,6 +2413,32 @@ check(
         return innerTagEscape.has(SEEDED_ENTITY) && apostropheEscape.length === 1;
     })(),
     'nested scanning inside a dollar-quoted body must stay bounded to the outer closing delimiter',
+);
+
+// 151–152. #172: host-local EntityFieldID literals are caught in migrations after the watershed.
+const ENTITY_FIELD_ID_LITERAL = `
+EXEC [\${mjSchema}].spCreateEntityFieldValue @EntityFieldID='AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE', @Value='X';
+UPDATE [\${mjSchema}].[EntityFieldValue] SET [Value] = 'Y' WHERE [EntityFieldID] = 'BBBBBBBB-CCCC-4DDD-8EEE-FFFFFFFFFFFF';
+`;
+check('case 151: findEntityFieldIdReferences catches both @EntityFieldID and [EntityFieldID] literals (#172)',
+    findEntityFieldIdReferences(ENTITY_FIELD_ID_LITERAL).length === 2,
+    JSON.stringify(findEntityFieldIdReferences(ENTITY_FIELD_ID_LITERAL)));
+
+withFixture(
+    (root) => {
+        writeFileSync(
+            join(root, 'migrations', 'V202612290000__v7.1.x__Post_Watershed_Field_Literal.sql'),
+            ENTITY_FIELD_ID_LITERAL,
+        );
+    },
+    (violations) => {
+        const mine = violations.filter((v) => v.includes('#172'));
+        check(
+            'case 152: post-watershed migrations with literal EntityFieldID fail CHECK 7 (#172)',
+            mine.length === 2,
+            JSON.stringify(mine),
+        );
+    },
 );
 
 if (failures > 0) {

@@ -210,6 +210,43 @@ describe('runResume', () => {
     expect(out.setCookie).toBeUndefined();
   });
 
+  it('refuses cross-site resume from an unlisted Origin BEFORE redeeming when embeddable (#209)', async () => {
+    const { deps, rec } = makeDeps({
+      distribution: { embeddable: true, allowedOrigins: '["https://careers.acme.com"]' },
+    });
+
+    const out = await runResume(deps, {
+      slug: SLUG,
+      cookieToken: TOKEN,
+      requestOrigin: 'https://evil.example',
+    });
+
+    expect(out.status).toBe(403);
+    expect(out.setCookie).toBeUndefined();
+    expect(rec.redeems).toHaveLength(0);
+  });
+
+  it('allows cross-site resume from an authored Origin and rotates with partitioned cookie (#209)', async () => {
+    const seenPartitioned: Array<boolean | undefined> = [];
+    const { deps } = makeDeps({
+      distribution: { embeddable: true, allowedOrigins: '["https://careers.acme.com"]' },
+    });
+    const origCookieFor = deps.cookieFor;
+    deps.cookieFor = (token, maxAge, partitioned) => {
+      seenPartitioned.push(partitioned);
+      return origCookieFor(token, maxAge, partitioned);
+    };
+
+    const out = await runResume(deps, {
+      slug: SLUG,
+      cookieToken: TOKEN,
+      requestOrigin: 'https://careers.acme.com',
+    });
+
+    expect(out.status).toBe(200);
+    expect(seenPartitioned).toEqual([true]);
+  });
+
   it('does NOT clear the cookie when the redeem failed for a reason that may not last', async () => {
     // 5xx and a transport failure are the same shape of mistake as the rate limit: the pointer has
     // not been shown to be dead, so destroying it is a guess in the destructive direction. Only a
@@ -598,6 +635,18 @@ describe('runRemember', () => {
     expect(out.setCookie).toBeUndefined();
     expect(rec.revokedInvites).toHaveLength(0);
   });
+
+  it('refuses /remember from an unlisted Origin when the distribution is embeddable (#209)', async () => {
+    const { deps, rec } = makeDeps({
+      distribution: { embeddable: true, allowedOrigins: '["https://careers.acme.com"]' },
+    });
+
+    const out = await runRemember(deps, { ...args, requestOrigin: 'https://evil.example' });
+
+    expect(out.status).toBe(403);
+    expect(out.setCookie).toBeUndefined();
+    expect(rec.mints).toHaveLength(0);
+  });
 });
 
 describe('runForget', () => {
@@ -647,5 +696,22 @@ describe('runForget', () => {
     expect(out.status).toBe(204);
     expect(out.setCookie).toContain('Max-Age=0');
     expect(rec.revokes).toHaveLength(0);
+  });
+
+  it('clears BOTH unpartitioned and CHIPS partitioned cookie variants on a secure host (#209)', async () => {
+    const { deps } = makeDeps({ inviteResourceId: ROW_ID });
+    deps.clearCookie = (partitioned) =>
+      partitioned
+        ? 'mjf_resume=; Path=/f/s; Max-Age=0; HttpOnly; Secure; SameSite=None; Partitioned'
+        : 'mjf_resume=; Path=/f/s; Max-Age=0; HttpOnly; Secure; SameSite=Lax';
+
+    const out = await runForget(deps, { slug: SLUG, cookieToken: TOKEN });
+
+    expect(out.status).toBe(204);
+    expect(Array.isArray(out.setCookie)).toBe(true);
+    expect(out.setCookie).toEqual([
+      'mjf_resume=; Path=/f/s; Max-Age=0; HttpOnly; Secure; SameSite=Lax',
+      'mjf_resume=; Path=/f/s; Max-Age=0; HttpOnly; Secure; SameSite=None; Partitioned',
+    ]);
   });
 });

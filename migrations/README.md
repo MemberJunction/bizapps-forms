@@ -107,9 +107,9 @@ already ran it believes it ran.
 > the entity id is resolved, so `metadata/` is untouched. The durable half is not the edit:
 > `npm run lint:distribution` now refuses a shipped migration that uses a GUID as an `EntityID` when
 > no shipped SQL seeds that GUID. That narrows the class rather than closing it, and the gate's own
-> docblock names the three holes precisely: a positional `[EntityID]` in a column-list INSERT is not
-> read, a conditionally guarded seed is credited as an unconditional one, and only `EntityID`
-> columns are in scope — not `EntityFieldID`, which fails the same way.
+> docblock names the holes precisely: a positional `[EntityID]` in a column-list INSERT is not
+> read, a conditionally guarded seed is credited as an unconditional one, and `EntityFieldID`
+> literals are now also refused on all teardowns and post-watershed (`> V202612021200`) migrations (#172).
 
 > **The third exception, on a different test (2026-10-01, #283).**
 > `B202606281200__v0.1.x_Schema_and_Tables.sql` was edited in place to delete the CodeGen block that
