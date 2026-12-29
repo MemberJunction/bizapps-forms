@@ -614,18 +614,24 @@ const UUID_LITERAL = new RegExp(`^N?'(${UUID_PATTERN})'$`);
 const DOLLAR_QUOTE_OPEN = /\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/y;
 
 /**
- * Two offset-preserving copies of `sql`, both with comment bodies blanked to spaces:
+ * Three offset-preserving copies of `sql`, all with comment bodies blanked to spaces (including
+ * comments inside PostgreSQL dollar-quoted bodies):
  *
  *   `structure` — string-literal contents blanked too (both `'…'` and PostgreSQL dollar-quoted
- *                 `$$ … $$` / `$tag$ … $tag$`). Statement shape is matched on this, so a `--`, a
- *                 `;`, or a function body's `INSERT INTO __mj.Entity` inside a string literal
- *                 cannot truncate a statement or invent a seed.
- *   `values`    — string literals intact. Argument text is sliced from this, so a resolved value
- *                 carries its real content and never a comment's — and backstops / reference scans
- *                 that read `values` still see `DO $$ … END $$;` and `DO $mj$ … END $mj$;` blocks
- *                 in `migrations-pg/`.
+ *                 `$$ … $$` / `$tag$ … $tag$`). Used where a dollar-quoted body is NOT an execution
+ *                 (`findSeededEntityIds`, so an `INSERT INTO __mj.Entity` inside a function body
+ *                 cannot invent a seed) and by T-SQL statement matching (`findPermissionCalls`).
+ *   `code`      — `'…'` string-literal contents blanked, while PostgreSQL dollar-quoted bodies are
+ *                 scanned inside rather than blanked. Used by CHECK 4 and CHECK 8, where
+ *                 `DO $$ … END $$;` blocks and `$vsql$` view bodies really execute at install time,
+ *                 while comments and `'…'` strings inside them are still masked out.
+ *   `values`    — string literals intact (`'…'` and dollar-quoted), with comments blanked everywhere.
+ *                 Argument text is sliced from this, so a resolved value carries its real content
+ *                 and never a comment's — and backstops / reference scans that read `values` still
+ *                 see `DO $$ … END $$;` and `DO $mj$ … END $mj$;` blocks in `migrations-pg/`
+ *                 without reading comments inside them as SQL.
  *
- * Neither is the raw source, and that is the point. Reading argument text off the raw source let a
+ * None is the raw source, and that is the point. Reading argument text off the raw source let a
  * comment ANYWHERE inside a value or an argument list corrupt it — `@CanCreate_x = 1 -- allowed`
  * resolved to the whole trailing sentence, and a comment above an argument made the argument
  * unparseable and therefore invisible. Both read as "not granted" and skipped every rule.
@@ -640,71 +646,87 @@ function maskSql(sql) {
     // UTF-16 CODE UNIT, so one astral character (an emoji in a generated description, say) slid the
     // mask out of alignment with the source and three blanked the record outright — a silent pass.
     const structure = sql.split('');
+    const code = sql.split('');
     const values = sql.split('');
     // Newlines survive blanking, so a mask is LINE-preserving as well as offset-preserving: printing
     // one beside the source lines up, which is how the three silent-pass bugs in this layer were
     // eventually seen. No reader below depends on it — a mutation pass over 600k inputs and every
     // shipped .sql file cannot distinguish keeping it from dropping it — so it is a debuggability
     // invariant, not behaviour. Do not "test" it; there is nothing to observe.
-    const blankBoth = (from, to) => {
+    const blankAll = (from, to) => {
         for (let k = from; k < to; k++) {
             if (structure[k] === '\n') continue;
             structure[k] = ' ';
+            code[k] = ' ';
             values[k] = ' ';
+        }
+    };
+    const blankStrings = (from, to) => {
+        for (let k = from; k < to; k++) {
+            if (structure[k] === '\n') continue;
+            structure[k] = ' ';
+            code[k] = ' ';
         }
     };
     const blankStructureOnly = (from, to) => {
         for (let k = from; k < to; k++) if (structure[k] !== '\n') structure[k] = ' ';
     };
-    let i = 0;
-    while (i < sql.length) {
-        const pair = sql.slice(i, i + 2);
-        if (pair === '--') {
-            const newline = sql.indexOf('\n', i);
-            const end = newline === -1 ? sql.length : newline;
-            blankBoth(i, end);
-            i = end;
-        } else if (pair === '/*') {
-            // Ends at the FIRST `*/`, deliberately, even though T-SQL block comments nest. Tracking
-            // depth is more faithful to the dialect and strictly worse here: a header reading
-            // "per migrations/*.sql convention" opens a phantom nesting level the real `*/` cannot
-            // close, so the scan runs to EOF and blanks every record below it — the gate then reads
-            // an empty file and reports health. Stopping early can only leak comment text into the
-            // structure pass, which fails loudly instead of silently.
-            const close = sql.indexOf('*/', i + 2);
-            const end = close === -1 ? sql.length : close + 2;
-            blankBoth(i, end);
-            i = end;
-        } else if (sql[i] === "'") {
-            let j = i + 1;
-            while (j < sql.length && !(sql[j] === "'" && sql[j + 1] !== "'")) j += sql[j] === "'" ? 2 : 1;
-            blankStructureOnly(i + 1, j); // quotes stay, so offsets and token shape are preserved
-            i = Math.min(j + 1, sql.length);
-        } else if (sql[i] === '$') {
-            // PostgreSQL dollar-quoted string constant (`$$ … $$` or `$tag$ … $tag$`). Blanked on
-            // `structure` only (same as `'…'`): a function body defining an `INSERT INTO __mj.Entity`
-            // cannot invent a seed (#170), while `values` keeps bodies intact so CHECK 7's reference
-            // scan and CHECK 3/5's backstops keep seeing `DO $$ … END $$;` / `DO $mj$ … END $mj$;`
-            // blocks in `migrations-pg/`. On an unterminated opener, advance without blanking — the
-            // same defensive direction as `/* */` above: leaving text visible fails loud rather than
-            // blanking the rest of the file.
-            DOLLAR_QUOTE_OPEN.lastIndex = i;
-            const open = DOLLAR_QUOTE_OPEN.exec(sql);
-            if (open !== null) {
-                const tag = open[0];
-                const close = sql.indexOf(tag, i + tag.length);
-                if (close !== -1) {
-                    blankStructureOnly(i + tag.length, close); // delimiters stay, like single quotes
-                    i = close + tag.length;
-                    continue;
+    const scan = (from, to) => {
+        let i = from;
+        while (i < to) {
+            const pair = sql.slice(i, i + 2);
+            if (pair === '--') {
+                const newline = sql.indexOf('\n', i);
+                const end = newline === -1 || newline > to ? to : newline;
+                blankAll(i, end);
+                i = end;
+            } else if (pair === '/*') {
+                // Ends at the FIRST `*/`, deliberately, even though T-SQL block comments nest. Tracking
+                // depth is more faithful to the dialect and strictly worse here: a header reading
+                // "per migrations/*.sql convention" opens a phantom nesting level the real `*/` cannot
+                // close, so the scan runs to EOF and blanks every record below it — the gate then reads
+                // an empty file and reports health. Stopping early can only leak comment text into the
+                // structure pass, which fails loudly instead of silently.
+                const close = sql.indexOf('*/', i + 2);
+                const end = close === -1 || close + 2 > to ? to : close + 2;
+                blankAll(i, end);
+                i = end;
+            } else if (sql[i] === "'") {
+                let j = i + 1;
+                while (j < to && !(sql[j] === "'" && sql[j + 1] !== "'")) j += sql[j] === "'" ? 2 : 1;
+                blankStrings(i + 1, j); // quotes stay, so offsets and token shape are preserved
+                i = Math.min(j + 1, to);
+            } else if (sql[i] === '$') {
+                // PostgreSQL dollar-quoted string constant (`$$ … $$` or `$tag$ … $tag$`). Blanked on
+                // `structure` only, so a function body defining an `INSERT INTO __mj.Entity` cannot
+                // invent a seed (#170), then scanned recursively inside `[i + tag.length, close)` so
+                // comments inside `DO $$ … END $$;` blocks are blanked on `code` and `values` too,
+                // `'…'` strings inside them are blanked on `code`, and executable SQL inside
+                // `DO $$` / `$vsql$` blocks stays visible to CHECK 4 and CHECK 8. Bounding inner
+                // scans to `close` keeps an unmatched inner tag or apostrophe from escaping past the
+                // outer delimiter. On an unterminated opener, advance without blanking — the same
+                // defensive direction as `/* */` above: leaving text visible fails loud rather than
+                // blanking the rest of the file.
+                DOLLAR_QUOTE_OPEN.lastIndex = i;
+                const open = DOLLAR_QUOTE_OPEN.exec(sql);
+                if (open !== null) {
+                    const tag = open[0];
+                    const close = sql.indexOf(tag, i + tag.length);
+                    if (close !== -1 && close + tag.length <= to) {
+                        blankStructureOnly(i + tag.length, close); // delimiters stay, like single quotes
+                        scan(i + tag.length, close);
+                        i = close + tag.length;
+                        continue;
+                    }
                 }
+                i++;
+            } else {
+                i++;
             }
-            i++;
-        } else {
-            i++;
         }
-    }
-    return { structure: structure.join(''), values: values.join('') };
+    };
+    scan(0, sql.length);
+    return { structure: structure.join(''), code: code.join(''), values: values.join('') };
 }
 
 /**
@@ -1240,23 +1262,24 @@ function guardedRanges(masked) {
 /**
  * Core-metadata tables inserted under an `IF NOT EXISTS` whose predicate tests only `[ID]`.
  *
- * Read off the STRUCTURE mask, like CHECK 3's parser: string bodies are blanked, so a guid inside a
+ * Read off the `code` mask: comments and `'…'` string bodies are blanked, so a guid inside a
  * literal still reads as `'        '` and matches the shape without the value mattering, while a
- * `--` comment describing a guard can never be mistaken for one. Pure read; exported for the spec.
+ * `--` comment describing a guard can never be mistaken for one — and PostgreSQL `DO $$ … END $$;`
+ * bodies stay visible because they execute at install time. Pure read; exported for the spec.
  */
 export function findIdOnlyGuardedInserts(sql) {
-    const { structure } = maskSql(sql);
+    const { code } = maskSql(sql);
     const found = [];
-    for (const guard of structure.matchAll(/\bIF\s+NOT\s+EXISTS\s*\(/gi)) {
+    for (const guard of code.matchAll(/\bIF\s+NOT\s+EXISTS\s*\(/gi)) {
         const open = guard.index + guard[0].length - 1;
-        const close = matchingParen(structure, open);
+        const close = matchingParen(code, open);
         if (close === -1) continue;
-        const predicate = whereClauseOf(structure.slice(open + 1, close));
+        const predicate = whereClauseOf(code.slice(open + 1, close));
         if (predicate === null || !ID_ONLY_PREDICATE.test(predicate)) continue;
-        const [from, to] = governedStatement(structure, close + 1);
-        for (const insert of structure.slice(from, to).matchAll(CORE_INSERT)) {
+        const [from, to] = governedStatement(code, close + 1);
+        for (const insert of code.slice(from, to).matchAll(CORE_INSERT)) {
             if (CORE_METADATA_TABLES.has(insert[1].toLowerCase())) {
-                found.push({ table: insert[1], line: structure.slice(0, guard.index).split('\n').length });
+                found.push({ table: insert[1], line: code.slice(0, guard.index).split('\n').length });
             }
         }
     }
@@ -1279,7 +1302,7 @@ export function findIdOnlyGuardedInserts(sql) {
  * predicate is CHECK 4's job; this only asks whether anything was asked at all.
  */
 export function findUnguardedCoreInserts(sql) {
-    const masked = maskSql(sql).structure;
+    const masked = maskSql(sql).code;
     // The ranges an `IF NOT EXISTS (…)` actually governs, computed with the same
     // `governedStatement` walk CHECK 4 uses — so a single fence around a `BEGIN…END` covers every
     // insert inside it. A first attempt looked backwards from each insert for a nearby `IF`, which
@@ -1866,9 +1889,11 @@ function checkEntityIdReferences(repoRoot, violations) {
  * Forms ships has a reason to: DDL there would be overwritten by the next MJ upgrade at best, and
  * break it at worst. Only the three spellings in OWNED_SCHEMA_SPELLINGS are ours.
  *
- * Read off the STRUCTURE mask, so CodeGen's banners (`Base View SQL for MJ_BizApps_Common: …`) and
+ * Read off the `code` mask, so CodeGen's banners (`Base View SQL for MJ_BizApps_Common: …`) and
  * the `IF OBJECT_ID('[${mjSchema}_BizAppsCommon].[vwX]')` existence probes in front of every block
- * are not writes — the first is a comment and the second a string.
+ * are not writes — the first is a comment and the second a string — while PostgreSQL
+ * `DO $$ … END $$;` blocks and `$vsql$` view bodies stay visible because they execute at install
+ * time.
  *
  * WHAT THIS CANNOT SEE, stated plainly. The shapes are a CLOSED list (FOREIGN_WRITE_SHAPES below):
  * a write in any other shape is not read. The ones known to exist, so nobody assumes coverage:
@@ -1897,9 +1922,8 @@ function checkEntityIdReferences(repoRoot, violations) {
  *   - PG V202608072330 and V202608081200: view-replace blocks, which drop one of this app's views
  *     (`v_target_schema` is the literal `'__mj_BizAppsForms'`) and then try to re-create each
  *     dependent view captured from `pg_depend`, verbatim and in its own schema, warning rather than
- *     failing on any that will not restore. The replacement view sits inside a `$vw_regen$` /
- *     `$vsql$` dollar-quoted literal, which `maskSql` blanks on `structure` (same blind spot as
- *     the other run-time SQL above).
+ *     failing on any that will not restore. The replacement view is a `$vsql$` literal this check
+ *     does read.
  * And PG `CREATE EXTENSION`, which names no schema. Widen a shape — with a spec case and a mutant —
  * the day one is needed.
  */
@@ -2006,17 +2030,17 @@ function normaliseSchema(part) {
  * does not own, sorted by line. Pure read; exported for the spec.
  */
 export function findForeignSchemaWrites(sql) {
-    const structure = maskSql(sql).structure;
+    const code = maskSql(sql).code;
     const hits = [];
     for (const { pattern } of FOREIGN_WRITE_SHAPES) {
-        for (const match of structure.matchAll(pattern)) {
+        for (const match of code.matchAll(pattern)) {
             const schema = normaliseSchema(match.groups.schema);
             if (OWNED_SCHEMA_SPELLINGS.has(schema)) continue;
             hits.push({
                 verb: match.groups.verb.replace(/\s+/g, ' ').toUpperCase(),
                 target: match.groups.target.replace(/\s+/g, ''),
                 schema,
-                line: structure.slice(0, match.index).split('\n').length,
+                line: code.slice(0, match.index).split('\n').length,
             });
         }
     }
