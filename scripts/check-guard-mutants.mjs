@@ -999,6 +999,41 @@ export const MUTANTS = [
     suite: 'packages/CoreEntitiesServer',
     killedBy: ['src/engines/__tests__/submission/disqualification-gates.spec.ts'],
   },
+  {
+    name: 'source-metadata/autosave-then-knockout-loses-screen',
+    behaviour: 'an owned response that autosaved before disqualifying still persists disqualifiedByScreenId into SourceMetadata (#192)',
+    file: 'packages/CoreEntitiesServer/src/submission/persistence.ts',
+    find: '  response.SourceMetadata = JSON.stringify(mergeSourceMetadata(response.SourceMetadata, inputs.sourceMetadata));',
+    replace: '  if (!response.SourceMetadata) { response.SourceMetadata = JSON.stringify(inputs.sourceMetadata); }',
+    suite: 'packages/CoreEntitiesServer',
+    killedBy: ['src/engines/__tests__/submission/disqualification-gates.spec.ts'],
+  },
+  {
+    name: 'source-metadata/resumed-sitting-overwrites-provenance',
+    behaviour: 'a resumed sitting merges late-arriving facts into SourceMetadata without overwriting first-sitting provenance keys (#192)',
+    file: 'packages/CoreEntitiesServer/src/submission/source-metadata.ts',
+    find: '    if (FIRST_SITTING_PROVENANCE_KEYS.has(key) || Object.prototype.hasOwnProperty.call(existing, key)) {\n      continue;\n    }',
+    replace: '    void FIRST_SITTING_PROVENANCE_KEYS;\n    if (false) {\n      continue;\n    }',
+    suite: 'packages/CoreEntitiesServer',
+    killedBy: [
+      'src/submission/__tests__/source-metadata.merge.spec.ts',
+      'src/engines/__tests__/submission/save-scoped-resume.spec.ts',
+      'src/engines/__tests__/submission/disqualification-gates.spec.ts',
+    ],
+  },
+  {
+    name: 'source-metadata/absent-provenance-backfilled-on-resume',
+    behaviour: 'a resumed sitting does not backfill absent first-sitting provenance keys (such as referrer or userAgent) onto an existing row (#192)',
+    file: 'packages/CoreEntitiesServer/src/submission/source-metadata.ts',
+    find: '    if (FIRST_SITTING_PROVENANCE_KEYS.has(key) || Object.prototype.hasOwnProperty.call(existing, key)) {',
+    replace: '    if (Object.prototype.hasOwnProperty.call(existing, key)) {',
+    suite: 'packages/CoreEntitiesServer',
+    killedBy: [
+      'src/submission/__tests__/source-metadata.merge.spec.ts',
+      'src/engines/__tests__/submission/save-scoped-resume.spec.ts',
+      'src/engines/__tests__/submission/disqualification-gates.spec.ts',
+    ],
+  },
   // --- FormSubmissionEngine (#303 Task 8): the respondent path's new guards ------------------
   {
     name: 'respondent/foreign-link-session-admitted',
