@@ -1,0 +1,5 @@
+---
+"@mj-biz-apps/forms-core-entities-server": patch
+---
+
+Refuse publishing a form whose `DefinitionSnapshot` cannot be serialised or does not parse through `parsePublishedDefinition`, naming the form and writing nothing. `FormPublishingEngine.Publish` and `FormPublishingEngine.SubmitForReview` now verify the serialised snapshot round-trips through the submit path's own parser before a version can enter `Published` or `InReview`, `FormPublishingEngine.SettleReview` refuses to promote an `InReview` version with a corrupt snapshot, and `FormVersionEntityServer` enforces a valid JSON object snapshot on every transition into `Published` or `InReview` (while still permitting a corrupt `Published` version to be retired). The respondent-host door keeps its narrow ID-only existence read so public link opens do not pay to fetch and parse `DefinitionSnapshot`; a corrupt row planted directly by raw SQL outside the product remains out of scope for the door and fails closed as `invalid-snapshot` on form load.

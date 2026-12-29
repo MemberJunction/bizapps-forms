@@ -118,6 +118,32 @@ describe('SubmitForReview', () => {
 
     await expect(submit(db)).rejects.toThrow(REVIEW_IN_PROGRESS_MESSAGE);
   });
+
+  it('refuses a draft whose snapshot does not parse before writing a version or starting a workflow (#146)', async () => {
+    const tables = reviewTables({ Name: 'Approval Intake', RequiresPublishApproval: true, PublishApproverRoleID: ROLE_ID });
+    tables['MJ_BizApps_Forms: Form Questions'] = [
+      {
+        ID: 'q1',
+        FormID: FORM_ID,
+        PageID: 'p1',
+        QuestionType: 'Signature',
+        Prompt: 'Sign',
+        HelpText: null,
+        IsRequired: false,
+        DisplayOrder: 0,
+        ConditionalRule: null,
+        ValidationRule: null,
+        ScoringConfig: null,
+        Settings: null,
+      },
+    ];
+    const db = world(tables);
+    const startWorkflow = vi.fn(async () => WORKFLOW_ID);
+
+    await expect(submit(db, startWorkflow)).rejects.toThrow(/Approval Intake/);
+    expect(versions(db)).toEqual([]);
+    expect(startWorkflow).not.toHaveBeenCalled();
+  });
 });
 
 describe('Publish on a form that requires approval', () => {
@@ -181,6 +207,21 @@ describe('SettleReview', () => {
     const db = world(tables);
 
     await expect(settle(db, true)).rejects.toThrow(/is Draft, not waiting for approval/);
+  });
+
+  it('refuses approving an InReview version whose stored snapshot is corrupt, naming the form and keeping the incumbent live (#146)', async () => {
+    const tables = reviewTables({ Name: 'Approval Intake', RequiresPublishApproval: true, PublishApproverRoleID: ROLE_ID });
+    tables[VERSIONS] = [
+      versionRow('v1', 1, 'Published'),
+      { ...versionRow(REVIEWED_ID, 2, 'InReview'), DefinitionSnapshot: '{', PublishedAt: null, ApprovalWorkflowTaskID: WORKFLOW_ID, ReviewNotes: null },
+    ];
+    const db = world(tables);
+
+    await expect(settle(db, true, 'Looks good')).rejects.toThrow(/Approval Intake/);
+    expect(versions(db).map((v) => [v.ID, v.Status])).toEqual([
+      ['v1', 'Published'],
+      [REVIEWED_ID, 'InReview'],
+    ]);
   });
 });
 

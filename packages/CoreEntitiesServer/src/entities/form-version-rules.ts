@@ -27,7 +27,7 @@
  * the engine: settling reads the decision through that workflow, so pointing a version at another
  * workflow would let it borrow someone else's approval.
  */
-import type { mjBizAppsFormsFormVersionEntityType } from '@mj-biz-apps/forms-entities';
+import type { JSONValue, mjBizAppsFormsFormVersionEntityType } from '@mj-biz-apps/forms-entities';
 import type { RuleViolation } from './entity-refusal.js';
 
 export type FormVersionStatus = mjBizAppsFormsFormVersionEntityType['Status'];
@@ -47,6 +47,26 @@ const TERMINAL_STATUSES: readonly FormVersionStatus[] = ['Retired', 'Rejected'];
 /** The statuses a version that cannot be deleted holds: responses or a live review reference it. */
 const UNDELETABLE_STATUSES: readonly FormVersionStatus[] = ['Published', 'Retired', 'InReview'];
 
+/**
+ * Whether `raw` is a non-empty JSON string whose top-level value is a plain JSON object.
+ *
+ * Used by both `form-version-rules` (the entity-level floor for any writer entering `Published` or
+ * `InReview`) and `FormPublishingEngine.SettleReview` (before retiring the incumbent live version).
+ * `FormPublishingEngine.Publish` / `SubmitForReview` additionally validate the full contract via
+ * `parsePublishedDefinition` before the row is written (bizapps-forms#146).
+ */
+export function isJsonObjectSnapshot(raw: string | null | undefined): boolean {
+  if (typeof raw !== 'string' || raw.trim().length === 0) {
+    return false;
+  }
+  try {
+    const parsed = JSON.parse(raw) as JSONValue;
+    return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed);
+  } catch {
+    return false;
+  }
+}
+
 /** A save of one `FormVersion`, reduced to what the rules read. */
 export interface FormVersionWrite {
   /** True when the row does not exist yet. */
@@ -61,16 +81,23 @@ export interface FormVersionWrite {
   engineOnlyFields?: readonly string[];
   /** Whether the publishing engine is the writer. */
   authorizedByEngine: boolean;
+  /**
+   * The `DefinitionSnapshot` on the row being written, checked whenever a version enters
+   * `Published` or `InReview` (bizapps-forms#146). Omitted only by status-matrix unit tests that
+   * do not exercise snapshots.
+   */
+  definitionSnapshot?: string | null;
 }
 
 /** Every rule a `FormVersion` save breaks; empty when it may proceed. */
 export function formVersionWriteViolations(write: FormVersionWrite): RuleViolation[] {
   const engineOnly = engineOnlyViolations(write);
+  const snapshot = snapshotViolations(write);
   if (write.isNew || write.storedStatus === null) {
-    return [...insertViolations(write), ...engineOnly];
+    return [...insertViolations(write), ...engineOnly, ...snapshot];
   }
   const stored = write.storedStatus;
-  const violations: RuleViolation[] = [...engineOnly];
+  const violations: RuleViolation[] = [...engineOnly, ...snapshot];
   if (FROZEN_STATUSES.includes(stored)) {
     for (const field of write.changedFields) {
       violations.push({
@@ -88,6 +115,28 @@ export function formVersionWriteViolations(write: FormVersionWrite): RuleViolati
     }
   }
   return violations;
+}
+
+/**
+ * Refuse entering `Published` or `InReview` with a missing or malformed JSON snapshot, even for
+ * the publishing engine (bizapps-forms#146). Retiring a corrupt `Published` row (`Published →
+ * Retired`) is deliberately NOT blocked so a fresh publish can always replace it.
+ */
+function snapshotViolations(write: FormVersionWrite): RuleViolation[] {
+  const enteringLiveOrReview =
+    (write.status === 'Published' || write.status === 'InReview') &&
+    (write.isNew || write.storedStatus === null || write.storedStatus !== write.status);
+  if (!enteringLiveOrReview || write.definitionSnapshot === undefined || isJsonObjectSnapshot(write.definitionSnapshot)) {
+    return [];
+  }
+  return [
+    {
+      field: 'DefinitionSnapshot',
+      message:
+        `A ${write.status.toLowerCase()} form version must carry a valid JSON object DefinitionSnapshot; ` +
+        `an unparseable snapshot would leave the form unservable.`,
+    },
+  ];
 }
 
 /** Why a version in `stored` may not be deleted, or `null` when it may. */
