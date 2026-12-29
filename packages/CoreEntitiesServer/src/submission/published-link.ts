@@ -101,12 +101,15 @@ async function loadDistribution(
  *
  * It guarantees agreement about PUBLISHED, and deliberately not about SERVABLE. This gate does one
  * more thing the door's ID-only read cannot: {@link parsePublishedDefinition} on the row's
- * `DefinitionSnapshot`, which still fails as `invalid-snapshot` below. A Published version whose
- * snapshot does not parse therefore still reaches the door's admitted path and dead-ends in the
- * widget — the same symptom #118 fixed for the missing-version case, from a different cause. Making
- * the door see it would mean reading and parsing the whole snapshot on every open of every link,
- * which is the cost this narrow read exists to avoid; it is a separate change with a separate
- * trade-off, not an oversight in this filter.
+ * `DefinitionSnapshot`, which still fails as `invalid-snapshot` below. Making the door see that
+ * would mean reading and parsing the whole snapshot on every open of every link, which is the cost
+ * this narrow `Fields: ['ID']` read exists to avoid. Instead, the invariant is enforced on the
+ * write side (bizapps-forms#146): `FormPublishingEngine` verifies that every snapshot serialises
+ * and parses back through {@link parsePublishedDefinition} before a version enters `Published` (or
+ * `InReview`), and `FormVersionEntityServer` refuses non-JSON snapshots on those transitions — so
+ * an unparseable `Published` row cannot be created through the product. A corrupt snapshot planted
+ * out-of-band by raw SQL bypassing the product is deliberately out of scope for the door and still
+ * fails closed here as `invalid-snapshot`.
  */
 export function publishedVersionFilter(formId: string): string {
   return `FormID=${quoteSqlString(formId)} AND Status='Published'`;

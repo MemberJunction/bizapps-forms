@@ -66,6 +66,7 @@ export class FormVersionEntityServer extends mjBizAppsFormsFormVersionEntity {
       changedFields: changedFields(this, FROZEN_VERSION_FIELDS),
       engineOnlyFields: this.engineOnlyFieldsWritten(),
       authorizedByEngine: this.AuthorizedByEngine,
+      definitionSnapshot: this.DefinitionSnapshot ?? null,
     });
     return addViolations(result, violations, (field) => this.GetFieldByName(field)?.Value);
   }

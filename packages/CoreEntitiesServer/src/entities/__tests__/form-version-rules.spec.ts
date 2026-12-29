@@ -149,3 +149,39 @@ describe('deleting a version', () => {
     expect(formVersionDeleteRefusal(stored)).toMatch(/cannot be deleted: responses reference it/);
   });
 });
+
+describe('entering Published or InReview requires a parseable JSON object DefinitionSnapshot (#146)', () => {
+  it.each(['Published', 'InReview'] as const)('refuses creating a %s version with an unparseable snapshot, even for the engine', (status) => {
+    for (const bad of [null, '', '   ', '{', 'not json', '[]', '123', 'null']) {
+      const violations = formVersionWriteViolations({ ...insert(status, true), definitionSnapshot: bad });
+      expect(violations, `${status} with ${JSON.stringify(bad)}`).toEqual([
+        { field: 'DefinitionSnapshot', message: expect.stringMatching(/valid JSON object DefinitionSnapshot/) },
+      ]);
+    }
+  });
+
+  it.each(['Published', 'InReview'] as const)('refuses promoting a Draft to %s with a corrupt snapshot', (status) => {
+    const violations = formVersionWriteViolations(
+      update('Draft', status, { authorizedByEngine: true, definitionSnapshot: '{' }),
+    );
+    expect(violations).toEqual([
+      { field: 'DefinitionSnapshot', message: expect.stringMatching(/valid JSON object DefinitionSnapshot/) },
+    ]);
+  });
+
+  it('refuses promoting InReview to Published when the stored snapshot is corrupt', () => {
+    const violations = formVersionWriteViolations(
+      update('InReview', 'Published', { authorizedByEngine: true, definitionSnapshot: '{' }),
+    );
+    expect(violations).toEqual([
+      { field: 'DefinitionSnapshot', message: expect.stringMatching(/valid JSON object DefinitionSnapshot/) },
+    ]);
+  });
+
+  it('allows Draft versions with a null snapshot, and allows retiring a corrupt Published row', () => {
+    expect(formVersionWriteViolations({ ...insert('Draft'), definitionSnapshot: null })).toEqual([]);
+    expect(
+      formVersionWriteViolations(update('Published', 'Retired', { authorizedByEngine: true, definitionSnapshot: '{' })),
+    ).toEqual([]);
+  });
+});

@@ -486,6 +486,18 @@ export const MUTANTS = [
     killedBy: ['src/entities/__tests__/FormVersionEntityServer.behaviour.spec.ts'],
   },
   {
+    name: 'entities/version-entering-published-allows-corrupt-snapshot',
+    behaviour: 'a FormVersion entering Published or InReview must carry a valid JSON object DefinitionSnapshot, even for the engine (#146)',
+    file: 'packages/CoreEntitiesServer/src/entities/form-version-rules.ts',
+    find: '  if (!enteringLiveOrReview || write.definitionSnapshot === undefined || isJsonObjectSnapshot(write.definitionSnapshot)) {',
+    replace: '  if (true) {',
+    suite: 'packages/CoreEntitiesServer',
+    killedBy: [
+      'src/entities/__tests__/form-version-rules.spec.ts',
+      'src/entities/__tests__/FormVersionEntityServer.behaviour.spec.ts',
+    ],
+  },
+  {
     name: 'entities/archive-leaves-distributions-open',
     behaviour: 'archiving a form closes its Active distributions in the same transaction (DW15)',
     file: 'packages/CoreEntitiesServer/src/entities/FormEntityServer.ts',
@@ -516,6 +528,27 @@ export const MUTANTS = [
     replace: '    if (false && broken.length > 0) {',
     suite: 'packages/CoreEntitiesServer',
     killedBy: ['src/engines/__tests__/FormPublishingEngine.spec.ts'],
+  },
+  {
+    name: 'engine/publish-skips-snapshot-parse-check',
+    behaviour: 'a form whose snapshot fails parsePublishedDefinition is refused before publishing, naming the form (#146)',
+    file: 'packages/CoreEntitiesServer/src/engines/FormPublishingEngine.ts',
+    find: "  if (typeof serialized !== 'string' || !parsePublishedDefinition(serialized)) {",
+    replace: "  if (typeof serialized !== 'string') {",
+    suite: 'packages/CoreEntitiesServer',
+    killedBy: [
+      'src/engines/__tests__/FormPublishingEngine.spec.ts',
+      'src/engines/__tests__/FormPublishingEngine.review.spec.ts',
+    ],
+  },
+  {
+    name: 'engine/settle-review-promotes-corrupt-snapshot',
+    behaviour: 'approving an InReview version whose DefinitionSnapshot fails parsePublishedDefinition settles as Rejected without retiring the incumbent (#146)',
+    file: 'packages/CoreEntitiesServer/src/engines/FormPublishingEngine.ts',
+    find: '    if (!parsePublishedDefinition(version.DefinitionSnapshot)) {',
+    replace: '    if (false && !parsePublishedDefinition(version.DefinitionSnapshot)) {',
+    suite: 'packages/CoreEntitiesServer',
+    killedBy: ['src/engines/__tests__/FormPublishingEngine.review.spec.ts'],
   },
   {
     name: 'engine/unit-of-work-outside-transaction',

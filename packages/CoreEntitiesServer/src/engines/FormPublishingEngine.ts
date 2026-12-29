@@ -13,7 +13,9 @@
  *  2. refuse a template, then any broken rule (`brokenRuleLines`), then anything the strict parsers
  *     cannot read (`buildPublishedAutomations` / `buildPublishedDefinition` throw
  *     `UnreadableColumnError`), then a binding step whose binding row is gone
- *     (`MissingBindingError`) — all BEFORE the first write;
+ *     (`MissingBindingError`), then any snapshot that fails to serialise or round-trip through
+ *     `parsePublishedDefinition` (`serializePublishedSnapshot`, bizapps-forms#146) — all BEFORE
+ *     the first write;
  *  3. insert the new version as Draft at `max + 1`, so the database assigns its id;
  *  4. retire the live version(s) — before step 5, because `UQ_FormVersion_OnePublishedPerForm`
  *     allows one Published row per form;
@@ -66,9 +68,17 @@ import { FormEntityServer } from '../entities/FormEntityServer.js';
 import { FormVersionEntityServer } from '../entities/FormVersionEntityServer.js';
 import { FORMS_ENTITY } from '../shared/entity-names.js';
 import { isGuid } from '../shared/guid.js';
+import { parsePublishedDefinition } from '../shared/snapshot-parser.js';
 import { requireEntityTransactions, requireServerEntity, runEngineUnitOfWork, saveAsEngine, saveFailure } from './engine-guards.js';
 
 const ENTITY = FORMS_ENTITY;
+
+/**
+ * Non-empty version id used only for the pre-write round-trip check in `buildSnapshot`. The real
+ * database-assigned id does not exist until step 3 (`insertDraftVersion`), and `promote` /
+ * `submitInTransaction` verify the final snapshot again with that real id before saving.
+ */
+const SNAPSHOT_VERIFY_PLACEHOLDER_VERSION_ID = '00000000-0000-0000-0000-000000000000';
 
 /**
  * What a concurrent publish of the same form looks like from the losing side.
@@ -295,7 +305,7 @@ export class FormPublishingEngine extends BaseSingleton<FormPublishingEngine> {
     const definition = this.buildSnapshot(draft);
 
     const version = await this.insertDraftVersion(formId, draft.nextVersionNumber, provider, user);
-    version.DefinitionSnapshot = JSON.stringify({ ...definition, formVersionId: version.ID });
+    version.DefinitionSnapshot = serializePublishedSnapshot({ ...definition, formVersionId: version.ID });
     version.Status = 'InReview';
     await saveVersion(version, `hold version ${version.VersionNumber} for review`, saveAsEngine);
 
@@ -320,26 +330,52 @@ export class FormPublishingEngine extends BaseSingleton<FormPublishingEngine> {
     if (version.Status !== 'InReview') {
       throw new FormPublishError(`Form version ${formVersionId} is ${version.Status}, not waiting for approval, so there is no review to settle.`);
     }
-    version.ReviewNotes = decision.notes ? decision.notes.slice(0, REVIEW_NOTES_MAX) : null;
     if (!decision.approved) {
-      version.Status = 'Rejected';
-      await saveVersion(version, `reject version ${version.VersionNumber}`, saveAsEngine);
-      return { formVersionId, outcome: 'Rejected', alreadySettled: false, retiredVersionIds: [] };
+      const notes = decision.notes ? decision.notes.slice(0, REVIEW_NOTES_MAX) : null;
+      return this.rejectReviewedVersion(formVersionId, version, notes, `reject version ${version.VersionNumber}`);
     }
     const { form, liveVersions } = await this.readFormAndLiveVersions(version.FormID, provider, user);
     const newer = newerLiveVersion(version, liveVersions);
     if (newer) {
-      version.Status = 'Rejected';
-      version.ReviewNotes = supersededNote(newer, decision.notes);
-      await saveVersion(version, `reject version ${version.VersionNumber}, superseded by version ${newer.VersionNumber}`, saveAsEngine);
-      return { formVersionId, outcome: 'Rejected', alreadySettled: false, retiredVersionIds: [] };
+      return this.rejectReviewedVersion(
+        formVersionId,
+        version,
+        supersededNote(newer, decision.notes),
+        `reject version ${version.VersionNumber}, superseded by version ${newer.VersionNumber}`,
+      );
+    }
+    if (!parsePublishedDefinition(version.DefinitionSnapshot)) {
+      LogError(
+        `[FormPublishingEngine] form ${formLabel(form.ID, form.Name)} version ${version.ID} (v${version.VersionNumber}): ` +
+          `approved, but DefinitionSnapshot failed parsePublishedDefinition; settling as Rejected so approval can be requested again.`,
+      );
+      return this.rejectReviewedVersion(
+        formVersionId,
+        version,
+        unparseableSnapshotReviewNote(form.ID, form.Name, decision.notes),
+        `reject version ${version.VersionNumber}, whose snapshot cannot be served`,
+      );
     }
     const retiredVersionIds = await this.retire(liveVersions);
+    version.ReviewNotes = decision.notes ? decision.notes.slice(0, REVIEW_NOTES_MAX) : null;
     version.Status = 'Published';
     version.PublishedAt = new Date();
     await saveVersion(version, `publish version ${version.VersionNumber}`, saveAsEngine);
     await this.markFormPublished(form);
     return { formVersionId, outcome: 'Published', alreadySettled: false, retiredVersionIds };
+  }
+
+  /** Settle an `InReview` version as `Rejected` with `notes`, leaving any live version untouched. */
+  private async rejectReviewedVersion(
+    formVersionId: string,
+    version: FormVersionEntityServer,
+    notes: string | null,
+    step: string,
+  ): Promise<FormReviewSettleResult> {
+    version.Status = 'Rejected';
+    version.ReviewNotes = notes;
+    await saveVersion(version, step, saveAsEngine);
+    return { formVersionId, outcome: 'Rejected', alreadySettled: false, retiredVersionIds: [] };
   }
 
   /** One version as a writable server entity, read fresh. */
@@ -389,7 +425,9 @@ export class FormPublishingEngine extends BaseSingleton<FormPublishingEngine> {
     }
     try {
       const automations = buildPublishedAutomations(draft.automations, draft.bindings);
-      return buildPublishedDefinition(draft.tree, draft.style, '', automations);
+      const definition = buildPublishedDefinition(draft.tree, draft.style, '', automations);
+      serializePublishedSnapshot({ ...definition, formVersionId: SNAPSHOT_VERIFY_PLACEHOLDER_VERSION_ID });
+      return definition;
     } catch (err) {
       if (err instanceof UnreadableColumnError || err instanceof MissingBindingError) {
         throw new FormPublishError(`${err.message} Nothing was published.`);
@@ -509,7 +547,7 @@ export class FormPublishingEngine extends BaseSingleton<FormPublishingEngine> {
 
   /** Step 5. */
   private async promote(version: FormVersionEntityServer, definition: PublishedFormDefinition): Promise<void> {
-    version.DefinitionSnapshot = JSON.stringify(definition);
+    version.DefinitionSnapshot = serializePublishedSnapshot(definition);
     version.Status = 'Published';
     version.PublishedAt = new Date();
     await saveVersion(version, `publish version ${version.VersionNumber}`, saveAsEngine);
@@ -558,6 +596,17 @@ function newerLiveVersion(
 
 function supersededNote(newer: FormVersionEntityServer, approverNotes: string | null): string {
   const note = `Approved, but version ${newer.VersionNumber} went live while this one was in review, so this older version was not published.`;
+  return (approverNotes ? `${note} Approver's notes: ${approverNotes}` : note).slice(0, REVIEW_NOTES_MAX);
+}
+
+function unparseableSnapshotReviewNote(
+  formId: string,
+  formName: string | null | undefined,
+  approverNotes: string | null,
+): string {
+  const note =
+    `Approved, but form ${formLabel(formId, formName)} could not be published because its snapshot cannot be served. ` +
+    `Request approval again to publish a fresh snapshot.`;
   return (approverNotes ? `${note} Approver's notes: ${approverNotes}` : note).slice(0, REVIEW_NOTES_MAX);
 }
 
@@ -720,4 +769,47 @@ async function callerSafePublish<T>(work: () => Promise<T>): Promise<T> {
       logDetail: error instanceof Error ? error.stack ?? error.message : String(error),
     });
   }
+}
+
+/**
+ * Serialise a published definition and verify it parses back through {@link parsePublishedDefinition}
+ * before it can become a `Published` (or `InReview`) version (bizapps-forms#146).
+ *
+ * The respondent-host door checks only that a `Published` version exists (`Fields: ['ID']`,
+ * `MaxRows: 1`) so public page views stay cheap and never pull `DefinitionSnapshot`. Refusing an
+ * unserialisable or unparseable snapshot here — on the one write path that produces published
+ * snapshots — keeps an unservable version from ever being created, rather than paying to parse the
+ * whole snapshot on every open of every link.
+ */
+function serializePublishedSnapshot(definition: PublishedFormDefinition): string {
+  let serialized: string;
+  try {
+    serialized = JSON.stringify(definition);
+  } catch (err) {
+    throw unparseableSnapshotError(
+      definition.formId,
+      definition.name,
+      err instanceof Error ? err.message : String(err),
+    );
+  }
+  if (typeof serialized !== 'string' || !parsePublishedDefinition(serialized)) {
+    throw unparseableSnapshotError(
+      definition.formId,
+      definition.name,
+      'DefinitionSnapshot failed parsePublishedDefinition',
+    );
+  }
+  return serialized;
+}
+
+function formLabel(formId: string, formName?: string | null): string {
+  const name = typeof formName === 'string' ? formName.trim() : '';
+  return name ? `"${name}" (${formId})` : formId;
+}
+
+function unparseableSnapshotError(formId: string, formName?: string | null, logDetail?: string): FormPublishError {
+  return new FormPublishError(
+    `Cannot publish form ${formLabel(formId, formName)}: its definition snapshot could not be serialised as a valid published form. Nothing was published.`,
+    { fault: true, logDetail },
+  );
 }
