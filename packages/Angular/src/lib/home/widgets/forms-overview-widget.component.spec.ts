@@ -533,7 +533,7 @@ describe('FormsOverviewWidgetComponent', () => {
   });
 
   it('implements WidgetHostProps, adapts to desktop-widget compact mode, and routes navigation intents', async () => {
-    const switchToApp = vi.fn(async () => undefined);
+    const switchToApp = vi.fn<NavigationService['SwitchToApp']>();
     const { widget } = makeWidget({ SwitchToApp: switchToApp });
 
     const hostProps = makeHostProps({

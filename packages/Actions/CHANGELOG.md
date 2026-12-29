@@ -1,5 +1,55 @@
 # @mj-biz-apps/forms-actions
 
+## 7.1.0
+
+### Minor Changes
+
+- 0a9c6c3: The on-submit "Create Followup Task" automation links its task to the response again on bizapps-tasks 7.0. Tasks 7.0 lets a principal create a Task Link only when it can read the parent task, and Forms gave its automation runner Create on Tasks but not Read, so every followup task was written without its link. A new migration (`V202612170300`) grants the runner Read on `MJ_BizApps_Tasks: Tasks`, limited by a new row-level security filter (`MJ Forms: Automation Runner Unshared Tasks`) to top-level tasks that no person created and nobody holds an access grant on. The runner can read the followup tasks it creates, but no task a user can see, so an Action or Agent a form runs as the runner cannot read other people's tasks. An operator's Deny row for that grant is left alone. The boot-time automation readiness report now names the grant when a host lacks it.
+
+### Patch Changes
+
+- 69dd783: Respondents can load, save and reopen forms again on MJ 6.3 hosts. MJ 6.3 refuses magic-link sessions any remote operation that does not opt in, which blocked every public and personal link. `Forms.GetRespondentForm`, `Forms.SaveResponse` and `Forms.ReopenResponse` now opt in; each already confirms the session is scoped to the link it names before doing anything. No other Forms operation opts in. The supported host range (`>=6.3.0-edge.4 <6.4.0`) does not change: every build in it has the opt-in.
+- Updated dependencies [0a9c6c3]
+- Updated dependencies [69dd783]
+  - @mj-biz-apps/forms-entities@7.1.0
+  - @mj-biz-apps/forms-core-entities-server@7.1.0
+
+## 7.0.0
+
+### Major Changes
+
+- da35b4e: Release `v7.0.0` for the MemberJunction `6.3` release line (`>=6.3.0-edge.4 <6.4.0`) and BizApps `7.0.0` (`common`, `tasks`), including MJ 6.3 edge migrations, full PostgreSQL migration parity, and metadata sync.
+
+### Minor Changes
+
+- cf747c8: Add the Forms Chief of Staff skill under `metadata/chief-of-staff-skills/` granted to the `Chief of Staff` agent template, with metadata integrity and two-user RLS/authorization isolation tests.
+- ba72be8: Publish approval, per form and off by default. A form with **Requires Publish Approval** on is not published directly: the author requests approval (`Forms.RequestPublishApproval`), which writes the new version **In Review** and starts a task-graph workflow. The workflow asks the form's **Publish Approver Role** through bizapps-tasks, then settles the version (`Forms: Settle Publish Review`). Approved, it goes live with the exact snapshot the approver reviewed. Rejected, or when the review expires, it is **Rejected** with the approver's notes, and the live version keeps serving.
+
+  Migration `V202611201515` adds `Form.RequiresPublishApproval` / `PublishApproverRoleID`, `FormVersion.ApprovalWorkflowTaskID` / `ReviewNotes`, and the `InReview` and `Rejected` statuses. Needs a MemberJunction release with task-graph Human-step providers (MemberJunction/MJ#6763) and bizapps-tasks with its `BizAppsTasks` provider.
+
+- 6ed7aa3: Adopt MJ Core Record Access & Hierarchy RLS framework (Slice 7B): exit LegacyRowFilter cleanly across FormDistribution, FormResponse, and FormResponseAnswer; upgrade Form Respondent filters to base-table Native/Native SQL Server + PostgreSQL; add declarative EntityAccessPolicy, MaintainClosure on FormCategory.ParentID, persisted TargetRecordUUID, triggers, atomic backfill, and RecordGrant model flip.
+
+### Patch Changes
+
+- Updated dependencies [bc42378]
+- Updated dependencies [92e3e53]
+- Updated dependencies [ba72be8]
+- Updated dependencies [818cffc]
+- Updated dependencies [6e79908]
+- Updated dependencies [da35b4e]
+- Updated dependencies [6ed7aa3]
+- Updated dependencies [0a9f6af]
+  - @mj-biz-apps/forms-entities@7.0.0
+  - @mj-biz-apps/forms-core-entities-server@7.0.0
+
+## 1.0.1
+
+### Patch Changes
+
+- Updated dependencies [025ae1a]
+  - @mj-biz-apps/forms-entities@1.0.1
+  - @mj-biz-apps/forms-core-entities-server@1.0.1
+
 ## 1.0.0
 
 ### Major Changes

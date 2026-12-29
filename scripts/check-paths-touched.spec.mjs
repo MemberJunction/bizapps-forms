@@ -112,6 +112,7 @@ const EXPECTED_SCOPE = {
     'smoke/': 'smoke/lib/{fixture,sqlcmd,target,operations,host-page,grants}.spec.mjs run in build-and-test and nowhere else',
     'migrations/': 'question-types.spec.ts reads migrations/ and runs inside npm test',
     'metadata/': 'lint:forms-application:test, lint:designer-template:test and package specs (remote-operations, result-codes-metadata, home-route-metadata…) read metadata/ and run nowhere else',
+    'metadata-optional/': 'check:test-ids validates append-only MJ: Tests metadata under metadata-optional/ and world-manifest.spec.ts resolves REG-FORMS-* placeholders',
     'mj-app.json': 'lint:mj-ranges and sync-app-version.spec.mjs read it',
     'mj.config.cjs': 'the entity-name prefix and CodeGen output map the packages are built against',
     '.github/scripts/': 'validate-widget-bundle.sh and the package-lock case test run here',

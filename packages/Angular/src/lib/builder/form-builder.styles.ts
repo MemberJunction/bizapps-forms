@@ -444,7 +444,7 @@ const LAYOUT_CSS = /* css */ `
    draws a box before anyone wants it turns an empty form into a grid of empty boxes. */
 .fb-page-desc {
   display: block;
-  width: 100%;
+  width: calc(100% - 32px);
   margin: 0 0 8px 32px;
   padding: 4px 4px;
   font: inherit;
@@ -895,6 +895,9 @@ button.fb-q-label { display: block; max-width: 100%; min-height: 24px; /* WCAG 2
 @media (max-width: 600px) {
   .fb-page-head { flex-wrap: wrap; row-gap: var(--mjf-gap-xs); }
   .fb-page-title { flex: 1 1 calc(100% - 32px); }
+  .fb-page-desc { width: 100%; margin-left: 0; }
+  .fb-q-row { flex-wrap: wrap; }
+  .fb-q-side { flex-basis: 100%; justify-content: flex-end; }
 }
 `;
 

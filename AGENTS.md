@@ -179,6 +179,10 @@ apps/MJAPI            # API-only harness; there is no MJExplorer here
   `migration-order-gate`, `ui-token-gate` — with "branch must be up to date with base" on, so a stale
   branch must be updated before it can merge. **Nobody can bypass it, including repo admins**
   (`current_user_can_bypass: never`, `bypass_actors: []`).
+  `next-protect` also requires `guard-mutants-result`, the guard-mutation gate's one result job in
+  `.github/workflows/guard-mutants.yml` (#411, #412). Add it to `protect-main` once that workflow is on
+  the release path, and to `protect-lts` only after it is backported to `lts/6.2`: a required check
+  whose workflow a branch does not have never reports, and blocks every PR into that branch.
   `build-and-test` also runs the family-shared one-copy guard, `.github/scripts/check-dependency-model.mjs`: MJ and other apps' `@mj-biz-apps/*` packages are caret peers, never `dependencies`.
 - **Every gate reports on every PR, by design.** Path filtering lives in a job- or step-level `if:`
   fed by `scripts/check-paths-touched.mjs` — **never** in `on: paths:` (`distribution-gate.yml` is
@@ -203,7 +207,7 @@ apps/MJAPI            # API-only harness; there is no MJExplorer here
     (`gh api repos/MemberJunction/bizapps-forms/rules/branches/<branch>` returns `[]` for those and
     three rules for `main`/`next`). Both rulesets keep `bypass_actors: []`. The App is needed for one
     reason only: GitHub does not start workflow runs from `GITHUB_TOKEN`-authored events, so the
-    seven required contexts would never report on a PR the default token opened.
+    required contexts would never report on a PR the default token opened.
   - **#177's "we lack the permission" conclusion was true when written and is now false** — do not
     re-derive it. `vars.APP_CLIENT_ID` and `secrets.APP_PRIVATE_KEY` are org-level and already
     visible to this repo; MJ core uses the same pair. The separate `422 — Actor GitHub Actions
@@ -261,6 +265,11 @@ Full detail in `.claude/rules/data-access.md`:
 
 ## UI / design tokens
 - All component CSS uses semantic `--mj-*` design tokens — **no hardcoded colors** (breaks dark mode). Use `@memberjunction/ng-ui-components` + AG Grid + `angular-split` + `<mj-loading>`. Dialog buttons: confirm LEFT, cancel RIGHT. Font Awesome for icons in Explorer-hosted surfaces (builder, dashboards); the **respondent widget draws its own inline SVG via `<mjf-icon name="…">`** (`packages/Angular/src/lib/widget/components/icon-glyphs.ts`) because its host page loads no icon font — a `fa-*` class there renders 0 × 0 (#115), and `icon.spec.ts` fails `pnpm test` on one. **Mobile-first or it doesn't ship** — hold every respondent-facing surface to the plan's §2 UX Quality Bar (WCAG AA, per-field mobile keyboards, large tap targets, progress signal).
+
+## L0→L4 & Desktop/Electron Compatibility
+- **UI layering (`L0` runtime → `L1` widget → `L2` composite → `L3` Explorer → `L4` host shell):** keep `<mj-form>` (`packages/Angular/src/lib/widget/`) shell-free and portable; Explorer-hosted builder/dashboard surfaces belong at L3 and must never assume a standalone browser tab.
+- **Never hijack `window.location` from Explorer/Desktop surfaces:** full-page redirects (`window.location.assign`/`href`) and reloads break MJ Explorer and replace the Electron Desktop `BrowserWindow`. In-app Preview (`form.kind === 'full'`) must show an inline notice with a protocol-validated (`http:`/`https:`) `target="_blank" rel="noopener noreferrer"` link instead of navigating the host window; reserve `window.location` navigation strictly for live published/embedded respondent pages.
+- **Host-safe defaults:** persist preferences via `UserInfoEngine` (never `localStorage`), and guard browser globals (`window`, `document`) for SSR/Node test safety.
 
 ## Functional decomposition
 - Small, focused functions (~30–40 lines max). Decompose complex logic. DRY via base classes/shared utilities.

@@ -131,7 +131,8 @@ import { FormsProportionBarComponent } from './proportion-bar.component';
         .ss { grid-template-columns: 1fr; gap: var(--mjf-gap); align-items: stretch; }
         .ss-facts {
           flex-direction: row;
-          gap: var(--mjf-stack);
+          flex-wrap: wrap;
+          gap: var(--mjf-gap) var(--mjf-stack);
           padding: var(--mjf-gap) 0 0;
           border-left: none;
           border-top: 1px solid var(--mjf-rule);

@@ -7,9 +7,11 @@
  * claim, which the server minted and the browser cannot forge.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
+import type { JSONObject } from '@mj-biz-apps/forms-entities';
 
 import { resetPublicSubmitConfigForTests } from '../../../submission/config.js';
 import { FormsRateLimiter } from '../../../submission/rate-limit.js';
+import { hashSessionId } from '../../../submission/source-metadata.js';
 import { saveThroughEngine, recordingQueue, type EngineSaveContext, type EngineSaveSubmission } from './harness.js';
 import { FormSubmissionEngine } from '../../FormSubmissionEngine.js';
 import {
@@ -209,6 +211,112 @@ describe('a response-scoped session', () => {
 
     expect(ownerResult.success).toBe(true);
     expect(ownerResult.editable).toBe(true);
+  });
+
+  it('preserves first-sitting SourceMetadata provenance, AnonymousSessionID, and StartedAt across a resumed save (#192)', async () => {
+    const firstStartedAt = '2026-09-09T09:00:00.000Z';
+    const resumedStartedAt = '2026-09-09T15:00:00.000Z';
+    const fake = makeFakeProvider({
+      distribution: makeDistribution(),
+      version: makeVersion(makeDefinition()),
+      createPermissions: respondentPermissions(),
+      tables: { [FORMS_ENTITY.FormResponse]: [] },
+    });
+    const firstSittingCtx: EngineSaveContext = {
+      provider: fake.provider,
+      contextUser: makeContextUser(),
+      elevatedUser: makeContextUser(),
+      sessionId: FIRST_SITTING,
+    };
+
+    const first = await saveThroughEngine(
+      firstSittingCtx,
+      partialSubmission({
+        clientResponseId: ROW_ID,
+        startedAt: firstStartedAt,
+        clientMeta: { userAgent: 'FirstDevice/1.0', referrer: 'https://first.example/landing' },
+      }),
+    );
+    expect(first.success).toBe(true);
+
+    const secondSittingCtx: EngineSaveContext = {
+      provider: fake.provider,
+      contextUser: makeContextUser(),
+      elevatedUser: makeContextUser(),
+      sessionId: SECOND_SITTING,
+      scopeResourceId: ROW_ID,
+    };
+    const resumed = await saveThroughEngine(
+      secondSittingCtx,
+      partialSubmission({
+        partial: false,
+        clientResponseId: ROW_ID,
+        startedAt: resumedStartedAt,
+        clientMeta: { userAgent: 'SecondDevice/2.0', referrer: 'https://mail.example/resume-link' },
+      }),
+    );
+    expect(resumed.success).toBe(true);
+    expect(resumed.status).toBe('Complete');
+
+    const stored = fake.tables[FORMS_ENTITY.FormResponse].find((r) => r.ID === ROW_ID);
+    expect(stored?.AnonymousSessionID).toBe(FIRST_SITTING);
+    expect(stored?.StartedAt).toEqual(new Date(firstStartedAt));
+    const meta = JSON.parse(String(stored?.SourceMetadata)) as JSONObject;
+    expect(meta).toEqual({
+      sessionHash: hashSessionId(FIRST_SITTING),
+      distributionId: 'dist-1',
+      clientResponseId: ROW_ID,
+      userAgent: 'FirstDevice/1.0',
+      referrer: 'https://first.example/landing',
+    });
+  });
+
+  it('does not backfill absent first-sitting provenance keys (such as referrer or userAgent) from a resumed sitting (#192)', async () => {
+    const fake = makeFakeProvider({
+      distribution: makeDistribution(),
+      version: makeVersion(makeDefinition()),
+      createPermissions: respondentPermissions(),
+      tables: { [FORMS_ENTITY.FormResponse]: [] },
+    });
+    const firstSittingCtx: EngineSaveContext = {
+      provider: fake.provider,
+      contextUser: makeContextUser(),
+      elevatedUser: makeContextUser(),
+      sessionId: FIRST_SITTING,
+    };
+
+    // First sitting was a direct visit with no clientMeta at all.
+    const first = await saveThroughEngine(
+      firstSittingCtx,
+      partialSubmission({ clientResponseId: ROW_ID }),
+    );
+    expect(first.success).toBe(true);
+
+    // Resumed sitting arrives from an email link carrying its own userAgent and referrer.
+    const secondSittingCtx: EngineSaveContext = {
+      provider: fake.provider,
+      contextUser: makeContextUser(),
+      elevatedUser: makeContextUser(),
+      sessionId: SECOND_SITTING,
+      scopeResourceId: ROW_ID,
+    };
+    const resumed = await saveThroughEngine(
+      secondSittingCtx,
+      partialSubmission({
+        partial: false,
+        clientResponseId: ROW_ID,
+        clientMeta: { userAgent: 'SecondDevice/2.0', referrer: 'https://mail.example/resume-link' },
+      }),
+    );
+    expect(resumed.success).toBe(true);
+
+    const stored = fake.tables[FORMS_ENTITY.FormResponse].find((r) => r.ID === ROW_ID);
+    const meta = JSON.parse(String(stored?.SourceMetadata)) as JSONObject;
+    expect(meta).toEqual({
+      sessionHash: hashSessionId(FIRST_SITTING),
+      distributionId: 'dist-1',
+      clientResponseId: ROW_ID,
+    });
   });
 });
 

@@ -9,6 +9,11 @@ Angular 21 client package for **MJ Forms** — providing the Explorer studio das
 - **Visual Form Builder (`lib/builder/`)**: Multi-page question authoring, conditional branching rules, design theming, distribution link management, and publish/approval flows.
 - **Standalone Respondent Widget (`lib/widget/`)**: Bundled via `ngc` + `esbuild` (`dist/widget/mj-form.js`) as a framework-free `<mj-form>` custom element.
 - **Pluggable Overview Widget (`FormsOverviewWidgetComponent`)**: Registered as `@RegisterClass(BaseDashboardPart, 'FormsOverviewWidget')` in `lib/home/widgets/` and exported from `public-api.ts` (retained via `LoadFormsOverviewWidget()` inside `LoadBizAppsFormsClient()`).
+- **Additional Pluggable Widgets (`lib/home/widgets/`)**:
+  - `FormsRecentSubmissionsWidget` — latest `MJ_BizApps_Forms: Form Responses` with status filter, relative timestamps, and click-to-open record intent.
+  - `FormsResponseStatsWidget` — wraps `FormsSummaryStatsComponent` (`<mj-forms-summary-stats>`) with completion breakdown, median duration, recency indicator, and optional per-form filter.
+  - `FormsCompletionFunnelWidget` — wraps `FormsFunnelChartComponent` (`<mj-forms-funnel-chart>`) backed by `Forms.GetResponseSummary`, with published form picker and graceful `FORBIDDEN` handling (`home`, `dashboard`).
+  - `FormsActiveDistributionsWidget` — wraps `FormsDistributionChartComponent` (`<mj-forms-distribution-chart>`) over `MJ_BizApps_Forms: Form Distributions` with channel mix and top active links.
 
 ## Pluggable Dashboard Widgets (`FormsOverviewWidgetComponent`)
 

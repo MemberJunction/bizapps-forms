@@ -73,6 +73,7 @@ import { FormPreviewStageComponent } from './form-preview-stage.component';
         box-shadow: 0 24px 60px -20px color-mix(in srgb, var(--mj-text-primary) 45%, transparent);
       }
       .pv-title {
+        min-width: 0;
         font-weight: 600;
         color: var(--mj-text-primary);
         font-family: var(--mj-font-family);
@@ -81,6 +82,7 @@ import { FormPreviewStageComponent } from './form-preview-stage.component';
         display: inline-flex;
         align-items: center;
         justify-content: center;
+        flex: none;
         width: 2.25rem;
         height: 2.25rem;
         border: 1px solid var(--mj-border-default);
@@ -93,6 +95,19 @@ import { FormPreviewStageComponent } from './form-preview-stage.component';
       .pv-close:hover {
         background: var(--mj-bg-surface-hover);
         color: var(--mj-text-primary);
+      }
+      @media (max-width: 640px) {
+        .pv-title {
+          order: 1;
+          flex: 1 1 calc(100% - 3.5rem);
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .pv-close {
+          order: 2;
+          margin-left: auto;
+        }
       }
     `,
   ],

@@ -43,6 +43,26 @@ export interface BootEnvironment {
    * would never write (a malformed `data-parent-origins`). Tests of the script's own defences only.
    */
   hostAttributes?: Record<string, string>;
+  /** `location.search`, e.g. `'?embed=1'`. Default empty. */
+  search?: string;
+  /** `location.hash`, e.g. `'#embed=1'`. Default empty. */
+  hash?: string;
+  /**
+   * Provide `requestAnimationFrame` / `cancelAnimationFrame`. Default `false`. Frames are queued,
+   * never run on their own; a test runs them with {@link BootedHostPage.runFrames}.
+   */
+  animationFrames?: boolean;
+  /** Make `new ResizeObserver(...)` throw, as a hardened or broken browser may. */
+  resizeObserverThrows?: boolean;
+  /** `location.origin` — the origin the page itself was served from. Omit to model none. */
+  selfOrigin?: string;
+  /**
+   * Provide a `ResizeObserver`. Default `false`, modelling a browser without one, so a test that
+   * wants size changes reported opts in and drives them with {@link BootedHostPage.resize}.
+   */
+  resizeObserver?: boolean;
+  /** The mounted `<mj-form>`'s rendered height at mount time. Default 0 (nothing rendered yet). */
+  initialHeight?: number;
 }
 
 /** One `fetch` the script made. */
@@ -81,6 +101,25 @@ export interface BootedHostPage {
   /** Delays the script passed to `setTimeout`. Recorded, never run. */
   timers: number[];
   reloads: number;
+  /** Classes the script added to `document.documentElement`. */
+  rootClassName(): string;
+  /** Classes on `#mjf-host`. */
+  hostClassName(): string;
+  /**
+   * Give the mounted `<mj-form>` a new rendered height and fire every `ResizeObserver` watching it,
+   * as a browser does after layout. A no-op for observers when the env provided none.
+   */
+  resize(height: number): Promise<void>;
+  /** Run every queued animation frame callback, then settle. */
+  runFrames(): Promise<void>;
+  /** Animation frames requested and not yet run or cancelled. */
+  pendingFrames(): number;
+  /** `ResizeObservers` the script created that are still connected. */
+  liveObservers(): number;
+  /** Event types the script subscribed to on `window`. */
+  windowEvents(): string[];
+  /** Fire a `window` event (`pagehide`, `beforeunload`) at every listener the script added. */
+  fireWindowEvent(type: string): Promise<void>;
 }
 
 /** Render the page with `options`, boot its script in `env`, and wait until it has mounted. */
@@ -114,9 +153,15 @@ export async function bootHostPage(
     },
   };
 
+  const observers: { callback: () => void; target: FakeElement; owner: object }[] = [];
+  const frames = new Map<number, () => void>();
+  let nextFrame = 0;
+  const windowListeners: { type: string; listener: () => void }[] = [];
+  const documentElement = new FakeElement('html');
   const location = {
-    search: '',
-    hash: '',
+    search: env.search ?? '',
+    hash: env.hash ?? '',
+    origin: env.selfOrigin,
     ancestorOrigins: env.ancestorOrigin === undefined ? undefined : arrayLike([env.ancestorOrigin]),
     reload: (): void => {
       reloads += 1;
@@ -126,8 +171,13 @@ export async function bootHostPage(
   const win: Record<string, unknown> = {
     location,
     document: {
+      documentElement,
       getElementById: (id: string): FakeElement | null => (id === 'mjf-host' ? host : null),
-      createElement: (tag: string): FakeElement => new FakeElement(tag),
+      createElement: (tag: string): FakeElement => {
+        const el = new FakeElement(tag);
+        el.renderedHeight = tag.toLowerCase() === 'mj-form' ? (env.initialHeight ?? 0) : 0;
+        return el;
+      },
     },
     customElements: {
       whenDefined: (): Promise<void> => Promise.resolve(),
@@ -152,8 +202,37 @@ export async function bootHostPage(
     },
     setTimeout: (_callback: () => void, delay: number): number => timers.push(delay),
     console: { warn: (...args: unknown[]) => warnings.push(args), log: () => undefined, error: () => undefined },
+    ResizeObserver: env.resizeObserver
+      ? class {
+          constructor(private readonly callback: () => void) {
+            if (env.resizeObserverThrows) {
+              throw new Error('ResizeObserver is not allowed here (test)');
+            }
+          }
+          public observe(target: FakeElement): void {
+            observers.push({ callback: this.callback, target, owner: this });
+          }
+          public disconnect(): void {
+            for (let i = observers.length - 1; i >= 0; i -= 1) {
+              if (observers[i].owner === this) observers.splice(i, 1);
+            }
+          }
+        }
+      : undefined,
+    requestAnimationFrame: env.animationFrames
+      ? (callback: () => void): number => {
+          nextFrame += 1;
+          frames.set(nextFrame, callback);
+          return nextFrame;
+        }
+      : undefined,
+    cancelAnimationFrame: env.animationFrames ? (id: number): void => void frames.delete(id) : undefined,
+    addEventListener: (type: string, listener: () => void): void => {
+      windowListeners.push({ type, listener });
+    },
     URLSearchParams,
     JSON,
+    Math,
     encodeURIComponent,
   };
   win.window = win;
@@ -189,6 +268,32 @@ export async function bootHostPage(
     get reloads() {
       return reloads;
     },
+    rootClassName: () => documentElement.className,
+    hostClassName: () => host.className,
+    async resize(height) {
+      const el = mounted();
+      if (!el) {
+        throw new Error('Cannot resize: the boot script never mounted <mj-form>.');
+      }
+      el.renderedHeight = height;
+      for (const o of observers.filter((entry) => entry.target === el)) {
+        o.callback();
+      }
+      await settle();
+    },
+    async runFrames() {
+      const queued = [...frames.values()];
+      frames.clear();
+      for (const callback of queued) callback();
+      await settle();
+    },
+    pendingFrames: () => frames.size,
+    liveObservers: () => new Set(observers.map((o) => o.owner)).size,
+    windowEvents: () => windowListeners.map((l) => l.type),
+    async fireWindowEvent(type) {
+      for (const l of windowListeners.filter((entry) => entry.type === type)) l.listener();
+      await settle();
+    },
   };
 }
 
@@ -200,6 +305,12 @@ class FakeElement extends EventTarget {
   public readonly listened: string[] = [];
   public className = '';
   public textContent = '';
+  /** What layout would give this element; read through `getBoundingClientRect`. */
+  public renderedHeight = 0;
+
+  public getBoundingClientRect(): { height: number } {
+    return { height: this.renderedHeight };
+  }
 
   constructor(tag: string) {
     super();

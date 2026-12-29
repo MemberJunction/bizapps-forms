@@ -19,6 +19,7 @@ cd packages/Server && npx vitest run     # one package
 cd packages/Server && npx vitest         # watch mode
 npm run typecheck           # tsc --noEmit per package WITH specs included — nothing else compiles a test file
 npm run lint:guard-mutants  # neutralise each declared load-bearing guard; its named spec must go red
+node scripts/check-guard-mutants.mjs --base origin/next --head HEAD  # only the guards this branch's COMMITS can reach
 ```
 
 > `npm test` did not exist until 2026-07-30. Every package had a `test` script but `turbo.json`
@@ -155,3 +156,13 @@ That list covers `packages/`, `apps/`, `scripts/`, `smoke/`, `migrations/`, `met
 workflow, so a change breaking MJAPI or a gate script never ran CI at all. Every entry is pinned by
 `scripts/check-paths-touched.spec.mjs`, so shortening the list fails a required check rather than
 quietly skipping the job — add the entry and its reason there in the same commit.
+
+**The guard-mutation gate is its own workflow** (`.github/workflows/guard-mutants.yml`, required
+check `guard-mutants-result`), not a step of `build-and-test`: past 200 mutants it was 22–33 minutes
+of that job. A pull request runs only the mutants its diff can reach — the file a mutant edits, its
+`killedBy` specs, what those specs import and the helpers they reach, sibling packages they import by
+name — in parallel shards; a change to a global input (the gate itself, its workflow, any
+`package.json`, the lockfile, a tsconfig, a vitest config) runs them all, and so do a push, the
+nightly and a dispatch. The rules are in `selectMutants` in `scripts/check-guard-mutants.mjs`, pinned
+by its spec. Locally, `node scripts/check-guard-mutants.mjs --base origin/next --head HEAD` runs what
+your branch's commits can reach (uncommitted edits are not in that diff).

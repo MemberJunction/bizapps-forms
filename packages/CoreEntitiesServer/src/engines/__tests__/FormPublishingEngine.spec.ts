@@ -592,3 +592,85 @@ it('logs an unexpected provider exception without returning its SQL to the autho
   expect(error).toBeInstanceOf(FormPublishError);
   expect(logged.errors.join(' ')).toContain(detail);
 });
+
+describe('refuses a form whose snapshot does not serialise or parse (#146)', () => {
+  const FORM_ID = '4d81af18-d0fe-5b39-b7de-6a0eb70c5766';
+
+  it('refuses a draft whose snapshot fails parsePublishedDefinition (unknown QuestionType), naming the form and writing nothing', async () => {
+    const tables = draftTables();
+    tables[VERSIONS] = [versionRow('v1', 1, 'Published')];
+    tables[QUESTIONS] = [questionRow({ ID: 'q1', Prompt: 'Sign here', QuestionType: 'Signature' })];
+    const db = world(tables);
+
+    const error = await refusal(db);
+
+    expect(error.message).toContain('Intake');
+    expect(error.message).toContain(FORM_ID);
+    expect(error.message).toMatch(/snapshot/i);
+    expect(error.fault).toBe(true);
+    // Nothing written: incumbent stays Published, no new version created.
+    expect(versions(db).map((v) => [v.ID, v.Status])).toEqual([['v1', 'Published']]);
+    expect(db.saved).toEqual([]);
+  });
+
+  it('refuses a draft with a blank form Name (which parsePublishedDefinition rejects), naming the form ID', async () => {
+    const tables = draftTables();
+    tables[FORMS] = [formRow({ Name: '' })];
+    const db = world(tables);
+
+    const error = await refusal(db);
+
+    expect(error.message).toContain(FORM_ID);
+    expect(error.message).toMatch(/snapshot/i);
+    expect(versions(db)).toEqual([]);
+    expect(rowsOf(db, FORMS)[0].Status).toBe('Draft');
+  });
+
+  it('refuses a draft with an invalid RenderMode, naming the form and writing nothing', async () => {
+    const tables = draftTables();
+    tables[FORMS] = [formRow({ Name: 'Customer Survey', RenderMode: 'Grid' })];
+    const db = world(tables);
+
+    const error = await refusal(db);
+
+    expect(error.message).toContain('Customer Survey');
+    expect(error.message).toContain(FORM_ID);
+    expect(versions(db)).toEqual([]);
+    expect(db.saved).toEqual([]);
+  });
+
+  it('refuses a draft whose snapshot fails JSON.stringify, naming the form and keeping internals in the log', async () => {
+    const tables = draftTables();
+    const unserialisable = {
+      toJSON(): never {
+        throw new Error('secret serializer failure');
+      },
+    };
+    tables[FORMS] = [formRow({ Name: 'Feedback Form', Description: unserialisable as unknown as string })];
+    const db = world(tables);
+
+    const error = await refusal(db);
+
+    expect(error.message).toContain('Feedback Form');
+    expect(error.message).toContain(FORM_ID);
+    expect(error.message).not.toContain('secret serializer failure');
+    expect(logged.errors.join('\n')).toContain('secret serializer failure');
+    expect(versions(db)).toEqual([]);
+    expect(db.saved).toEqual([]);
+  });
+
+  it('still allows republishing over a corrupt Published incumbent so a bad row can be retired', async () => {
+    const tables = draftTables();
+    tables[FORMS] = [formRow({ Status: 'Published' })];
+    tables[VERSIONS] = [{ ...versionRow('v1', 1, 'Published'), DefinitionSnapshot: '{' }];
+    const db = world(tables);
+
+    const result = await publish(db);
+
+    expect(result.retiredVersionIds).toEqual(['v1']);
+    expect(versions(db).map((v) => [v.ID, v.Status])).toEqual([
+      ['v1', 'Retired'],
+      [result.formVersionId, 'Published'],
+    ]);
+  });
+});

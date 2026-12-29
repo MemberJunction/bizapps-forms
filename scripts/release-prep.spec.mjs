@@ -134,6 +134,15 @@ test('no line released through main blocks, and never falls back to next', () =>
     assert.equal(assessment.base, null);
 });
 
+test('a line explicitly configured with branch next in release-lines.json is accepted as releaseBase', () => {
+    const assessment = assessRelease(readyFacts({ releaseBase: 'next', currentVersion: '1.0.1', bumpLevels: ['major'] }));
+    assert.equal(assessment.ready, true);
+    assert.deepEqual(assessment.blockers, []);
+    assert.equal(assessment.base, 'next');
+    assert.equal(assessment.version, '2.0.0');
+    assert.equal(assessment.branch, 'release/v2.0.0');
+});
+
 test('a checkout that is not the release base\'s tip blocks, so next can never be cut as a release', () => {
     const assessment = assessRelease(readyFacts({ headIsReleaseBase: false }));
     assert.equal(assessment.ready, false);

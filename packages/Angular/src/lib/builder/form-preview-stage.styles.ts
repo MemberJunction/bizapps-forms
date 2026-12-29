@@ -189,6 +189,12 @@ export const PREVIEW_STAGE_STYLES = /* css */ `
   white-space: nowrap;
 }
 
+@media (max-width: 640px) {
+  .ps-bar { flex-wrap: wrap; row-gap: 0.5rem; }
+  .ps-devices { order: 3; }
+  .ps-width { order: 4; margin-left: auto; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ps-stage { transition: none; }
 }

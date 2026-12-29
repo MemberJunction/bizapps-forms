@@ -82,7 +82,11 @@ export const readDeclaredApplications = () => {
     }
     return files.flatMap((file) => {
         const declared = JSON.parse(readFileSync(file, 'utf8'));
-        return (Array.isArray(declared) ? declared : [declared]).map((a) => ({ file, ...a.fields }));
+        return (Array.isArray(declared) ? declared : [declared]).map((a) => ({
+            file,
+            primaryKey: a.primaryKey,
+            ...a.fields,
+        }));
     });
 };
 
@@ -93,21 +97,34 @@ export const readShippedSql = () =>
         .map((f) => readFileSync(join(MIGRATIONS_DIR, f), 'utf8'))
         .join('\n');
 
-test('every application this repo declares is reachable from a host user launcher', () => {
+test('declared applications match the BizApps default-apps and schema-container disablement policy', () => {
     const applications = readDeclaredApplications();
     assert.ok(applications.length > 0, `No applications declared under ${APPLICATIONS_DIR}`);
 
-    for (const app of applications) {
-        assert.equal(
-            app.DefaultForNewUser,
-            true,
-            `${app.file} declares the "${app.Name}" application with ` +
-                `DefaultForNewUser: ${JSON.stringify(app.DefaultForNewUser)}. That flag is what puts an ` +
-                `application into a new user's __mj.UserApplication list, which is the list the Explorer ` +
-                `app launcher renders — so a curated application declaring anything but true ships ` +
-                `unreachable by every user on the host (#212). Both sibling apps declare true.`,
-        );
-    }
+    const formsApp = applications.find((a) => a.Name === 'Forms');
+    assert.ok(formsApp, `Expected curated "Forms" application under ${APPLICATIONS_DIR}`);
+    assert.equal(
+        formsApp.DefaultForNewUser,
+        false,
+        `${formsApp.file} declares "Forms" with DefaultForNewUser: ${JSON.stringify(formsApp.DefaultForNewUser)} (expected false per BizApps default-apps policy).`,
+    );
+    assert.equal(
+        formsApp.DefaultSequence,
+        410,
+        `${formsApp.file} declares "Forms" with DefaultSequence: ${JSON.stringify(formsApp.DefaultSequence)} (expected 410).`,
+    );
+
+    const schemaApp = applications.find((a) => a.Name === '__mj_BizAppsForms');
+    assert.ok(
+        schemaApp,
+        `Expected declarative disablement entry for "__mj_BizAppsForms" under ${APPLICATIONS_DIR}`,
+    );
+    assert.equal(schemaApp.Status, 'Disabled');
+    assert.equal(schemaApp.DefaultForNewUser, false);
+    assert.equal(
+        schemaApp.primaryKey?.ID,
+        '@lookup:MJ: Applications.Name=__mj_BizAppsForms',
+    );
 });
 
 /**

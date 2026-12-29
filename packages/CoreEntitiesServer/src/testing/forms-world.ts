@@ -12,6 +12,7 @@
  * the classes evaluated AFTER that mock.
  */
 import type { UserInfo } from '@memberjunction/core';
+import type { PublishedFormDefinition } from '@mj-biz-apps/forms-entities';
 import { makeFakeProvider, type FakeProvider, type FakeProviderConfig, type FakeRow, type FakeSqlScript } from './fake-provider.js';
 import { writeThroughEntities, type WriteThroughEntityBase, type WriteThroughEntitySpec } from './write-through-entity.js';
 
@@ -76,6 +77,27 @@ export function formRow(overrides: Partial<FakeRow> = {}): FakeRow {
   };
 }
 
+/** A minimal `DefinitionSnapshot` JSON string that `parsePublishedDefinition` accepts. */
+export function publishedSnapshotJson(
+  formVersionId: string,
+  formId = '4d81af18-d0fe-5b39-b7de-6a0eb70c5766',
+  overrides: Partial<PublishedFormDefinition> = {},
+): string {
+  const definition: PublishedFormDefinition = {
+    formId,
+    formVersionId,
+    name: 'Intake',
+    renderMode: 'Scroll',
+    settings: { anonymousAllowed: true, captchaRequired: false },
+    styleTokens: { cssVariables: {} },
+    pages: [],
+    automations: [],
+    endScreens: [],
+    ...overrides,
+  };
+  return JSON.stringify(definition);
+}
+
 export function versionRow(id: string, versionNumber: number, status: string, formId = '4d81af18-d0fe-5b39-b7de-6a0eb70c5766'): FakeRow {
   return {
     ID: id,
@@ -83,7 +105,7 @@ export function versionRow(id: string, versionNumber: number, status: string, fo
     VersionNumber: versionNumber,
     Status: status,
     PublishedAt: status === 'Draft' ? null : new Date('2026-01-01T00:00:00Z'),
-    DefinitionSnapshot: status === 'Draft' ? null : JSON.stringify({ formVersionId: id }),
+    DefinitionSnapshot: status === 'Draft' ? null : publishedSnapshotJson(id, formId),
   };
 }
 

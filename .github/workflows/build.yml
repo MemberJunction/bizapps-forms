@@ -120,6 +120,7 @@ jobs:
             smoke/ \
             migrations/ \
             metadata/ \
+            metadata-optional/ \
             mj-app.json \
             mj.config.cjs \
             .github/scripts/ \
@@ -214,6 +215,20 @@ jobs:
         run: |
           ./.github/scripts/__tests__/validate-package-lock-case.test.sh
           node --test .github/scripts/__tests__/release-lines.spec.mjs
+          node --test .github/scripts/__tests__/check-test-ids.spec.mjs
+
+      # Append-only Test ID guard (Release Fortress). Uses env var to avoid raw
+      # template interpolation inside shell commands.
+      - name: Check append-only test IDs
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ -n "$BASE_REF" ]; then
+            git fetch --no-tags --depth=1 origin "$BASE_REF"
+            node ./.github/scripts/check-test-ids.mjs --base "origin/$BASE_REF"
+          else
+            node ./.github/scripts/check-test-ids.mjs
+          fi
 
       # PRs into next (and next itself) build against MJ next and the sibling apps' next, from
       # source, in one generated pnpm workspace; release PRs and lts/* lines install the committed
@@ -244,13 +259,9 @@ jobs:
           FORMS_TEST_REDIS_URL: redis://localhost:6379
         run: npm test
 
-      # Product-code mutation gate. Seventeen guards this repo's comments call load-bearing could
-      # be deleted with the suite green — every one in a source-text spec. This runs each package
-      # suite under one neutralising edit per declared guard and fails if any stays green. After
-      # `Run tests` because it needs the baseline green, and after the build because the packages
-      # import each other's dist. Its own spec runs first and also checks every anchor still matches.
-      - name: Guard-mutation gate
-        run: npm run lint:guard-mutants:test && npm run lint:guard-mutants
+      # The product-code guard-mutation gate used to run here, and was 22–33 minutes of this job.
+      # It is its own workflow now, sharded and selected by diff: .github/workflows/guard-mutants.yml.
+      # Its `guard-mutants-result` job is the one check name to require.
 
       # Stdlib-only, like the gate specs under scripts/. The hook refuses hand edits of CodeGen
       # output, and its failure mode is SILENCE — it allows, and nothing says so. Two bypasses have

@@ -31,11 +31,26 @@ const loggedErrors = vi.hoisted((): string[] => []);
 /** Rows the faked `RunView` answers with, keyed by entity name; set per test. */
 const rowsByEntity: Record<string, unknown[]> = {};
 
+/** Error messages that make the faked `RunView` return `Success: false` for an entity; set per test. */
+const failureByEntity: Record<string, string> = {};
+
 vi.mock('@memberjunction/core', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@memberjunction/core')>();
   class RunView {
     async RunView<T>(params: RunViewParams): Promise<RunViewResult<T>> {
-      const rows = (rowsByEntity[params.EntityName ?? ''] ?? []) as T[];
+      const entityName = params.EntityName ?? '';
+      const errorMessage = failureByEntity[entityName];
+      if (errorMessage !== undefined) {
+        return {
+          Success: false,
+          Results: [] as T[],
+          RowCount: 0,
+          TotalRowCount: 0,
+          ExecutionTime: 0,
+          ErrorMessage: errorMessage,
+        } as RunViewResult<T>;
+      }
+      const rows = (rowsByEntity[entityName] ?? []) as T[];
       return {
         Success: true,
         Results: rows,
@@ -122,6 +137,10 @@ beforeEach(() => {
   redeemDeps = undefined;
   resumeDepsCtx = undefined;
   loggedErrors.length = 0;
+  for (const key of Object.keys(failureByEntity)) {
+    delete failureByEntity[key];
+  }
+  delete rowsByEntity['MJ_BizApps_Forms: Form Distributions'];
   rowsByEntity['MJ_BizApps_Forms: Forms'] = [{ Description: 'Tell us how we did. Takes two minutes.' }];
 });
 
@@ -438,6 +457,89 @@ describe('POST /f/:slug/resume — the pre-auth resume route also needs the reso
 
       expect(resumeDepsCtx?.callerKey).not.toBe('slug:customer-survey');
       expect(resumeDepsCtx?.callerIp).toBe('198.51.100.7');
+    });
+  });
+});
+
+describe('MJ Pages embed — the island module and the page it frames', () => {
+  // The island frames `/f/:slug?embed=1` from the API's own origin. These pin that the framing
+  // controls already admit that: `'self'` when the link authored origins, no header when it did not.
+  it('serves the island module pre-auth, in the same chain as the page', async () => {
+    await withServer(async (get) => {
+      const res = await get('/forms/page-island.js');
+      expect(res.status).toBe(200);
+      expect(res.headers.get('content-type')).toBe('application/javascript; charset=utf-8');
+      expect(await res.text()).toContain('export async function mount(');
+    });
+  });
+
+  it('lets the API\'s own origin frame an ?embed=1 page when the link has an allowlist', async () => {
+    redeemOutcome = {
+      ok: true,
+      token: 'session-jwt',
+      distribution: { ...DISTRIBUTION, AllowedOrigins: '["https://careers.acme.com"]' } as mjBizAppsFormsFormDistributionEntityType,
+    };
+    await withServer(async (get) => {
+      const res = await get('/f/customer-survey?embed=1');
+      expect(res.status).toBe(200);
+      expect(res.headers.get('content-security-policy')).toMatch(/^frame-ancestors 'self'( |$)/);
+    });
+  });
+
+  it('puts no framing restriction on an ?embed=1 page when the link authored none', async () => {
+    redeemOutcome = {
+      ok: true,
+      token: 'session-jwt',
+      distribution: { ...DISTRIBUTION, AllowedOrigins: null } as mjBizAppsFormsFormDistributionEntityType,
+    };
+    await withServer(async (get) => {
+      const res = await get('/f/customer-survey?embed=1');
+      expect(res.status).toBe(200);
+      expect(res.headers.get('content-security-policy')).toBeNull();
+      expect(res.headers.get('x-frame-options')).toBeNull();
+    });
+  });
+});
+
+describe('POST /f/:slug/resume — a failed distribution read emits no Set-Cookie (#189)', () => {
+  it('returns redeem-failed with no Set-Cookie header when the FormDistribution RunView fails', async () => {
+    failureByEntity['MJ_BizApps_Forms: Form Distributions'] = 'connection reset during read';
+    await withServer(async (get) => {
+      const res = await get('/f/customer-survey/resume', {
+        method: 'POST',
+        headers: { cookie: 'mjf_resume=mj_ml_live_pointer' },
+      });
+
+      expect(res.status).toBe(410);
+      expect(await res.json()).toEqual({ reason: 'redeem-failed' });
+      expect(res.headers.get('set-cookie')).toBeNull();
+    });
+  });
+
+  it('still emits a clearing Set-Cookie header when the owner turned device resume off', async () => {
+    rowsByEntity['MJ_BizApps_Forms: Form Distributions'] = [
+      {
+        ID: 'dist-1',
+        Slug: 'customer-survey',
+        AllowDeviceResume: false,
+        Status: 'Active',
+        IsActive: true,
+        OpenAt: null,
+        CloseAt: null,
+        MaxResponses: null,
+        ResponseCount: 0,
+      },
+    ];
+    await withServer(async (get) => {
+      const res = await get('/f/customer-survey/resume', {
+        method: 'POST',
+        headers: { cookie: 'mjf_resume=mj_ml_live_pointer' },
+      });
+
+      expect(res.status).toBe(410);
+      expect(await res.json()).toEqual({ reason: 'disabled' });
+      expect(res.headers.get('set-cookie')).toContain('mjf_resume=;');
+      expect(res.headers.get('set-cookie')).toContain('Max-Age=0');
     });
   });
 });

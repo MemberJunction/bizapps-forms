@@ -2,7 +2,7 @@ name: Build and Publish
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'lts/*']
   # No `targetVersion` input any more. It existed to override a version this workflow computed
   # itself with `changeset version`; since #177 the bump arrives already committed on the release
   # pull request, so the version is read from packages/Entities/package.json and there is nothing
@@ -43,15 +43,41 @@ jobs:
           cache: 'pnpm'
           cache-dependency-path: 'pnpm-lock.yaml'
 
-      # `next` never publishes. Even a manual `workflow_dispatch` must only run from `main`, where
-      # the newest release line (`releasesThrough: "main"` in release-lines.json) publishes as
-      # `latest`. See guides/RELEASE_LINES.md.
-      - name: Refuse to publish from next or an unconfigured branch
+      # `next` never publishes directly. Only `main` (the line with `releasesThrough: "main"`,
+      # dist-tag `latest`) and line branches configured with `releasesThrough: "branch"` in
+      # `release-lines.json` on `origin/next` (dist-tag `lts-<line>`, e.g. `lts-6.2`) may publish.
+      # See guides/RELEASE_LINES.md.
+      - name: Resolve publish target and dist-tag from release-lines.json
+        id: publish_target
         env:
           REF: ${{ github.ref }}
         run: |
-          if [ "$REF" != "refs/heads/main" ]; then
-            echo "::error::Releases publish only from main (got $REF). Branch next never publishes; see guides/RELEASE_LINES.md."
+          set -euo pipefail
+          git fetch --no-tags origin next:refs/remotes/origin/next
+          if [ "$REF" = "refs/heads/main" ]; then
+            MAIN_LINE=$(node .github/scripts/release-lines.mjs main-line --ref origin/next)
+            MAIN_BRANCH=$(echo "$MAIN_LINE" | jq -r '.branch // empty')
+            if [ -z "$MAIN_BRANCH" ]; then
+              echo "::error::release-lines.json on origin/next names no line with releasesThrough: \"main\"."
+              exit 1
+            fi
+            echo "is_main=true" >> "$GITHUB_OUTPUT"
+            echo "dist_tag=latest" >> "$GITHUB_OUTPUT"
+            echo "Publishing main line ($MAIN_BRANCH -> main) under dist-tag latest"
+          elif [[ "$REF" == refs/heads/lts/* ]]; then
+            BRANCH="${REF#refs/heads/}"
+            LINE=$(node .github/scripts/release-lines.mjs resolve "$BRANCH" --ref origin/next)
+            ROUTE=$(echo "$LINE" | jq -r '.releasesThrough // empty')
+            DIST_TAG=$(echo "$LINE" | jq -r '.distTag // empty')
+            if [ "$ROUTE" != "branch" ] || [ -z "$DIST_TAG" ]; then
+              echo "::error::Branch $BRANCH is not configured with releasesThrough: \"branch\" in release-lines.json on origin/next (got releasesThrough='$ROUTE'). See guides/RELEASE_LINES.md."
+              exit 1
+            fi
+            echo "is_main=false" >> "$GITHUB_OUTPUT"
+            echo "dist_tag=$DIST_TAG" >> "$GITHUB_OUTPUT"
+            echo "Publishing line branch $BRANCH under dist-tag $DIST_TAG"
+          else
+            echo "::error::Releases publish only from main or a line branch configured with releasesThrough: \"branch\" (got $REF). Branch next never publishes directly; see guides/RELEASE_LINES.md."
             exit 1
           fi
 
@@ -65,7 +91,6 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Validate all packages exist on npm
-        if: github.ref == 'refs/heads/main'
         run: ./.github/scripts/validate-npm-packages.sh
 
       - name: Validate repository.url for npm provenance
@@ -138,7 +163,7 @@ jobs:
         env:
           VERSION: ${{ steps.release_check.outputs.VERSION }}
         run: |
-          LAST_TAG=$(git tag --list 'v*' --sort=-v:refname | head -1)
+          LAST_TAG=$(git tag --merged "$GITHUB_SHA" --list 'v*' --sort=-v:refname | head -1)
           if [ -z "$LAST_TAG" ]; then
             echo "No previous v* tag — first release, no previously-shipped schema to have changed"
             exit 0
@@ -210,7 +235,14 @@ jobs:
 
       - name: Publish to npm
         if: steps.release_check.outputs.publish == 'true'
-        run: pnpm exec changeset publish
+        env:
+          DIST_TAG: ${{ steps.publish_target.outputs.dist_tag }}
+        run: |
+          if [ "$DIST_TAG" = "latest" ]; then
+            pnpm exec changeset publish
+          else
+            pnpm exec changeset publish --tag "$DIST_TAG"
+          fi
 
       # The one remote write this workflow still makes. Tags are outside both rulesets — they are
       # `target: branch`, scoped to refs/heads/main and refs/heads/next — so this is not the push
@@ -266,6 +298,7 @@ jobs:
       # precisely the run that exists to finish it. Ancestry is the real question and it is cheap, so
       # it is the only condition.
       - name: Is there anything to back-merge?
+        if: steps.publish_target.outputs.is_main == 'true'
         id: backmerge_scope
         env:
           VERSION: ${{ steps.release_check.outputs.VERSION }}

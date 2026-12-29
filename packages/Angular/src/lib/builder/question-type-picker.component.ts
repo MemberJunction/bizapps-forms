@@ -201,6 +201,12 @@ const QUESTION_TYPE_PICKER_CSS = /* css */ `
   .qtp-rail { width: auto; }
   .qtp-columns { columns: 2; }
 }
+
+@media (max-width: 600px) {
+  .qtp-rail,
+  .qtp-main { overflow: visible; flex: none; }
+  .qtp-columns { columns: 1; }
+}
 `;
 
 

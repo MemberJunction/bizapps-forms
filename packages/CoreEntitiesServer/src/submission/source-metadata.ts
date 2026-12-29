@@ -20,7 +20,7 @@
  */
 import { createHash } from 'node:crypto';
 import { LogError } from '@memberjunction/core';
-import type { ClientMeta, JSONObject } from '@mj-biz-apps/forms-entities';
+import type { ClientMeta, JSONObject, JSONValue } from '@mj-biz-apps/forms-entities';
 
 // The salt BOTH privacy hashes share (this session hash, and forms-server's client-IP hash) lives in
 // `shared/` rather than here: it is a fact both layers need, and owning it in the feature module
@@ -257,4 +257,76 @@ export function buildSourceMetadata(inputs: SourceMetadataInputs): JSONObject {
     meta.referrer = referrer;
   }
   return meta;
+}
+
+/**
+ * `SourceMetadata` keys that describe the sitting which CREATED the response row, and therefore
+ * belong exclusively to the first write (#192).
+ *
+ * Kept right beside {@link buildSourceMetadata} so every key added to the blob is classified here
+ * deliberately: provenance fields stay write-once (neither overwritten nor backfilled by a later
+ * autosave or resumed sitting), while late-arriving submission facts such as
+ * `disqualifiedByScreenId` — unknown until the save that seals the row — are merged forward.
+ */
+const FIRST_SITTING_PROVENANCE_KEYS: ReadonlySet<string> = new Set([
+  'sessionHash',
+  'distributionId',
+  'clientResponseId',
+  'userAgent',
+  'referrer',
+]);
+
+/** Narrow a {@link JSONValue} to a plain {@link JSONObject}. */
+function isJsonObject(value: JSONValue): value is JSONObject {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+/**
+ * Parse a row's stored `SourceMetadata` column into a {@link JSONObject}, or `undefined` when
+ * absent, non-object, or unreadable (logged, never throws — an unreadable legacy blob must not
+ * prevent recording a disqualification).
+ */
+function parseSourceMetadataObject(raw: string | null | undefined): JSONObject | undefined {
+  if (!raw || !raw.trim()) {
+    return undefined;
+  }
+  try {
+    const parsed = JSON.parse(raw) as JSONValue;
+    return isJsonObject(parsed) ? parsed : undefined;
+  } catch (err) {
+    LogError(
+      `[Forms] existing SourceMetadata could not be parsed (${err instanceof Error ? err.message : String(err)}); replacing with incoming metadata.`,
+    );
+    return undefined;
+  }
+}
+
+/**
+ * Merge a subsequent save's `SourceMetadata` into the blob already stored on a response row (#192).
+ *
+ * - First write (no stored JSON object): returns `incoming` verbatim.
+ * - Later writes (same sitting or resumed sitting): preserves every key already recorded by the
+ *   creating sitting and never backfills first-sitting provenance keys (`sessionHash`,
+ *   `distributionId`, `clientResponseId`, `userAgent`, `referrer`) that were absent on the first
+ *   write, while merging in late-arriving facts such as `disqualifiedByScreenId`.
+ */
+export function mergeSourceMetadata(
+  existingRaw: string | null | undefined,
+  incoming: JSONValue,
+): JSONValue {
+  const existing = parseSourceMetadataObject(existingRaw);
+  if (!existing) {
+    return incoming;
+  }
+  if (!isJsonObject(incoming)) {
+    return existing;
+  }
+  const merged: JSONObject = { ...existing };
+  for (const [key, value] of Object.entries(incoming)) {
+    if (FIRST_SITTING_PROVENANCE_KEYS.has(key) || Object.prototype.hasOwnProperty.call(existing, key)) {
+      continue;
+    }
+    merged[key] = value;
+  }
+  return merged;
 }

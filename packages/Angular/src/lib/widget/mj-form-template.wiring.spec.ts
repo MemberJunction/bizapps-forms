@@ -106,3 +106,14 @@ describe('the form survives its own submit', () => {
     expect(template()).toMatch(/class="mjf-sending"[^>]*role="status"[^>]*aria-live="polite"/);
   });
 });
+
+describe('preview redirect notice in the done arm', () => {
+  it('renders an inline preview redirect banner with a protocol-gated external link', () => {
+    const html = template();
+    const doneArm = html.slice(html.indexOf("@case ('done')"), html.indexOf('@default'));
+    expect(doneArm).toMatch(/@if \(previewRedirectNotice\(\); as pr\)/);
+    expect(doneArm).toContain('Preview mode: would redirect to');
+    expect(doneArm).toMatch(/@if \(pr\.safeHref; as href\)/);
+    expect(doneArm).toMatch(/<a[^>]*\[href\]="href"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/);
+  });
+});

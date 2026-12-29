@@ -27,6 +27,7 @@ import {
   input,
   OnDestroy,
   OnInit,
+  output,
   signal,
   viewChild,
 } from '@angular/core';
@@ -100,13 +101,21 @@ import { TurnstileChallengeComponent } from './components/turnstile-challenge.co
 import { IconComponent } from './components/icon.component';
 import { MjLoaderComponent } from './components/mj-loader.component';
 import type { WidgetPhase } from './core/submit-phase';
-import { judgeRedirect, redirectRefusalMessage } from './core/safe-redirect';
+import { judgeRedirect, redirectRefusalMessage, safeExternalRedirectHref } from './core/safe-redirect';
 import { SubmitTimer } from './core/submit-timer';
 
 /** Shown when an edit after submit loses to a newer revision on another device (identified-respondents plan Task A4). */
 const EDIT_CONFLICT_MESSAGE = 'Your response was changed on another device. It has been reloaded.';
 /** Shown when `Forms.ReopenResponse` is refused without a specific sentence. */
 const REOPEN_REFUSED_MESSAGE = 'This response can no longer be edited.';
+
+/** Inline notice shown in Preview mode when a form or ending screen configures a redirect URL. */
+export interface PreviewRedirectNotice {
+  /** The configured redirect URL displayed to the author. */
+  readonly url: string;
+  /** Validated absolute `http:`/`https:` href for an external link, or `null` when not linkable. */
+  readonly safeHref: string | null;
+}
 
 @Component({
   selector: 'mj-form',
@@ -137,6 +146,13 @@ export class MjFormComponent implements OnInit, OnDestroy {
    * becomes a `full` form: it resolves endings locally and sends nothing — no autosave, no submit.
    */
   public readonly definitionInput = input<PublishedFormDefinition | null>(null, { alias: 'definition' });
+
+  /**
+   * Emitted in Preview mode when a submit or early knockout resolves to a redirect URL.
+   * Preview never navigates `window.location` (which would hijack MJ Explorer or an Electron
+   * `BrowserWindow`); hosts may listen to this output if they want custom handling.
+   */
+  public readonly previewRedirect = output<string>();
 
   private readonly api = inject(FORMS_API_SERVICE);
   private readonly config = inject(FORMS_API_CONFIG);
@@ -224,14 +240,19 @@ export class MjFormComponent implements OnInit, OnDestroy {
    */
   public readonly resumeNotice = input<string>('', { alias: 'resume-notice' });
 
-  /**
-   * The ending screen this response landed on, set once when the form ends.
+  /** The ending screen this response landed on, set once when the form ends.
    *
    * Live: the screen the SERVER chose and returned (`Ending`). Preview: resolved locally from the
    * answers as submitted. Captured rather than recomputed on every render either way: a thank-you
    * page that changes after it is shown is a genuinely disorienting thing to ship.
    */
   private readonly endingScreen = signal<PublishedFormScreen | undefined>(undefined);
+
+  /**
+   * Inline redirect notice shown in Preview mode instead of navigating `window.location`.
+   * Always `null` for live published/embedded forms.
+   */
+  protected readonly previewRedirectNotice = signal<PreviewRedirectNotice | null>(null);
 
   /** The welcome screen, when the form has one. */
   protected readonly welcomeScreen = computed(() => this.definition()?.welcomeScreen);
@@ -517,6 +538,7 @@ export class MjFormComponent implements OnInit, OnDestroy {
             )
           : null;
       this.endingScreen.set(undefined);
+      this.previewRedirectNotice.set(null);
       this.result.set(null);
       this.logoBroken.set(false);
       this.bankedSubmitPoints = new Set<string>();
@@ -671,6 +693,7 @@ export class MjFormComponent implements OnInit, OnDestroy {
       return;
     }
     this.endingScreen.set(target.ending);
+    this.previewRedirectNotice.set(null);
     this.waitingForWelcomeImage.set(false); // an author command ends the gate's wait
     this.phase.set(target.phase);
   }
@@ -990,12 +1013,17 @@ export class MjFormComponent implements OnInit, OnDestroy {
       this.result.set(shown.result);
     }
     this.endingScreen.set(shown.screen);
+    this.previewRedirectNotice.set(null);
     this.phase.set('done');
     if (sealed) {
       this.emitHostEvent('mjf-submitted', { responseId: sealed.ResponseID });
     }
     if (shown.redirectUrl) {
-      this.redirect(shown.redirectUrl);
+      if (this.form()?.kind === 'full') {
+        this.recordPreviewRedirect(shown.redirectUrl);
+      } else {
+        this.redirect(shown.redirectUrl);
+      }
     }
   }
 
@@ -1450,8 +1478,9 @@ export class MjFormComponent implements OnInit, OnDestroy {
    *
    * Through {@link previewOutcome}, which reads the settled answers AND honours a `Go to` that named a
    * screen. The redirect is the resolved ending's own URL, else the form-wide one — what lets an author
-   * send qualified respondents to a booking page and everyone else to a thank-you — and it is followed
-   * exactly as the live widget follows the server's, as Preview always has.
+   * send qualified respondents to a booking page and everyone else to a thank-you. In Preview mode we
+   * never navigate `window.location` (which would hijack MJ Explorer or an Electron `BrowserWindow`):
+   * we display an inline preview notice with a validated external link and emit {@link previewRedirect}.
    */
   private applyPreviewSubmit(form: Extract<WidgetForm, { kind: 'full' }>): void {
     const outcome = this.previewOutcome(form);
@@ -1463,11 +1492,33 @@ export class MjFormComponent implements OnInit, OnDestroy {
       Errors: [],
     });
     this.endingScreen.set(outcome?.screen);
+    this.previewRedirectNotice.set(null);
     this.phase.set('done');
     const url = endingRedirectUrl(outcome?.screen, form.definition.settings);
     if (url) {
-      this.redirect(url);
+      this.recordPreviewRedirect(url);
     }
+  }
+
+  /**
+   * Record a redirect that would fire on a live published/embedded submission without navigating
+   * the host window in Preview mode. Validates protocol before rendering an external link.
+   */
+  private recordPreviewRedirect(rawUrl: string): void {
+    const url = rawUrl.trim();
+    if (!url) {
+      return;
+    }
+    const baseHref = typeof window !== 'undefined' ? window.location.href : 'https://preview.invalid/';
+    const refusal = judgeRedirect(url, baseHref);
+    if (refusal) {
+      console.warn(redirectRefusalMessage(url, refusal));
+    }
+    this.previewRedirectNotice.set({
+      url,
+      safeHref: safeExternalRedirectHref(url),
+    });
+    this.previewRedirect.emit(url);
   }
 
   /** Called by the challenge when the respondent solves it — holds the single-use token. */
@@ -1784,6 +1835,10 @@ export class MjFormComponent implements OnInit, OnDestroy {
    * private method on a component this heavy is a guard nothing can test.
    */
   private redirect(url: string): void {
+    if (this.form()?.kind === 'full') {
+      this.recordPreviewRedirect(url);
+      return;
+    }
     if (typeof window === 'undefined') {
       return;
     }

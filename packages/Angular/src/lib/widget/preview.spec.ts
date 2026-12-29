@@ -132,4 +132,150 @@ describe('the live widget never resolves an ending itself', () => {
     expect(form.endingShown).toBeUndefined();
     expect(form.confirmation).toBe('From the server');
   });
+
+  it('still follows a validated redirect URL on a real published submission', async () => {
+    const assign = vi.fn();
+    vi.stubGlobal('window', {
+      location: { href: 'https://forms.example.com/f/demo', assign },
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    });
+    const api = new FakeFormsApi(servedAs(screeningForm()), (input) => ({
+      ...screeningServer(input),
+      RedirectURL: 'https://booking.example.com/confirmed',
+    }));
+    const { form } = await mountForm({ api });
+    form.rt.setValue('age', 30);
+    await form.submit();
+
+    expect(assign).toHaveBeenCalledTimes(1);
+    expect(assign).toHaveBeenCalledWith('https://booking.example.com/confirmed');
+    expect(form.previewRedirectShown).toBeNull();
+  });
+});
+
+describe('Preview never hijacks window.location on redirect URLs (Explorer / Electron safety)', () => {
+  function stubWindowAssign(): ReturnType<typeof vi.fn> {
+    const assign = vi.fn();
+    vi.stubGlobal('window', {
+      location: { href: 'https://explorer.example.com/forms/builder', assign },
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    });
+    return assign;
+  }
+
+  it('shows an inline preview notice with a safe external link and emits previewRedirect instead of calling window.location.assign', async () => {
+    const assign = stubWindowAssign();
+    const definition = scoredForm();
+    definition.settings = { ...definition.settings, redirectUrl: 'https://booking.example.com/next?step=1' };
+    const { form } = await mountForm({ api: untouchableApi(), definition });
+    const emitted: string[] = [];
+    form.previewRedirect.subscribe((url) => emitted.push(url));
+
+    form.rt.setValue('fit', 'poor');
+    await form.submit();
+
+    expect(assign).not.toHaveBeenCalled();
+    expect(form.phaseNow).toBe('done');
+    expect(form.previewRedirectShown).toEqual({
+      url: 'https://booking.example.com/next?step=1',
+      safeHref: 'https://booking.example.com/next?step=1',
+    });
+    expect(emitted).toEqual(['https://booking.example.com/next?step=1']);
+  });
+
+  it('prefers the resolved ending screen redirectURL over the form-wide setting without navigating', async () => {
+    const assign = stubWindowAssign();
+    const definition = scoredForm();
+    definition.settings = { ...definition.settings, redirectUrl: 'https://fallback.example.com/thanks' };
+    definition.endScreens = definition.endScreens.map((screen) =>
+      screen.id === 'high' ? { ...screen, redirectURL: 'http://vip.example.com/book' } : screen,
+    );
+    const { form } = await mountForm({ api: untouchableApi(), definition });
+
+    form.rt.setValue('fit', 'good');
+    form.rt.setValue('size', 'big');
+    await form.submit();
+
+    expect(assign).not.toHaveBeenCalled();
+    expect(form.endingShown).toBe('high');
+    expect(form.previewRedirectShown).toEqual({
+      url: 'http://vip.example.com/book',
+      safeHref: 'http://vip.example.com/book',
+    });
+  });
+
+  it('refuses non-http(s) redirect schemes by withholding safeHref and warning, without navigating', async () => {
+    const assign = stubWindowAssign();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const definition = scoredForm();
+    definition.settings = { ...definition.settings, redirectUrl: 'javascript:alert(1)' };
+    const { form } = await mountForm({ api: untouchableApi(), definition });
+
+    form.rt.setValue('fit', 'poor');
+    await form.submit();
+
+    expect(assign).not.toHaveBeenCalled();
+    expect(form.previewRedirectShown).toEqual({
+      url: 'javascript:alert(1)',
+      safeHref: null,
+    });
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('renders relative redirect URLs as plain text (safeHref: null) so Preview never links into Explorer', async () => {
+    const assign = stubWindowAssign();
+    const definition = scoredForm();
+    definition.settings = { ...definition.settings, redirectUrl: '/thanks' };
+    const { form } = await mountForm({ api: untouchableApi(), definition });
+
+    form.rt.setValue('fit', 'poor');
+    await form.submit();
+
+    expect(assign).not.toHaveBeenCalled();
+    expect(form.previewRedirectShown).toEqual({
+      url: '/thanks',
+      safeHref: null,
+    });
+  });
+
+  it('guards early knockout redirects in Preview mode too', async () => {
+    const assign = stubWindowAssign();
+    const definition = screeningForm();
+    definition.endScreens = definition.endScreens.map((screen) =>
+      screen.id === 'ko' ? { ...screen, redirectURL: 'https://example.com/ineligible' } : screen,
+    );
+    const { form } = await mountForm({ api: untouchableApi(), definition });
+    const emitted: string[] = [];
+    form.previewRedirect.subscribe((url) => emitted.push(url));
+
+    form.rt.setValue('age', 16);
+    form.commit();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(assign).not.toHaveBeenCalled();
+    expect(form.phaseNow).toBe('done');
+    expect(form.endingShown).toBe('ko');
+    expect(form.previewRedirectShown).toEqual({
+      url: 'https://example.com/ineligible',
+      safeHref: 'https://example.com/ineligible',
+    });
+    expect(emitted).toEqual(['https://example.com/ineligible']);
+  });
+
+  it('clears the preview redirect notice when jumping to another screen via showScreen', async () => {
+    stubWindowAssign();
+    const definition = scoredForm();
+    definition.settings = { ...definition.settings, redirectUrl: 'https://example.com/thanks' };
+    const { form } = await mountForm({ api: untouchableApi(), definition });
+
+    form.rt.setValue('fit', 'poor');
+    await form.submit();
+    expect(form.previewRedirectShown).not.toBeNull();
+
+    form.showScreen({ kind: 'questions' });
+    expect(form.previewRedirectShown).toBeNull();
+  });
 });

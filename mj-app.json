@@ -4,7 +4,7 @@
   "name": "mj-bizapps-forms",
   "displayName": "MJ Forms",
   "description": "Forms, surveys & intake for MemberJunction — anonymous-friendly, mobile-first, responses as first-class records.",
-  "version": "6.3.0-edge.1",
+  "version": "7.1.0",
   "license": "BUSL-1.1",
   "icon": "fa-solid fa-list-check",
   "publisher": {
@@ -12,14 +12,15 @@
     "url": "https://memberjunction.com"
   },
   "repository": "https://github.com/MemberJunction/bizapps-forms",
-  "mjVersionRange": ">=6.3.0-edge.1 <7.0.0",
+  "line": "6.3",
+  "mjVersionRange": ">=6.3.0-edge.4 <6.4.0",
   "dependencies": {
     "mj-bizapps-common": {
-      "version": ">=5.31.0 <7.0.0",
+      "version": ">=7.0.0 <8.0.0",
       "repository": "https://github.com/MemberJunction/bizapps-common"
     },
     "mj-bizapps-tasks": {
-      "version": ">=1.1.0 <7.0.0",
+      "version": ">=7.0.0 <8.0.0",
       "repository": "https://github.com/MemberJunction/bizapps-tasks"
     }
   },
@@ -72,6 +73,18 @@
   "code": {
     "visibility": "public",
     "sourceDirectory": "packages"
+  },
+  "certification": {
+    "suiteNames": [],
+    "suiteWaiverReason": "IT-FORMS-0001 and IT-FORMS-0002 remain Status='Pending' with unregistered IntegrationTestDriver check bundles ('forms-world' and 'forms-submission-roundtrip'); @memberjunction/testing-integration is not wired into this repo yet. World seeding and manifest emission run via scripts/seed-more-cheese-forms.mjs, and live E2E checks (L1-L3, R1-R3, AI1) run via test-harnesses/integration-live.mjs (pnpm run test:integration:live).",
+    "testMetadataDirs": [
+      "metadata-optional/integration-test",
+      "metadata-optional/regression-test"
+    ],
+    "worldSeedScript": "scripts/seed-more-cheese-forms.mjs",
+    "worldManifestPath": "world-manifest.forms.json",
+    "regressionSuiteName": "Forms Regression",
+    "uiRegressionEnabled": true
   },
   "categories": [
     "Forms",

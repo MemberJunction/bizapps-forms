@@ -6,7 +6,7 @@
  * The workflow itself is a stub here (`startWorkflow`): what it is asked to start, and what happens
  * when it cannot start, are the engine's business; the graph's shape is `FormPublishReview.spec.ts`.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UserInfo } from '@memberjunction/core';
 import {
   AUTHOR,
@@ -15,6 +15,7 @@ import {
   draftTables,
   formRow,
   formsWorld,
+  publishedSnapshotJson,
   rowsOf,
   versionRow,
   type ServerSubclasses,
@@ -26,9 +27,14 @@ vi.mock('@memberjunction/global', async () => {
   return { ...actual, RegisterClass: () => () => undefined };
 });
 
+const logged = vi.hoisted(() => ({ errors: [] as string[], statuses: [] as string[] }));
 vi.mock('@memberjunction/core', async () => {
   const actual = await vi.importActual<typeof import('@memberjunction/core')>('@memberjunction/core');
-  return { ...actual, LogError: vi.fn(), LogStatus: vi.fn() };
+  return {
+    ...actual,
+    LogError: (message: string) => logged.errors.push(message),
+    LogStatus: (message: string) => logged.statuses.push(message),
+  };
 });
 
 vi.mock('@mj-biz-apps/forms-entities', async () => {
@@ -50,6 +56,11 @@ const FORM_ID = '4d81af18-d0fe-5b39-b7de-6a0eb70c5766';
 const ROLE_ID = 'a1a1a1a1-0000-4000-8000-000000000001';
 const WORKFLOW_ID = 'b2b2b2b2-0000-4000-8000-000000000002';
 const REVIEWED_ID = 'c3c3c3c3-0000-4000-8000-000000000003';
+
+beforeEach(() => {
+  logged.errors.length = 0;
+  logged.statuses.length = 0;
+});
 
 function reviewTables(form: Partial<FakeRow> = { RequiresPublishApproval: true, PublishApproverRoleID: ROLE_ID }): Record<string, FakeRow[]> {
   const tables = draftTables();
@@ -118,6 +129,32 @@ describe('SubmitForReview', () => {
 
     await expect(submit(db)).rejects.toThrow(REVIEW_IN_PROGRESS_MESSAGE);
   });
+
+  it('refuses a draft whose snapshot does not parse before writing a version or starting a workflow (#146)', async () => {
+    const tables = reviewTables({ Name: 'Approval Intake', RequiresPublishApproval: true, PublishApproverRoleID: ROLE_ID });
+    tables['MJ_BizApps_Forms: Form Questions'] = [
+      {
+        ID: 'q1',
+        FormID: FORM_ID,
+        PageID: 'p1',
+        QuestionType: 'Signature',
+        Prompt: 'Sign',
+        HelpText: null,
+        IsRequired: false,
+        DisplayOrder: 0,
+        ConditionalRule: null,
+        ValidationRule: null,
+        ScoringConfig: null,
+        Settings: null,
+      },
+    ];
+    const db = world(tables);
+    const startWorkflow = vi.fn(async () => WORKFLOW_ID);
+
+    await expect(submit(db, startWorkflow)).rejects.toThrow(/Approval Intake/);
+    expect(versions(db)).toEqual([]);
+    expect(startWorkflow).not.toHaveBeenCalled();
+  });
 });
 
 describe('Publish on a form that requires approval', () => {
@@ -149,7 +186,7 @@ describe('SettleReview', () => {
 
     expect(result).toEqual({ formVersionId: REVIEWED_ID, outcome: 'Published', alreadySettled: false, retiredVersionIds: ['v1'] });
     expect(versions(db).map((v) => [v.ID, v.Status])).toEqual([['v1', 'Retired'], [REVIEWED_ID, 'Published']]);
-    expect(versions(db)[1]).toMatchObject({ ReviewNotes: 'Looks good', DefinitionSnapshot: JSON.stringify({ formVersionId: REVIEWED_ID }) });
+    expect(versions(db)[1]).toMatchObject({ ReviewNotes: 'Looks good', DefinitionSnapshot: publishedSnapshotJson(REVIEWED_ID) });
     expect(versions(db)[1].PublishedAt).toBeInstanceOf(Date);
     expect(rowsOf(db, FORMS)[0].Status).toBe('Published');
   });
@@ -181,6 +218,83 @@ describe('SettleReview', () => {
     const db = world(tables);
 
     await expect(settle(db, true)).rejects.toThrow(/is Draft, not waiting for approval/);
+  });
+
+  it('settles an approved InReview version with a corrupt JSON snapshot as Rejected, keeping the incumbent live and unblocking a new request (#146)', async () => {
+    const tables = reviewTables({ Name: 'Approval Intake', RequiresPublishApproval: true, PublishApproverRoleID: ROLE_ID });
+    tables[VERSIONS] = [
+      versionRow('v1', 1, 'Published'),
+      { ...versionRow(REVIEWED_ID, 2, 'InReview'), DefinitionSnapshot: '{', PublishedAt: null, ApprovalWorkflowTaskID: WORKFLOW_ID, ReviewNotes: null },
+    ];
+    const db = world(tables);
+
+    const result = await settle(db, true, 'Looks good');
+
+    expect(result).toEqual({ formVersionId: REVIEWED_ID, outcome: 'Rejected', alreadySettled: false, retiredVersionIds: [] });
+    expect(versions(db).map((v) => [v.ID, v.Status])).toEqual([
+      ['v1', 'Published'],
+      [REVIEWED_ID, 'Rejected'],
+    ]);
+    expect(versions(db)[1].ReviewNotes).toMatch(/Approval Intake/);
+    expect(versions(db)[1].ReviewNotes).toMatch(/snapshot cannot be served/i);
+    expect(versions(db)[1].ReviewNotes).toMatch(/request approval again/i);
+    expect(versions(db)[1].ReviewNotes).toMatch(/Approver's notes: Looks good/);
+    expect(logged.errors.join('\n')).toMatch(/Approval Intake/);
+    expect(logged.errors.join('\n')).toMatch(/parsePublishedDefinition/);
+
+    // Because the broken version settled as Rejected instead of staying InReview, a new request succeeds.
+    const startWorkflow = vi.fn(async () => 'd4d4d4d4-0000-4000-8000-000000000099');
+    const nextRequest = await submit(db, startWorkflow);
+    expect(nextRequest.versionNumber).toBe(3);
+    expect(versions(db).map((v) => [v.VersionNumber, v.Status])).toEqual([
+      [1, 'Published'],
+      [2, 'Rejected'],
+      [3, 'InReview'],
+    ]);
+  });
+
+  it('settles an approved InReview version whose valid-JSON snapshot fails parsePublishedDefinition (blank name) as Rejected without retiring the incumbent (#146)', async () => {
+    const tables = reviewTables({ Name: 'Approval Intake', RequiresPublishApproval: true, PublishApproverRoleID: ROLE_ID });
+    tables[VERSIONS] = [
+      versionRow('v1', 1, 'Published'),
+      {
+        ...versionRow(REVIEWED_ID, 2, 'InReview'),
+        DefinitionSnapshot: publishedSnapshotJson(REVIEWED_ID, FORM_ID, { name: '' }),
+        PublishedAt: null,
+        ApprovalWorkflowTaskID: WORKFLOW_ID,
+        ReviewNotes: null,
+      },
+    ];
+    const db = world(tables);
+
+    const result = await settle(db, true, 'Approved');
+
+    expect(result).toEqual({ formVersionId: REVIEWED_ID, outcome: 'Rejected', alreadySettled: false, retiredVersionIds: [] });
+    expect(versions(db).map((v) => [v.ID, v.Status])).toEqual([
+      ['v1', 'Published'],
+      [REVIEWED_ID, 'Rejected'],
+    ]);
+    expect(versions(db)[1].ReviewNotes).toMatch(/Approval Intake/);
+    expect(versions(db)[1].ReviewNotes).toMatch(/snapshot cannot be served/i);
+    expect(versions(db)[1].ReviewNotes).toMatch(/request approval again/i);
+    expect(logged.errors.join('\n')).toMatch(/Approval Intake/);
+
+    // A fresh SubmitForReview now succeeds and can be settled to replace v1.
+    const startWorkflow = vi.fn(async () => 'd4d4d4d4-0000-4000-8000-000000000099');
+    const nextRequest = await submit(db, startWorkflow);
+    expect(nextRequest.versionNumber).toBe(3);
+    const settled = await FormPublishingEngine.Instance.SettleReview(
+      nextRequest.formVersionId,
+      { approved: true, notes: 'Ready now' },
+      db.provider,
+      AUTHOR,
+    );
+    expect(settled).toEqual({
+      formVersionId: nextRequest.formVersionId,
+      outcome: 'Published',
+      alreadySettled: false,
+      retiredVersionIds: ['v1'],
+    });
   });
 });
 
