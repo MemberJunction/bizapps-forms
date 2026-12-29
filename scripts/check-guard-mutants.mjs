@@ -525,10 +525,10 @@ export const MUTANTS = [
   },
   {
     name: 'engine/settle-review-promotes-corrupt-snapshot',
-    behaviour: 'approving an InReview version whose stored DefinitionSnapshot is corrupt is refused before retiring the incumbent (#146)',
+    behaviour: 'approving an InReview version whose DefinitionSnapshot fails parsePublishedDefinition settles as Rejected without retiring the incumbent (#146)',
     file: 'packages/CoreEntitiesServer/src/engines/FormPublishingEngine.ts',
-    find: '    if (!isJsonObjectSnapshot(version.DefinitionSnapshot)) {',
-    replace: '    if (false && !isJsonObjectSnapshot(version.DefinitionSnapshot)) {',
+    find: '    if (!parsePublishedDefinition(version.DefinitionSnapshot)) {',
+    replace: '    if (false && !parsePublishedDefinition(version.DefinitionSnapshot)) {',
     suite: 'packages/CoreEntitiesServer',
     killedBy: ['src/engines/__tests__/FormPublishingEngine.review.spec.ts'],
   },

@@ -50,10 +50,10 @@ const UNDELETABLE_STATUSES: readonly FormVersionStatus[] = ['Published', 'Retire
 /**
  * Whether `raw` is a non-empty JSON string whose top-level value is a plain JSON object.
  *
- * Used by both `form-version-rules` (the entity-level floor for any writer entering `Published` or
- * `InReview`) and `FormPublishingEngine.SettleReview` (before retiring the incumbent live version).
- * `FormPublishingEngine.Publish` / `SubmitForReview` additionally validate the full contract via
- * `parsePublishedDefinition` before the row is written (bizapps-forms#146).
+ * Used by `form-version-rules` as the entity-level floor for any writer entering `Published` or
+ * `InReview`. `FormPublishingEngine` (`Publish`, `SubmitForReview`, and `SettleReview`) enforces
+ * the full contract via `parsePublishedDefinition` before any version becomes `Published` or
+ * `InReview` (bizapps-forms#146).
  */
 export function isJsonObjectSnapshot(raw: string | null | undefined): boolean {
   if (typeof raw !== 'string' || raw.trim().length === 0) {

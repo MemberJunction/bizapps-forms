@@ -66,7 +66,6 @@ import {
 } from '@mj-biz-apps/forms-entities';
 import { FormEntityServer } from '../entities/FormEntityServer.js';
 import { FormVersionEntityServer } from '../entities/FormVersionEntityServer.js';
-import { isJsonObjectSnapshot } from '../entities/form-version-rules.js';
 import { FORMS_ENTITY } from '../shared/entity-names.js';
 import { isGuid } from '../shared/guid.js';
 import { parsePublishedDefinition } from '../shared/snapshot-parser.js';
@@ -331,33 +330,52 @@ export class FormPublishingEngine extends BaseSingleton<FormPublishingEngine> {
     if (version.Status !== 'InReview') {
       throw new FormPublishError(`Form version ${formVersionId} is ${version.Status}, not waiting for approval, so there is no review to settle.`);
     }
-    version.ReviewNotes = decision.notes ? decision.notes.slice(0, REVIEW_NOTES_MAX) : null;
     if (!decision.approved) {
-      version.Status = 'Rejected';
-      await saveVersion(version, `reject version ${version.VersionNumber}`, saveAsEngine);
-      return { formVersionId, outcome: 'Rejected', alreadySettled: false, retiredVersionIds: [] };
+      const notes = decision.notes ? decision.notes.slice(0, REVIEW_NOTES_MAX) : null;
+      return this.rejectReviewedVersion(formVersionId, version, notes, `reject version ${version.VersionNumber}`);
     }
     const { form, liveVersions } = await this.readFormAndLiveVersions(version.FormID, provider, user);
     const newer = newerLiveVersion(version, liveVersions);
     if (newer) {
-      version.Status = 'Rejected';
-      version.ReviewNotes = supersededNote(newer, decision.notes);
-      await saveVersion(version, `reject version ${version.VersionNumber}, superseded by version ${newer.VersionNumber}`, saveAsEngine);
-      return { formVersionId, outcome: 'Rejected', alreadySettled: false, retiredVersionIds: [] };
+      return this.rejectReviewedVersion(
+        formVersionId,
+        version,
+        supersededNote(newer, decision.notes),
+        `reject version ${version.VersionNumber}, superseded by version ${newer.VersionNumber}`,
+      );
     }
-    if (!isJsonObjectSnapshot(version.DefinitionSnapshot)) {
-      throw unparseableSnapshotError(
-        form.ID,
-        form.Name,
-        `FormVersion ${version.ID} DefinitionSnapshot is not a valid JSON object`,
+    if (!parsePublishedDefinition(version.DefinitionSnapshot)) {
+      LogError(
+        `[FormPublishingEngine] form ${formLabel(form.ID, form.Name)} version ${version.ID} (v${version.VersionNumber}): ` +
+          `approved, but DefinitionSnapshot failed parsePublishedDefinition; settling as Rejected so approval can be requested again.`,
+      );
+      return this.rejectReviewedVersion(
+        formVersionId,
+        version,
+        unparseableSnapshotReviewNote(form.ID, form.Name, decision.notes),
+        `reject version ${version.VersionNumber}, whose snapshot cannot be served`,
       );
     }
     const retiredVersionIds = await this.retire(liveVersions);
+    version.ReviewNotes = decision.notes ? decision.notes.slice(0, REVIEW_NOTES_MAX) : null;
     version.Status = 'Published';
     version.PublishedAt = new Date();
     await saveVersion(version, `publish version ${version.VersionNumber}`, saveAsEngine);
     await this.markFormPublished(form);
     return { formVersionId, outcome: 'Published', alreadySettled: false, retiredVersionIds };
+  }
+
+  /** Settle an `InReview` version as `Rejected` with `notes`, leaving any live version untouched. */
+  private async rejectReviewedVersion(
+    formVersionId: string,
+    version: FormVersionEntityServer,
+    notes: string | null,
+    step: string,
+  ): Promise<FormReviewSettleResult> {
+    version.Status = 'Rejected';
+    version.ReviewNotes = notes;
+    await saveVersion(version, step, saveAsEngine);
+    return { formVersionId, outcome: 'Rejected', alreadySettled: false, retiredVersionIds: [] };
   }
 
   /** One version as a writable server entity, read fresh. */
@@ -578,6 +596,17 @@ function newerLiveVersion(
 
 function supersededNote(newer: FormVersionEntityServer, approverNotes: string | null): string {
   const note = `Approved, but version ${newer.VersionNumber} went live while this one was in review, so this older version was not published.`;
+  return (approverNotes ? `${note} Approver's notes: ${approverNotes}` : note).slice(0, REVIEW_NOTES_MAX);
+}
+
+function unparseableSnapshotReviewNote(
+  formId: string,
+  formName: string | null | undefined,
+  approverNotes: string | null,
+): string {
+  const note =
+    `Approved, but form ${formLabel(formId, formName)} could not be published because its snapshot cannot be served. ` +
+    `Request approval again to publish a fresh snapshot.`;
   return (approverNotes ? `${note} Approver's notes: ${approverNotes}` : note).slice(0, REVIEW_NOTES_MAX);
 }
 
