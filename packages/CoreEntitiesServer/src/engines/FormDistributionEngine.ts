@@ -37,6 +37,7 @@ import {
 } from '@memberjunction/core';
 import { BaseSingleton, GetGlobalObjectStore } from '@memberjunction/global';
 import {
+  defaultSlugSource,
   isOpenToResponses,
   quoteSqlString,
   randomSlugSuffix,
@@ -116,7 +117,11 @@ export interface IssueLinkRequest {
   channelType?: DistributionChannelType;
   /** Display name. Blank or absent: `<form name> — <channel>`. */
   name?: string;
-  /** Preferred slug, which must already be slug-shaped (`slugRefusal`). Absent: derived from the name. Taken: suffixed. */
+  /**
+   * Preferred slug, which must already be slug-shaped (`slugRefusal`). Absent: derived from the
+   * link name, or from the form's name when the link name is a provisional builder placeholder
+   * such as `"Share link"` (bizapps-forms#344). Taken: suffixed.
+   */
   slug?: string;
   /** Response cap; `null` or absent is uncapped. A whole number of at least 1 (the operation checks the wire). */
   maxResponses?: number | null;
@@ -220,7 +225,8 @@ export class FormDistributionEngine extends BaseSingleton<FormDistributionEngine
       link.MaxResponses = request.maxResponses ?? null;
       link.OpenAt = request.openAt ?? null;
       link.CloseAt = request.closeAt ?? null;
-      await saveWithFreeSlug(link, request.slug ?? slugify(name, randomSlugSuffix), provider, user);
+      const preferredSlug = request.slug ?? slugify(defaultSlugSource(name, form.Name), randomSlugSuffix);
+      await saveWithFreeSlug(link, preferredSlug, provider, user);
       return linkOf(link);
     }));
   }

@@ -126,7 +126,7 @@ const COMPONENT_CSS = /* css */ `
 }
 .pw-option-main { display: flex; flex-direction: column; gap: var(--mjf-gap-xs); min-width: 0; flex: 1 1 auto; }
 .pw-option-title { font-weight: 600; color: var(--mj-text-primary); }
-.pw-option-slug { font-family: var(--mj-font-mono, monospace); font-size: var(--mjf-meta); color: var(--mj-text-secondary); }
+.pw-option-slug { font-family: var(--mj-font-family-mono, monospace); font-size: var(--mjf-meta); color: var(--mj-text-secondary); }
 .pw-option-desc { font-size: var(--mjf-meta); color: var(--mj-text-muted); }
 .pw-option-badges { display: flex; flex-wrap: wrap; gap: var(--mjf-gap-xs); justify-content: flex-end; }
 .pw-check { color: var(--mj-brand-primary); }
