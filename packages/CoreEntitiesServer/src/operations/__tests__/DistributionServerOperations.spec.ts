@@ -301,6 +301,23 @@ describe('Forms.IssueDistributionLink', () => {
     expect(rowsOf(db, DISTRIBUTIONS)[0]).toMatchObject({ ChannelType: 'PublicLink', OpenAt: new Date('2026-11-01T09:00:00Z'), CloseAt: null });
   });
 
+  it('derives the slug from the form name when called with the builder provisional name "Share link" (#344)', async () => {
+    const db = world();
+    rowsOf(db, FORMS)[0].Name = 'Software Engineer Application';
+
+    const result = await run(op(), db, { FormID: FORM, Name: 'Share link' });
+
+    expect(result.ResultCode).toBe('SUCCESS');
+    const [row] = rowsOf(db, DISTRIBUTIONS);
+    expect(row).toMatchObject({ Name: 'Share link', Slug: 'software-engineer-application' });
+    expect(result.Output).toEqual({
+      FormDistributionID: row.ID,
+      Slug: 'software-engineer-application',
+      Status: 'Active',
+      RespondentURL: `${PUBLIC_URL}/f/software-engineer-application`,
+    });
+  });
+
   it('refuses an author without Create on Form Distributions with FORBIDDEN', async () => {
     const db = world([], { createLinks: false });
 
