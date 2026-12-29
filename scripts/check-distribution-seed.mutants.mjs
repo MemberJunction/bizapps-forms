@@ -67,7 +67,7 @@
  * CHECK 8 reads each one once more. The spec invokes `runChecks(REPO_ROOT)` ONCE against the real
  * tree and every real-tree case filters that one result (it used to be five calls, 2,075 reads). That
  * is 419 real-tree `.sql` reads per spec run (counted at `readFileSync` on 2026-10-01, across every
- * check, including cases 106–107's direct reads), x 128 mutants — which is where the minutes are.
+ * check, including cases 106–107's direct reads), x 132 mutants — which is where the minutes are.
  * CHECK 8 took a laptop run to 542s on 2026-10-01 with five real-tree calls; collapsing them to one
  * brought the same laptop to 122s for 127 mutants the same day. The runner has not been re-measured
  * since CHECK 7, so the "seven minutes" above is stale in the other direction now — re-measure it. The fixtures are the cheap half: the spec
@@ -147,6 +147,18 @@ const MUTANTS = [
     ['mask/values-keeps-comments-out', 'the values mask blanks comments too, so a comment can never supply an argument value',
         `    const blankBoth = (from, to) => {\n        for (let k = from; k < to; k++) {\n            if (structure[k] === '\\n') continue;\n            structure[k] = ' ';\n            values[k] = ' ';\n        }\n    };`,
         `    const blankBoth = (from, to) => {\n        for (let k = from; k < to; k++) {\n            if (structure[k] === '\\n') continue;\n            structure[k] = ' ';\n        }\n    };`],
+    ['mask/dollar-quote', 'a PostgreSQL dollar-quoted body (`$$ … $$`) is blanked on the structure mask, so an `INSERT INTO __mj.Entity` inside a function body does not invent a seed (#170)',
+        `        } else if (sql[i] === '$') {`,
+        `        } else if (false) {`],
+    ['mask/dollar-quote-named-tag', 'named dollar-quote tags (`$tag$ … $tag$`) are recognised as well as bare `$$`, because `migrations-pg/` uses `$function$`, `$fn$`, `$do$`, `$mj$` and `$vsql$`',
+        `const DOLLAR_QUOTE_OPEN = /\\$(?:[A-Za-z_][A-Za-z0-9_]*)?\\$/y;`,
+        `const DOLLAR_QUOTE_OPEN = /\\$\\$/y;`],
+    ['mask/dollar-quote-unterminated-fails-loud', 'an unterminated dollar-quote opener does not blank to EOF, so a stray `$$` cannot blindfold CHECK 3, CHECK 4 or CHECK 8 for the rest of the file',
+        `                if (close !== -1) {\n                    blankStructureOnly(i + tag.length, close); // delimiters stay, like single quotes\n                    i = close + tag.length;\n                    continue;\n                }`,
+        `                const end = close === -1 ? sql.length : close;\n                blankStructureOnly(i + tag.length, end);\n                i = close === -1 ? sql.length : close + tag.length;\n                continue;`],
+    ['mask/dollar-quote-keeps-values', 'dollar-quoted bodies survive on the values mask (like single-quoted strings), so CHECK 7 still reads `DO $$ … END $$;` references and CHECK 3\'s backstop still counts `DO $mj$` calls in `migrations-pg/`',
+        '                    blankStructureOnly(i + tag.length, close); // delimiters stay, like single quotes',
+        '                    blankBoth(i + tag.length, close);'],
 
     // --- batching and statement scanning ---------------------------------------------------------
     ['scan/go-batches', 'variables are traced PER `GO` batch, so a suffix reused across records cannot let a later binding overwrite an earlier one',

@@ -2279,6 +2279,59 @@ withBareRoot((root) => {
     check('case 139: `.sql` only in a subfolder of `migrations/` fails the same way — the read is not recursive',
         violations.some((v) => /no shipped migration/i.test(v)), JSON.stringify(violations)));
 
+// 140–144. PostgreSQL dollar-quoting in `maskSql` (#170). Dollar-quoted bodies (`$$ … $$` and
+//          `$tag$ … $tag$`) are string literals, like `'…'`: blanked on `structure` so a function
+//          body defining an `INSERT INTO __mj.Entity` cannot invent a seed, and kept intact on
+//          `values` so CHECK 7's reference scan and CHECK 3's backstop keep seeing `DO $$ … END $$;`
+//          and `DO $mj$ … END $mj$;` blocks in `migrations-pg/`. On an unterminated opener, advance
+//          without blanking — the same loud-over-silent trade-off case 22 pins for unbalanced `/*`.
+check(
+    'case 140: an `[Entity]` insert inside a PostgreSQL `$$ … $$` function body seeds nothing — a function definition is not an execution (#170)',
+    findSeededEntityIds(
+        `CREATE FUNCTION f() RETURNS void AS $$ INSERT INTO __mj.Entity ("ID", "Name") VALUES ('${CAPTURED_ENTITY}','x'); $$ LANGUAGE sql;`,
+    ).size === 0,
+    'an invented seed silently licenses every reference to that id; dollar-quoted bodies must be blanked on the structure mask',
+);
+
+check(
+    'case 141: an `[Entity]` insert inside a tagged `$tag$ … $tag$` body seeds nothing (even with nested inner tags), and a seed after its closing tag is still read',
+    (() => {
+        const seeds = findSeededEntityIds(
+            `CREATE FUNCTION f() RETURNS void AS $fn$ SELECT $inner$hi$inner$; INSERT INTO __mj.Entity ("ID", "Name") VALUES ('${CAPTURED_ENTITY}','x'); $fn$ LANGUAGE sql;\n` +
+                `INSERT INTO __mj.Entity ("ID", "Name") VALUES ('${SEEDED_ENTITY}','y');`,
+        );
+        return !seeds.has(CAPTURED_ENTITY) && seeds.has(SEEDED_ENTITY);
+    })(),
+    'migrations-pg/ uses named tags ($function$, $fn$, $do$, $mj$, $vsql$) as well as bare $$',
+);
+
+check(
+    'case 142: an unterminated dollar-quote opener does not blank the rest of the file — loud over silent',
+    findForeignSchemaWrites(
+        'SELECT $$unterminated;\nCREATE VIEW [__mj_BizAppsCommon].[vwX] AS SELECT 1;\n',
+    ).length === 1,
+    'blanking to EOF on an unmatched opener would blindfold CHECK 3, CHECK 4 and CHECK 8 for everything below it',
+);
+
+check(
+    'case 143: dollar-quoted bodies stay intact on `values`, so CHECK 7 still reads `DO $$ … END $$;` references and CHECK 3\'s backstop still counts `DO $mj$` calls',
+    idsIn(
+        `DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM "\${mjSchema}"."EntityField" WHERE "EntityID" = '${CAPTURED_ENTITY}') THEN NULL; END IF; END $$;`,
+    ).includes(CAPTURED_ENTITY) &&
+        countPermissionProcedureMentions(
+            `DO $mj$ BEGIN PERFORM "\${mjSchema}"."spCreateEntityPermission"(NULL); END $mj$;`,
+        ) === 1,
+    'blanking dollar-quoted bodies on `values` would blind CHECK 7 to DO $$ blocks and CHECK 3\'s backstop to DO $mj$ blocks in migrations-pg/',
+);
+
+check(
+    'case 144: an EntityID quoted inside a valid T-SQL description (doubled quotes) is not reported as a reference',
+    idsIn(
+        `EXEC sp_addextendedproperty @name = N'MS_Description', @value = N'See EntityID = ''${CAPTURED_ENTITY}'' for context';`,
+    ).length === 0,
+    'doubled quotes break `\'<uuid>\'` adjacency — only dollar-quoted strings keep single quotes un-doubled on `values`',
+);
+
 if (failures > 0) {
     console.error(`\n${failures} gate self-test(s) failed.`);
     process.exit(1);

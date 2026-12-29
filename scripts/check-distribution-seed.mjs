@@ -607,12 +607,23 @@ const UUID_PATTERN = '[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4
 const UUID_LITERAL = new RegExp(`^N?'(${UUID_PATTERN})'$`);
 
 /**
+ * PostgreSQL dollar-quoted string opener (`$$` or `$tag$`), anchored at `lastIndex`. A valid tag
+ * starts with a letter or underscore (never a digit, so `$1` positional parameters and `${mjSchema}`
+ * Flyway placeholders cannot match).
+ */
+const DOLLAR_QUOTE_OPEN = /\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/y;
+
+/**
  * Two offset-preserving copies of `sql`, both with comment bodies blanked to spaces:
  *
- *   `structure` — string-literal contents blanked too. Statement shape is matched on this, so a
- *                 `--` or a `;` inside a string cannot truncate a statement.
+ *   `structure` — string-literal contents blanked too (both `'…'` and PostgreSQL dollar-quoted
+ *                 `$$ … $$` / `$tag$ … $tag$`). Statement shape is matched on this, so a `--`, a
+ *                 `;`, or a function body's `INSERT INTO __mj.Entity` inside a string literal
+ *                 cannot truncate a statement or invent a seed.
  *   `values`    — string literals intact. Argument text is sliced from this, so a resolved value
- *                 carries its real content and never a comment's.
+ *                 carries its real content and never a comment's — and backstops / reference scans
+ *                 that read `values` still see `DO $$ … END $$;` and `DO $mj$ … END $mj$;` blocks
+ *                 in `migrations-pg/`.
  *
  * Neither is the raw source, and that is the point. Reading argument text off the raw source let a
  * comment ANYWHERE inside a value or an argument list corrupt it — `@CanCreate_x = 1 -- allowed`
@@ -669,6 +680,26 @@ function maskSql(sql) {
             while (j < sql.length && !(sql[j] === "'" && sql[j + 1] !== "'")) j += sql[j] === "'" ? 2 : 1;
             blankStructureOnly(i + 1, j); // quotes stay, so offsets and token shape are preserved
             i = Math.min(j + 1, sql.length);
+        } else if (sql[i] === '$') {
+            // PostgreSQL dollar-quoted string constant (`$$ … $$` or `$tag$ … $tag$`). Blanked on
+            // `structure` only (same as `'…'`): a function body defining an `INSERT INTO __mj.Entity`
+            // cannot invent a seed (#170), while `values` keeps bodies intact so CHECK 7's reference
+            // scan and CHECK 3/5's backstops keep seeing `DO $$ … END $$;` / `DO $mj$ … END $mj$;`
+            // blocks in `migrations-pg/`. On an unterminated opener, advance without blanking — the
+            // same defensive direction as `/* */` above: leaving text visible fails loud rather than
+            // blanking the rest of the file.
+            DOLLAR_QUOTE_OPEN.lastIndex = i;
+            const open = DOLLAR_QUOTE_OPEN.exec(sql);
+            if (open !== null) {
+                const tag = open[0];
+                const close = sql.indexOf(tag, i + tag.length);
+                if (close !== -1) {
+                    blankStructureOnly(i + tag.length, close); // delimiters stay, like single quotes
+                    i = close + tag.length;
+                    continue;
+                }
+            }
+            i++;
         } else {
             i++;
         }
@@ -1719,9 +1750,13 @@ const ENTITY_REFERENCE_SHAPES = [
  *
  * Read off the `values` mask: comments are blanked there, so prose about an id — the provenance note
  * the fixed migration carries, or this file's own examples if they ever moved into SQL — cannot be
- * mistaken for a reference. String BODIES survive, which is the deliberate cost: an id quoted inside
- * a description would read as a reference. That is a false positive in the loud direction, and this
- * file prefers loud. Pure read; exported for the spec.
+ * mistaken for a reference. String BODIES survive, which is the deliberate cost — though narrower
+ * than arbitrary quoted prose: valid T-SQL doubles inner quotes (`@value = N'… EntityID = ''<guid>'' …'`),
+ * which breaks the `'<uuid>'` adjacency every reference shape requires and is therefore not reported.
+ * The reachable false-positive case is a PostgreSQL dollar-quoted body (`$$ … EntityID = '<guid>' … $$`),
+ * where single quotes are not doubled — the same property that keeps this check reading real
+ * `DO $$ … END $$;` blocks in `migrations-pg/`. That is a false positive in the loud direction, and
+ * this file prefers loud. Pure read; exported for the spec.
  */
 export function findEntityIdReferences(sql) {
     const { values } = maskSql(sql);
@@ -1862,8 +1897,9 @@ function checkEntityIdReferences(repoRoot, violations) {
  *   - PG V202608072330 and V202608081200: view-replace blocks, which drop one of this app's views
  *     (`v_target_schema` is the literal `'__mj_BizAppsForms'`) and then try to re-create each
  *     dependent view captured from `pg_depend`, verbatim and in its own schema, warning rather than
- *     failing on any that will not restore. The replacement view is a `$vsql$` literal this check
- *     does read.
+ *     failing on any that will not restore. The replacement view sits inside a `$vw_regen$` /
+ *     `$vsql$` dollar-quoted literal, which `maskSql` blanks on `structure` (same blind spot as
+ *     the other run-time SQL above).
  * And PG `CREATE EXTENSION`, which names no schema. Widen a shape — with a spec case and a mutant —
  * the day one is needed.
  */
