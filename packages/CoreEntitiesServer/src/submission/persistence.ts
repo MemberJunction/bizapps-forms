@@ -50,6 +50,7 @@ import { isTerminalResponseStatus } from './response-status.js';
 import { answersMatchStored } from './answer-sameness.js';
 import { loadStoredAnswerRows } from './resume-snapshot.js';
 import { stampFormDistribution } from './resume-columns.js';
+import { mergeSourceMetadata } from './source-metadata.js';
 import type { ValidatedAnswer } from '@mj-biz-apps/forms-entities';
 import { isGuid } from '../shared/guid.js';
 
@@ -513,21 +514,25 @@ function applyResponseIdentity(
   if (foldId(response.AnonymousSessionID) === '') {
     response.AnonymousSessionID = foldId(inputs.sessionId);
     // WRITE-ONCE TOO, and for a reason that only became visible once a row could outlive its
-    // session (#138). These used to be rewritten on EVERY save, which was harmless while every
-    // save came from the sitting that created the row. After a resume it is not: the owner column
-    // names the first sitting while the metadata would name the second, and `StartedAt` would walk
-    // forward to whenever the respondent came back — so a form's "time to complete" measured the
-    // last sitting rather than the whole fill.
+    // session (#138). `StartedAt` used to be rewritten on EVERY save, which was harmless while
+    // every save came from the sitting that created the row. After a resume it is not: `StartedAt`
+    // would walk forward to whenever the respondent came back — so a form's "time to complete"
+    // measured the last sitting rather than the whole fill.
     //
-    // Stamped inside the SAME guard as the owner, deliberately: "this row has no owner yet" is
-    // exactly "this is the first write", and deriving it twice would be two conditions free to
-    // disagree. The `clientResponseId` proof in `SourceMetadata` stays correct because the widget
-    // adopts the row id on resume, which IS the first sitting's client id.
-    if (inputs.startedAt) {
+    // Guarded on both the owner and `!response.StartedAt`: an owned row keeps the first sitting's
+    // instant (never walking forward on a resumed sitting), and an unowned row that already
+    // recorded one keeps it too.
+    if (inputs.startedAt && !response.StartedAt) {
       response.StartedAt = new Date(inputs.startedAt);
     }
-    response.SourceMetadata = JSON.stringify(inputs.sourceMetadata);
   }
+  // Written on EVERY save, with first-sitting provenance merged forward rather than guarded behind
+  // the write-once owner check above (#192). Holding `SourceMetadata` inside that guard skipped it
+  // on every update of an owned row, so a respondent who autosaved first and hit a knockout screen
+  // later was sealed `Disqualified` without `disqualifiedByScreenId` — losing the only record of
+  // which screen screened them out. Merging keeps first-sitting provenance sticky across updates
+  // and resumed sittings while persisting late-arriving facts like `disqualifiedByScreenId`.
+  response.SourceMetadata = JSON.stringify(mergeSourceMetadata(response.SourceMetadata, inputs.sourceMetadata));
   stampFormDistribution(response, inputs.distributionId);
   // Write-once like the owner: a response attributed to a person stays attributed to them.
   if (inputs.respondentPersonId && !response.RespondentPersonID) {
