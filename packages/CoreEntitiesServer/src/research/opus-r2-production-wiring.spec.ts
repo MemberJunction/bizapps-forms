@@ -28,6 +28,7 @@ import {
   CreateSyntheticIcfTimePollWorkspace,
   toRespondentDefinition,
   validateAnswers,
+  type JSONValue,
   type PublishedFormDefinition,
 } from '@mj-biz-apps/forms-entities';
 import { parsePublishedDefinition } from '../shared/snapshot-parser.js';
@@ -77,7 +78,6 @@ function makeTimePollDefinition(overrides?: Partial<{ allowIfNeeded: boolean; hi
         questions: [
           {
             id: 'q-name',
-            code: 'voter_name',
             prompt: 'Your Name',
             type: 'ShortText',
             isRequired: false,
@@ -86,27 +86,29 @@ function makeTimePollDefinition(overrides?: Partial<{ allowIfNeeded: boolean; hi
           },
           {
             id: 'q-poll',
-            code: 'preferred_slots',
             prompt: pollSpec.Prompt,
             type: 'TimePoll',
             isRequired: true,
             displayOrder: 2,
             options: [],
-            settings: {
-              ...pollSpec.Settings!,
-              allowIfNeeded: overrides?.allowIfNeeded ?? true,
-              hideOtherVotes: overrides?.hideOtherVotes ?? false,
-            },
+            settings: JSON.parse(
+              JSON.stringify({
+                ...pollSpec.Settings!,
+                allowIfNeeded: overrides?.allowIfNeeded ?? true,
+                hideOtherVotes: overrides?.hideOtherVotes ?? false,
+              }),
+            ) as Record<string, JSONValue>,
           },
         ],
       },
     ],
+    endScreens: [],
     automations: [
       {
         id: 'auto-fin-1',
         name: 'Finalize TimePoll',
         targetType: 'Action',
-        actionName: 'Forms: Finalize TimePoll',
+        actionId: '9E42B6D1-5C18-4A0F-9D7E-8A3B1C4F6E21',
         trigger: 'OnFinalize',
         executionMode: 'Sync',
         displayOrder: 1,
@@ -408,8 +410,12 @@ describe('Opus 5.6 Round 2 — Production Wiring Regressions', () => {
       {
         StudyID: 'st-1',
         InterviewID: 'int-err',
+        ExecutionGeneration: 1,
         FormID: 'form-1',
         FormVersionID: 'ver-1',
+        FormDefinition: makeTimePollDefinition(),
+        WriterProvider: {} as DatabaseProviderBase,
+        BudgetRemainingUSD: 5,
         PersonID: 'p-1',
         ArmKey: 'A',
         ModelID: 'm-1',
@@ -454,11 +460,9 @@ describe('Opus 5.6 Round 2 — Production Wiring Regressions', () => {
             if (calls === 3) {
               throw new Error('Upstream LLM rate limit 429');
             }
-            return { Text: `Turn ${calls}`, CostUSD: 0.05, TokenCount: 100 };
+            return { Text: `Turn ${calls}`, AgentRunID: `run-${calls}`, CostUSD: 0.05 };
           }),
         },
-        PublishedDefinition: makeTimePollDefinition(),
-        Provider: {} as DatabaseProviderBase,
       },
       ownerUser,
     );
