@@ -21,6 +21,7 @@ export * from './FormsEngineBase'
 export * from './research'
 // TimePoll ("Find a Time") & Generic Form-Level OnFinalize Lifecycle Hook L0 contracts.
 export * from './time-poll/time-poll'
+export * from './time-poll/calendar-suggestions'
 
 /**
  * Forces the generated entity subclasses to be loaded so their @RegisterClass

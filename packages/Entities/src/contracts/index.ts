@@ -50,9 +50,12 @@ export * from './answer-values';
 export * from './response-reporting';
 export {
   ContainsForbiddenTimePollOverlayKey,
+  FormatTimePollSlotParts,
   NormalizeTimePollQuestionSettings,
   ParseTimePollAnswerToBallot,
   type TimePollQuestionConfig,
   type TimePollSlot,
+  type TimePollSlotHeaderParts,
+  type TimePollViewMode,
   type TimePollVoteChoice,
 } from '../time-poll/time-poll';

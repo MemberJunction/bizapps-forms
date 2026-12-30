@@ -829,3 +829,91 @@
   font-weight: 600;
   color: var(--mjf-page-ink-muted);
 }
+
+
+/* TimePoll ("Find a Time") List | Grid toggle inside the respondent widget */
+.mjf-timepoll__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.mjf-timepoll__toggle {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: var(--mjf-btn-radius, 8px);
+  border: 1px solid var(--mjf-input-border);
+  background: var(--mjf-card-bg);
+  gap: 2px;
+}
+
+.mjf-timepoll__toggle-btn {
+  padding: 0.35rem 0.75rem;
+  border: none;
+  border-radius: calc(var(--mjf-btn-radius, 8px) - 2px);
+  background: transparent;
+  color: var(--mjf-page-ink-soft);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mjf-timepoll__toggle-btn.is-active {
+  background: var(--mjf-accent);
+  color: var(--mjf-on-accent);
+}
+
+.mjf-timepoll__grid-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--mjf-input-border);
+  border-radius: var(--mjf-input-radius, 8px);
+}
+
+.mjf-timepoll__grid {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.mjf-timepoll__corner,
+.mjf-timepoll__row-head,
+.mjf-timepoll__col-head,
+.mjf-timepoll__cell {
+  padding: 0.65rem 0.75rem;
+  border-bottom: 1px solid var(--mjf-input-border);
+  border-right: 1px solid var(--mjf-input-border);
+  text-align: center;
+}
+
+.mjf-timepoll__corner,
+.mjf-timepoll__row-head {
+  text-align: left;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mjf-timepoll__col-day {
+  display: block;
+  font-weight: 700;
+  font-size: 0.875rem;
+}
+
+.mjf-timepoll__col-time {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--mjf-page-ink-soft);
+}
+
+.mjf-timepoll__cell-group {
+  display: inline-flex;
+  gap: 0.35rem;
+}
+
+.mjf-timepoll__cell-btn {
+  padding: 0.35rem 0.55rem;
+  min-height: 2rem;
+  font-size: 0.8rem;
+}

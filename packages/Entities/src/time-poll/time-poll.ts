@@ -610,3 +610,221 @@ export function CreateSyntheticIcfTimePollWorkspace(): SyntheticIcfTimePollWorks
     ],
   };
 }
+
+/** Display mode for the TimePoll workspace and respondent control (`List | Grid`). */
+export type TimePollViewMode = 'list' | 'grid';
+
+/** Parsed day + time header parts for Doodle-style matrix columns. */
+export interface TimePollSlotHeaderParts {
+  DayHeader: string;
+  TimeHeader: string;
+  FullLabel: string;
+  /** Supplementary organizer note if distinct from the formatted timestamp. */
+  Note?: string;
+}
+
+/** One column in the Doodle-style TimePoll matrix/grid view. */
+export interface TimePollGridColumn {
+  SlotID: string;
+  StartUtc: string;
+  EndUtc: string;
+  DurationMinutes: number;
+  Label: string;
+  DayHeader: string;
+  TimeHeader: string;
+  YesCount: number | null;
+  IfNeededCount: number | null;
+  NoCount: number | null;
+  WeightedScore: number | null;
+  MaxVotesPerSlot: number | null;
+  RemainingCapacity: number | null;
+  IsFull: boolean;
+  IsBestSlot: boolean;
+  IsFinalized: boolean;
+  HasPrivateConflict: boolean;
+  ConflictingTitles: readonly string[];
+}
+
+/** One participant row in the Doodle-style TimePoll matrix/grid view. */
+export interface TimePollGridParticipantRow {
+  RowKey: string;
+  Label: string;
+  Initials: string;
+  TimeZone: string | null;
+  CellsBySlot: Record<string, TimePollVoteChoice | null>;
+}
+
+/** Complete privacy-aware L0 projection for the Doodle-style TimePoll matrix/grid view. */
+export interface TimePollGridModel {
+  HiddenByPrivacyPolicy: boolean;
+  TotalParticipants: number | null;
+  RecommendedWinnerSlotID: string | null;
+  Columns: TimePollGridColumn[];
+  ParticipantRows: TimePollGridParticipantRow[];
+}
+
+export interface BuildTimePollGridOptions {
+  IsOrganizer: boolean;
+  VoterTimeZone?: string;
+  FinalizedSlotID?: string | null;
+  ConflictsBySlot?: ReadonlyMap<string, TimePollSlotConflict>;
+}
+
+/**
+ * Formats a `TimePollSlot` into concise Day + Time column headers for the Doodle-style matrix.
+ * Prefers `slot.Label` split on `·` when supplied by the organizer; otherwise formats `StartUtc`
+ * in the viewer's IANA timezone cleanly via `Intl.DateTimeFormat`.
+ */
+export function FormatTimePollSlotParts(
+  slot: Pick<TimePollSlot, 'StartUtc' | 'EndUtc' | 'Label' | 'DurationMinutes'>,
+  timeZone = 'UTC',
+): TimePollSlotHeaderParts {
+  const trimmedLabel = slot.Label?.trim() ?? '';
+  const startDate = new Date(slot.StartUtc);
+  const hasValidStart = !Number.isNaN(startDate.getTime());
+
+  if (!hasValidStart) {
+    return {
+      DayHeader: trimmedLabel || slot.StartUtc,
+      TimeHeader: `${slot.DurationMinutes} min`,
+      FullLabel: trimmedLabel || slot.StartUtc,
+    };
+  }
+
+  const safeTz = resolveSafeTimeZone(timeZone);
+  try {
+    const dayHeader = new Intl.DateTimeFormat('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+      timeZone: safeTz,
+    }).format(startDate);
+    const timeHeader = new Intl.DateTimeFormat('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+      timeZoneName: 'short',
+      timeZone: safeTz,
+    }).format(startDate);
+    const fullLabel = `${dayHeader} · ${timeHeader}`;
+    const note =
+      trimmedLabel && trimmedLabel.toLowerCase() !== fullLabel.toLowerCase() ? trimmedLabel : undefined;
+    return {
+      DayHeader: dayHeader,
+      TimeHeader: timeHeader,
+      FullLabel: fullLabel,
+      Note: note,
+    };
+  } catch {
+    const iso = startDate.toISOString();
+    return {
+      DayHeader: iso.slice(0, 10),
+      TimeHeader: `${iso.slice(11, 16)} UTC`,
+      FullLabel: iso,
+      Note: trimmedLabel || undefined,
+    };
+  }
+}
+
+function resolveSafeTimeZone(timeZone: string | undefined): string {
+  const candidate = timeZone?.trim() || 'UTC';
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: candidate }).format(new Date(0));
+    return candidate;
+  } catch {
+    return 'UTC';
+  }
+}
+
+function computeParticipantInitials(label: string): string {
+  const clean = label.replace(/\([^)]*\)/g, '').trim();
+  const parts = clean.split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase();
+}
+
+/**
+ * Builds the Doodle-style matrix/grid view model from a `TimePollQuestionConfig` and ballots.
+ *
+ * Privacy invariant: when `config.HideOtherVotes && !options.IsOrganizer`, `ParticipantRows` is
+ * strictly empty, `TotalParticipants` is `null`, and per-column counts/best-slot highlights are
+ * redacted so zero other voters or tallies ever reach a non-organizer viewer.
+ */
+export function BuildTimePollGridModel(
+  config: TimePollQuestionConfig,
+  ballots: ReadonlyArray<TimePollBallot>,
+  options: BuildTimePollGridOptions,
+): TimePollGridModel {
+  const tally = AggregateTimePollTally(config, ballots, { IsOrganizer: options.IsOrganizer });
+  const hidden = tally.HiddenByPrivacyPolicy;
+  const displayTz = options.VoterTimeZone || config.OrganizerTimeZone || 'UTC';
+
+  const columns: TimePollGridColumn[] = tally.Slots.map((slotTally) => {
+    const parts = FormatTimePollSlotParts(slotTally, displayTz);
+    const conflict = options.ConflictsBySlot?.get(slotTally.SlotID);
+    const isBest = !hidden && tally.RecommendedWinnerSlotID === slotTally.SlotID;
+    return {
+      SlotID: slotTally.SlotID,
+      StartUtc: slotTally.StartUtc,
+      EndUtc: slotTally.EndUtc,
+      DurationMinutes: slotTally.DurationMinutes,
+      Label: parts.FullLabel,
+      DayHeader: parts.DayHeader,
+      TimeHeader: parts.TimeHeader,
+      YesCount: hidden ? null : slotTally.YesCount,
+      IfNeededCount: hidden ? null : slotTally.IfNeededCount,
+      NoCount: hidden ? null : slotTally.NoCount,
+      WeightedScore: hidden ? null : slotTally.WeightedScore,
+      MaxVotesPerSlot: slotTally.MaxVotesPerSlot,
+      RemainingCapacity: slotTally.RemainingCapacity,
+      IsFull: slotTally.IsFull,
+      IsBestSlot: isBest,
+      IsFinalized: options.FinalizedSlotID === slotTally.SlotID,
+      HasPrivateConflict: conflict?.HasConflict === true,
+      ConflictingTitles: conflict?.ConflictingTitles ?? [],
+    };
+  });
+
+  if (hidden) {
+    return {
+      HiddenByPrivacyPolicy: true,
+      TotalParticipants: null,
+      RecommendedWinnerSlotID: null,
+      Columns: columns,
+      ParticipantRows: [],
+    };
+  }
+
+  const slotIds = config.Slots.map((s) => s.SlotID);
+  const participantRows: TimePollGridParticipantRow[] = ballots.map((ballot, idx) => {
+    const rawLabel =
+      ballot.RespondentLabel?.trim() ||
+      ballot.RespondentEmail?.trim() ||
+      ballot.RespondentID?.trim() ||
+      `Participant ${idx + 1}`;
+    const cellsBySlot: Record<string, TimePollVoteChoice | null> = {};
+    for (const slotId of slotIds) {
+      const vote = ballot.Votes?.[slotId];
+      if (vote === 'Yes' || vote === 'IfNeeded' || vote === 'No') {
+        cellsBySlot[slotId] = vote;
+      } else {
+        cellsBySlot[slotId] = null;
+      }
+    }
+    return {
+      RowKey: ballot.RespondentID?.trim() || ballot.RespondentEmail?.trim() || `participant-${idx + 1}`,
+      Label: rawLabel,
+      Initials: computeParticipantInitials(rawLabel),
+      TimeZone: ballot.RespondentTimeZone?.trim() || null,
+      CellsBySlot: cellsBySlot,
+    };
+  });
+
+  return {
+    HiddenByPrivacyPolicy: false,
+    TotalParticipants: tally.TotalRespondents,
+    RecommendedWinnerSlotID: tally.RecommendedWinnerSlotID,
+    Columns: columns,
+    ParticipantRows: participantRows,
+  };
+}

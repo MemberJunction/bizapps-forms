@@ -87,5 +87,17 @@ export * from './lib/home/widgets';
 export * from './lib/page-widget';
 // Pillar 2 Research & Evaluation Suite (L1/L2 Angular widget, L1R/L2R React parity, L3A Explorer surface).
 export * from './lib/research';
-// TimePoll ("Find a Time") Voter + Organizer Finalize L1/L2 UI widget.
+// TimePoll ("Find a Time") Voter + Organizer Finalize L1/L2 UI widgets & Calendar Suggestions.
 export { TimePollWorkspaceComponent } from './lib/time-poll/time-poll-workspace.component';
+export { TimePollSlotAuthorComponent, TIME_POLL_DURATION_CHOICES } from './lib/time-poll/time-poll-slot-author.component';
+export type { CalendarSuggestionLoader } from './lib/time-poll/time-poll-slot-author.component';
+export {
+  TimePollCalendarSuggestionService,
+  CalendarListSourcesClientOperation,
+  CalendarSuggestTimesClientOperation,
+  InboxGetUnifiedAvailabilityClientOperation,
+  TIME_POLL_CALENDAR_OP_EXECUTOR,
+} from './lib/time-poll/time-poll-calendar-suggestions.service';
+export type { CalendarRemoteOpExecutor } from './lib/time-poll/time-poll-calendar-suggestions.service';
+export { BuildFormTimePollStateFromRows, loadFormTimePollState } from './lib/time-poll/time-poll-responses';
+export type { LoadedFormTimePollState } from './lib/time-poll/time-poll-responses';
