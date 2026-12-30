@@ -434,7 +434,7 @@ describe('Astra Round 1 High & Medium Regressions', () => {
     const orgId = '00000000-0000-4000-8000-000000000099';
     const qId = '33333333-3333-4333-8333-333333333333';
     const state = BuildFormTimePollStateFromRows({
-      form: { ID: 'f1', Name: 'Cross-Tab Poll' },
+      form: { ID: 'f1', Name: 'Cross-Tab Poll', Description: null },
       questions: [
         {
           ID: qId,
@@ -453,28 +453,31 @@ describe('Astra Round 1 High & Medium Regressions', () => {
           ID: 'r-old',
           Status: 'Complete',
           Origin: 'Human',
-          SubmittedAt: '2027-01-02T10:00:00Z',
+          RespondentPerson: null,
+          SubmittedAt: new Date('2027-01-02T10:00:00Z'),
           SourceMetadata: JSON.stringify({ OrganizerUserID: orgId, OrganizerName: 'Claire Dubois' }),
         },
         {
           ID: 'r-new',
           Status: 'Complete',
           Origin: 'Human',
-          SubmittedAt: '2027-01-02T10:00:05Z',
+          RespondentPerson: null,
+          SubmittedAt: new Date('2027-01-02T10:00:05Z'),
           SourceMetadata: JSON.stringify({ OrganizerUserID: orgId, OrganizerName: 'Claire Dubois' }),
         },
         {
           ID: 'r-partial-orphan',
           Status: 'Partial',
           Origin: 'Human',
+          RespondentPerson: null,
           SubmittedAt: null,
           SourceMetadata: JSON.stringify({ OrganizerUserID: orgId, OrganizerName: 'Claire Dubois' }),
         },
       ],
       answers: [
-        { ResponseID: 'r-old', QuestionID: qId, JSONValue: JSON.stringify({ RespondentTimeZone: 'UTC', Votes: { s1: 'Maybe' } }) },
-        { ResponseID: 'r-new', QuestionID: qId, JSONValue: JSON.stringify({ RespondentTimeZone: 'UTC', Votes: { s1: 'Yes' } }) },
-        { ResponseID: 'r-partial-orphan', QuestionID: qId, JSONValue: JSON.stringify({ RespondentTimeZone: 'UTC', Votes: { s1: 'No' } }) },
+        { ResponseID: 'r-old', QuestionID: qId, TextValue: null, JSONValue: JSON.stringify({ RespondentTimeZone: 'UTC', Votes: { s1: 'Maybe' } }) },
+        { ResponseID: 'r-new', QuestionID: qId, TextValue: null, JSONValue: JSON.stringify({ RespondentTimeZone: 'UTC', Votes: { s1: 'Yes' } }) },
+        { ResponseID: 'r-partial-orphan', QuestionID: qId, TextValue: null, JSONValue: JSON.stringify({ RespondentTimeZone: 'UTC', Votes: { s1: 'No' } }) },
       ],
       finalizeRuns: [],
       currentUserId: orgId,
