@@ -48,7 +48,7 @@ import { requireServerEntity, saveFailure } from './engine-guards.js';
 type Step = mjBizAppsFormsFormAutomationEntity;
 type Binding = mjBizAppsFormsFormEntityBindingEntity;
 
-const TRIGGERS = ['OnComplete', 'OnCompleteOrPartial', 'OnPartial'] as const;
+const TRIGGERS = ['OnComplete', 'OnCompleteOrPartial', 'OnPartial', 'OnFinalize'] as const;
 const EXECUTION_MODES = ['Sync', 'Async'] as const;
 const TARGET_TYPES = ['Action', 'Agent', 'EntityBinding'] as const;
 const BINDING_STATUSES = ['Active', 'Disabled'] as const;

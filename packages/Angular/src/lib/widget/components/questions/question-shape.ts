@@ -40,6 +40,7 @@ export function questionShape(type: FormQuestionType): QuestionShape {
     case 'Doodle':
       return 'group';
     case 'Matrix':
+    case 'TimePoll':
       return 'grid';
     case 'Address':
     case 'ContactInfo':

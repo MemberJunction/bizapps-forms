@@ -1081,7 +1081,7 @@ export interface FormsAutomationFields {
     /** The `MJ: AI Agents` row to run. Required when TargetType is Agent. */
     AgentID?: string | null;
     /** Which submissions fire it (the `FormAutomation.Trigger` CHECK values). Default on create: OnComplete. */
-    Trigger?: 'OnComplete' | 'OnCompleteOrPartial' | 'OnPartial';
+    Trigger?: 'OnComplete' | 'OnCompleteOrPartial' | 'OnFinalize' | 'OnPartial';
     /** Sequential (Sync) steps always run before background (Async) ones. Default on create: Sync. */
     ExecutionMode?: 'Sync' | 'Async';
     /** JSON text of a ConditionalRule gating the step. `null` clears it (always runs). */
@@ -1806,7 +1806,7 @@ export class FormsSaveAutomationOperation extends BaseRemotableOperation<FormsSa
     public readonly ExecutionMode = 'Sync' as const;
     public readonly RequiredScope = "forms:write";
     public readonly RequiresSystemUser = false;
-    public readonly ContractFingerprint = "ro_fp_db72bffead25a795";
+    public readonly ContractFingerprint = "ro_fp_9e03b4cd00d9c144";
 }
 
 // ============================================================

@@ -461,7 +461,7 @@ describe('FormsOverviewWidgetComponent', () => {
     });
     expect(provider.CapturedParams[1]).toMatchObject({
       EntityName: FORMS_ENTITY.FormResponse,
-      ExtraFilter: "Status = 'Complete'",
+      ExtraFilter: "Status = 'Complete' AND Origin = 'Human'",
       Fields: ['ID', 'FormID', 'Status'],
       ResultType: 'simple',
     });

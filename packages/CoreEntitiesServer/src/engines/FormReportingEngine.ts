@@ -310,7 +310,7 @@ function responseDetailReads(responseId: string): RunViewParams[] {
   return [
     {
       EntityName: FORMS_ENTITY.FormResponse,
-      ExtraFilter: `ID=${quoteSqlString(responseId)}`,
+      ExtraFilter: `ID=${quoteSqlString(responseId)} AND Origin='Human'`,
       Fields: ['ID', 'FormID', 'FormVersionID', 'Status', 'StartedAt', 'SubmittedAt', 'RespondentPersonID', 'RespondentPerson'],
       ResultType: 'simple',
     },
@@ -391,7 +391,7 @@ function validateListRequest(request: ResponseListRequest): ValidListRequest {
 }
 
 function responseListFilter(listing: ValidListRequest, provider: DatabaseProviderBase, user: UserInfo): string {
-  const clauses = [`FormID=${quoteSqlString(listing.formId)}`];
+  const clauses = [`FormID=${quoteSqlString(listing.formId)}`, `Origin='Human'`];
   if (listing.formVersionId) {
     clauses.push(`FormVersionID=${quoteSqlString(listing.formVersionId)}`);
   }

@@ -35,7 +35,7 @@ function chunkFormIds(formIds: readonly string[]): string[][] {
 export function completeResponseCountQueries(formIds: readonly string[]): RunViewParams[] {
   return chunkFormIds(formIds).map((ids) => ({
     EntityName: FORMS_ENTITY.FormResponse,
-    ExtraFilter: `Status='Complete'`,
+    ExtraFilter: `Status='Complete' AND Origin='Human'`,
     ResultType: 'count_only',
     Aggregates: ids.map((id) => ({
       expression: `COUNT(CASE WHEN FormID=${quoteSqlString(id)} THEN 1 END)`,

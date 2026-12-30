@@ -113,7 +113,7 @@ describe('readInsightAnswers', () => {
 
     const filter = String(reads[0].ExtraFilter);
     expect(filter).toBe(
-      `QuestionID IN ('${QUESTION}') AND ResponseID IN (SELECT ID FROM [__mj_BizAppsForms].[vwFormResponses] WHERE FormID='${SCOPE.formId}' AND Status='Complete' AND FormVersionID='0f0f0f0f-0000-4000-8000-000000000002')`,
+      `QuestionID IN ('${QUESTION}') AND ResponseID IN (SELECT ID FROM [__mj_BizAppsForms].[vwFormResponses] WHERE FormID='${SCOPE.formId}' AND Status='Complete' AND Origin='Human' AND FormVersionID='0f0f0f0f-0000-4000-8000-000000000002')`,
     );
   });
 

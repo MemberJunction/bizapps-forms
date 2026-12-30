@@ -28,6 +28,7 @@ import { isAnswerSupplied } from './conditional-rule';
 import type { AnswerValue } from './conditional-rule';
 import { ADDRESS_FIELDS, CONTACT_INFO_FIELDS, matrixAxisOf, questionTypeBehavior } from './question-types';
 import type { FormQuestionType, MatrixAxis } from './question-types';
+import { ContainsForbiddenTimePollOverlayKey, NormalizeTimePollQuestionSettings } from '../time-poll/time-poll';
 import type { JSONValue } from './json-value';
 
 /**
@@ -231,9 +232,56 @@ export function validateAnswerFormat(
       return validateContactInfo(value);
     case 'Matrix':
       return validateMatrix(question, value);
+    case 'TimePoll':
+      return validateTimePollVotes(question, value);
     default:
       return undefined;
   }
+}
+
+function validateTimePollVotes(question: AnswerFormatQuestion, value: AnswerValue): string | undefined {
+  if (value === null || value === undefined || typeof value !== 'object' || Array.isArray(value)) {
+    return 'Select availability for at least one candidate time slot.';
+  }
+  const forbiddenHit = ContainsForbiddenTimePollOverlayKey(value);
+  if (forbiddenHit) {
+    return `Private calendar overlay field '${forbiddenHit}' cannot be saved in a TimePoll answer.`;
+  }
+
+  const obj = value as Record<string, unknown>;
+  const hasNestedVotes = obj['Votes'] !== undefined;
+  const rawVotes = hasNestedVotes ? obj['Votes'] : obj;
+  if (!rawVotes || typeof rawVotes !== 'object' || Array.isArray(rawVotes)) {
+    return 'Select availability for at least one candidate time slot.';
+  }
+
+  const config = NormalizeTimePollQuestionSettings(question.settings as Record<string, unknown> | undefined);
+  const allowedSlotIds = config ? new Set(config.Slots.map((s) => s.SlotID)) : null;
+  const allowIfNeeded = config ? config.AllowIfNeeded : true;
+
+  let voteCount = 0;
+  for (const [k, v] of Object.entries(rawVotes as Record<string, unknown>)) {
+    if (!hasNestedVotes && (k === 'RespondentTimeZone' || k === 'SubmittedAtUtc')) {
+      continue;
+    }
+    if (v === '') {
+      continue;
+    }
+    if (v !== 'Yes' && v !== 'IfNeeded' && v !== 'No') {
+      return 'Each TimePoll slot vote must be Yes, IfNeeded, or No.';
+    }
+    if (allowedSlotIds && !allowedSlotIds.has(k)) {
+      return `Unknown TimePoll slot '${k}'.`;
+    }
+    if (v === 'IfNeeded' && !allowIfNeeded) {
+      return "Vote choice 'IfNeeded' is disabled for this TimePoll.";
+    }
+    voteCount += 1;
+  }
+  if (voteCount === 0) {
+    return 'Select availability for at least one candidate time slot.';
+  }
+  return undefined;
 }
 
 /**

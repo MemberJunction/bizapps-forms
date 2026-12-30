@@ -320,6 +320,7 @@ describe('toRespondentDefinition — question settings', () => {
       Website: ['placeholder'],
       Date: ['placeholder'],
       Time: ['placeholder'],
+      TimePoll: ['slots', 'organizerTimeZone', 'durationMinutes', 'allowIfNeeded', 'hideOtherVotes', 'maxVotesPerSlot'],
       Number: ['placeholder'],
       LongText: ['placeholder', 'rows'],
       Rating: ['max'],

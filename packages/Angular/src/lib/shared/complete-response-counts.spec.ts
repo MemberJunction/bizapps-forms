@@ -33,7 +33,7 @@ describe('completeResponseCountQueries', () => {
   it('counts Complete responses only, server-side, returning no rows', () => {
     const [query] = completeResponseCountQueries(['f1']);
     expect(query.EntityName).toBe(FORMS_ENTITY.FormResponse);
-    expect(query.ExtraFilter).toBe(`Status='Complete'`);
+    expect(query.ExtraFilter).toBe(`Status='Complete' AND Origin='Human'`);
     expect(query.ResultType).toBe('count_only');
   });
 

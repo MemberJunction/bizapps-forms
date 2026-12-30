@@ -154,7 +154,7 @@ export interface PublishedFormPage {
 export type FormAutomationTargetType = 'Action' | 'Agent' | 'EntityBinding';
 
 /** Which save fires an automation. `OnComplete` is the default — partial saves fire nothing. */
-export type FormAutomationTrigger = 'OnComplete' | 'OnPartial' | 'OnCompleteOrPartial';
+export type FormAutomationTrigger = 'OnComplete' | 'OnPartial' | 'OnCompleteOrPartial' | 'OnFinalize';
 
 /**
  * How an automation is sequenced against the OTHER automations on the same response.

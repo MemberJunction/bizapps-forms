@@ -14,6 +14,7 @@ import type { ActionDataProvider } from '@mj-biz-apps/forms-core-entities-server
 class FakeEntity {
   ID = '';
   FormID = 'form-1';
+  Origin = 'Human';
   Settings: string | null = null;
   async Load(id: string): Promise<boolean> {
     this.ID = id;

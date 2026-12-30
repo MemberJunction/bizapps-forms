@@ -217,6 +217,7 @@ describe('every answer the widget builds is in the shape the server accepts', ()
     Legal: true,
     Date: '2026-10-13',
     Time: '14:30',
+    TimePoll: { 'slot-1': 'Yes' },
     Address: { line1: '1 Main Street', city: 'Springfield', country: 'US' },
     ContactInfo: { firstName: 'Ada', email: 'ada@example.com' },
     FileUpload: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',

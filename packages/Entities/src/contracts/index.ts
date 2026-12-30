@@ -48,3 +48,11 @@ export * from './response-outcome';
 export * from './rule-sources';
 export * from './answer-values';
 export * from './response-reporting';
+export {
+  ContainsForbiddenTimePollOverlayKey,
+  NormalizeTimePollQuestionSettings,
+  ParseTimePollAnswerToBallot,
+  type TimePollQuestionConfig,
+  type TimePollSlot,
+  type TimePollVoteChoice,
+} from '../time-poll/time-poll';

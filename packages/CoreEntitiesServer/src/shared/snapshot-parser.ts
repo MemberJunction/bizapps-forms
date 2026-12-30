@@ -298,7 +298,9 @@ function parseTargetType(value: JSONValue | undefined): FormAutomationTargetType
 }
 
 function parseTrigger(value: JSONValue | undefined): FormAutomationTrigger | undefined {
-  return value === 'OnComplete' || value === 'OnPartial' || value === 'OnCompleteOrPartial' ? value : undefined;
+  return value === 'OnComplete' || value === 'OnPartial' || value === 'OnCompleteOrPartial' || value === 'OnFinalize'
+    ? value
+    : undefined;
 }
 
 function parseExecutionMode(value: JSONValue | undefined): FormAutomationExecutionMode | undefined {

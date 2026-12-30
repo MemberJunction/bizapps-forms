@@ -28,9 +28,14 @@ import { BaseAction } from '@memberjunction/actions';
 import type { ActionResultSimple, RunActionParams } from '@memberjunction/actions-base';
 import { RegisterClass } from '@memberjunction/global';
 import type { UserInfo } from '@memberjunction/core';
-import { mjBizAppsFormsFormResponseAnswerEntity, type FormQuestionType } from '@mj-biz-apps/forms-entities';
+import {
+  FilterUnboundQuestionIDs,
+  mjBizAppsFormsFormResponseAnswerEntity,
+  type FormQuestionType,
+} from '@mj-biz-apps/forms-entities';
 import { getStringParam, setOutputParam } from '../shared/action-params';
 import {
+  AssertHumanOriginForBusinessPath,
   type ActionDataProvider,
   type AnswerWithType,
   loadFormResponseContext,
@@ -53,9 +58,21 @@ const ANALYZABLE_TYPES: ReadonlySet<FormQuestionType> = new Set<FormQuestionType
 /** Test seam: default runs the named MJ AI Prompt; specs inject a stub. */
 let analyzerModel: ResponseAnalyzerModel = new AIPromptResponseAnalyzerModel();
 
+/** Optional resolver returning QuestionIDs covered by FormRubric bindings (skipped before model dispatch, spec §3.3.2). */
+let rubricCoveredQuestionsResolver:
+  | ((formId: string, formVersionId: string) => Promise<string[]>)
+  | null = null;
+
 /** Override the analyzer model (unit tests inject a stub returning canned analysis). */
 export function setResponseAnalyzerModel(model: ResponseAnalyzerModel): void {
   analyzerModel = model;
+}
+
+/** Configure the rubric-covered question resolver so legacy analysis skips rubric-bound questions. */
+export function setRubricCoveredQuestionsResolver(
+  resolver: ((formId: string, formVersionId: string) => Promise<string[]>) | null,
+): void {
+  rubricCoveredQuestionsResolver = resolver;
 }
 
 /** One free-text answer selected for analysis, kept alongside its source context row. */
@@ -81,8 +98,27 @@ export class AnalyzeWrittenResponsesAction extends BaseAction {
       return fail(`Could not load FormResponse '${responseId}': ${loaded.error}`, 'RESPONSE_LOAD_FAILED');
     }
     const ctx = loaded.context;
+    const origin = (ctx.response as unknown as { Origin?: string }).Origin ?? 'Human';
+    try {
+      AssertHumanOriginForBusinessPath(origin, 'Forms: Analyze Written Responses');
+    } catch (error) {
+      return fail(error instanceof Error ? error.message : String(error), 'SIMULATED_ORIGIN_REFUSED');
+    }
 
-    const selected = selectFreeTextAnswers(ctx.answers);
+    const formVersionId = String(
+      (ctx.response as unknown as { FormVersionID?: string }).FormVersionID ?? '',
+    );
+    const rubricBoundIds = rubricCoveredQuestionsResolver
+      ? await rubricCoveredQuestionsResolver(ctx.form.ID, formVersionId)
+      : [];
+    const unboundQuestionIds = new Set(
+      FilterUnboundQuestionIDs(
+        ctx.answers.map((a) => a.questionId),
+        rubricBoundIds,
+      ),
+    );
+    const eligibleAnswers = ctx.answers.filter((a) => unboundQuestionIds.has(a.questionId));
+    const selected = selectFreeTextAnswers(eligibleAnswers);
     if (selected.length === 0) {
       setOutputParam(params, 'AnalyzedCount', 0);
       setOutputParam(params, 'SkippedCount', ctx.answers.length);

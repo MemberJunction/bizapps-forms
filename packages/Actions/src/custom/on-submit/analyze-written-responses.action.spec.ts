@@ -55,6 +55,7 @@ class FakeAnswerEntity {
 class FakeEntity {
   ID = '';
   FormID = 'form-1';
+  Origin = 'Human';
   Name = 'Feedback Form';
   async Load(id: string): Promise<boolean> {
     this.ID = id;

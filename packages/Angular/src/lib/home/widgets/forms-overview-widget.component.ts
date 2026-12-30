@@ -747,7 +747,7 @@ export class FormsOverviewWidgetComponent
     };
     const responsesQuery: RunViewParams = {
       EntityName: FORMS_ENTITY.FormResponse,
-      ExtraFilter: "Status = 'Complete'",
+      ExtraFilter: "Status = 'Complete' AND Origin = 'Human'",
       Fields: ['ID', 'FormID', 'Status'],
       ResultType: 'simple',
     };

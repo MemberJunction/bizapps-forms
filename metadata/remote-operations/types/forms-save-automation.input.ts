@@ -24,7 +24,7 @@ export interface FormsAutomationFields {
     /** The `MJ: AI Agents` row to run. Required when TargetType is Agent. */
     AgentID?: string | null;
     /** Which submissions fire it (the `FormAutomation.Trigger` CHECK values). Default on create: OnComplete. */
-    Trigger?: 'OnComplete' | 'OnCompleteOrPartial' | 'OnPartial';
+    Trigger?: 'OnComplete' | 'OnCompleteOrPartial' | 'OnFinalize' | 'OnPartial';
     /** Sequential (Sync) steps always run before background (Async) ones. Default on create: Sync. */
     ExecutionMode?: 'Sync' | 'Async';
     /** JSON text of a ConditionalRule gating the step. `null` clears it (always runs). */

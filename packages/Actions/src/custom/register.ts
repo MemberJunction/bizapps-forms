@@ -27,6 +27,8 @@ import { UpsertRespondentPersonAction } from './on-submit/upsert-respondent-pers
 import { SendConfirmationEmailAction } from './on-submit/send-confirmation-email.action';
 import { CreateFollowupTaskAction } from './on-submit/create-followup-task.action';
 import { AnalyzeWrittenResponsesAction } from './on-submit/analyze-written-responses.action';
+import { ScoreResponseWithRubricsAction } from './on-submit/score-response-with-rubrics.action';
+import { FinalizeTimePollAction } from './finalize/finalize-time-poll.action';
 import { GenerateFormFromBriefAction } from './authoring/generate-form.action';
 import { CreateFormFromTemplateAction } from './templates/create-form-from-template.action';
 import { SettlePublishReviewAction } from './review/settle-publish-review.action';
@@ -37,13 +39,28 @@ export {
   SendConfirmationEmailAction,
   CreateFollowupTaskAction,
   AnalyzeWrittenResponsesAction,
+  ScoreResponseWithRubricsAction,
+  FinalizeTimePollAction,
   GenerateFormFromBriefAction,
   CreateFormFromTemplateAction,
   SettlePublishReviewAction,
 };
 export {
   setResponseAnalyzerModel,
+  setRubricCoveredQuestionsResolver,
 } from './on-submit/analyze-written-responses.action';
+export {
+  setFormsRubricCoreBridge,
+  setFormsRubricBindingLoader,
+  type FormRubricBindingLoader,
+} from './on-submit/score-response-with-rubrics.action';
+export {
+  setTimePollCalendarBridge,
+  setTimePollInviteBridge,
+  setTimePollFinalizeLockStore,
+  type ITimePollCalendarBridge,
+  type ITimePollInviteBridge,
+} from './finalize/finalize-time-poll.action';
 export {
   AIPromptResponseAnalyzerModel,
   RESPONSE_ANALYZER_PROMPT_NAME,
@@ -87,6 +104,8 @@ const FORMS_ACTION_CLASSES = [
   SendConfirmationEmailAction,
   CreateFollowupTaskAction,
   AnalyzeWrittenResponsesAction,
+  ScoreResponseWithRubricsAction,
+  FinalizeTimePollAction,
   GenerateFormFromBriefAction,
   CreateFormFromTemplateAction,
   BindResponseToEntityAction,

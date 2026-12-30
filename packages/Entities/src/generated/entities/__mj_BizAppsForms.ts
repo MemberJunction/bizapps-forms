@@ -6,16 +6,29 @@ import type {
   mjBizAppsFormsFormAutomationRunEntityType,
   mjBizAppsFormsFormAutomationEntityType,
   mjBizAppsFormsFormCategoryEntityType,
+  mjBizAppsFormsFormCohortBatchEntityType,
+  mjBizAppsFormsFormCohortMemberEntityType,
   mjBizAppsFormsFormDistributionRecipientEntityType,
   mjBizAppsFormsFormDistributionEntityType,
   mjBizAppsFormsFormEntityBindingRecordEntityType,
   mjBizAppsFormsFormEntityBindingEntityType,
+  mjBizAppsFormsFormExperimentEntityType,
+  mjBizAppsFormsFormFinalizeRunEntityType,
+  mjBizAppsFormsFormInterviewEntityType,
   mjBizAppsFormsFormPageEntityType,
   mjBizAppsFormsFormQuestionOptionEntityType,
   mjBizAppsFormsFormQuestionEntityType,
+  mjBizAppsFormsFormRenderProofEntityType,
   mjBizAppsFormsFormResponseAnswerEntityType,
   mjBizAppsFormsFormResponseEntityType,
+  mjBizAppsFormsFormRubricEntityType,
+  mjBizAppsFormsFormScoreJobEntityType,
   mjBizAppsFormsFormScreenEntityType,
+  mjBizAppsFormsFormStudyEntityType,
+  mjBizAppsFormsFormStudyAnalysisEntityType,
+  mjBizAppsFormsFormStudyArmEntityType,
+  mjBizAppsFormsFormStudyCalibrationEntityType,
+  mjBizAppsFormsFormStudyParticipantEntityType,
   mjBizAppsFormsFormStyleEntityType,
   mjBizAppsFormsFormUploadEntityType,
   mjBizAppsFormsFormVersionEntityType,
@@ -50,6 +63,52 @@ export class mjBizAppsFormsFormAutomationEventEntity extends BaseEntity<mjBizApp
         const compositeKey: CompositeKey = new CompositeKey();
         compositeKey.KeyValuePairs.push({ FieldName: 'ID', Value: ID });
         return await super.InnerLoad(compositeKey, EntityRelationshipsToLoad);
+    }
+
+    /**
+    * Validate() method override for MJ_BizApps_Forms: Form Automation Events entity. This is an auto-generated method that invokes the generated validators for this entity for the following fields:
+    * * Table-Level: A partial save key is required when the trigger is set to 'OnPartial', and must be empty when the trigger is set to 'OnComplete'.
+    * @public
+    * @method
+    * @override
+    */
+    public override Validate(): ValidationResult {
+        const result = super.Validate();
+        this.ValidatePartialSaveKeyComparedToTrigger(result);
+        result.Success = result.Success && (result.Errors.length === 0);
+
+        return result;
+    }
+
+    /**
+    * A partial save key is required when the trigger is set to 'OnPartial', and must be empty when the trigger is set to 'OnComplete'.
+    * @param result - the ValidationResult object to add any errors or warnings to
+    * @public
+    * @method
+    */
+    public ValidatePartialSaveKeyComparedToTrigger(result: ValidationResult) {
+    	if (this.Trigger === 'OnPartial' && this.PartialSaveKey == null) {
+    		result.Errors.push(new ValidationErrorInfo(
+    			"PartialSaveKey",
+    			"Partial save key is required when Trigger is 'OnPartial'.",
+    			this.PartialSaveKey,
+    			ValidationErrorType.Failure
+    		));
+    	} else if (this.Trigger === 'OnComplete' && this.PartialSaveKey != null) {
+    		result.Errors.push(new ValidationErrorInfo(
+    			"PartialSaveKey",
+    			"Partial save key must be empty when Trigger is 'OnComplete'.",
+    			this.PartialSaveKey,
+    			ValidationErrorType.Failure
+    		));
+    	} else if (this.Trigger !== 'OnPartial' && this.Trigger !== 'OnComplete') {
+    		result.Errors.push(new ValidationErrorInfo(
+    			"Trigger",
+    			"Trigger must be either 'OnPartial' or 'OnComplete'.",
+    			this.Trigger,
+    			ValidationErrorType.Failure
+    		));
+    	}
     }
 
     /**
@@ -720,13 +779,14 @@ export class mjBizAppsFormsFormAutomationEntity extends BaseEntity<mjBizAppsForm
     * * Possible Values 
     *   * OnComplete
     *   * OnCompleteOrPartial
+    *   * OnFinalize
     *   * OnPartial
     * * Description: Which save fires this automation: a completed submission, a partial autosave, or both
     */
-    get Trigger(): 'OnComplete' | 'OnCompleteOrPartial' | 'OnPartial' {
+    get Trigger(): 'OnComplete' | 'OnCompleteOrPartial' | 'OnFinalize' | 'OnPartial' {
         return this.Get('Trigger');
     }
-    set Trigger(value: 'OnComplete' | 'OnCompleteOrPartial' | 'OnPartial') {
+    set Trigger(value: 'OnComplete' | 'OnCompleteOrPartial' | 'OnFinalize' | 'OnPartial') {
         this.Set('Trigger', value);
     }
 
@@ -1082,6 +1142,379 @@ export class mjBizAppsFormsFormCategoryEntity extends BaseEntity<mjBizAppsFormsF
     */
     get ParentIDChildCount(): number | null {
         return this.Get('ParentIDChildCount');
+    }
+}
+
+
+/**
+ * MJ_BizApps_Forms: Form Cohort Batches - strongly typed entity sub-class
+ * * Schema: __mj_BizAppsForms
+ * * Base Table: FormCohortBatch
+ * * Base View: vwFormCohortBatches
+ * * @description Cohort uniqueness scoring batch strictly partitioned by Human vs Simulated Origin
+ * * Primary Key: ID
+ * @extends {BaseEntity}
+ * @class
+ * @public
+ */
+@RegisterClass(BaseEntity, 'MJ_BizApps_Forms: Form Cohort Batches')
+export class mjBizAppsFormsFormCohortBatchEntity extends BaseEntity<mjBizAppsFormsFormCohortBatchEntityType> {
+    /**
+    * Loads the MJ_BizApps_Forms: Form Cohort Batches record from the database
+    * @param ID: string - primary key value to load the MJ_BizApps_Forms: Form Cohort Batches record.
+    * @param EntityRelationshipsToLoad - (optional) the relationships to load
+    * @returns {Promise<boolean>} - true if successful, false otherwise
+    * @public
+    * @async
+    * @memberof mjBizAppsFormsFormCohortBatchEntity
+    * @method
+    * @override
+    */
+    public async Load(ID: string, EntityRelationshipsToLoad?: string[]) : Promise<boolean> {
+        const compositeKey: CompositeKey = new CompositeKey();
+        compositeKey.KeyValuePairs.push({ FieldName: 'ID', Value: ID });
+        return await super.InnerLoad(compositeKey, EntityRelationshipsToLoad);
+    }
+
+    /**
+    * * Field Name: ID
+    * * Display Name: ID
+    * * SQL Data Type: uniqueidentifier
+    * * Default Value: newsequentialid()
+    */
+    get ID(): string {
+        return this.Get('ID');
+    }
+    set ID(value: string) {
+        this.Set('ID', value);
+    }
+
+    /**
+    * * Field Name: FormID
+    * * Display Name: Form ID
+    * * SQL Data Type: uniqueidentifier
+    * * Related Entity/Foreign Key: MJ_BizApps_Forms: Forms (vwForms.ID)
+    */
+    get FormID(): string {
+        return this.Get('FormID');
+    }
+    set FormID(value: string) {
+        this.Set('FormID', value);
+    }
+
+    /**
+    * * Field Name: FormRubricID
+    * * Display Name: Form Rubric ID
+    * * SQL Data Type: uniqueidentifier
+    * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Rubrics (vwFormRubrics.ID)
+    */
+    get FormRubricID(): string {
+        return this.Get('FormRubricID');
+    }
+    set FormRubricID(value: string) {
+        this.Set('FormRubricID', value);
+    }
+
+    /**
+    * * Field Name: OriginPartition
+    * * Display Name: Origin Partition
+    * * SQL Data Type: nvarchar(20)
+    * * Default Value: Human
+    * * Value List Type: List
+    * * Possible Values 
+    *   * Human
+    *   * Simulated
+    */
+    get OriginPartition(): 'Human' | 'Simulated' {
+        return this.Get('OriginPartition');
+    }
+    set OriginPartition(value: 'Human' | 'Simulated') {
+        this.Set('OriginPartition', value);
+    }
+
+    /**
+    * * Field Name: Status
+    * * Display Name: Status
+    * * SQL Data Type: nvarchar(30)
+    * * Default Value: Pending
+    * * Value List Type: List
+    * * Possible Values 
+    *   * Completed
+    *   * Failed
+    *   * Pending
+    *   * Running
+    */
+    get Status(): 'Completed' | 'Failed' | 'Pending' | 'Running' {
+        return this.Get('Status');
+    }
+    set Status(value: 'Completed' | 'Failed' | 'Pending' | 'Running') {
+        this.Set('Status', value);
+    }
+
+    /**
+    * * Field Name: MemberCount
+    * * Display Name: Member Count
+    * * SQL Data Type: int
+    * * Default Value: 0
+    */
+    get MemberCount(): number {
+        return this.Get('MemberCount');
+    }
+    set MemberCount(value: number) {
+        this.Set('MemberCount', value);
+    }
+
+    /**
+    * * Field Name: PairwiseComparisonsRun
+    * * Display Name: Pairwise Comparisons Run
+    * * SQL Data Type: int
+    * * Default Value: 0
+    */
+    get PairwiseComparisonsRun(): number {
+        return this.Get('PairwiseComparisonsRun');
+    }
+    set PairwiseComparisonsRun(value: number) {
+        this.Set('PairwiseComparisonsRun', value);
+    }
+
+    /**
+    * * Field Name: CacheHits
+    * * Display Name: Cache Hits
+    * * SQL Data Type: int
+    * * Default Value: 0
+    */
+    get CacheHits(): number {
+        return this.Get('CacheHits');
+    }
+    set CacheHits(value: number) {
+        this.Set('CacheHits', value);
+    }
+
+    /**
+    * * Field Name: SummaryJSON
+    * * Display Name: Summary JSON
+    * * SQL Data Type: nvarchar(MAX)
+    */
+    get SummaryJSON(): string | null {
+        return this.Get('SummaryJSON');
+    }
+    set SummaryJSON(value: string | null) {
+        this.Set('SummaryJSON', value);
+    }
+
+    /**
+    * * Field Name: CompletedAt
+    * * Display Name: Completed At
+    * * SQL Data Type: datetimeoffset
+    */
+    get CompletedAt(): Date | null {
+        return this.Get('CompletedAt');
+    }
+    set CompletedAt(value: Date | null) {
+        this.Set('CompletedAt', value);
+    }
+
+    /**
+    * * Field Name: __mj_CreatedAt
+    * * Display Name: Created At
+    * * SQL Data Type: datetimeoffset
+    * * Default Value: getutcdate()
+    */
+    get __mj_CreatedAt(): Date {
+        return this.Get('__mj_CreatedAt');
+    }
+
+    /**
+    * * Field Name: __mj_UpdatedAt
+    * * Display Name: Updated At
+    * * SQL Data Type: datetimeoffset
+    * * Default Value: getutcdate()
+    */
+    get __mj_UpdatedAt(): Date {
+        return this.Get('__mj_UpdatedAt');
+    }
+
+    /**
+    * * Field Name: Form
+    * * Display Name: Form
+    * * SQL Data Type: nvarchar(255)
+    */
+    get Form(): string | null {
+        return this.Get('Form');
+    }
+
+    /**
+    * * Field Name: FormRubric
+    * * Display Name: Form Rubric
+    * * SQL Data Type: nvarchar(200)
+    */
+    get FormRubric(): string | null {
+        return this.Get('FormRubric');
+    }
+}
+
+
+/**
+ * MJ_BizApps_Forms: Form Cohort Members - strongly typed entity sub-class
+ * * Schema: __mj_BizAppsForms
+ * * Base Table: FormCohortMember
+ * * Base View: vwFormCohortMembers
+ * * @description Individual FormResponse participating in a FormCohortBatch uniqueness evaluation
+ * * Primary Key: ID
+ * @extends {BaseEntity}
+ * @class
+ * @public
+ */
+@RegisterClass(BaseEntity, 'MJ_BizApps_Forms: Form Cohort Members')
+export class mjBizAppsFormsFormCohortMemberEntity extends BaseEntity<mjBizAppsFormsFormCohortMemberEntityType> {
+    /**
+    * Loads the MJ_BizApps_Forms: Form Cohort Members record from the database
+    * @param ID: string - primary key value to load the MJ_BizApps_Forms: Form Cohort Members record.
+    * @param EntityRelationshipsToLoad - (optional) the relationships to load
+    * @returns {Promise<boolean>} - true if successful, false otherwise
+    * @public
+    * @async
+    * @memberof mjBizAppsFormsFormCohortMemberEntity
+    * @method
+    * @override
+    */
+    public async Load(ID: string, EntityRelationshipsToLoad?: string[]) : Promise<boolean> {
+        const compositeKey: CompositeKey = new CompositeKey();
+        compositeKey.KeyValuePairs.push({ FieldName: 'ID', Value: ID });
+        return await super.InnerLoad(compositeKey, EntityRelationshipsToLoad);
+    }
+
+    /**
+    * * Field Name: ID
+    * * Display Name: ID
+    * * SQL Data Type: uniqueidentifier
+    * * Default Value: newsequentialid()
+    */
+    get ID(): string {
+        return this.Get('ID');
+    }
+    set ID(value: string) {
+        this.Set('ID', value);
+    }
+
+    /**
+    * * Field Name: FormCohortBatchID
+    * * Display Name: Form Cohort Batch
+    * * SQL Data Type: uniqueidentifier
+    * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Cohort Batches (vwFormCohortBatches.ID)
+    */
+    get FormCohortBatchID(): string {
+        return this.Get('FormCohortBatchID');
+    }
+    set FormCohortBatchID(value: string) {
+        this.Set('FormCohortBatchID', value);
+    }
+
+    /**
+    * * Field Name: FormResponseID
+    * * Display Name: Form Response ID
+    * * SQL Data Type: uniqueidentifier
+    * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Responses (vwFormResponses.ID)
+    */
+    get FormResponseID(): string {
+        return this.Get('FormResponseID');
+    }
+    set FormResponseID(value: string) {
+        this.Set('FormResponseID', value);
+    }
+
+    /**
+    * * Field Name: Origin
+    * * Display Name: Origin
+    * * SQL Data Type: nvarchar(20)
+    * * Default Value: Human
+    * * Value List Type: List
+    * * Possible Values 
+    *   * Human
+    *   * Simulated
+    */
+    get Origin(): 'Human' | 'Simulated' {
+        return this.Get('Origin');
+    }
+    set Origin(value: 'Human' | 'Simulated') {
+        this.Set('Origin', value);
+    }
+
+    /**
+    * * Field Name: NormalizedContentHash
+    * * Display Name: Normalized Content Hash
+    * * SQL Data Type: nvarchar(64)
+    */
+    get NormalizedContentHash(): string {
+        return this.Get('NormalizedContentHash');
+    }
+    set NormalizedContentHash(value: string) {
+        this.Set('NormalizedContentHash', value);
+    }
+
+    /**
+    * * Field Name: UniquenessScore
+    * * Display Name: Uniqueness Score
+    * * SQL Data Type: decimal(10, 4)
+    */
+    get UniquenessScore(): number | null {
+        return this.Get('UniquenessScore');
+    }
+    set UniquenessScore(value: number | null) {
+        this.Set('UniquenessScore', value);
+    }
+
+    /**
+    * * Field Name: RankOrder
+    * * Display Name: Rank Order
+    * * SQL Data Type: int
+    */
+    get RankOrder(): number | null {
+        return this.Get('RankOrder');
+    }
+    set RankOrder(value: number | null) {
+        this.Set('RankOrder', value);
+    }
+
+    /**
+    * * Field Name: NeighborSummaryJSON
+    * * Display Name: Neighbor Summary
+    * * SQL Data Type: nvarchar(MAX)
+    */
+    get NeighborSummaryJSON(): string | null {
+        return this.Get('NeighborSummaryJSON');
+    }
+    set NeighborSummaryJSON(value: string | null) {
+        this.Set('NeighborSummaryJSON', value);
+    }
+
+    /**
+    * * Field Name: __mj_CreatedAt
+    * * Display Name: Created At
+    * * SQL Data Type: datetimeoffset
+    * * Default Value: getutcdate()
+    */
+    get __mj_CreatedAt(): Date {
+        return this.Get('__mj_CreatedAt');
+    }
+
+    /**
+    * * Field Name: __mj_UpdatedAt
+    * * Display Name: Updated At
+    * * SQL Data Type: datetimeoffset
+    * * Default Value: getutcdate()
+    */
+    get __mj_UpdatedAt(): Date {
+        return this.Get('__mj_UpdatedAt');
+    }
+
+    /**
+    * * Field Name: FormResponse
+    * * Display Name: Form Response
+    * * SQL Data Type: nvarchar(255)
+    */
+    get FormResponse(): string | null {
+        return this.Get('FormResponse');
     }
 }
 
@@ -1866,6 +2299,15 @@ export class mjBizAppsFormsFormEntityBindingRecordEntity extends BaseEntity<mjBi
     }
 
     /**
+    * * Field Name: TargetRecordUUID
+    * * Display Name: Target Record UUID
+    * * SQL Data Type: uniqueidentifier
+    */
+    get TargetRecordUUID(): string | null {
+        return this.Get('TargetRecordUUID');
+    }
+
+    /**
     * * Field Name: Binding
     * * Display Name: Binding
     * * SQL Data Type: nvarchar(255)
@@ -2078,6 +2520,642 @@ export class mjBizAppsFormsFormEntityBindingEntity extends BaseEntity<mjBizAppsF
     */
     get TargetEntity(): string | null {
         return this.Get('TargetEntity');
+    }
+}
+
+
+/**
+ * MJ_BizApps_Forms: Form Experiments - strongly typed entity sub-class
+ * * Schema: __mj_BizAppsForms
+ * * Base Table: FormExperiment
+ * * Base View: vwFormExperiments
+ * * @description Binds a Form to an MJ Core SplitTest with validated FormArmV1 arm overrides and goal configuration
+ * * Primary Key: ID
+ * @extends {BaseEntity}
+ * @class
+ * @public
+ */
+@RegisterClass(BaseEntity, 'MJ_BizApps_Forms: Form Experiments')
+export class mjBizAppsFormsFormExperimentEntity extends BaseEntity<mjBizAppsFormsFormExperimentEntityType> {
+    /**
+    * Loads the MJ_BizApps_Forms: Form Experiments record from the database
+    * @param ID: string - primary key value to load the MJ_BizApps_Forms: Form Experiments record.
+    * @param EntityRelationshipsToLoad - (optional) the relationships to load
+    * @returns {Promise<boolean>} - true if successful, false otherwise
+    * @public
+    * @async
+    * @memberof mjBizAppsFormsFormExperimentEntity
+    * @method
+    * @override
+    */
+    public async Load(ID: string, EntityRelationshipsToLoad?: string[]) : Promise<boolean> {
+        const compositeKey: CompositeKey = new CompositeKey();
+        compositeKey.KeyValuePairs.push({ FieldName: 'ID', Value: ID });
+        return await super.InnerLoad(compositeKey, EntityRelationshipsToLoad);
+    }
+
+    /**
+    * * Field Name: ID
+    * * Display Name: ID
+    * * SQL Data Type: uniqueidentifier
+    * * Default Value: newsequentialid()
+    */
+    get ID(): string {
+        return this.Get('ID');
+    }
+    set ID(value: string) {
+        this.Set('ID', value);
+    }
+
+    /**
+    * * Field Name: FormID
+    * * Display Name: Form
+    * * SQL Data Type: uniqueidentifier
+    * * Related Entity/Foreign Key: MJ_BizApps_Forms: Forms (vwForms.ID)
+    */
+    get FormID(): string {
+        return this.Get('FormID');
+    }
+    set FormID(value: string) {
+        this.Set('FormID', value);
+    }
+
+    /**
+    * * Field Name: FormVersionID
+    * * Display Name: Form Version
+    * * SQL Data Type: uniqueidentifier
+    * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Versions (vwFormVersions.ID)
+    */
+    get FormVersionID(): string | null {
+        return this.Get('FormVersionID');
+    }
+    set FormVersionID(value: string | null) {
+        this.Set('FormVersionID', value);
+    }
+
+    /**
+    * * Field Name: SplitTestID
+    * * Display Name: Split Test
+    * * SQL Data Type: uniqueidentifier
+    */
+    get SplitTestID(): string {
+        return this.Get('SplitTestID');
+    }
+    set SplitTestID(value: string) {
+        this.Set('SplitTestID', value);
+    }
+
+    /**
+    * * Field Name: Name
+    * * Display Name: Name
+    * * SQL Data Type: nvarchar(200)
+    */
+    get Name(): string {
+        return this.Get('Name');
+    }
+    set Name(value: string) {
+        this.Set('Name', value);
+    }
+
+    /**
+    * * Field Name: Status
+    * * Display Name: Status
+    * * SQL Data Type: nvarchar(30)
+    * * Default Value: Draft
+    * * Value List Type: List
+    * * Possible Values 
+    *   * Active
+    *   * Archived
+    *   * Completed
+    *   * Draft
+    *   * Paused
+    */
+    get Status(): 'Active' | 'Archived' | 'Completed' | 'Draft' | 'Paused' {
+        return this.Get('Status');
+    }
+    set Status(value: 'Active' | 'Archived' | 'Completed' | 'Draft' | 'Paused') {
+        this.Set('Status', value);
+    }
+
+    /**
+    * * Field Name: ArmOverridesJSON
+    * * Display Name: Arm Overrides
+    * * SQL Data Type: nvarchar(MAX)
+    */
+    get ArmOverridesJSON(): string | null {
+        return this.Get('ArmOverridesJSON');
+    }
+    set ArmOverridesJSON(value: string | null) {
+        this.Set('ArmOverridesJSON', value);
+    }
+
+    /**
+    * * Field Name: GoalConfigJSON
+    * * Display Name: Goal Configuration
+    * * SQL Data Type: nvarchar(MAX)
+    */
+    get GoalConfigJSON(): string | null {
+        return this.Get('GoalConfigJSON');
+    }
+    set GoalConfigJSON(value: string | null) {
+        this.Set('GoalConfigJSON', value);
+    }
+
+    /**
+    * * Field Name: StartedAt
+    * * Display Name: Started At
+    * * SQL Data Type: datetimeoffset
+    */
+    get StartedAt(): Date | null {
+        return this.Get('StartedAt');
+    }
+    set StartedAt(value: Date | null) {
+        this.Set('StartedAt', value);
+    }
+
+    /**
+    * * Field Name: EndedAt
+    * * Display Name: Ended At
+    * * SQL Data Type: datetimeoffset
+    */
+    get EndedAt(): Date | null {
+        return this.Get('EndedAt');
+    }
+    set EndedAt(value: Date | null) {
+        this.Set('EndedAt', value);
+    }
+
+    /**
+    * * Field Name: __mj_CreatedAt
+    * * Display Name: Created At
+    * * SQL Data Type: datetimeoffset
+    * * Default Value: getutcdate()
+    */
+    get __mj_CreatedAt(): Date {
+        return this.Get('__mj_CreatedAt');
+    }
+
+    /**
+    * * Field Name: __mj_UpdatedAt
+    * * Display Name: Updated At
+    * * SQL Data Type: datetimeoffset
+    * * Default Value: getutcdate()
+    */
+    get __mj_UpdatedAt(): Date {
+        return this.Get('__mj_UpdatedAt');
+    }
+
+    /**
+    * * Field Name: Form
+    * * Display Name: Form Name
+    * * SQL Data Type: nvarchar(255)
+    */
+    get Form(): string | null {
+        return this.Get('Form');
+    }
+}
+
+
+/**
+ * MJ_BizApps_Forms: Form Finalize Runs - strongly typed entity sub-class
+ * * Schema: __mj_BizAppsForms
+ * * Base Table: FormFinalizeRun
+ * * Base View: vwFormFinalizeRuns
+ * * Primary Key: ID
+ * @extends {BaseEntity}
+ * @class
+ * @public
+ */
+@RegisterClass(BaseEntity, 'MJ_BizApps_Forms: Form Finalize Runs')
+export class mjBizAppsFormsFormFinalizeRunEntity extends BaseEntity<mjBizAppsFormsFormFinalizeRunEntityType> {
+    /**
+    * Loads the MJ_BizApps_Forms: Form Finalize Runs record from the database
+    * @param ID: string - primary key value to load the MJ_BizApps_Forms: Form Finalize Runs record.
+    * @param EntityRelationshipsToLoad - (optional) the relationships to load
+    * @returns {Promise<boolean>} - true if successful, false otherwise
+    * @public
+    * @async
+    * @memberof mjBizAppsFormsFormFinalizeRunEntity
+    * @method
+    * @override
+    */
+    public async Load(ID: string, EntityRelationshipsToLoad?: string[]) : Promise<boolean> {
+        const compositeKey: CompositeKey = new CompositeKey();
+        compositeKey.KeyValuePairs.push({ FieldName: 'ID', Value: ID });
+        return await super.InnerLoad(compositeKey, EntityRelationshipsToLoad);
+    }
+
+    /**
+    * * Field Name: ID
+    * * Display Name: ID
+    * * SQL Data Type: uniqueidentifier
+    * * Default Value: newsequentialid()
+    */
+    get ID(): string {
+        return this.Get('ID');
+    }
+    set ID(value: string) {
+        this.Set('ID', value);
+    }
+
+    /**
+    * * Field Name: FormID
+    * * Display Name: Form ID
+    * * SQL Data Type: uniqueidentifier
+    * * Related Entity/Foreign Key: MJ_BizApps_Forms: Forms (vwForms.ID)
+    */
+    get FormID(): string {
+        return this.Get('FormID');
+    }
+    set FormID(value: string) {
+        this.Set('FormID', value);
+    }
+
+    /**
+    * * Field Name: IdempotencyKey
+    * * Display Name: Idempotency Key
+    * * SQL Data Type: nvarchar(200)
+    */
+    get IdempotencyKey(): string {
+        return this.Get('IdempotencyKey');
+    }
+    set IdempotencyKey(value: string) {
+        this.Set('IdempotencyKey', value);
+    }
+
+    /**
+    * * Field Name: WinningSlotID
+    * * Display Name: Winning Slot ID
+    * * SQL Data Type: nvarchar(120)
+    */
+    get WinningSlotID(): string | null {
+        return this.Get('WinningSlotID');
+    }
+    set WinningSlotID(value: string | null) {
+        this.Set('WinningSlotID', value);
+    }
+
+    /**
+    * * Field Name: Status
+    * * Display Name: Status
+    * * SQL Data Type: nvarchar(30)
+    * * Default Value: Finalized
+    * * Value List Type: List
+    * * Possible Values 
+    *   * Failed
+    *   * Finalized
+    *   * InProgress
+    */
+    get Status(): 'Failed' | 'Finalized' | 'InProgress' {
+        return this.Get('Status');
+    }
+    set Status(value: 'Failed' | 'Finalized' | 'InProgress') {
+        this.Set('Status', value);
+    }
+
+    /**
+    * * Field Name: CalendarEventID
+    * * Display Name: Calendar Event ID
+    * * SQL Data Type: nvarchar(200)
+    */
+    get CalendarEventID(): string | null {
+        return this.Get('CalendarEventID');
+    }
+    set CalendarEventID(value: string | null) {
+        this.Set('CalendarEventID', value);
+    }
+
+    /**
+    * * Field Name: DispatchedInviteCount
+    * * Display Name: Dispatched Invite Count
+    * * SQL Data Type: int
+    * * Default Value: 0
+    */
+    get DispatchedInviteCount(): number {
+        return this.Get('DispatchedInviteCount');
+    }
+    set DispatchedInviteCount(value: number) {
+        this.Set('DispatchedInviteCount', value);
+    }
+
+    /**
+    * * Field Name: FinalizedByUserID
+    * * Display Name: Finalized By User
+    * * SQL Data Type: uniqueidentifier
+    */
+    get FinalizedByUserID(): string | null {
+        return this.Get('FinalizedByUserID');
+    }
+    set FinalizedByUserID(value: string | null) {
+        this.Set('FinalizedByUserID', value);
+    }
+
+    /**
+    * * Field Name: FinalizedAt
+    * * Display Name: Finalized At
+    * * SQL Data Type: datetimeoffset
+    * * Default Value: getutcdate()
+    */
+    get FinalizedAt(): Date {
+        return this.Get('FinalizedAt');
+    }
+    set FinalizedAt(value: Date) {
+        this.Set('FinalizedAt', value);
+    }
+
+    /**
+    * * Field Name: PayloadJSON
+    * * Display Name: Payload JSON
+    * * SQL Data Type: nvarchar(MAX)
+    */
+    get PayloadJSON(): string | null {
+        return this.Get('PayloadJSON');
+    }
+    set PayloadJSON(value: string | null) {
+        this.Set('PayloadJSON', value);
+    }
+
+    /**
+    * * Field Name: __mj_CreatedAt
+    * * Display Name: Created At
+    * * SQL Data Type: datetimeoffset
+    * * Default Value: getutcdate()
+    */
+    get __mj_CreatedAt(): Date {
+        return this.Get('__mj_CreatedAt');
+    }
+
+    /**
+    * * Field Name: __mj_UpdatedAt
+    * * Display Name: Updated At
+    * * SQL Data Type: datetimeoffset
+    * * Default Value: getutcdate()
+    */
+    get __mj_UpdatedAt(): Date {
+        return this.Get('__mj_UpdatedAt');
+    }
+
+    /**
+    * * Field Name: Form
+    * * Display Name: Form
+    * * SQL Data Type: nvarchar(255)
+    */
+    get Form(): string | null {
+        return this.Get('Form');
+    }
+}
+
+
+/**
+ * MJ_BizApps_Forms: Form Interviews - strongly typed entity sub-class
+ * * Schema: __mj_BizAppsForms
+ * * Base Table: FormInterview
+ * * Base View: vwFormInterviews
+ * * @description Single simulated respondent interview execution linking transcript, quote-anchored extraction, and Simulated FormResponse
+ * * Primary Key: ID
+ * @extends {BaseEntity}
+ * @class
+ * @public
+ */
+@RegisterClass(BaseEntity, 'MJ_BizApps_Forms: Form Interviews')
+export class mjBizAppsFormsFormInterviewEntity extends BaseEntity<mjBizAppsFormsFormInterviewEntityType> {
+    /**
+    * Loads the MJ_BizApps_Forms: Form Interviews record from the database
+    * @param ID: string - primary key value to load the MJ_BizApps_Forms: Form Interviews record.
+    * @param EntityRelationshipsToLoad - (optional) the relationships to load
+    * @returns {Promise<boolean>} - true if successful, false otherwise
+    * @public
+    * @async
+    * @memberof mjBizAppsFormsFormInterviewEntity
+    * @method
+    * @override
+    */
+    public async Load(ID: string, EntityRelationshipsToLoad?: string[]) : Promise<boolean> {
+        const compositeKey: CompositeKey = new CompositeKey();
+        compositeKey.KeyValuePairs.push({ FieldName: 'ID', Value: ID });
+        return await super.InnerLoad(compositeKey, EntityRelationshipsToLoad);
+    }
+
+    /**
+    * * Field Name: ID
+    * * Display Name: ID
+    * * SQL Data Type: uniqueidentifier
+    * * Default Value: newsequentialid()
+    */
+    get ID(): string {
+        return this.Get('ID');
+    }
+    set ID(value: string) {
+        this.Set('ID', value);
+    }
+
+    /**
+    * * Field Name: FormStudyID
+    * * Display Name: Form Study
+    * * SQL Data Type: uniqueidentifier
+    * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Studies (vwFormStudies.ID)
+    */
+    get FormStudyID(): string {
+        return this.Get('FormStudyID');
+    }
+    set FormStudyID(value: string) {
+        this.Set('FormStudyID', value);
+    }
+
+    /**
+    * * Field Name: FormStudyParticipantID
+    * * Display Name: Form Study Participant
+    * * SQL Data Type: uniqueidentifier
+    * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Study Participants (vwFormStudyParticipants.ID)
+    */
+    get FormStudyParticipantID(): string {
+        return this.Get('FormStudyParticipantID');
+    }
+    set FormStudyParticipantID(value: string) {
+        this.Set('FormStudyParticipantID', value);
+    }
+
+    /**
+    * * Field Name: FormStudyArmID
+    * * Display Name: Form Study Arm
+    * * SQL Data Type: uniqueidentifier
+    * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Study Arms (vwFormStudyArms.ID)
+    */
+    get FormStudyArmID(): string {
+        return this.Get('FormStudyArmID');
+    }
+    set FormStudyArmID(value: string) {
+        this.Set('FormStudyArmID', value);
+    }
+
+    /**
+    * * Field Name: ModelKey
+    * * Display Name: Model Key
+    * * SQL Data Type: nvarchar(120)
+    */
+    get ModelKey(): string {
+        return this.Get('ModelKey');
+    }
+    set ModelKey(value: string) {
+        this.Set('ModelKey', value);
+    }
+
+    /**
+    * * Field Name: ExecutionGeneration
+    * * Display Name: Execution Generation
+    * * SQL Data Type: int
+    * * Default Value: 1
+    */
+    get ExecutionGeneration(): number {
+        return this.Get('ExecutionGeneration');
+    }
+    set ExecutionGeneration(value: number) {
+        this.Set('ExecutionGeneration', value);
+    }
+
+    /**
+    * * Field Name: Status
+    * * Display Name: Status
+    * * SQL Data Type: nvarchar(30)
+    * * Default Value: Pending
+    * * Value List Type: List
+    * * Possible Values 
+    *   * Completed
+    *   * Failed
+    *   * NeedsReview
+    *   * Pending
+    *   * Running
+    */
+    get Status(): 'Completed' | 'Failed' | 'NeedsReview' | 'Pending' | 'Running' {
+        return this.Get('Status');
+    }
+    set Status(value: 'Completed' | 'Failed' | 'NeedsReview' | 'Pending' | 'Running') {
+        this.Set('Status', value);
+    }
+
+    /**
+    * * Field Name: SimulatedResponseID
+    * * Display Name: Simulated Response
+    * * SQL Data Type: uniqueidentifier
+    * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Responses (vwFormResponses.ID)
+    */
+    get SimulatedResponseID(): string | null {
+        return this.Get('SimulatedResponseID');
+    }
+    set SimulatedResponseID(value: string | null) {
+        this.Set('SimulatedResponseID', value);
+    }
+
+    /**
+    * * Field Name: TranscriptJSON
+    * * Display Name: Transcript JSON
+    * * SQL Data Type: nvarchar(MAX)
+    */
+    get TranscriptJSON(): string | null {
+        return this.Get('TranscriptJSON');
+    }
+    set TranscriptJSON(value: string | null) {
+        this.Set('TranscriptJSON', value);
+    }
+
+    /**
+    * * Field Name: ExtractionJSON
+    * * Display Name: Extraction JSON
+    * * SQL Data Type: nvarchar(MAX)
+    */
+    get ExtractionJSON(): string | null {
+        return this.Get('ExtractionJSON');
+    }
+    set ExtractionJSON(value: string | null) {
+        this.Set('ExtractionJSON', value);
+    }
+
+    /**
+    * * Field Name: CostUSD
+    * * Display Name: Cost (USD)
+    * * SQL Data Type: decimal(10, 6)
+    * * Default Value: 0
+    */
+    get CostUSD(): number {
+        return this.Get('CostUSD');
+    }
+    set CostUSD(value: number) {
+        this.Set('CostUSD', value);
+    }
+
+    /**
+    * * Field Name: TokenCount
+    * * Display Name: Token Count
+    * * SQL Data Type: int
+    * * Default Value: 0
+    */
+    get TokenCount(): number {
+        return this.Get('TokenCount');
+    }
+    set TokenCount(value: number) {
+        this.Set('TokenCount', value);
+    }
+
+    /**
+    * * Field Name: StartedAt
+    * * Display Name: Started At
+    * * SQL Data Type: datetimeoffset
+    */
+    get StartedAt(): Date | null {
+        return this.Get('StartedAt');
+    }
+    set StartedAt(value: Date | null) {
+        this.Set('StartedAt', value);
+    }
+
+    /**
+    * * Field Name: CompletedAt
+    * * Display Name: Completed At
+    * * SQL Data Type: datetimeoffset
+    */
+    get CompletedAt(): Date | null {
+        return this.Get('CompletedAt');
+    }
+    set CompletedAt(value: Date | null) {
+        this.Set('CompletedAt', value);
+    }
+
+    /**
+    * * Field Name: __mj_CreatedAt
+    * * Display Name: Created At
+    * * SQL Data Type: datetimeoffset
+    * * Default Value: getutcdate()
+    */
+    get __mj_CreatedAt(): Date {
+        return this.Get('__mj_CreatedAt');
+    }
+
+    /**
+    * * Field Name: __mj_UpdatedAt
+    * * Display Name: Updated At
+    * * SQL Data Type: datetimeoffset
+    * * Default Value: getutcdate()
+    */
+    get __mj_UpdatedAt(): Date {
+        return this.Get('__mj_UpdatedAt');
+    }
+
+    /**
+    * * Field Name: FormStudy
+    * * Display Name: Form Study Name
+    * * SQL Data Type: nvarchar(200)
+    */
+    get FormStudy(): string | null {
+        return this.Get('FormStudy');
+    }
+
+    /**
+    * * Field Name: SimulatedResponse
+    * * Display Name: Simulated Response Name
+    * * SQL Data Type: nvarchar(255)
+    */
+    get SimulatedResponse(): string | null {
+        return this.Get('SimulatedResponse');
     }
 }
 
@@ -2538,14 +3616,15 @@ export class mjBizAppsFormsFormQuestionEntity extends BaseEntity<mjBizAppsFormsF
     *   * SingleChoice
     *   * Statement
     *   * Time
+    *   * TimePoll
     *   * Website
     *   * YesNo
     * * Description: Question input type (ShortText, Email, SingleChoice, Rating, NPS, FileUpload, Statement, etc.)
     */
-    get QuestionType(): 'Address' | 'Checkbox' | 'ContactInfo' | 'Date' | 'Doodle' | 'Dropdown' | 'Email' | 'FileUpload' | 'Legal' | 'LongText' | 'Matrix' | 'MultiChoice' | 'NPS' | 'Number' | 'OpinionScale' | 'Phone' | 'PictureChoice' | 'Ranking' | 'Rating' | 'ShortText' | 'SingleChoice' | 'Statement' | 'Time' | 'Website' | 'YesNo' {
+    get QuestionType(): 'Address' | 'Checkbox' | 'ContactInfo' | 'Date' | 'Doodle' | 'Dropdown' | 'Email' | 'FileUpload' | 'Legal' | 'LongText' | 'Matrix' | 'MultiChoice' | 'NPS' | 'Number' | 'OpinionScale' | 'Phone' | 'PictureChoice' | 'Ranking' | 'Rating' | 'ShortText' | 'SingleChoice' | 'Statement' | 'Time' | 'TimePoll' | 'Website' | 'YesNo' {
         return this.Get('QuestionType');
     }
-    set QuestionType(value: 'Address' | 'Checkbox' | 'ContactInfo' | 'Date' | 'Doodle' | 'Dropdown' | 'Email' | 'FileUpload' | 'Legal' | 'LongText' | 'Matrix' | 'MultiChoice' | 'NPS' | 'Number' | 'OpinionScale' | 'Phone' | 'PictureChoice' | 'Ranking' | 'Rating' | 'ShortText' | 'SingleChoice' | 'Statement' | 'Time' | 'Website' | 'YesNo') {
+    set QuestionType(value: 'Address' | 'Checkbox' | 'ContactInfo' | 'Date' | 'Doodle' | 'Dropdown' | 'Email' | 'FileUpload' | 'Legal' | 'LongText' | 'Matrix' | 'MultiChoice' | 'NPS' | 'Number' | 'OpinionScale' | 'Phone' | 'PictureChoice' | 'Ranking' | 'Rating' | 'ShortText' | 'SingleChoice' | 'Statement' | 'Time' | 'TimePoll' | 'Website' | 'YesNo') {
         this.Set('QuestionType', value);
     }
 
@@ -2691,6 +3770,280 @@ export class mjBizAppsFormsFormQuestionEntity extends BaseEntity<mjBizAppsFormsF
     */
     get Page(): string | null {
         return this.Get('Page');
+    }
+}
+
+
+/**
+ * MJ_BizApps_Forms: Form Render Proofs - strongly typed entity sub-class
+ * * Schema: __mj_BizAppsForms
+ * * Base Table: FormRenderProof
+ * * Base View: vwFormRenderProofs
+ * * @description Opaque single-claim server render proof backing live Form split-test exposure and submission attribution
+ * * Primary Key: ID
+ * @extends {BaseEntity}
+ * @class
+ * @public
+ */
+@RegisterClass(BaseEntity, 'MJ_BizApps_Forms: Form Render Proofs')
+export class mjBizAppsFormsFormRenderProofEntity extends BaseEntity<mjBizAppsFormsFormRenderProofEntityType> {
+    /**
+    * Loads the MJ_BizApps_Forms: Form Render Proofs record from the database
+    * @param ID: string - primary key value to load the MJ_BizApps_Forms: Form Render Proofs record.
+    * @param EntityRelationshipsToLoad - (optional) the relationships to load
+    * @returns {Promise<boolean>} - true if successful, false otherwise
+    * @public
+    * @async
+    * @memberof mjBizAppsFormsFormRenderProofEntity
+    * @method
+    * @override
+    */
+    public async Load(ID: string, EntityRelationshipsToLoad?: string[]) : Promise<boolean> {
+        const compositeKey: CompositeKey = new CompositeKey();
+        compositeKey.KeyValuePairs.push({ FieldName: 'ID', Value: ID });
+        return await super.InnerLoad(compositeKey, EntityRelationshipsToLoad);
+    }
+
+    /**
+    * * Field Name: ID
+    * * Display Name: ID
+    * * SQL Data Type: uniqueidentifier
+    * * Default Value: newsequentialid()
+    */
+    get ID(): string {
+        return this.Get('ID');
+    }
+    set ID(value: string) {
+        this.Set('ID', value);
+    }
+
+    /**
+    * * Field Name: FormExperimentID
+    * * Display Name: Form Experiment ID
+    * * SQL Data Type: uniqueidentifier
+    * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Experiments (vwFormExperiments.ID)
+    */
+    get FormExperimentID(): string {
+        return this.Get('FormExperimentID');
+    }
+    set FormExperimentID(value: string) {
+        this.Set('FormExperimentID', value);
+    }
+
+    /**
+    * * Field Name: FormID
+    * * Display Name: Form ID
+    * * SQL Data Type: uniqueidentifier
+    * * Related Entity/Foreign Key: MJ_BizApps_Forms: Forms (vwForms.ID)
+    */
+    get FormID(): string {
+        return this.Get('FormID');
+    }
+    set FormID(value: string) {
+        this.Set('FormID', value);
+    }
+
+    /**
+    * * Field Name: FormVersionID
+    * * Display Name: Form Version ID
+    * * SQL Data Type: uniqueidentifier
+    * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Versions (vwFormVersions.ID)
+    */
+    get FormVersionID(): string {
+        return this.Get('FormVersionID');
+    }
+    set FormVersionID(value: string) {
+        this.Set('FormVersionID', value);
+    }
+
+    /**
+    * * Field Name: FormDistributionID
+    * * Display Name: Form Distribution ID
+    * * SQL Data Type: uniqueidentifier
+    * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Distributions (vwFormDistributions.ID)
+    */
+    get FormDistributionID(): string | null {
+        return this.Get('FormDistributionID');
+    }
+    set FormDistributionID(value: string | null) {
+        this.Set('FormDistributionID', value);
+    }
+
+    /**
+    * * Field Name: SplitTestAssignmentID
+    * * Display Name: Split Test Assignment ID
+    * * SQL Data Type: uniqueidentifier
+    */
+    get SplitTestAssignmentID(): string {
+        return this.Get('SplitTestAssignmentID');
+    }
+    set SplitTestAssignmentID(value: string) {
+        this.Set('SplitTestAssignmentID', value);
+    }
+
+    /**
+    * * Field Name: SplitTestVariantID
+    * * Display Name: Split Test Variant ID
+    * * SQL Data Type: uniqueidentifier
+    */
+    get SplitTestVariantID(): string {
+        return this.Get('SplitTestVariantID');
+    }
+    set SplitTestVariantID(value: string) {
+        this.Set('SplitTestVariantID', value);
+    }
+
+    /**
+    * * Field Name: RespondentSubjectKey
+    * * Display Name: Respondent Subject Key
+    * * SQL Data Type: nvarchar(200)
+    */
+    get RespondentSubjectKey(): string {
+        return this.Get('RespondentSubjectKey');
+    }
+    set RespondentSubjectKey(value: string) {
+        this.Set('RespondentSubjectKey', value);
+    }
+
+    /**
+    * * Field Name: ArmContentHash
+    * * Display Name: Arm Content Hash
+    * * SQL Data Type: nvarchar(64)
+    */
+    get ArmContentHash(): string {
+        return this.Get('ArmContentHash');
+    }
+    set ArmContentHash(value: string) {
+        this.Set('ArmContentHash', value);
+    }
+
+    /**
+    * * Field Name: ArmOverrideJSON
+    * * Display Name: Arm Override JSON
+    * * SQL Data Type: nvarchar(MAX)
+    */
+    get ArmOverrideJSON(): string | null {
+        return this.Get('ArmOverrideJSON');
+    }
+    set ArmOverrideJSON(value: string | null) {
+        this.Set('ArmOverrideJSON', value);
+    }
+
+    /**
+    * * Field Name: ProofTokenHash
+    * * Display Name: Proof Token Hash
+    * * SQL Data Type: nvarchar(64)
+    */
+    get ProofTokenHash(): string {
+        return this.Get('ProofTokenHash');
+    }
+    set ProofTokenHash(value: string) {
+        this.Set('ProofTokenHash', value);
+    }
+
+    /**
+    * * Field Name: ExposedAt
+    * * Display Name: Exposed At
+    * * SQL Data Type: datetimeoffset
+    */
+    get ExposedAt(): Date | null {
+        return this.Get('ExposedAt');
+    }
+    set ExposedAt(value: Date | null) {
+        this.Set('ExposedAt', value);
+    }
+
+    /**
+    * * Field Name: ClaimedAt
+    * * Display Name: Claimed At
+    * * SQL Data Type: datetimeoffset
+    */
+    get ClaimedAt(): Date | null {
+        return this.Get('ClaimedAt');
+    }
+    set ClaimedAt(value: Date | null) {
+        this.Set('ClaimedAt', value);
+    }
+
+    /**
+    * * Field Name: ExpiresAt
+    * * Display Name: Expires At
+    * * SQL Data Type: datetimeoffset
+    */
+    get ExpiresAt(): Date {
+        return this.Get('ExpiresAt');
+    }
+    set ExpiresAt(value: Date) {
+        this.Set('ExpiresAt', value);
+    }
+
+    /**
+    * * Field Name: FormResponseID
+    * * Display Name: Form Response ID
+    * * SQL Data Type: uniqueidentifier
+    * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Responses (vwFormResponses.ID)
+    */
+    get FormResponseID(): string | null {
+        return this.Get('FormResponseID');
+    }
+    set FormResponseID(value: string | null) {
+        this.Set('FormResponseID', value);
+    }
+
+    /**
+    * * Field Name: __mj_CreatedAt
+    * * Display Name: Created At
+    * * SQL Data Type: datetimeoffset
+    * * Default Value: getutcdate()
+    */
+    get __mj_CreatedAt(): Date {
+        return this.Get('__mj_CreatedAt');
+    }
+
+    /**
+    * * Field Name: __mj_UpdatedAt
+    * * Display Name: Updated At
+    * * SQL Data Type: datetimeoffset
+    * * Default Value: getutcdate()
+    */
+    get __mj_UpdatedAt(): Date {
+        return this.Get('__mj_UpdatedAt');
+    }
+
+    /**
+    * * Field Name: FormExperiment
+    * * Display Name: Form Experiment
+    * * SQL Data Type: nvarchar(200)
+    */
+    get FormExperiment(): string | null {
+        return this.Get('FormExperiment');
+    }
+
+    /**
+    * * Field Name: Form
+    * * Display Name: Form
+    * * SQL Data Type: nvarchar(255)
+    */
+    get Form(): string | null {
+        return this.Get('Form');
+    }
+
+    /**
+    * * Field Name: FormDistribution
+    * * Display Name: Form Distribution
+    * * SQL Data Type: nvarchar(255)
+    */
+    get FormDistribution(): string | null {
+        return this.Get('FormDistribution');
+    }
+
+    /**
+    * * Field Name: FormResponse
+    * * Display Name: Form Response
+    * * SQL Data Type: nvarchar(255)
+    */
+    get FormResponse(): string | null {
+        return this.Get('FormResponse');
     }
 }
 
@@ -3114,6 +4467,50 @@ export class mjBizAppsFormsFormResponseEntity extends BaseEntity<mjBizAppsFormsF
     }
 
     /**
+    * * Field Name: Origin
+    * * Display Name: Origin
+    * * SQL Data Type: nvarchar(20)
+    * * Default Value: Human
+    * * Value List Type: List
+    * * Possible Values 
+    *   * Human
+    *   * Simulated
+    * * Description: Server-owned origin discriminator isolating Human submissions from Simulated research interviews
+    */
+    get Origin(): 'Human' | 'Simulated' {
+        return this.Get('Origin');
+    }
+    set Origin(value: 'Human' | 'Simulated') {
+        this.Set('Origin', value);
+    }
+
+    /**
+    * * Field Name: SplitTestVariantID
+    * * Display Name: Split Test Variant
+    * * SQL Data Type: uniqueidentifier
+    * * Description: SplitTest variant ID authoritatively attributed when submitting a live split-test form
+    */
+    get SplitTestVariantID(): string | null {
+        return this.Get('SplitTestVariantID');
+    }
+    set SplitTestVariantID(value: string | null) {
+        this.Set('SplitTestVariantID', value);
+    }
+
+    /**
+    * * Field Name: SplitTestAssignmentID
+    * * Display Name: Split Test Assignment
+    * * SQL Data Type: uniqueidentifier
+    * * Description: SplitTest assignment ID authoritatively attributed when submitting a live split-test form
+    */
+    get SplitTestAssignmentID(): string | null {
+        return this.Get('SplitTestAssignmentID');
+    }
+    set SplitTestAssignmentID(value: string | null) {
+        this.Set('SplitTestAssignmentID', value);
+    }
+
+    /**
     * * Field Name: Form
     * * Display Name: Form Name
     * * SQL Data Type: nvarchar(255)
@@ -3138,6 +4535,476 @@ export class mjBizAppsFormsFormResponseEntity extends BaseEntity<mjBizAppsFormsF
     */
     get FormDistribution(): string | null {
         return this.Get('FormDistribution');
+    }
+}
+
+
+/**
+ * MJ_BizApps_Forms: Form Rubrics - strongly typed entity sub-class
+ * * Schema: __mj_BizAppsForms
+ * * Base Table: FormRubric
+ * * Base View: vwFormRubrics
+ * * @description Attaches an MJ Core Rubric to a Form with weight, pass threshold, and deterministic/LLM question bindings
+ * * Primary Key: ID
+ * @extends {BaseEntity}
+ * @class
+ * @public
+ */
+@RegisterClass(BaseEntity, 'MJ_BizApps_Forms: Form Rubrics')
+export class mjBizAppsFormsFormRubricEntity extends BaseEntity<mjBizAppsFormsFormRubricEntityType> {
+    /**
+    * Loads the MJ_BizApps_Forms: Form Rubrics record from the database
+    * @param ID: string - primary key value to load the MJ_BizApps_Forms: Form Rubrics record.
+    * @param EntityRelationshipsToLoad - (optional) the relationships to load
+    * @returns {Promise<boolean>} - true if successful, false otherwise
+    * @public
+    * @async
+    * @memberof mjBizAppsFormsFormRubricEntity
+    * @method
+    * @override
+    */
+    public async Load(ID: string, EntityRelationshipsToLoad?: string[]) : Promise<boolean> {
+        const compositeKey: CompositeKey = new CompositeKey();
+        compositeKey.KeyValuePairs.push({ FieldName: 'ID', Value: ID });
+        return await super.InnerLoad(compositeKey, EntityRelationshipsToLoad);
+    }
+
+    /**
+    * * Field Name: ID
+    * * Display Name: ID
+    * * SQL Data Type: uniqueidentifier
+    * * Default Value: newsequentialid()
+    */
+    get ID(): string {
+        return this.Get('ID');
+    }
+    set ID(value: string) {
+        this.Set('ID', value);
+    }
+
+    /**
+    * * Field Name: FormID
+    * * Display Name: Form ID
+    * * SQL Data Type: uniqueidentifier
+    * * Related Entity/Foreign Key: MJ_BizApps_Forms: Forms (vwForms.ID)
+    */
+    get FormID(): string {
+        return this.Get('FormID');
+    }
+    set FormID(value: string) {
+        this.Set('FormID', value);
+    }
+
+    /**
+    * * Field Name: FormVersionID
+    * * Display Name: Form Version
+    * * SQL Data Type: uniqueidentifier
+    * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Versions (vwFormVersions.ID)
+    */
+    get FormVersionID(): string | null {
+        return this.Get('FormVersionID');
+    }
+    set FormVersionID(value: string | null) {
+        this.Set('FormVersionID', value);
+    }
+
+    /**
+    * * Field Name: RubricID
+    * * Display Name: Rubric
+    * * SQL Data Type: uniqueidentifier
+    */
+    get RubricID(): string {
+        return this.Get('RubricID');
+    }
+    set RubricID(value: string) {
+        this.Set('RubricID', value);
+    }
+
+    /**
+    * * Field Name: RubricVersionID
+    * * Display Name: Rubric Version
+    * * SQL Data Type: uniqueidentifier
+    */
+    get RubricVersionID(): string | null {
+        return this.Get('RubricVersionID');
+    }
+    set RubricVersionID(value: string | null) {
+        this.Set('RubricVersionID', value);
+    }
+
+    /**
+    * * Field Name: Name
+    * * Display Name: Name
+    * * SQL Data Type: nvarchar(200)
+    */
+    get Name(): string {
+        return this.Get('Name');
+    }
+    set Name(value: string) {
+        this.Set('Name', value);
+    }
+
+    /**
+    * * Field Name: Weight
+    * * Display Name: Weight
+    * * SQL Data Type: decimal(8, 4)
+    * * Default Value: 1.0
+    */
+    get Weight(): number {
+        return this.Get('Weight');
+    }
+    set Weight(value: number) {
+        this.Set('Weight', value);
+    }
+
+    /**
+    * * Field Name: PassThreshold
+    * * Display Name: Pass Threshold
+    * * SQL Data Type: decimal(8, 4)
+    */
+    get PassThreshold(): number | null {
+        return this.Get('PassThreshold');
+    }
+    set PassThreshold(value: number | null) {
+        this.Set('PassThreshold', value);
+    }
+
+    /**
+    * * Field Name: EvaluationMode
+    * * Display Name: Evaluation Mode
+    * * SQL Data Type: nvarchar(30)
+    * * Default Value: AutoOnSubmit
+    * * Value List Type: List
+    * * Possible Values 
+    *   * AutoOnSubmit
+    *   * CohortBatch
+    *   * Manual
+    */
+    get EvaluationMode(): 'AutoOnSubmit' | 'CohortBatch' | 'Manual' {
+        return this.Get('EvaluationMode');
+    }
+    set EvaluationMode(value: 'AutoOnSubmit' | 'CohortBatch' | 'Manual') {
+        this.Set('EvaluationMode', value);
+    }
+
+    /**
+    * * Field Name: IsActive
+    * * Display Name: Active
+    * * SQL Data Type: bit
+    * * Default Value: 1
+    */
+    get IsActive(): boolean {
+        return this.Get('IsActive');
+    }
+    set IsActive(value: boolean) {
+        this.Set('IsActive', value);
+    }
+
+    /**
+    * * Field Name: QuestionBindingJSON
+    * * Display Name: Question Binding JSON
+    * * SQL Data Type: nvarchar(MAX)
+    */
+    get QuestionBindingJSON(): string | null {
+        return this.Get('QuestionBindingJSON');
+    }
+    set QuestionBindingJSON(value: string | null) {
+        this.Set('QuestionBindingJSON', value);
+    }
+
+    /**
+    * * Field Name: __mj_CreatedAt
+    * * Display Name: Created At
+    * * SQL Data Type: datetimeoffset
+    * * Default Value: getutcdate()
+    */
+    get __mj_CreatedAt(): Date {
+        return this.Get('__mj_CreatedAt');
+    }
+
+    /**
+    * * Field Name: __mj_UpdatedAt
+    * * Display Name: Updated At
+    * * SQL Data Type: datetimeoffset
+    * * Default Value: getutcdate()
+    */
+    get __mj_UpdatedAt(): Date {
+        return this.Get('__mj_UpdatedAt');
+    }
+
+    /**
+    * * Field Name: Form
+    * * Display Name: Form
+    * * SQL Data Type: nvarchar(255)
+    */
+    get Form(): string | null {
+        return this.Get('Form');
+    }
+}
+
+
+/**
+ * MJ_BizApps_Forms: Form Score Jobs - strongly typed entity sub-class
+ * * Schema: __mj_BizAppsForms
+ * * Base Table: FormScoreJob
+ * * Base View: vwFormScoreJobs
+ * * @description Tracks rubric scoring execution, composite score, and revision supersession per FormResponse
+ * * Primary Key: ID
+ * @extends {BaseEntity}
+ * @class
+ * @public
+ */
+@RegisterClass(BaseEntity, 'MJ_BizApps_Forms: Form Score Jobs')
+export class mjBizAppsFormsFormScoreJobEntity extends BaseEntity<mjBizAppsFormsFormScoreJobEntityType> {
+    /**
+    * Loads the MJ_BizApps_Forms: Form Score Jobs record from the database
+    * @param ID: string - primary key value to load the MJ_BizApps_Forms: Form Score Jobs record.
+    * @param EntityRelationshipsToLoad - (optional) the relationships to load
+    * @returns {Promise<boolean>} - true if successful, false otherwise
+    * @public
+    * @async
+    * @memberof mjBizAppsFormsFormScoreJobEntity
+    * @method
+    * @override
+    */
+    public async Load(ID: string, EntityRelationshipsToLoad?: string[]) : Promise<boolean> {
+        const compositeKey: CompositeKey = new CompositeKey();
+        compositeKey.KeyValuePairs.push({ FieldName: 'ID', Value: ID });
+        return await super.InnerLoad(compositeKey, EntityRelationshipsToLoad);
+    }
+
+    /**
+    * * Field Name: ID
+    * * Display Name: ID
+    * * SQL Data Type: uniqueidentifier
+    * * Default Value: newsequentialid()
+    */
+    get ID(): string {
+        return this.Get('ID');
+    }
+    set ID(value: string) {
+        this.Set('ID', value);
+    }
+
+    /**
+    * * Field Name: FormID
+    * * Display Name: Form ID
+    * * SQL Data Type: uniqueidentifier
+    * * Related Entity/Foreign Key: MJ_BizApps_Forms: Forms (vwForms.ID)
+    */
+    get FormID(): string {
+        return this.Get('FormID');
+    }
+    set FormID(value: string) {
+        this.Set('FormID', value);
+    }
+
+    /**
+    * * Field Name: FormResponseID
+    * * Display Name: Form Response ID
+    * * SQL Data Type: uniqueidentifier
+    * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Responses (vwFormResponses.ID)
+    */
+    get FormResponseID(): string {
+        return this.Get('FormResponseID');
+    }
+    set FormResponseID(value: string) {
+        this.Set('FormResponseID', value);
+    }
+
+    /**
+    * * Field Name: FormRubricID
+    * * Display Name: Form Rubric ID
+    * * SQL Data Type: uniqueidentifier
+    * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Rubrics (vwFormRubrics.ID)
+    */
+    get FormRubricID(): string {
+        return this.Get('FormRubricID');
+    }
+    set FormRubricID(value: string) {
+        this.Set('FormRubricID', value);
+    }
+
+    /**
+    * * Field Name: Status
+    * * Display Name: Status
+    * * SQL Data Type: nvarchar(30)
+    * * Default Value: Pending
+    * * Value List Type: List
+    * * Possible Values 
+    *   * Completed
+    *   * Failed
+    *   * Pending
+    *   * Running
+    *   * Superseded
+    */
+    get Status(): 'Completed' | 'Failed' | 'Pending' | 'Running' | 'Superseded' {
+        return this.Get('Status');
+    }
+    set Status(value: 'Completed' | 'Failed' | 'Pending' | 'Running' | 'Superseded') {
+        this.Set('Status', value);
+    }
+
+    /**
+    * * Field Name: TriggerReason
+    * * Display Name: Trigger Reason
+    * * SQL Data Type: nvarchar(40)
+    * * Default Value: OnSubmit
+    * * Value List Type: List
+    * * Possible Values 
+    *   * Manual
+    *   * OnSubmit
+    *   * RevisionRescore
+    *   * StudyRun
+    */
+    get TriggerReason(): 'Manual' | 'OnSubmit' | 'RevisionRescore' | 'StudyRun' {
+        return this.Get('TriggerReason');
+    }
+    set TriggerReason(value: 'Manual' | 'OnSubmit' | 'RevisionRescore' | 'StudyRun') {
+        this.Set('TriggerReason', value);
+    }
+
+    /**
+    * * Field Name: RubricEvaluationID
+    * * Display Name: Rubric Evaluation
+    * * SQL Data Type: uniqueidentifier
+    */
+    get RubricEvaluationID(): string | null {
+        return this.Get('RubricEvaluationID');
+    }
+    set RubricEvaluationID(value: string | null) {
+        this.Set('RubricEvaluationID', value);
+    }
+
+    /**
+    * * Field Name: SupersedesEvaluationID
+    * * Display Name: Supersedes Evaluation
+    * * SQL Data Type: uniqueidentifier
+    */
+    get SupersedesEvaluationID(): string | null {
+        return this.Get('SupersedesEvaluationID');
+    }
+    set SupersedesEvaluationID(value: string | null) {
+        this.Set('SupersedesEvaluationID', value);
+    }
+
+    /**
+    * * Field Name: CompositeScore
+    * * Display Name: Composite Score
+    * * SQL Data Type: decimal(10, 4)
+    */
+    get CompositeScore(): number | null {
+        return this.Get('CompositeScore');
+    }
+    set CompositeScore(value: number | null) {
+        this.Set('CompositeScore', value);
+    }
+
+    /**
+    * * Field Name: PassBand
+    * * Display Name: Pass Band
+    * * SQL Data Type: nvarchar(50)
+    */
+    get PassBand(): string | null {
+        return this.Get('PassBand');
+    }
+    set PassBand(value: string | null) {
+        this.Set('PassBand', value);
+    }
+
+    /**
+    * * Field Name: ResultJSON
+    * * Display Name: Result JSON
+    * * SQL Data Type: nvarchar(MAX)
+    */
+    get ResultJSON(): string | null {
+        return this.Get('ResultJSON');
+    }
+    set ResultJSON(value: string | null) {
+        this.Set('ResultJSON', value);
+    }
+
+    /**
+    * * Field Name: ErrorMessage
+    * * Display Name: Error Message
+    * * SQL Data Type: nvarchar(MAX)
+    */
+    get ErrorMessage(): string | null {
+        return this.Get('ErrorMessage');
+    }
+    set ErrorMessage(value: string | null) {
+        this.Set('ErrorMessage', value);
+    }
+
+    /**
+    * * Field Name: StartedAt
+    * * Display Name: Started At
+    * * SQL Data Type: datetimeoffset
+    */
+    get StartedAt(): Date | null {
+        return this.Get('StartedAt');
+    }
+    set StartedAt(value: Date | null) {
+        this.Set('StartedAt', value);
+    }
+
+    /**
+    * * Field Name: CompletedAt
+    * * Display Name: Completed At
+    * * SQL Data Type: datetimeoffset
+    */
+    get CompletedAt(): Date | null {
+        return this.Get('CompletedAt');
+    }
+    set CompletedAt(value: Date | null) {
+        this.Set('CompletedAt', value);
+    }
+
+    /**
+    * * Field Name: __mj_CreatedAt
+    * * Display Name: Created At
+    * * SQL Data Type: datetimeoffset
+    * * Default Value: getutcdate()
+    */
+    get __mj_CreatedAt(): Date {
+        return this.Get('__mj_CreatedAt');
+    }
+
+    /**
+    * * Field Name: __mj_UpdatedAt
+    * * Display Name: Updated At
+    * * SQL Data Type: datetimeoffset
+    * * Default Value: getutcdate()
+    */
+    get __mj_UpdatedAt(): Date {
+        return this.Get('__mj_UpdatedAt');
+    }
+
+    /**
+    * * Field Name: Form
+    * * Display Name: Form
+    * * SQL Data Type: nvarchar(255)
+    */
+    get Form(): string | null {
+        return this.Get('Form');
+    }
+
+    /**
+    * * Field Name: FormResponse
+    * * Display Name: Form Response
+    * * SQL Data Type: nvarchar(255)
+    */
+    get FormResponse(): string | null {
+        return this.Get('FormResponse');
+    }
+
+    /**
+    * * Field Name: FormRubric
+    * * Display Name: Form Rubric
+    * * SQL Data Type: nvarchar(200)
+    */
+    get FormRubric(): string | null {
+        return this.Get('FormRubric');
     }
 }
 
@@ -3375,6 +5242,940 @@ export class mjBizAppsFormsFormScreenEntity extends BaseEntity<mjBizAppsFormsFor
     */
     get Form(): string | null {
         return this.Get('Form');
+    }
+}
+
+
+/**
+ * MJ_BizApps_Forms: Form Studies - strongly typed entity sub-class
+ * * Schema: __mj_BizAppsForms
+ * * Base Table: FormStudy
+ * * Base View: vwFormStudies
+ * * @description Simulated respondent research study with pinned Record Digest policy, knowledge cutoff, and budget controls
+ * * Primary Key: ID
+ * @extends {BaseEntity}
+ * @class
+ * @public
+ */
+@RegisterClass(BaseEntity, 'MJ_BizApps_Forms: Form Studies')
+export class mjBizAppsFormsFormStudyEntity extends BaseEntity<mjBizAppsFormsFormStudyEntityType> {
+    /**
+    * Loads the MJ_BizApps_Forms: Form Studies record from the database
+    * @param ID: string - primary key value to load the MJ_BizApps_Forms: Form Studies record.
+    * @param EntityRelationshipsToLoad - (optional) the relationships to load
+    * @returns {Promise<boolean>} - true if successful, false otherwise
+    * @public
+    * @async
+    * @memberof mjBizAppsFormsFormStudyEntity
+    * @method
+    * @override
+    */
+    public async Load(ID: string, EntityRelationshipsToLoad?: string[]) : Promise<boolean> {
+        const compositeKey: CompositeKey = new CompositeKey();
+        compositeKey.KeyValuePairs.push({ FieldName: 'ID', Value: ID });
+        return await super.InnerLoad(compositeKey, EntityRelationshipsToLoad);
+    }
+
+    /**
+    * * Field Name: ID
+    * * Display Name: ID
+    * * SQL Data Type: uniqueidentifier
+    * * Default Value: newsequentialid()
+    */
+    get ID(): string {
+        return this.Get('ID');
+    }
+    set ID(value: string) {
+        this.Set('ID', value);
+    }
+
+    /**
+    * * Field Name: FormID
+    * * Display Name: Form
+    * * SQL Data Type: uniqueidentifier
+    * * Related Entity/Foreign Key: MJ_BizApps_Forms: Forms (vwForms.ID)
+    */
+    get FormID(): string {
+        return this.Get('FormID');
+    }
+    set FormID(value: string) {
+        this.Set('FormID', value);
+    }
+
+    /**
+    * * Field Name: FormVersionID
+    * * Display Name: Form Version
+    * * SQL Data Type: uniqueidentifier
+    * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Versions (vwFormVersions.ID)
+    */
+    get FormVersionID(): string | null {
+        return this.Get('FormVersionID');
+    }
+    set FormVersionID(value: string | null) {
+        this.Set('FormVersionID', value);
+    }
+
+    /**
+    * * Field Name: Name
+    * * Display Name: Name
+    * * SQL Data Type: nvarchar(200)
+    */
+    get Name(): string {
+        return this.Get('Name');
+    }
+    set Name(value: string) {
+        this.Set('Name', value);
+    }
+
+    /**
+    * * Field Name: Description
+    * * Display Name: Description
+    * * SQL Data Type: nvarchar(MAX)
+    */
+    get Description(): string | null {
+        return this.Get('Description');
+    }
+    set Description(value: string | null) {
+        this.Set('Description', value);
+    }
+
+    /**
+    * * Field Name: Status
+    * * Display Name: Status
+    * * SQL Data Type: nvarchar(30)
+    * * Default Value: Draft
+    * * Value List Type: List
+    * * Possible Values 
+    *   * Archived
+    *   * Completed
+    *   * Draft
+    *   * Failed
+    *   * Paused
+    *   * Running
+    */
+    get Status(): 'Archived' | 'Completed' | 'Draft' | 'Failed' | 'Paused' | 'Running' {
+        return this.Get('Status');
+    }
+    set Status(value: 'Archived' | 'Completed' | 'Draft' | 'Failed' | 'Paused' | 'Running') {
+        this.Set('Status', value);
+    }
+
+    /**
+    * * Field Name: DesignMode
+    * * Display Name: Design Mode
+    * * SQL Data Type: nvarchar(30)
+    * * Default Value: WithinSubject
+    * * Value List Type: List
+    * * Possible Values 
+    *   * BetweenSubject
+    *   * CalibrationOnly
+    *   * WithinSubject
+    */
+    get DesignMode(): 'BetweenSubject' | 'CalibrationOnly' | 'WithinSubject' {
+        return this.Get('DesignMode');
+    }
+    set DesignMode(value: 'BetweenSubject' | 'CalibrationOnly' | 'WithinSubject') {
+        this.Set('DesignMode', value);
+    }
+
+    /**
+    * * Field Name: DigestTypeKey
+    * * Display Name: Digest Type Key
+    * * SQL Data Type: nvarchar(150)
+    * * Default Value: common.person.research
+    */
+    get DigestTypeKey(): string {
+        return this.Get('DigestTypeKey');
+    }
+    set DigestTypeKey(value: string) {
+        this.Set('DigestTypeKey', value);
+    }
+
+    /**
+    * * Field Name: KnowledgeCutoffAt
+    * * Display Name: Knowledge Cutoff At
+    * * SQL Data Type: datetimeoffset
+    */
+    get KnowledgeCutoffAt(): Date | null {
+        return this.Get('KnowledgeCutoffAt');
+    }
+    set KnowledgeCutoffAt(value: Date | null) {
+        this.Set('KnowledgeCutoffAt', value);
+    }
+
+    /**
+    * * Field Name: BudgetCapUSD
+    * * Display Name: Budget Cap (USD)
+    * * SQL Data Type: decimal(10, 4)
+    */
+    get BudgetCapUSD(): number | null {
+        return this.Get('BudgetCapUSD');
+    }
+    set BudgetCapUSD(value: number | null) {
+        this.Set('BudgetCapUSD', value);
+    }
+
+    /**
+    * * Field Name: ActualCostUSD
+    * * Display Name: Actual Cost (USD)
+    * * SQL Data Type: decimal(10, 4)
+    * * Default Value: 0
+    */
+    get ActualCostUSD(): number {
+        return this.Get('ActualCostUSD');
+    }
+    set ActualCostUSD(value: number) {
+        this.Set('ActualCostUSD', value);
+    }
+
+    /**
+    * * Field Name: ConfigJSON
+    * * Display Name: Configuration JSON
+    * * SQL Data Type: nvarchar(MAX)
+    */
+    get ConfigJSON(): string | null {
+        return this.Get('ConfigJSON');
+    }
+    set ConfigJSON(value: string | null) {
+        this.Set('ConfigJSON', value);
+    }
+
+    /**
+    * * Field Name: __mj_CreatedAt
+    * * Display Name: Created At
+    * * SQL Data Type: datetimeoffset
+    * * Default Value: getutcdate()
+    */
+    get __mj_CreatedAt(): Date {
+        return this.Get('__mj_CreatedAt');
+    }
+
+    /**
+    * * Field Name: __mj_UpdatedAt
+    * * Display Name: Updated At
+    * * SQL Data Type: datetimeoffset
+    * * Default Value: getutcdate()
+    */
+    get __mj_UpdatedAt(): Date {
+        return this.Get('__mj_UpdatedAt');
+    }
+
+    /**
+    * * Field Name: Form
+    * * Display Name: Form Context
+    * * SQL Data Type: nvarchar(255)
+    */
+    get Form(): string | null {
+        return this.Get('Form');
+    }
+}
+
+
+/**
+ * MJ_BizApps_Forms: Form Study Analyses - strongly typed entity sub-class
+ * * Schema: __mj_BizAppsForms
+ * * Base Table: FormStudyAnalysis
+ * * Base View: vwFormStudyAnalyses
+ * * @description Paired person-bootstrap A/B analysis snapshot (10,000 seeded draws) for a FormStudy
+ * * Primary Key: ID
+ * @extends {BaseEntity}
+ * @class
+ * @public
+ */
+@RegisterClass(BaseEntity, 'MJ_BizApps_Forms: Form Study Analyses')
+export class mjBizAppsFormsFormStudyAnalysisEntity extends BaseEntity<mjBizAppsFormsFormStudyAnalysisEntityType> {
+    /**
+    * Loads the MJ_BizApps_Forms: Form Study Analyses record from the database
+    * @param ID: string - primary key value to load the MJ_BizApps_Forms: Form Study Analyses record.
+    * @param EntityRelationshipsToLoad - (optional) the relationships to load
+    * @returns {Promise<boolean>} - true if successful, false otherwise
+    * @public
+    * @async
+    * @memberof mjBizAppsFormsFormStudyAnalysisEntity
+    * @method
+    * @override
+    */
+    public async Load(ID: string, EntityRelationshipsToLoad?: string[]) : Promise<boolean> {
+        const compositeKey: CompositeKey = new CompositeKey();
+        compositeKey.KeyValuePairs.push({ FieldName: 'ID', Value: ID });
+        return await super.InnerLoad(compositeKey, EntityRelationshipsToLoad);
+    }
+
+    /**
+    * * Field Name: ID
+    * * Display Name: ID
+    * * SQL Data Type: uniqueidentifier
+    * * Default Value: newsequentialid()
+    */
+    get ID(): string {
+        return this.Get('ID');
+    }
+    set ID(value: string) {
+        this.Set('ID', value);
+    }
+
+    /**
+    * * Field Name: FormStudyID
+    * * Display Name: Form Study
+    * * SQL Data Type: uniqueidentifier
+    * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Studies (vwFormStudies.ID)
+    */
+    get FormStudyID(): string {
+        return this.Get('FormStudyID');
+    }
+    set FormStudyID(value: string) {
+        this.Set('FormStudyID', value);
+    }
+
+    /**
+    * * Field Name: BootstrapDraws
+    * * Display Name: Bootstrap Draws
+    * * SQL Data Type: int
+    * * Default Value: 10000
+    */
+    get BootstrapDraws(): number {
+        return this.Get('BootstrapDraws');
+    }
+    set BootstrapDraws(value: number) {
+        this.Set('BootstrapDraws', value);
+    }
+
+    /**
+    * * Field Name: BootstrapSeed
+    * * Display Name: Bootstrap Seed
+    * * SQL Data Type: int
+    * * Default Value: 20261229
+    */
+    get BootstrapSeed(): number {
+        return this.Get('BootstrapSeed');
+    }
+    set BootstrapSeed(value: number) {
+        this.Set('BootstrapSeed', value);
+    }
+
+    /**
+    * * Field Name: WinnerArmKey
+    * * Display Name: Winner Arm Key
+    * * SQL Data Type: nvarchar(60)
+    */
+    get WinnerArmKey(): string | null {
+        return this.Get('WinnerArmKey');
+    }
+    set WinnerArmKey(value: string | null) {
+        this.Set('WinnerArmKey', value);
+    }
+
+    /**
+    * * Field Name: EstimatedLift
+    * * Display Name: Estimated Lift
+    * * SQL Data Type: decimal(10, 4)
+    */
+    get EstimatedLift(): number | null {
+        return this.Get('EstimatedLift');
+    }
+    set EstimatedLift(value: number | null) {
+        this.Set('EstimatedLift', value);
+    }
+
+    /**
+    * * Field Name: ConfidenceIntervalLow
+    * * Display Name: Confidence Interval Low
+    * * SQL Data Type: decimal(10, 4)
+    */
+    get ConfidenceIntervalLow(): number | null {
+        return this.Get('ConfidenceIntervalLow');
+    }
+    set ConfidenceIntervalLow(value: number | null) {
+        this.Set('ConfidenceIntervalLow', value);
+    }
+
+    /**
+    * * Field Name: ConfidenceIntervalHigh
+    * * Display Name: Confidence Interval High
+    * * SQL Data Type: decimal(10, 4)
+    */
+    get ConfidenceIntervalHigh(): number | null {
+        return this.Get('ConfidenceIntervalHigh');
+    }
+    set ConfidenceIntervalHigh(value: number | null) {
+        this.Set('ConfidenceIntervalHigh', value);
+    }
+
+    /**
+    * * Field Name: ReportJSON
+    * * Display Name: Report JSON
+    * * SQL Data Type: nvarchar(MAX)
+    */
+    get ReportJSON(): string | null {
+        return this.Get('ReportJSON');
+    }
+    set ReportJSON(value: string | null) {
+        this.Set('ReportJSON', value);
+    }
+
+    /**
+    * * Field Name: __mj_CreatedAt
+    * * Display Name: Created At
+    * * SQL Data Type: datetimeoffset
+    * * Default Value: getutcdate()
+    */
+    get __mj_CreatedAt(): Date {
+        return this.Get('__mj_CreatedAt');
+    }
+
+    /**
+    * * Field Name: __mj_UpdatedAt
+    * * Display Name: Updated At
+    * * SQL Data Type: datetimeoffset
+    * * Default Value: getutcdate()
+    */
+    get __mj_UpdatedAt(): Date {
+        return this.Get('__mj_UpdatedAt');
+    }
+
+    /**
+    * * Field Name: FormStudy
+    * * Display Name: Form Study Name
+    * * SQL Data Type: nvarchar(200)
+    */
+    get FormStudy(): string | null {
+        return this.Get('FormStudy');
+    }
+}
+
+
+/**
+ * MJ_BizApps_Forms: Form Study Arms - strongly typed entity sub-class
+ * * Schema: __mj_BizAppsForms
+ * * Base Table: FormStudyArm
+ * * Base View: vwFormStudyArms
+ * * @description Stimulus arm tested within a FormStudy (e.g., Arm A vs Arm B)
+ * * Primary Key: ID
+ * @extends {BaseEntity}
+ * @class
+ * @public
+ */
+@RegisterClass(BaseEntity, 'MJ_BizApps_Forms: Form Study Arms')
+export class mjBizAppsFormsFormStudyArmEntity extends BaseEntity<mjBizAppsFormsFormStudyArmEntityType> {
+    /**
+    * Loads the MJ_BizApps_Forms: Form Study Arms record from the database
+    * @param ID: string - primary key value to load the MJ_BizApps_Forms: Form Study Arms record.
+    * @param EntityRelationshipsToLoad - (optional) the relationships to load
+    * @returns {Promise<boolean>} - true if successful, false otherwise
+    * @public
+    * @async
+    * @memberof mjBizAppsFormsFormStudyArmEntity
+    * @method
+    * @override
+    */
+    public async Load(ID: string, EntityRelationshipsToLoad?: string[]) : Promise<boolean> {
+        const compositeKey: CompositeKey = new CompositeKey();
+        compositeKey.KeyValuePairs.push({ FieldName: 'ID', Value: ID });
+        return await super.InnerLoad(compositeKey, EntityRelationshipsToLoad);
+    }
+
+    /**
+    * * Field Name: ID
+    * * Display Name: ID
+    * * SQL Data Type: uniqueidentifier
+    * * Default Value: newsequentialid()
+    */
+    get ID(): string {
+        return this.Get('ID');
+    }
+    set ID(value: string) {
+        this.Set('ID', value);
+    }
+
+    /**
+    * * Field Name: FormStudyID
+    * * Display Name: Form Study ID
+    * * SQL Data Type: uniqueidentifier
+    * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Studies (vwFormStudies.ID)
+    */
+    get FormStudyID(): string {
+        return this.Get('FormStudyID');
+    }
+    set FormStudyID(value: string) {
+        this.Set('FormStudyID', value);
+    }
+
+    /**
+    * * Field Name: ArmKey
+    * * Display Name: Arm Key
+    * * SQL Data Type: nvarchar(60)
+    */
+    get ArmKey(): string {
+        return this.Get('ArmKey');
+    }
+    set ArmKey(value: string) {
+        this.Set('ArmKey', value);
+    }
+
+    /**
+    * * Field Name: Label
+    * * Display Name: Label
+    * * SQL Data Type: nvarchar(200)
+    */
+    get Label(): string {
+        return this.Get('Label');
+    }
+    set Label(value: string) {
+        this.Set('Label', value);
+    }
+
+    /**
+    * * Field Name: Sequence
+    * * Display Name: Sequence
+    * * SQL Data Type: int
+    * * Default Value: 1
+    */
+    get Sequence(): number {
+        return this.Get('Sequence');
+    }
+    set Sequence(value: number) {
+        this.Set('Sequence', value);
+    }
+
+    /**
+    * * Field Name: ArmOverridesJSON
+    * * Display Name: Arm Overrides JSON
+    * * SQL Data Type: nvarchar(MAX)
+    */
+    get ArmOverridesJSON(): string | null {
+        return this.Get('ArmOverridesJSON');
+    }
+    set ArmOverridesJSON(value: string | null) {
+        this.Set('ArmOverridesJSON', value);
+    }
+
+    /**
+    * * Field Name: __mj_CreatedAt
+    * * Display Name: Created At
+    * * SQL Data Type: datetimeoffset
+    * * Default Value: getutcdate()
+    */
+    get __mj_CreatedAt(): Date {
+        return this.Get('__mj_CreatedAt');
+    }
+
+    /**
+    * * Field Name: __mj_UpdatedAt
+    * * Display Name: Updated At
+    * * SQL Data Type: datetimeoffset
+    * * Default Value: getutcdate()
+    */
+    get __mj_UpdatedAt(): Date {
+        return this.Get('__mj_UpdatedAt');
+    }
+
+    /**
+    * * Field Name: FormStudy
+    * * Display Name: Form Study
+    * * SQL Data Type: nvarchar(200)
+    */
+    get FormStudy(): string | null {
+        return this.Get('FormStudy');
+    }
+}
+
+
+/**
+ * MJ_BizApps_Forms: Form Study Calibrations - strongly typed entity sub-class
+ * * Schema: __mj_BizAppsForms
+ * * Base Table: FormStudyCalibration
+ * * Base View: vwFormStudyCalibrations
+ * * @description Append-only calibration run comparing Digest-grounded simulation against Title-Only and Modal baselines on matched humans
+ * * Primary Key: ID
+ * @extends {BaseEntity}
+ * @class
+ * @public
+ */
+@RegisterClass(BaseEntity, 'MJ_BizApps_Forms: Form Study Calibrations')
+export class mjBizAppsFormsFormStudyCalibrationEntity extends BaseEntity<mjBizAppsFormsFormStudyCalibrationEntityType> {
+    /**
+    * Loads the MJ_BizApps_Forms: Form Study Calibrations record from the database
+    * @param ID: string - primary key value to load the MJ_BizApps_Forms: Form Study Calibrations record.
+    * @param EntityRelationshipsToLoad - (optional) the relationships to load
+    * @returns {Promise<boolean>} - true if successful, false otherwise
+    * @public
+    * @async
+    * @memberof mjBizAppsFormsFormStudyCalibrationEntity
+    * @method
+    * @override
+    */
+    public async Load(ID: string, EntityRelationshipsToLoad?: string[]) : Promise<boolean> {
+        const compositeKey: CompositeKey = new CompositeKey();
+        compositeKey.KeyValuePairs.push({ FieldName: 'ID', Value: ID });
+        return await super.InnerLoad(compositeKey, EntityRelationshipsToLoad);
+    }
+
+    /**
+    * * Field Name: ID
+    * * Display Name: ID
+    * * SQL Data Type: uniqueidentifier
+    * * Default Value: newsequentialid()
+    */
+    get ID(): string {
+        return this.Get('ID');
+    }
+    set ID(value: string) {
+        this.Set('ID', value);
+    }
+
+    /**
+    * * Field Name: FormStudyID
+    * * Display Name: Form Study ID
+    * * SQL Data Type: uniqueidentifier
+    * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Studies (vwFormStudies.ID)
+    */
+    get FormStudyID(): string {
+        return this.Get('FormStudyID');
+    }
+    set FormStudyID(value: string) {
+        this.Set('FormStudyID', value);
+    }
+
+    /**
+    * * Field Name: ModelKey
+    * * Display Name: Model Key
+    * * SQL Data Type: nvarchar(120)
+    */
+    get ModelKey(): string {
+        return this.Get('ModelKey');
+    }
+    set ModelKey(value: string) {
+        this.Set('ModelKey', value);
+    }
+
+    /**
+    * * Field Name: ExecutionGeneration
+    * * Display Name: Execution Generation
+    * * SQL Data Type: int
+    * * Default Value: 1
+    */
+    get ExecutionGeneration(): number {
+        return this.Get('ExecutionGeneration');
+    }
+    set ExecutionGeneration(value: number) {
+        this.Set('ExecutionGeneration', value);
+    }
+
+    /**
+    * * Field Name: MatchedHumanCount
+    * * Display Name: Matched Human Count
+    * * SQL Data Type: int
+    * * Default Value: 0
+    */
+    get MatchedHumanCount(): number {
+        return this.Get('MatchedHumanCount');
+    }
+    set MatchedHumanCount(value: number) {
+        this.Set('MatchedHumanCount', value);
+    }
+
+    /**
+    * * Field Name: DigestAccuracy
+    * * Display Name: Digest Accuracy
+    * * SQL Data Type: decimal(8, 4)
+    */
+    get DigestAccuracy(): number | null {
+        return this.Get('DigestAccuracy');
+    }
+    set DigestAccuracy(value: number | null) {
+        this.Set('DigestAccuracy', value);
+    }
+
+    /**
+    * * Field Name: TitleOnlyAccuracy
+    * * Display Name: Title Only Accuracy
+    * * SQL Data Type: decimal(8, 4)
+    */
+    get TitleOnlyAccuracy(): number | null {
+        return this.Get('TitleOnlyAccuracy');
+    }
+    set TitleOnlyAccuracy(value: number | null) {
+        this.Set('TitleOnlyAccuracy', value);
+    }
+
+    /**
+    * * Field Name: ModalBaselineAccuracy
+    * * Display Name: Modal Baseline Accuracy
+    * * SQL Data Type: decimal(8, 4)
+    */
+    get ModalBaselineAccuracy(): number | null {
+        return this.Get('ModalBaselineAccuracy');
+    }
+    set ModalBaselineAccuracy(value: number | null) {
+        this.Set('ModalBaselineAccuracy', value);
+    }
+
+    /**
+    * * Field Name: LiftOverTitleOnly
+    * * Display Name: Lift Over Title Only
+    * * SQL Data Type: decimal(8, 4)
+    */
+    get LiftOverTitleOnly(): number | null {
+        return this.Get('LiftOverTitleOnly');
+    }
+    set LiftOverTitleOnly(value: number | null) {
+        this.Set('LiftOverTitleOnly', value);
+    }
+
+    /**
+    * * Field Name: LiftOverModal
+    * * Display Name: Lift Over Modal
+    * * SQL Data Type: decimal(8, 4)
+    */
+    get LiftOverModal(): number | null {
+        return this.Get('LiftOverModal');
+    }
+    set LiftOverModal(value: number | null) {
+        this.Set('LiftOverModal', value);
+    }
+
+    /**
+    * * Field Name: ReportJSON
+    * * Display Name: Report JSON
+    * * SQL Data Type: nvarchar(MAX)
+    */
+    get ReportJSON(): string | null {
+        return this.Get('ReportJSON');
+    }
+    set ReportJSON(value: string | null) {
+        this.Set('ReportJSON', value);
+    }
+
+    /**
+    * * Field Name: __mj_CreatedAt
+    * * Display Name: Created At
+    * * SQL Data Type: datetimeoffset
+    * * Default Value: getutcdate()
+    */
+    get __mj_CreatedAt(): Date {
+        return this.Get('__mj_CreatedAt');
+    }
+
+    /**
+    * * Field Name: __mj_UpdatedAt
+    * * Display Name: Updated At
+    * * SQL Data Type: datetimeoffset
+    * * Default Value: getutcdate()
+    */
+    get __mj_UpdatedAt(): Date {
+        return this.Get('__mj_UpdatedAt');
+    }
+
+    /**
+    * * Field Name: FormStudy
+    * * Display Name: Form Study
+    * * SQL Data Type: nvarchar(200)
+    */
+    get FormStudy(): string | null {
+        return this.Get('FormStudy');
+    }
+}
+
+
+/**
+ * MJ_BizApps_Forms: Form Study Participants - strongly typed entity sub-class
+ * * Schema: __mj_BizAppsForms
+ * * Base Table: FormStudyParticipant
+ * * Base View: vwFormStudyParticipants
+ * * @description Named person or synthetic persona enrolled in a FormStudy with pinned Record Digest ArtifactVersionID
+ * * Primary Key: ID
+ * @extends {BaseEntity}
+ * @class
+ * @public
+ */
+@RegisterClass(BaseEntity, 'MJ_BizApps_Forms: Form Study Participants')
+export class mjBizAppsFormsFormStudyParticipantEntity extends BaseEntity<mjBizAppsFormsFormStudyParticipantEntityType> {
+    /**
+    * Loads the MJ_BizApps_Forms: Form Study Participants record from the database
+    * @param ID: string - primary key value to load the MJ_BizApps_Forms: Form Study Participants record.
+    * @param EntityRelationshipsToLoad - (optional) the relationships to load
+    * @returns {Promise<boolean>} - true if successful, false otherwise
+    * @public
+    * @async
+    * @memberof mjBizAppsFormsFormStudyParticipantEntity
+    * @method
+    * @override
+    */
+    public async Load(ID: string, EntityRelationshipsToLoad?: string[]) : Promise<boolean> {
+        const compositeKey: CompositeKey = new CompositeKey();
+        compositeKey.KeyValuePairs.push({ FieldName: 'ID', Value: ID });
+        return await super.InnerLoad(compositeKey, EntityRelationshipsToLoad);
+    }
+
+    /**
+    * * Field Name: ID
+    * * Display Name: ID
+    * * SQL Data Type: uniqueidentifier
+    * * Default Value: newsequentialid()
+    */
+    get ID(): string {
+        return this.Get('ID');
+    }
+    set ID(value: string) {
+        this.Set('ID', value);
+    }
+
+    /**
+    * * Field Name: FormStudyID
+    * * Display Name: Form Study
+    * * SQL Data Type: uniqueidentifier
+    * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Studies (vwFormStudies.ID)
+    */
+    get FormStudyID(): string {
+        return this.Get('FormStudyID');
+    }
+    set FormStudyID(value: string) {
+        this.Set('FormStudyID', value);
+    }
+
+    /**
+    * * Field Name: PersonID
+    * * Display Name: Person
+    * * SQL Data Type: uniqueidentifier
+    * * Related Entity/Foreign Key: MJ_BizApps_Common: People (vwPeople.ID)
+    */
+    get PersonID(): string | null {
+        return this.Get('PersonID');
+    }
+    set PersonID(value: string | null) {
+        this.Set('PersonID', value);
+    }
+
+    /**
+    * * Field Name: DisplayLabel
+    * * Display Name: Display Label
+    * * SQL Data Type: nvarchar(200)
+    */
+    get DisplayLabel(): string {
+        return this.Get('DisplayLabel');
+    }
+    set DisplayLabel(value: string) {
+        this.Set('DisplayLabel', value);
+    }
+
+    /**
+    * * Field Name: OrganizationLabel
+    * * Display Name: Organization Label
+    * * SQL Data Type: nvarchar(200)
+    */
+    get OrganizationLabel(): string | null {
+        return this.Get('OrganizationLabel');
+    }
+    set OrganizationLabel(value: string | null) {
+        this.Set('OrganizationLabel', value);
+    }
+
+    /**
+    * * Field Name: RoleTitle
+    * * Display Name: Role Title
+    * * SQL Data Type: nvarchar(200)
+    */
+    get RoleTitle(): string | null {
+        return this.Get('RoleTitle');
+    }
+    set RoleTitle(value: string | null) {
+        this.Set('RoleTitle', value);
+    }
+
+    /**
+    * * Field Name: RecordDigestID
+    * * Display Name: Record Digest
+    * * SQL Data Type: uniqueidentifier
+    */
+    get RecordDigestID(): string | null {
+        return this.Get('RecordDigestID');
+    }
+    set RecordDigestID(value: string | null) {
+        this.Set('RecordDigestID', value);
+    }
+
+    /**
+    * * Field Name: ArtifactVersionID
+    * * Display Name: Artifact Version
+    * * SQL Data Type: uniqueidentifier
+    */
+    get ArtifactVersionID(): string | null {
+        return this.Get('ArtifactVersionID');
+    }
+    set ArtifactVersionID(value: string | null) {
+        this.Set('ArtifactVersionID', value);
+    }
+
+    /**
+    * * Field Name: DigestSourceHash
+    * * Display Name: Digest Source Hash
+    * * SQL Data Type: nvarchar(64)
+    */
+    get DigestSourceHash(): string | null {
+        return this.Get('DigestSourceHash');
+    }
+    set DigestSourceHash(value: string | null) {
+        this.Set('DigestSourceHash', value);
+    }
+
+    /**
+    * * Field Name: RealHumanResponseID
+    * * Display Name: Real Human Response
+    * * SQL Data Type: uniqueidentifier
+    * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Responses (vwFormResponses.ID)
+    */
+    get RealHumanResponseID(): string | null {
+        return this.Get('RealHumanResponseID');
+    }
+    set RealHumanResponseID(value: string | null) {
+        this.Set('RealHumanResponseID', value);
+    }
+
+    /**
+    * * Field Name: __mj_CreatedAt
+    * * Display Name: Created At
+    * * SQL Data Type: datetimeoffset
+    * * Default Value: getutcdate()
+    */
+    get __mj_CreatedAt(): Date {
+        return this.Get('__mj_CreatedAt');
+    }
+
+    /**
+    * * Field Name: __mj_UpdatedAt
+    * * Display Name: Updated At
+    * * SQL Data Type: datetimeoffset
+    * * Default Value: getutcdate()
+    */
+    get __mj_UpdatedAt(): Date {
+        return this.Get('__mj_UpdatedAt');
+    }
+
+    /**
+    * * Field Name: FormStudy
+    * * Display Name: Form Study Name
+    * * SQL Data Type: nvarchar(200)
+    */
+    get FormStudy(): string | null {
+        return this.Get('FormStudy');
+    }
+
+    /**
+    * * Field Name: Person
+    * * Display Name: Person Name
+    * * SQL Data Type: nvarchar(250)
+    */
+    get Person(): string | null {
+        return this.Get('Person');
+    }
+
+    /**
+    * * Field Name: RealHumanResponse
+    * * Display Name: Real Human Response Details
+    * * SQL Data Type: nvarchar(255)
+    */
+    get RealHumanResponse(): string | null {
+        return this.Get('RealHumanResponse');
     }
 }
 
@@ -4059,6 +6860,38 @@ export class mjBizAppsFormsFormEntity extends BaseEntity<mjBizAppsFormsFormEntit
     }
 
     /**
+    * Validate() method override for MJ_BizApps_Forms: Forms entity. This is an auto-generated method that invokes the generated validators for this entity for the following fields:
+    * * Table-Level: Templates cannot have a status of Published
+    * @public
+    * @method
+    * @override
+    */
+    public override Validate(): ValidationResult {
+        const result = super.Validate();
+        this.ValidateStatusComparedToIsTemplate(result);
+        result.Success = result.Success && (result.Errors.length === 0);
+
+        return result;
+    }
+
+    /**
+    * Templates cannot have a status of Published
+    * @param result - the ValidationResult object to add any errors or warnings to
+    * @public
+    * @method
+    */
+    public ValidateStatusComparedToIsTemplate(result: ValidationResult) {
+    	if (this.IsTemplate && this.Status === "Published") {
+    		result.Errors.push(new ValidationErrorInfo(
+    			"Status",
+    			"Templates cannot have a status of Published.",
+    			this.Status,
+    			ValidationErrorType.Failure
+    		));
+    	}
+    }
+
+    /**
     * * Field Name: ID
     * * Display Name: ID
     * * SQL Data Type: uniqueidentifier
@@ -4260,6 +7093,68 @@ export class mjBizAppsFormsFormEntity extends BaseEntity<mjBizAppsFormsFormEntit
     }
     set PublishApproverRoleID(value: string | null) {
         this.Set('PublishApproverRoleID', value);
+    }
+
+    /**
+    * * Field Name: AllowRecordDigestUse
+    * * Display Name: Allow Record Digest Use
+    * * SQL Data Type: bit
+    * * Default Value: 0
+    * * Description: Explicit opt-in allowing completed Human responses to this form to contribute direct-answer evidence to Record Digests (default 0 / OFF)
+    */
+    get AllowRecordDigestUse(): boolean {
+        return this.Get('AllowRecordDigestUse');
+    }
+    set AllowRecordDigestUse(value: boolean) {
+        this.Set('AllowRecordDigestUse', value);
+    }
+
+    /**
+    * * Field Name: FinalizeActionID
+    * * Display Name: Finalize Action
+    * * SQL Data Type: uniqueidentifier
+    */
+    get FinalizeActionID(): string | null {
+        return this.Get('FinalizeActionID');
+    }
+    set FinalizeActionID(value: string | null) {
+        this.Set('FinalizeActionID', value);
+    }
+
+    /**
+    * * Field Name: FinalizedAt
+    * * Display Name: Finalized At
+    * * SQL Data Type: datetimeoffset
+    */
+    get FinalizedAt(): Date | null {
+        return this.Get('FinalizedAt');
+    }
+    set FinalizedAt(value: Date | null) {
+        this.Set('FinalizedAt', value);
+    }
+
+    /**
+    * * Field Name: FinalizedByUserID
+    * * Display Name: Finalized By User
+    * * SQL Data Type: uniqueidentifier
+    */
+    get FinalizedByUserID(): string | null {
+        return this.Get('FinalizedByUserID');
+    }
+    set FinalizedByUserID(value: string | null) {
+        this.Set('FinalizedByUserID', value);
+    }
+
+    /**
+    * * Field Name: FinalizedPayloadJSON
+    * * Display Name: Finalized Payload JSON
+    * * SQL Data Type: nvarchar(MAX)
+    */
+    get FinalizedPayloadJSON(): string | null {
+        return this.Get('FinalizedPayloadJSON');
+    }
+    set FinalizedPayloadJSON(value: string | null) {
+        this.Set('FinalizedPayloadJSON', value);
     }
 
     /**

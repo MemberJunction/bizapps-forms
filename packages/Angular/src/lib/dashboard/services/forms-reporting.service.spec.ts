@@ -103,7 +103,7 @@ describe('FormsReportingService.loadReportableForms', () => {
     await service().loadReportableForms();
     const responseQueries = batches.flat().filter((p) => p.EntityName === FORMS_ENTITY.FormResponse);
     expect(responseQueries.length).toBeGreaterThan(0);
-    expect(responseQueries.every((p) => p.ResultType === 'count_only' && p.ExtraFilter === `Status='Complete'`)).toBe(true);
+    expect(responseQueries.every((p) => p.ResultType === 'count_only' && p.ExtraFilter === `Status='Complete' AND Origin='Human'`)).toBe(true);
     expect(responseQueries.flatMap((p) => (p.Aggregates ?? []).map((a) => a.alias))).toEqual(['f1']);
   });
 

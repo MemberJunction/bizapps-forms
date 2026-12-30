@@ -57,6 +57,7 @@ scoped AS (
     SELECT r.ID
     FROM [__mj_BizAppsForms].[vwFormResponses] r
     WHERE r.FormID = {{ FormID | sqlString }}
+      AND r.Origin = N'Human'
     {% if FormVersionID %}
       AND r.FormVersionID = {{ FormVersionID | sqlString }}
     {% endif %}

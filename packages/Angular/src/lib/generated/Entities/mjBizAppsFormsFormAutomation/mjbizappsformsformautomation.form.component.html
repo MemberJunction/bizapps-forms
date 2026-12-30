@@ -14,12 +14,12 @@
     <mj-collapsible-panel
         SectionKey="automationContext"
         SectionName="Automation Context"
-        Icon="fa fa-database"
+        Icon="fa-solid fa-database"
         [Form]="this"
         [FormContext]="formContext">
         <mj-form-field 
             [Record]="record"
-            [ShowLabel]="false"
+            [ShowLabel]="true"
             FieldName="FormID"
             Type="textbox"
             [EditMode]="EditMode"
@@ -33,7 +33,7 @@
     <mj-collapsible-panel
         SectionKey="generalInformation"
         SectionName="General Information"
-        Icon="fa fa-info-circle"
+        Icon="fa-solid fa-circle-info"
         [Form]="this"
         [FormContext]="formContext">
         <mj-form-field 
@@ -67,7 +67,7 @@
     <mj-collapsible-panel
         SectionKey="automationLogic"
         SectionName="Automation Logic"
-        Icon="fa fa-cogs"
+        Icon="fa-solid fa-cogs"
         [Form]="this"
         [FormContext]="formContext">
         <mj-form-field 
@@ -128,7 +128,7 @@
     <mj-collapsible-panel
         SectionKey="executionSettings"
         SectionName="Execution Settings"
-        Icon="fa fa-clock"
+        Icon="fa-solid fa-clock"
         [Form]="this"
         [FormContext]="formContext">
         <mj-form-field 
@@ -178,7 +178,7 @@
     <mj-collapsible-panel
         SectionKey="systemMetadata"
         SectionName="System Metadata"
-        Icon="fa fa-cog"
+        Icon="fa-solid fa-gear"
         [Form]="this"
         [FormContext]="formContext">
         <mj-form-field 
@@ -210,7 +210,7 @@
     <mj-collapsible-panel
         SectionKey="mJBizAppsFormsFormAutomationRuns"
         SectionName="Form Automation Runs"
-        Icon="fa fa-tasks"
+        Icon="fa-solid fa-tasks"
         Variant="related-entity"
         [Form]="this"
         [FormContext]="formContext"

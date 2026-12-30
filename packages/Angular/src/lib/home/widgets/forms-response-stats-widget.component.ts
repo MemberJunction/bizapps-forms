@@ -541,7 +541,7 @@ export class FormsResponseStatsWidgetComponent
   }> {
     const responsesQuery: RunViewParams = {
       EntityName: FORMS_ENTITY.FormResponse,
-      ExtraFilter: selectedFormId ? `FormID = ${quoteSqlString(selectedFormId)}` : '',
+      ExtraFilter: selectedFormId ? `FormID = ${quoteSqlString(selectedFormId)} AND Origin = 'Human'` : "Origin = 'Human'",
       Fields: ['ID', 'FormID', 'Status', 'StartedAt', 'SubmittedAt'],
       ResultType: 'simple',
     };

@@ -144,6 +144,7 @@ export const QUESTION_TYPE_BEHAVIOR = {
   // --- Date & time --------------------------------------------------------
   Date: { answerable: true, optionMode: 'none', answerColumn: 'date', analysis: 'none', multiValued: false, ordered: false },
   Time: { answerable: true, optionMode: 'none', answerColumn: 'date', analysis: 'none', multiValued: false, ordered: false },
+  TimePoll: { answerable: true, optionMode: 'none', answerColumn: 'json', analysis: 'composite', multiValued: false, ordered: false },
 
   // --- Composite ----------------------------------------------------------
   Address: { answerable: true, optionMode: 'none', answerColumn: 'json', analysis: 'composite', multiValued: false, ordered: false },

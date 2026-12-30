@@ -119,6 +119,13 @@ export async function loadFormResponseContext(
   if (!responseLoad.value) {
     return { status: 'absent' };
   }
+  const responseOrigin = (response as unknown as { Origin?: string | null }).Origin;
+  if (responseOrigin !== 'Human') {
+    return {
+      status: 'failed',
+      error: `[Forms Origin Containment] Only Origin='Human' responses are permitted in on-submit hooks (received '${responseOrigin ?? 'undefined'}').`,
+    };
+  }
 
   const formAndAnswers = await loadFormAndAnswerRows(response.FormID, responseId, contextUser, provider);
   if (!formAndAnswers.ok) {

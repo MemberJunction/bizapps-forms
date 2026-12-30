@@ -18,6 +18,7 @@ WITH scoped AS (
     SELECT r.Status, r.StartedAt, r.SubmittedAt
     FROM [__mj_BizAppsForms].[vwFormResponses] r
     WHERE r.FormID = {{ FormID | sqlString }}
+      AND r.Origin = N'Human'
     {% if FormVersionID %}
       AND r.FormVersionID = {{ FormVersionID | sqlString }}
     {% endif %}

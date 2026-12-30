@@ -44,7 +44,7 @@ export function reportingWorld(fixture: ReportingFixture, config: Omit<FakeProvi
     tables: {
       [FORMS]: fixture.forms ?? [],
       [VERSIONS]: fixture.versions ?? [],
-      [RESPONSES]: fixture.responses ?? [],
+      [RESPONSES]: (fixture.responses ?? []).map((r) => (r.Origin === undefined ? { ...r, Origin: 'Human' } : r)),
       [ANSWERS]: fixture.answers ?? [],
       [RUNS]: fixture.runs ?? [],
       [EVENTS]: fixture.events ?? [],
@@ -64,9 +64,14 @@ export function reportingWorld(fixture: ReportingFixture, config: Omit<FakeProvi
 
 const fold = (id: unknown): string => String(id ?? '').toLowerCase();
 
-/** `scoped`: the form's responses, narrowed to the version when one is given. */
+/** `scoped`: the form's Human responses, narrowed to the version when one is given. */
 function scopedResponses(tables: Record<string, FakeRow[]>, p: Record<string, unknown>): FakeRow[] {
-  return tables[RESPONSES].filter((r) => fold(r.FormID) === fold(p.FormID) && (!p.FormVersionID || fold(r.FormVersionID) === fold(p.FormVersionID)));
+  return tables[RESPONSES].filter(
+    (r) =>
+      (r.Origin ?? 'Human') === 'Human' &&
+      fold(r.FormID) === fold(p.FormID) &&
+      (!p.FormVersionID || fold(r.FormVersionID) === fold(p.FormVersionID)),
+  );
 }
 
 function instant(value: unknown): Date | null {

@@ -63,6 +63,9 @@ export function response(
     FormDistribution: null,
     SubmissionRevision: 1,
     EditOpenRevision: null,
+    Origin: 'Human',
+    SplitTestVariantID: null,
+    SplitTestAssignmentID: null,
     ...overrides,
   };
 }
@@ -165,6 +168,7 @@ export function bindingRecord(
     FormResponseID: 'r1',
     TargetEntityID: 'entity-1',
     TargetRecordID: 'rec-1',
+    TargetRecordUUID: null,
     Outcome: outcome,
     WrittenFields: null,
     __mj_CreatedAt: now,

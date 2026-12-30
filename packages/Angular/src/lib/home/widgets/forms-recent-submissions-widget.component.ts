@@ -476,7 +476,7 @@ export class FormsRecentSubmissionsWidgetComponent
       const statusFilter = this.StatusFilter;
       const query: RunViewParams = {
         EntityName: FORMS_ENTITY.FormResponse,
-        ExtraFilter: statusFilter === 'All' ? '' : `Status = '${statusFilter}'`,
+        ExtraFilter: statusFilter === 'All' ? "Origin = 'Human'" : `Status = '${statusFilter}' AND Origin = 'Human'`,
         Fields: ['ID', 'FormID', 'Form', 'Status', 'StartedAt', 'SubmittedAt', '__mj_CreatedAt'],
         OrderBy: '__mj_CreatedAt DESC',
         MaxRows: this.MaxRows,

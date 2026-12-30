@@ -295,7 +295,7 @@ describe('ListResponses', () => {
     await engine.ListResponses({ ...base, formVersionId: VERSION_ID, status: 'Disqualified' }, db.provider, READER);
 
     const read = db.viewCalls.find((c) => c.params.EntityName === RESPONSE_TABLE && c.params.ResultType === 'simple');
-    expect(read?.params.ExtraFilter).toBe(`FormID='${FORM_ID}' AND FormVersionID='${VERSION_ID}' AND Status='Disqualified'`);
+    expect(read?.params.ExtraFilter).toBe(`FormID='${FORM_ID}' AND Origin='Human' AND FormVersionID='${VERSION_ID}' AND Status='Disqualified'`);
   });
 
   describe('search (UI audit F08: it used to search only the rows the browser had loaded)', () => {
@@ -309,7 +309,7 @@ describe('ListResponses', () => {
       await engine.ListResponses({ ...base, status: 'Complete', search: '  Ann ' }, db.provider, READER);
 
       const expected =
-        `FormID='${FORM_ID}' AND Status='Complete' AND (RespondentPerson LIKE N'%Ann%' ESCAPE '\\' OR ` +
+        `FormID='${FORM_ID}' AND Origin='Human' AND Status='Complete' AND (RespondentPerson LIKE N'%Ann%' ESCAPE '\\' OR ` +
         `ID IN (SELECT ResponseID FROM ${answersView} WHERE TextValue LIKE N'%Ann%' ESCAPE '\\'))`;
       expect(filterOf(db, 'simple')).toBe(expected);
       expect(filterOf(db, 'count_only')).toBe(expected);
@@ -328,7 +328,7 @@ describe('ListResponses', () => {
 
       await engine.ListResponses({ ...base, search: '   ' }, db.provider, READER);
 
-      expect(filterOf(db, 'simple')).toBe(`FormID='${FORM_ID}'`);
+      expect(filterOf(db, 'simple')).toBe(`FormID='${FORM_ID}' AND Origin='Human'`);
     });
 
     // Every row's respondent label and answered count come from its answers, so the list is read

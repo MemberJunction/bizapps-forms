@@ -82,6 +82,7 @@ const PRESENTATION: Record<FormQuestionType, Omit<QuestionTypeMeta, 'type'>> = {
   // --- Date & time ---
   Date: { label: 'Date', icon: 'fa-regular fa-calendar', group: 'Date', hint: 'A calendar date' },
   Time: { label: 'Time', icon: 'fa-regular fa-clock', group: 'Date', hint: 'A time of day' },
+  TimePoll: { label: 'Find a Time', icon: 'fa-solid fa-calendar-check', group: 'Date', hint: 'Group scheduling poll — voters mark available slots with optional private calendar overlay' },
 
   // --- Uploads ---
   FileUpload: { label: 'File upload', icon: 'fa-solid fa-paperclip', group: 'Upload', hint: 'A file the respondent attaches' },

@@ -18,7 +18,6 @@ export class mjBizAppsFormsFormFormComponent extends BaseFormComponent {
         this.initSections([
             { sectionKey: 'formInformation', sectionName: 'Form Information', isExpanded: true },
             { sectionKey: 'presentationSettings', sectionName: 'Presentation & Settings', isExpanded: true },
-            { sectionKey: 'details', sectionName: 'Details', isExpanded: true },
             { sectionKey: 'systemMetadata', sectionName: 'System Metadata', isExpanded: false },
             { sectionKey: 'mJBizAppsFormsFormDistributions', sectionName: 'Form Distributions', isExpanded: false },
             { sectionKey: 'mJBizAppsFormsFormVersions', sectionName: 'Form Versions', isExpanded: false },
@@ -29,7 +28,14 @@ export class mjBizAppsFormsFormFormComponent extends BaseFormComponent {
             { sectionKey: 'mJBizAppsFormsFormEntityBindings', sectionName: 'Form Entity Bindings', isExpanded: false },
             { sectionKey: 'mJBizAppsFormsFormUploads', sectionName: 'Form Uploads', isExpanded: false },
             { sectionKey: 'mJBizAppsFormsFormScreens', sectionName: 'Form Screens', isExpanded: false },
-            { sectionKey: 'mJBizAppsFormsForms', sectionName: 'Forms', isExpanded: false }
+            { sectionKey: 'mJBizAppsFormsForms', sectionName: 'Forms', isExpanded: false },
+            { sectionKey: 'mJBizAppsFormsFormScoreJobs', sectionName: 'Form Score Jobs', isExpanded: false },
+            { sectionKey: 'mJBizAppsFormsFormRenderProofs', sectionName: 'Form Render Proofs', isExpanded: false },
+            { sectionKey: 'mJBizAppsFormsFormCohortBatches', sectionName: 'Form Cohort Batches', isExpanded: false },
+            { sectionKey: 'mJBizAppsFormsFormExperiments', sectionName: 'Form Experiments', isExpanded: false },
+            { sectionKey: 'mJBizAppsFormsFormFinalizeRuns', sectionName: 'Form Finalize Runs', isExpanded: false },
+            { sectionKey: 'mJBizAppsFormsFormRubrics', sectionName: 'Form Rubrics', isExpanded: false },
+            { sectionKey: 'mJBizAppsFormsFormStudies', sectionName: 'Form Studies', isExpanded: false }
         ]);
     }
 }

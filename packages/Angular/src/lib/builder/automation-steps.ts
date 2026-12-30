@@ -27,7 +27,7 @@ export interface AutomationFacts {
   name: string;
   targetType: 'Action' | 'Agent' | 'EntityBinding';
   executionMode: 'Async' | 'Sync';
-  trigger: 'OnComplete' | 'OnCompleteOrPartial' | 'OnPartial';
+  trigger: 'OnComplete' | 'OnCompleteOrPartial' | 'OnFinalize' | 'OnPartial';
   continueOnError: boolean;
   isActive: boolean;
   displayOrder: number;
@@ -217,6 +217,8 @@ export function describeTrigger(f: AutomationFacts): string | null {
       return 'Only runs on part-way saves, never on the finished submission.';
     case 'OnCompleteOrPartial':
       return 'Also runs on part-way saves, not just on the finished submission.';
+    case 'OnFinalize':
+      return 'Runs once when the organizer finalizes the form (e.g., locking a TimePoll winner).';
     default:
       return null;
   }

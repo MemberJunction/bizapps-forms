@@ -28,6 +28,9 @@ export const FORMS_ENTITY = {
   FormEntityBinding: 'MJ_BizApps_Forms: Form Entity Bindings',
   FormEntityBindingRecord: 'MJ_BizApps_Forms: Form Entity Binding Records',
   FormUpload: 'MJ_BizApps_Forms: Form Uploads',
+  FormRubric: 'MJ_BizApps_Forms: Form Rubrics',
+  FormExperiment: 'MJ_BizApps_Forms: Form Experiments',
+  FormStudy: 'MJ_BizApps_Forms: Form Studies',
 } as const;
 
 /**
