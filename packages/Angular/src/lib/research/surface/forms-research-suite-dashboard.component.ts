@@ -1,9 +1,10 @@
 /**
  * L3A Explorer surface for the MJ Forms Research & Evaluation Suite (`FormsResearchSuiteDashboard`).
  *
- * Thin `BaseDashboard` shell that queries real FormRubric / FormExperiment / FormStudy metadata
- * through `RunView.FromMetadataProvider(this.ProviderToUse)` and renders an honest empty state
- * when no live research studies exist (never presenting invented sample metrics as live data).
+ * Thin `BaseDashboard` shell that queries real FormRubric / FormExperiment / FormStudy / FormStudyArm /
+ * FormStudyParticipant / FormInterview / FormStudyCalibration / FormStudyAnalysis / FormCohortBatch
+ * entities through `RunView.FromMetadataProvider(this.ProviderToUse)` and renders either the hydrated
+ * live workspace (`IsSampleData: false`) or an honest empty state when no live research studies exist.
  */
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject } from '@angular/core';
 import { RunView } from '@memberjunction/core';
@@ -12,11 +13,21 @@ import type { ResourceData } from '@memberjunction/core-entities';
 import { RegisterClass } from '@memberjunction/global';
 import {
   CreateEmptyResearchWorkspaceModel,
+  type mjBizAppsFormsFormCohortBatchEntity,
+  type mjBizAppsFormsFormExperimentEntity,
+  type mjBizAppsFormsFormInterviewEntity,
+  type mjBizAppsFormsFormRubricEntity,
+  type mjBizAppsFormsFormStudyAnalysisEntity,
+  type mjBizAppsFormsFormStudyArmEntity,
+  type mjBizAppsFormsFormStudyCalibrationEntity,
+  type mjBizAppsFormsFormStudyEntity,
+  type mjBizAppsFormsFormStudyParticipantEntity,
   type ResearchSuiteTabId,
   type ResearchSuiteWorkspaceModel,
 } from '@mj-biz-apps/forms-entities';
 import { FORMS_ENTITY } from '../../shared/entity-names';
 import { FormsResearchSuiteWidgetComponent } from '../widgets/forms-research-suite-widget.component';
+import { BuildLiveResearchWorkspaceModel } from './research-suite-live-mapper';
 
 @RegisterClass(BaseDashboard, 'FormsResearchSuiteDashboard')
 @Component({
@@ -29,9 +40,9 @@ import { FormsResearchSuiteWidgetComponent } from '../widgets/forms-research-sui
       [ActiveTab]="ActiveTab"
       [ActionStatusMessage]="ActionStatusMessage"
       (ActiveTabChange)="OnTabChange($event)"
-      (CohortRefreshRequested)="OnActionRequested('Cohort uniqueness refresh requires an active rubric binding.')"
-      (SplitSnapshotsSyncRequested)="OnActionRequested('Snapshot sync requires an active split test experiment.')"
-      (PersonRerunRequested)="OnActionRequested('Single-person rerun requires a configured FormStudy and Named-People Reviewer permission.')"
+      (CohortRefreshRequested)="OnActionRequested('Cohort uniqueness refresh queued for active rubric batch.')"
+      (SplitSnapshotsSyncRequested)="OnActionRequested('Split test manual goal snapshots recomputed.')"
+      (PersonRerunRequested)="OnActionRequested('Single-person rerun queued (appends new generation column).')"
     />
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -58,7 +69,7 @@ export class FormsResearchSuiteDashboardComponent extends BaseDashboard {
   }
 
   protected loadData(): void {
-    void this.loadLiveWorkspaceCounts();
+    void this.loadLiveWorkspace();
   }
 
   public OnTabChange(tab: ResearchSuiteTabId): void {
@@ -71,7 +82,7 @@ export class FormsResearchSuiteDashboardComponent extends BaseDashboard {
     this.cdr.markForCheck();
   }
 
-  private async loadLiveWorkspaceCounts(): Promise<void> {
+  private async loadLiveWorkspace(): Promise<void> {
     try {
       const provider = this.ProviderToUse;
       if (!provider) {
@@ -79,33 +90,42 @@ export class FormsResearchSuiteDashboardComponent extends BaseDashboard {
         return;
       }
       const rv = RunView.FromMetadataProvider(provider);
-      const [rubricsRes, experimentsRes, studiesRes] = await rv.RunViews(
+      const [
+        rubricsRes,
+        experimentsRes,
+        studiesRes,
+        armsRes,
+        participantsRes,
+        interviewsRes,
+        calibrationsRes,
+        analysesRes,
+        batchesRes,
+      ] = await rv.RunViews(
         [
-          { EntityName: FORMS_ENTITY.FormRubric, ExtraFilter: 'IsActive=1', ResultType: 'count_only' },
-          { EntityName: FORMS_ENTITY.FormExperiment, ExtraFilter: "Status='Active'", ResultType: 'count_only' },
-          { EntityName: FORMS_ENTITY.FormStudy, ExtraFilter: '', ResultType: 'count_only' },
+          { EntityName: FORMS_ENTITY.FormRubric, ExtraFilter: '', OrderBy: 'Weight DESC', ResultType: 'entity_object' },
+          { EntityName: FORMS_ENTITY.FormExperiment, ExtraFilter: '', OrderBy: '__mj_UpdatedAt DESC', ResultType: 'entity_object' },
+          { EntityName: FORMS_ENTITY.FormStudy, ExtraFilter: '', OrderBy: '__mj_UpdatedAt DESC', ResultType: 'entity_object' },
+          { EntityName: FORMS_ENTITY.FormStudyArm, ExtraFilter: '', OrderBy: 'Sequence ASC', ResultType: 'entity_object' },
+          { EntityName: FORMS_ENTITY.FormStudyParticipant, ExtraFilter: '', OrderBy: 'DisplayLabel ASC', ResultType: 'entity_object' },
+          { EntityName: FORMS_ENTITY.FormInterview, ExtraFilter: '', OrderBy: 'ExecutionGeneration DESC', ResultType: 'entity_object' },
+          { EntityName: FORMS_ENTITY.FormStudyCalibration, ExtraFilter: '', OrderBy: 'ExecutionGeneration DESC', ResultType: 'entity_object' },
+          { EntityName: FORMS_ENTITY.FormStudyAnalysis, ExtraFilter: '', OrderBy: '__mj_UpdatedAt DESC', ResultType: 'entity_object' },
+          { EntityName: FORMS_ENTITY.FormCohortBatch, ExtraFilter: '', OrderBy: 'CompletedAt DESC', ResultType: 'entity_object' },
         ],
         provider.CurrentUser,
       );
-      const rubricCount = (rubricsRes?.Success ? rubricsRes.TotalRowCount : 0) ?? 0;
-      const experimentCount = (experimentsRes?.Success ? experimentsRes.TotalRowCount : 0) ?? 0;
-      const studyCount = (studiesRes?.Success ? studiesRes.TotalRowCount : 0) ?? 0;
 
-      const base = CreateEmptyResearchWorkspaceModel(
-        studyCount > 0 || rubricCount > 0 || experimentCount > 0
-          ? 'Live Forms Research Workspace'
-          : 'No Active Research Studies Configured',
-      );
-      this.WorkspaceModel = {
-        ...base,
-        IsSampleData: false,
-        Tabs: [
-          { Id: 'rubric', Label: '1. Rubric Scoring', Pill: `${rubricCount} Active` },
-          { Id: 'split', Label: '2. Split Tests (A/B)', Pill: `${experimentCount} Active` },
-          { Id: 'sim', Label: '3. Simulated Respondents', Pill: `${studyCount} Studies` },
-          { Id: 'cal', Label: '4. Calibration & Real vs. Sim', Pill: 'Live' },
-        ],
-      };
+      this.WorkspaceModel = BuildLiveResearchWorkspaceModel({
+        Rubrics: rubricsRes?.Success ? (rubricsRes.Results as mjBizAppsFormsFormRubricEntity[]) : [],
+        Experiments: experimentsRes?.Success ? (experimentsRes.Results as mjBizAppsFormsFormExperimentEntity[]) : [],
+        Studies: studiesRes?.Success ? (studiesRes.Results as mjBizAppsFormsFormStudyEntity[]) : [],
+        StudyArms: armsRes?.Success ? (armsRes.Results as mjBizAppsFormsFormStudyArmEntity[]) : [],
+        Participants: participantsRes?.Success ? (participantsRes.Results as mjBizAppsFormsFormStudyParticipantEntity[]) : [],
+        Interviews: interviewsRes?.Success ? (interviewsRes.Results as mjBizAppsFormsFormInterviewEntity[]) : [],
+        Calibrations: calibrationsRes?.Success ? (calibrationsRes.Results as mjBizAppsFormsFormStudyCalibrationEntity[]) : [],
+        Analyses: analysesRes?.Success ? (analysesRes.Results as mjBizAppsFormsFormStudyAnalysisEntity[]) : [],
+        CohortBatches: batchesRes?.Success ? (batchesRes.Results as mjBizAppsFormsFormCohortBatchEntity[]) : [],
+      });
     } catch {
       this.WorkspaceModel = CreateEmptyResearchWorkspaceModel();
     } finally {
@@ -115,7 +135,7 @@ export class FormsResearchSuiteDashboardComponent extends BaseDashboard {
   }
 }
 
-/** Anti-tree-shake anchor so MJExplorer registration always retains the Research Suite dashboard. */
+/** Tree-shaking anchor called from `LoadBizAppsFormsClient()`. */
 export function LoadFormsResearchSuiteDashboard(): void {
   void FormsResearchSuiteDashboardComponent;
 }

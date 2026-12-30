@@ -15,7 +15,9 @@ import {
   type JSONValue,
   type mjBizAppsFormsFormQuestionOptionEntity,
   type QuestionOptionMode,
+  NormalizeTimePollQuestionSettings,
   type QuestionScoring,
+  type TimePollSlot,
   type ValidationRule,
 } from '@mj-biz-apps/forms-entities';
 import { FORMS_UI_CSS, FORMS_VIZ_CSS } from '../shared';
@@ -38,6 +40,7 @@ import type { JumpTargetOption } from './jump-target-options';
 import { ValidationRuleEditorComponent } from './validation-rule-editor.component';
 import { ImageFieldComponent } from './image-field.component';
 import { SettingRowComponent } from './setting-row.component';
+import { TimePollSlotAuthorComponent } from '../time-poll/time-poll-slot-author.component';
 import { isOptionalOpen, toggleOptional } from './optional-setting';
 import { optionLetter } from '../shared/option-letter';
 import type { FormSection } from './section-groups';
@@ -160,6 +163,7 @@ const QUESTION_EDITOR_CSS = /* css */ `
     ValidationRuleEditorComponent,
     ImageFieldComponent,
     SettingRowComponent,
+    TimePollSlotAuthorComponent,
   ],
   templateUrl: './question-editor.component.html',
   styles: [FORMS_UI_CSS, FORMS_VIZ_CSS, QUESTION_EDITOR_CSS],
@@ -289,9 +293,63 @@ export class QuestionEditorComponent {
     return this.settingFields.some((f) => f.key === 'placeholder');
   }
 
-  /** Every setting EXCEPT the placeholder, which has its own row. */
+  protected get isTimePollQuestion(): boolean {
+    return this.node?.entity.QuestionType === 'TimePoll';
+  }
+
+  /** Every setting EXCEPT the placeholder (and TimePoll slots, which use the visual calendar-aware slot author). */
   protected get otherSettingFields(): readonly QuestionSettingField[] {
-    return this.settingFields.filter((f) => f.key !== 'placeholder');
+    return this.settingFields.filter(
+      (f) => f.key !== 'placeholder' && !(this.isTimePollQuestion && f.key === 'slots'),
+    );
+  }
+
+  protected get timePollSlots(): readonly TimePollSlot[] {
+    if (!this.isTimePollQuestion) return [];
+    return NormalizeTimePollQuestionSettings(this.currentSettings())?.Slots ?? [];
+  }
+
+  protected get timePollOrganizerTimeZone(): string {
+    const raw = this.currentSettings()['organizerTimeZone'];
+    if (typeof raw === 'string' && raw.trim()) return raw.trim();
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York';
+    } catch {
+      return 'America/New_York';
+    }
+  }
+
+  protected get timePollDurationMinutes(): number {
+    const raw = this.currentSettings()['durationMinutes'];
+    return typeof raw === 'number' && Number.isFinite(raw) && raw >= 15 ? raw : 45;
+  }
+
+  protected onTimePollSlotsChange(slots: TimePollSlot[]): void {
+    if (!this.node) return;
+    const next: Record<string, JSONValue> = { ...this.currentSettings() };
+    if (slots.length === 0) {
+      delete next['slots'];
+    } else {
+      next['slots'] = slots.map((s) => ({
+        SlotID: s.SlotID,
+        StartUtc: s.StartUtc,
+        EndUtc: s.EndUtc,
+        DurationMinutes: s.DurationMinutes,
+        Label: s.Label ?? null,
+      }));
+    }
+    this.node.entity.Settings = serializeQuestionSettings(next);
+    this.questionChanged.emit(this.node);
+  }
+
+  protected onTimePollDurationChange(durationMinutes: number): void {
+    if (!this.node || !Number.isFinite(durationMinutes) || durationMinutes < 15) return;
+    const next: Record<string, JSONValue> = {
+      ...this.currentSettings(),
+      durationMinutes: Math.round(durationMinutes),
+    };
+    this.node.entity.Settings = serializeQuestionSettings(next);
+    this.questionChanged.emit(this.node);
   }
 
   /** The badge beside an option in the list: A, B, C … */

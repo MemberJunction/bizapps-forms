@@ -47,9 +47,7 @@ export class FormsResearchSuiteWidgetComponent implements OnChanges {
   public RerunPersonLabel = 'Rerun Person (Appends Column)';
 
   public ngOnChanges(): void {
-    if (!this.ActiveCohortCutoff) {
-      this.ActiveCohortCutoff = this.Model.CohortCutoffUtc;
-    }
+    this.ActiveCohortCutoff = this.Model.CohortCutoffUtc;
     if (!this.Model.ScoredResponses.some((r) => r.Id === this.SelectedResponseId)) {
       this.SelectedResponseId = this.Model.ScoredResponses[0]?.Id ?? '';
     }

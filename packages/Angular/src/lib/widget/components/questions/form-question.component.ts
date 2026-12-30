@@ -34,6 +34,7 @@ import {
   doodlePen,
   isAnswerableQuestionType,
   missingMatrixRows,
+  FormatTimePollSlotParts,
   NormalizeTimePollQuestionSettings,
   numericScalePoints,
   opinionScaleBounds,
@@ -42,6 +43,9 @@ import {
   type AnswerValue,
   type PublishedFormQuestion,
   type PublishedFormQuestionOption,
+  type TimePollSlot,
+  type TimePollSlotHeaderParts,
+  type TimePollViewMode,
   type TimePollVoteChoice,
 } from '@mj-biz-apps/forms-entities/contracts';
 
@@ -712,6 +716,16 @@ export class FormQuestionComponent {
       ? NormalizeTimePollQuestionSettings(this.question().settings as Record<string, unknown> | undefined)
       : null,
   );
+
+  protected readonly timePollViewMode = signal<TimePollViewMode>('list');
+
+  protected setTimePollViewMode(mode: TimePollViewMode): void {
+    this.timePollViewMode.set(mode);
+  }
+
+  protected timePollSlotHeader(slot: TimePollSlot): TimePollSlotHeaderParts {
+    return FormatTimePollSlotParts(slot, this.timePollConfig()?.OrganizerTimeZone ?? 'UTC');
+  }
 
   protected readonly timePollVotes = computed<Record<string, TimePollVoteChoice>>(() => {
     const parsed = ParseTimePollAnswerToBallot(this.value(), this.timePollConfig()?.OrganizerTimeZone ?? 'UTC');

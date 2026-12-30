@@ -34,7 +34,7 @@ Claire Dubois opens `/app/forms` to monitor the federation's entire intake portf
 
 ### Journey 2 — Multi-Page Authoring & Conditional Branching (`Build` Tab)
 
-Inside *2026 World Cheese Awards — Entry Intake*, form authors drag from **25 question types** into ordered sections with `Save progress here` partial-submission checkpoints and conditional visibility rules:
+Inside *2026 World Cheese Awards — Entry Intake*, form authors drag from **26 question types** (including **Find a Time (`TimePoll`)**) into ordered sections with `Save progress here` partial-submission checkpoints and conditional visibility rules:
 - **Section 1**: *Creamery & Cheese Identity* (`Official Cheese Name`, `Creamery / Producer Name`, `Exhibitor Contact Email`, `Competition Class`).
 - **Section 2**: *Milk Provenance & Cave Affinage* — Question 7 (`Minimum Cave Aging Duration (Days)`) carries a Zod-validated `ConditionalRule` showing it **only** when Question 6 (`Is this cheese produced from unpasteurized (raw) milk?`) equals `true`.
 - **Section 3**: *Cold-Chain & Judging Readiness* (`Scheduled Cold-Chain Arrival Date`, `Batch Maturity Readiness` 1–5 rating).
@@ -96,6 +96,42 @@ Because the **`Forms` Chief of Staff skill** binds RLS-safe `Get Records` and `G
 3. *"Draft a new ICF Spring Cave Hygiene Inspection form from a brief with facility code, humidity telemetry, and photo upload — keep it in Draft status."*
 
 ![Chief of Staff AI Forms Copilot](./images/readme/08-chief-of-staff-ai-forms.png)
+
+---
+
+### Journey 9 — Research & Evaluation Suite (`Research & Evaluation` Dashboard)
+
+Opened directly from the **Forms** application navigation bar (`FormsResearchSuiteDashboard`), the **Research & Evaluation Suite** brings four structured evaluation workstreams together inside MJ Explorer while enforcing strict origin isolation (`Human` vs `Simulated` partitions never mix):
+
+1. **Rubric Scoring & Graded Anchor Examples**: Binds reusable `MJ: Rubrics` (`MJ_BizApps_Forms: Form Rubrics`) to open-ended questions with automated `Forms: Score Response With Rubrics` scoring on submit, pairing short-strong and long-weak anchor examples to prevent verbosity bias, plus cohort uniqueness batches (`FormCohortBatch`).
+2. **Split Tests (A/B)**: Configures `FormExperiment` arm overrides (`FormArmV1`) and compares arm completion rates and rubric-goal pass rates side-by-side.
+3. **Simulated Respondents**: Runs multi-model executive interviews (`FormStudy`, `FormStudyArm`, `FormStudyParticipant`, `FormInterview`) bounded by a `RecordDigest` knowledge cutoff and budget cap, inspecting per-participant transcripts and extracted structured answers.
+4. **Calibration & Real vs. Simulated**: Benchmarks full-digest persona accuracy against Title-Only and Leave-One-Out Modal baselines (`FormStudyCalibration`), computes 10,000-draw paired bootstrap lift with 95% confidence intervals (`FormStudyAnalysis`), and compares real human answers side-by-side against each simulated model generation.
+
+---
+
+### Journey 10 — `TimePoll` ("Find a Time") Doodle Grid View & `List | Grid` Toggle
+
+Forms containing a **Find a Time (`TimePoll`)** question provide two complementary surfaces:
+
+- **Organizer Workspace (`mjf-time-poll-workspace` in MJ Explorer's Responses tab)**: Full Doodle-style participant matrix + organizer finalization bar.
+- **Standalone Respondent Control (`<mj-form>` custom element)**: Voter-only `List | Grid` switcher for external respondents answering a public link or embed.
+
+- **`List | Grid` Segmented Toggle**: Switch effortlessly between detailed **List** cards and a classic **Doodle-style Matrix / Grid** view for complex polls with many candidate slots and participants.
+- **Doodle Availability Matrix**: Sticky participant column with initials and timezones, crisp green (**Yes**), amber (**If needed**), and red (**No**) availability cells, an interactive **You** row for inline voting, per-column vote totals, and a highlighted **Best** slot column with one-click winner selection.
+- **Privacy & Capacity Guardrails**: Private calendar conflicts render strictly in browser memory and are never written to form answers or `Partial` autosaves; `HideOtherVotes = true` redacts all other participant rows, counts, and best-slot highlights for non-organizers; `MaxVotesPerSlot` enforces sign-up caps.
+- **Form-Level `OnFinalize` Lifecycle Hook**: Clicking **Finalize Winner & Dispatch Invites** invokes `Forms: Finalize TimePoll` idempotently (`FormFinalizeRun`) to lock the winning slot and dispatch calendar invites.
+
+---
+
+### Journey 11 — Calendar-Aware Time Suggestions When Authoring a `TimePoll`
+
+When authoring a **Find a Time (`TimePoll`)** question in the Visual Form Builder, the right-hand **Question Settings** inspector replaces raw JSON slot editing with the visual **Candidate Time Slots** manager and **"Suggest from my calendars"** helper (`mjf-time-poll-slot-author`):
+
+- **Unified Multi-Account Free/Busy Query**: Choose an approximate **Date range** (*Next 3 business days*, *Next week*, *Next 2 weeks*, or *Custom dates*), **Time of day** (*Mornings 8 AM – 12 PM*, *Afternoons 12 PM – 5 PM*, or *Working hours 9 AM – 5 PM*), and **Duration** (*15–90 min*, e.g. `Next week · Mornings · 45 min`).
+- **Live MJ Core Integration**: Automatically queries MemberJunction's Unified Inbox User Calendars (`Calendar.ListSources` + `Calendar.SuggestTimes`) with graceful fallback to Unified Scheduling (`Inbox.GetUnifiedAvailability`), displaying synced calendar chips and open candidate slots marked **All calendars free** (or honest partial-coverage warnings if any source failed).
+- **One-Click Add & Privacy Boundary**: Click **+ Add** (or **Add all**) to append deduplicated, chronologically sorted `TimePollSlot` entries to the poll — strictly copying `{ SlotID, StartUtc, EndUtc, DurationMinutes, Label }` with zero calendar titles, source IDs, or private event metadata ever persisted.
+- **Graceful Fallback**: When no calendars are connected yet (or when Unified Inbox Calendars is not installed on the MJ server), the helper displays a clean non-blocking status notice while keeping manual slot entry and optional JSON editing immediately available.
 
 ---
 

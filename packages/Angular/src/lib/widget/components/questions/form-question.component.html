@@ -431,43 +431,126 @@
         }
         @case ('TimePoll') {
           @if (timePollConfig(); as pollCfg) {
-            <div class="mjf-choices" role="group" [attr.aria-label]="q.prompt">
-              <p class="mjf-question__help">
-                Organizer time zone: {{ pollCfg.OrganizerTimeZone }} · {{ pollCfg.DurationMinutes }} min
-              </p>
-              @for (slot of pollCfg.Slots; track slot.SlotID) {
-                <div class="mjf-yesno" role="group" [attr.aria-label]="slot.Label || slot.StartUtc">
-                  <span class="mjf-question__help">{{ slot.Label || slot.StartUtc }}</span>
+            <div class="mjf-choices mjf-timepoll" role="group" [attr.aria-label]="q.prompt">
+              <div class="mjf-timepoll__bar">
+                <p class="mjf-question__help">
+                  Organizer time zone: {{ pollCfg.OrganizerTimeZone }} · {{ pollCfg.DurationMinutes }} min
+                </p>
+                <div class="mjf-timepoll__toggle" role="group" aria-label="Time poll view mode">
                   <button
                     type="button"
-                    class="mjf-choice"
-                    [class.mjf-choice--selected]="timePollChoiceOf(slot.SlotID) === 'Yes'"
-                    [attr.aria-pressed]="timePollChoiceOf(slot.SlotID) === 'Yes'"
-                    (click)="onTimePollVote(slot.SlotID, 'Yes')"
+                    class="mjf-timepoll__toggle-btn"
+                    [class.is-active]="timePollViewMode() === 'list'"
+                    [attr.aria-pressed]="timePollViewMode() === 'list'"
+                    (click)="setTimePollViewMode('list')"
                   >
-                    Yes
+                    List
                   </button>
-                  @if (pollCfg.AllowIfNeeded) {
+                  <button
+                    type="button"
+                    class="mjf-timepoll__toggle-btn"
+                    [class.is-active]="timePollViewMode() === 'grid'"
+                    [attr.aria-pressed]="timePollViewMode() === 'grid'"
+                    (click)="setTimePollViewMode('grid')"
+                  >
+                    Grid
+                  </button>
+                </div>
+              </div>
+
+              @if (timePollViewMode() === 'grid') {
+                <div class="mjf-timepoll__grid-wrap" role="region" aria-label="Candidate time slots grid">
+                  <table class="mjf-timepoll__grid">
+                    <thead>
+                      <tr>
+                        <th scope="col" class="mjf-timepoll__corner">Availability</th>
+                        @for (slot of pollCfg.Slots; track slot.SlotID) {
+                          @let hdr = timePollSlotHeader(slot);
+                          <th scope="col" class="mjf-timepoll__col-head">
+                            <span class="mjf-timepoll__col-day">{{ hdr.DayHeader }}</span>
+                            <span class="mjf-timepoll__col-time">{{ hdr.TimeHeader }}</span>
+                          </th>
+                        }
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <th scope="row" class="mjf-timepoll__row-head">Your vote</th>
+                        @for (slot of pollCfg.Slots; track slot.SlotID) {
+                          <td class="mjf-timepoll__cell">
+                            <div class="mjf-timepoll__cell-group" role="group" [attr.aria-label]="slot.Label || slot.StartUtc">
+                              <button
+                                type="button"
+                                class="mjf-choice mjf-timepoll__cell-btn"
+                                [class.mjf-choice--selected]="timePollChoiceOf(slot.SlotID) === 'Yes'"
+                                [attr.aria-pressed]="timePollChoiceOf(slot.SlotID) === 'Yes'"
+                                (click)="onTimePollVote(slot.SlotID, 'Yes')"
+                              >
+                                Yes
+                              </button>
+                              @if (pollCfg.AllowIfNeeded) {
+                                <button
+                                  type="button"
+                                  class="mjf-choice mjf-timepoll__cell-btn"
+                                  [class.mjf-choice--selected]="timePollChoiceOf(slot.SlotID) === 'IfNeeded'"
+                                  [attr.aria-pressed]="timePollChoiceOf(slot.SlotID) === 'IfNeeded'"
+                                  (click)="onTimePollVote(slot.SlotID, 'IfNeeded')"
+                                >
+                                  Maybe
+                                </button>
+                              }
+                              <button
+                                type="button"
+                                class="mjf-choice mjf-timepoll__cell-btn"
+                                [class.mjf-choice--selected]="timePollChoiceOf(slot.SlotID) === 'No'"
+                                [attr.aria-pressed]="timePollChoiceOf(slot.SlotID) === 'No'"
+                                (click)="onTimePollVote(slot.SlotID, 'No')"
+                              >
+                                No
+                              </button>
+                            </div>
+                          </td>
+                        }
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              } @else {
+                @for (slot of pollCfg.Slots; track slot.SlotID) {
+                  @let slotHdr = timePollSlotHeader(slot);
+                  <div class="mjf-yesno" role="group" [attr.aria-label]="slotHdr.FullLabel">
+                    <span class="mjf-question__help">{{ slotHdr.FullLabel }}</span>
                     <button
                       type="button"
                       class="mjf-choice"
-                      [class.mjf-choice--selected]="timePollChoiceOf(slot.SlotID) === 'IfNeeded'"
-                      [attr.aria-pressed]="timePollChoiceOf(slot.SlotID) === 'IfNeeded'"
-                      (click)="onTimePollVote(slot.SlotID, 'IfNeeded')"
+                      [class.mjf-choice--selected]="timePollChoiceOf(slot.SlotID) === 'Yes'"
+                      [attr.aria-pressed]="timePollChoiceOf(slot.SlotID) === 'Yes'"
+                      (click)="onTimePollVote(slot.SlotID, 'Yes')"
                     >
-                      If needed
+                      Yes
                     </button>
-                  }
-                  <button
-                    type="button"
-                    class="mjf-choice"
-                    [class.mjf-choice--selected]="timePollChoiceOf(slot.SlotID) === 'No'"
-                    [attr.aria-pressed]="timePollChoiceOf(slot.SlotID) === 'No'"
-                    (click)="onTimePollVote(slot.SlotID, 'No')"
-                  >
-                    No
-                  </button>
-                </div>
+                    @if (pollCfg.AllowIfNeeded) {
+                      <button
+                        type="button"
+                        class="mjf-choice"
+                        [class.mjf-choice--selected]="timePollChoiceOf(slot.SlotID) === 'IfNeeded'"
+                        [attr.aria-pressed]="timePollChoiceOf(slot.SlotID) === 'IfNeeded'"
+                        (click)="onTimePollVote(slot.SlotID, 'IfNeeded')"
+                      >
+                        If needed
+                      </button>
+                    }
+                    <button
+                      type="button"
+                      class="mjf-choice"
+                      [class.mjf-choice--selected]="timePollChoiceOf(slot.SlotID) === 'No'"
+                      [attr.aria-pressed]="timePollChoiceOf(slot.SlotID) === 'No'"
+                      (click)="onTimePollVote(slot.SlotID, 'No')"
+                    >
+                      No
+                    </button>
+                  </div>
+                }
               }
             </div>
           } @else {

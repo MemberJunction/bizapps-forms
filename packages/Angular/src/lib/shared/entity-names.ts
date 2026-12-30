@@ -31,6 +31,13 @@ export const FORMS_ENTITY = {
   FormRubric: 'MJ_BizApps_Forms: Form Rubrics',
   FormExperiment: 'MJ_BizApps_Forms: Form Experiments',
   FormStudy: 'MJ_BizApps_Forms: Form Studies',
+  FormStudyArm: 'MJ_BizApps_Forms: Form Study Arms',
+  FormStudyParticipant: 'MJ_BizApps_Forms: Form Study Participants',
+  FormInterview: 'MJ_BizApps_Forms: Form Interviews',
+  FormStudyCalibration: 'MJ_BizApps_Forms: Form Study Calibrations',
+  FormStudyAnalysis: 'MJ_BizApps_Forms: Form Study Analyses',
+  FormCohortBatch: 'MJ_BizApps_Forms: Form Cohort Batches',
+  FormFinalizeRun: 'MJ_BizApps_Forms: Form Finalize Runs',
 } as const;
 
 /**

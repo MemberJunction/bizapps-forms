@@ -1,0 +1,314 @@
+<div class="mjf-cal-author">
+  <!-- 1. Calendar-Aware Time Suggestions Helper -->
+  <section class="mjf-cal-card" aria-label="Suggest candidate time slots from my calendars">
+    <header class="mjf-cal-head">
+      <div class="mjf-cal-head-title">
+        <span class="mjf-cal-icon" aria-hidden="true">
+          <i class="fa-solid fa-calendar-check"></i>
+        </span>
+        <div>
+          <h4 class="mjf-cal-title">Suggest from my calendars</h4>
+          <p class="mjf-cal-sub">{{ SummaryChipLabel }} · {{ EffectiveTimeZone }}</p>
+        </div>
+      </div>
+
+      @if (SuggestionResult?.Status === 'connected') {
+        <span class="mjf-cal-badge mjf-cal-badge-success">
+          <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+          {{ SuggestionResult?.Sources?.length }} synced
+        </span>
+      } @else if (SuggestionResult?.Status === 'not_connected') {
+        <span class="mjf-cal-badge mjf-cal-badge-neutral">Not connected</span>
+      }
+    </header>
+
+    @if (SuggestionResult?.Status === 'connected' && (SuggestionResult?.Sources?.length ?? 0) > 0) {
+      <div class="mjf-cal-sources" aria-label="Connected calendars checked">
+        @for (src of SuggestionResult?.Sources ?? []; track src.SourceID) {
+          <span class="mjf-cal-source-chip" [attr.title]="src.AccountEmail || src.ProviderName">
+            <i class="fa-solid fa-calendar-day" aria-hidden="true"></i>
+            <span>{{ src.DisplayName }}</span>
+          </span>
+        }
+      </div>
+    }
+
+    @if (SuggestionResult?.Status === 'unavailable') {
+      <div class="mjf-cal-fallback mjf-cal-fallback-muted" role="note">
+        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+        <span>{{ SuggestionResult?.Message || 'Calendar suggestions appear automatically when Unified Inbox Calendars is enabled.' }}</span>
+      </div>
+    } @else if (SuggestionResult?.Status === 'not_connected') {
+      <div class="mjf-cal-fallback" role="note">
+        <i class="fa-solid fa-link-slash" aria-hidden="true"></i>
+        <div>
+          <div class="mjf-cal-fallback-title">No calendars connected yet</div>
+          <p class="mjf-cal-fallback-text">
+            {{ SuggestionResult?.Message || 'Connect Outlook or Google Calendar in Unified Inbox to auto-suggest open slots across your accounts.' }}
+          </p>
+          <button type="button" class="mjf-cal-ghost-btn" [disabled]="LoadingSuggestions" (click)="FindOpenSlots()">
+            <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Check again
+          </button>
+        </div>
+      </div>
+    } @else {
+      <!-- Filter controls -->
+      <div class="mjf-cal-controls">
+        <label class="mjf-cal-field">
+          <span class="mjf-cal-label">Date range</span>
+          <select
+            #rangeSelect
+            class="mjf-cal-select"
+            [value]="RangePreset"
+            aria-label="Date range"
+            (change)="OnRangePresetChange(rangeSelect.value)"
+          >
+            <option value="next_3_days" [selected]="RangePreset === 'next_3_days'">Next 3 business days</option>
+            <option value="next_week" [selected]="RangePreset === 'next_week'">Next week</option>
+            <option value="next_2_weeks" [selected]="RangePreset === 'next_2_weeks'">Next 2 weeks</option>
+            <option value="custom" [selected]="RangePreset === 'custom'">Custom dates</option>
+          </select>
+        </label>
+
+        <label class="mjf-cal-field">
+          <span class="mjf-cal-label">Time of day</span>
+          <select
+            #windowSelect
+            class="mjf-cal-select"
+            [value]="DayWindow"
+            aria-label="Time of day window"
+            (change)="OnDayWindowChange(windowSelect.value)"
+          >
+            <option value="mornings" [selected]="DayWindow === 'mornings'">Mornings (8 AM – 12 PM)</option>
+            <option value="afternoons" [selected]="DayWindow === 'afternoons'">Afternoons (12 PM – 5 PM)</option>
+            <option value="business_hours" [selected]="DayWindow === 'business_hours'">Working hours (9 AM – 5 PM)</option>
+          </select>
+        </label>
+
+        <label class="mjf-cal-field">
+          <span class="mjf-cal-label">Duration</span>
+          <select
+            #durSelect
+            class="mjf-cal-select"
+            [value]="SelectedDuration"
+            aria-label="Meeting duration"
+            (change)="OnDurationChange(durSelect.value)"
+          >
+            @for (dur of DurationChoices; track dur) {
+              <option [value]="dur" [selected]="SelectedDuration === dur">{{ dur }} min</option>
+            }
+          </select>
+        </label>
+      </div>
+
+      @if (RangePreset === 'custom') {
+        <div class="mjf-cal-custom-dates">
+          <label class="mjf-cal-field">
+            <span class="mjf-cal-label">From</span>
+            <input
+              #customStart
+              type="date"
+              class="mjf-cal-input"
+              [value]="CustomStartDate"
+              (change)="OnCustomStartChange(customStart.value)"
+            />
+          </label>
+          <label class="mjf-cal-field">
+            <span class="mjf-cal-label">To</span>
+            <input
+              #customEnd
+              type="date"
+              class="mjf-cal-input"
+              [value]="CustomEndDate"
+              (change)="OnCustomEndChange(customEnd.value)"
+            />
+          </label>
+        </div>
+      }
+
+      <div class="mjf-cal-action-bar">
+        <button
+          type="button"
+          class="mjf-cal-primary-btn"
+          [disabled]="LoadingSuggestions"
+          (click)="FindOpenSlots()"
+        >
+          <i class="fa-solid" [class.fa-spinner]="LoadingSuggestions" [class.fa-spin]="LoadingSuggestions" [class.fa-wand-magic-sparkles]="!LoadingSuggestions" aria-hidden="true"></i>
+          <span>{{ LoadingSuggestions ? 'Checking calendars…' : 'Find open slots' }}</span>
+        </button>
+
+        @if (UnaddedSuggestedSlots.length > 1) {
+          <button
+            type="button"
+            class="mjf-cal-ghost-btn"
+            [disabled]="LoadingSuggestions"
+            (click)="AddAllSuggestedSlots()"
+          >
+            <i class="fa-solid fa-plus" aria-hidden="true"></i>
+            Add all ({{ UnaddedSuggestedSlots.length }})
+          </button>
+        }
+      </div>
+
+      @if (SuggestionResult?.Status === 'error') {
+        <div class="mjf-cal-alert" role="alert">
+          <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+          <span>{{ SuggestionResult?.Message || 'Could not query calendar availability right now.' }}</span>
+        </div>
+      }
+
+      @if (SuggestionResult?.Status === 'connected') {
+        @if (!SuggestionResult?.IsComplete && (SuggestionResult?.UncheckedSources?.length ?? 0) > 0) {
+          <div class="mjf-cal-warn" role="note">
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+            <span>Partial calendar coverage — unchecked: {{ SuggestionResult?.UncheckedSources?.join(', ') }}</span>
+          </div>
+        }
+
+        @if ((SuggestionResult?.Slots?.length ?? 0) === 0) {
+          <p class="mjf-cal-empty">No matching {{ SelectedDuration }}-minute recommendations returned for that window. Try widening the date range, time of day, or adding a manual slot below.</p>
+        } @else {
+          <ul class="mjf-cal-suggestions" aria-label="Suggested open calendar slots">
+            @for (slot of SuggestionResult?.Slots ?? []; track slot.StartIso) {
+              @let added = IsSuggestedSlotAdded(slot);
+              <li class="mjf-cal-suggestion-row" [class.is-added]="added">
+                <div class="mjf-cal-suggestion-info">
+                  <span class="mjf-cal-suggestion-label">{{ slot.Label }}</span>
+                  <span class="mjf-cal-suggestion-meta">
+                    <span>{{ slot.DurationMinutes }} min</span>
+                    @if (slot.AllSourcesFree) {
+                      <span class="mjf-cal-free-pill">
+                        <i class="fa-solid fa-check" aria-hidden="true"></i> All calendars free
+                      </span>
+                    } @else {
+                      <span class="mjf-cal-partial-pill">Partial check</span>
+                    }
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  class="mjf-cal-add-btn"
+                  [class.is-added]="added"
+                  [disabled]="added || LoadingSuggestions"
+                  [attr.aria-label]="added ? slot.Label + ' already added' : 'Add slot ' + slot.Label"
+                  (click)="AddSuggestedSlot(slot)"
+                >
+                  @if (added) {
+                    <i class="fa-solid fa-check" aria-hidden="true"></i> Added
+                  } @else {
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i> Add
+                  }
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      }
+    }
+  </section>
+
+  <!-- 2. Configured Candidate Time Slots -->
+  <section class="mjf-cal-slots-section" aria-label="Candidate time slots in this poll">
+    <div class="mjf-cal-slots-head">
+      <span class="mjf-cal-slots-title">Candidate slots ({{ Slots.length }})</span>
+      <div class="mjf-cal-slots-actions">
+        <button type="button" class="mjf-cal-link-btn" (click)="ToggleManualEntry()">
+          <i class="fa-solid" [class.fa-minus]="ShowManualEntry" [class.fa-plus]="!ShowManualEntry" aria-hidden="true"></i>
+          Manual slot
+        </button>
+        <button type="button" class="mjf-cal-link-btn" (click)="ToggleAdvancedJson()">
+          {{ ShowAdvancedJson ? 'Hide JSON' : 'JSON' }}
+        </button>
+      </div>
+    </div>
+
+    @if (ShowManualEntry) {
+      <div class="mjf-cal-manual-box">
+        <div class="mjf-cal-manual-row">
+          <label class="mjf-cal-field">
+            <span class="mjf-cal-label">Date</span>
+            <input
+              #manualDateInput
+              type="date"
+              class="mjf-cal-input"
+              [value]="ManualDate"
+              (change)="ManualDate = manualDateInput.value"
+            />
+          </label>
+          <label class="mjf-cal-field">
+            <span class="mjf-cal-label">Start ({{ EffectiveTimeZone }})</span>
+            <input
+              #manualTimeInput
+              type="time"
+              class="mjf-cal-input"
+              [value]="ManualStartTime"
+              (change)="ManualStartTime = manualTimeInput.value"
+            />
+          </label>
+        </div>
+        <div class="mjf-cal-manual-row">
+          <input
+            #manualLabelInput
+            type="text"
+            class="mjf-cal-input"
+            placeholder="Optional custom label"
+            [value]="ManualLabel"
+            (input)="ManualLabel = manualLabelInput.value"
+          />
+          <button type="button" class="mjf-cal-primary-btn mjf-cal-btn-compact" (click)="AddManualSlot()">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i> Add slot
+          </button>
+        </div>
+        @if (ManualError) {
+          <p class="mjf-cal-error">{{ ManualError }}</p>
+        }
+      </div>
+    }
+
+    @if (Slots.length === 0) {
+      <p class="mjf-cal-empty">No candidate slots added yet. Pick open suggestions above or add a manual slot.</p>
+    } @else {
+      <ul class="mjf-cal-slot-list">
+        @for (slot of Slots; track slot.SlotID) {
+          <li class="mjf-cal-slot-item">
+            <div class="mjf-cal-slot-main">
+              <input
+                #slotLabelInput
+                type="text"
+                class="mjf-cal-slot-label-input"
+                [value]="slot.Label ?? slot.StartUtc"
+                [attr.aria-label]="'Label for slot ' + slot.SlotID"
+                (change)="UpdateSlotLabel(slot.SlotID, slotLabelInput.value)"
+              />
+              <span class="mjf-cal-slot-sub">{{ slot.DurationMinutes }} min · {{ slot.StartUtc.slice(0, 16).replace('T', ' ') }} UTC</span>
+            </div>
+            <button
+              type="button"
+              class="mjf-cal-remove-btn"
+              [attr.aria-label]="'Remove slot ' + (slot.Label || slot.SlotID)"
+              (click)="RemoveSlot(slot.SlotID)"
+            >
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+
+    @if (ShowAdvancedJson) {
+      <div class="mjf-cal-json-box">
+        <textarea
+          #jsonArea
+          class="mjf-cal-textarea"
+          rows="5"
+          aria-label="Candidate time slots JSON"
+          [value]="SerializedSlotsJson"
+          (change)="ApplyRawJson(jsonArea.value)"
+        ></textarea>
+        @if (RawJsonError) {
+          <p class="mjf-cal-error">{{ RawJsonError }}</p>
+        }
+      </div>
+    }
+  </section>
+</div>

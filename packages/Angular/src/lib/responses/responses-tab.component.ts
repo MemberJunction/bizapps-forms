@@ -18,6 +18,15 @@ import { readResponseDetail, readResponsePage } from './response-reads';
 import type { DetailPosition, ResponseDetail, ResponseListRow, ResponseRecordLink } from './response-models';
 import { FormsResponseListComponent } from './response-list.component';
 import { FormsResponseDetailComponent } from './response-detail.component';
+import { TimePollWorkspaceComponent } from '../time-poll/time-poll-workspace.component';
+import {
+  executeFormTimePollFinalize,
+  loadFormTimePollState,
+  submitOrganizerTimePollBallot,
+  type LoadedFormTimePollState,
+  type TimePollFinalizeExecutionRequest,
+} from '../time-poll/time-poll-responses';
+import type { TimePollViewMode, TimePollVoteChoice } from '@mj-biz-apps/forms-entities';
 import { DEFAULT_RESPONSE_QUERY, pageCount, type ResponseQuery } from './responses-query';
 
 /** How long a burst of Form Response writes settles before the list re-reads once. */
@@ -54,7 +63,7 @@ export interface ResponsesTabState {
   selector: 'mjf-responses-tab',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsResponseListComponent, FormsResponseDetailComponent],
+  imports: [FormsResponseListComponent, FormsResponseDetailComponent, TimePollWorkspaceComponent],
   template: `
     <section class="rt" [class.mjf-page]="!Embedded">
       @if (!Embedded) {
@@ -90,6 +99,31 @@ export interface ResponsesTabState {
         <p class="mjf-alert" role="alert">
           <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> <span>{{ e }}</span>
         </p>
+      }
+
+      @if (TimePollState(); as tp) {
+        <div class="rt-timepoll">
+          <mjf-time-poll-workspace
+            [FormID]="tp.FormID"
+            [PollTitle]="tp.PollTitle"
+            [OrganizerLabel]="tp.OrganizerLabel"
+            [Config]="tp.Config"
+            [VoterTimeZone]="TimePollTimeZone"
+            [IsOrganizerView]="true"
+            [AllowInlineVoting]="LabelVersionID() !== null"
+            [CurrentVoterLabel]="TimePollVoterLabel"
+            [Ballots]="tp.Ballots"
+            [FinalizedSlotID]="tp.FinalizedSlotID"
+            [OnFinalizeWorkflowEnabled]="TimePollDispatchInvites()"
+            (OnFinalizeWorkflowEnabledChange)="OnTimePollDispatchInvitesToggle($event)"
+            [InitialDraftVotes]="tp.OrganizerDraftVotes"
+            [ViewMode]="TimePollViewMode()"
+            [ExecuteFinalize]="FinalizeTimePoll"
+            [ExecuteSubmitBallot]="SubmitOrganizerBallot"
+            (BallotSubmitted)="OnOrganizerBallotSubmitted($event)"
+            (ViewModeChange)="TimePollViewMode.set($event)"
+          />
+        </div>
       }
 
       @switch (View()) {
@@ -155,6 +189,7 @@ export interface ResponsesTabState {
       /* The tab is embedded under a builder header that already names the form, so the
          page title steps down a size from a standalone page's. */
       .rt-title { font-size: var(--mjf-heading); }
+      .rt-timepoll { margin-bottom: var(--mjf-gap); }
     `,
   ],
 })
@@ -199,6 +234,65 @@ export class ResponsesTabComponent implements OnInit, OnDestroy {
   public readonly Detail = signal<ResponseDetail | null>(null);
   /** While one response's detail loads; the list stays on screen under the reader's cursor. */
   public readonly OpeningResponse = signal(false);
+  public readonly TimePollState = signal<LoadedFormTimePollState | null>(null);
+  public readonly TimePollViewMode = signal<TimePollViewMode>('grid');
+  public readonly TimePollDispatchInvites = signal(false);
+  private timePollDispatchCustomized = false;
+
+  public OnTimePollDispatchInvitesToggle(enabled: boolean): void {
+    this.timePollDispatchCustomized = true;
+    this.TimePollDispatchInvites.set(enabled);
+  }
+  public readonly TimePollTimeZone = (() => {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    } catch {
+      return 'UTC';
+    }
+  })();
+  public get TimePollVoterLabel(): string {
+    return 'You (Organizer)';
+  }
+
+  public readonly FinalizeTimePoll = async (
+    request: TimePollFinalizeExecutionRequest,
+  ): Promise<{ Success: boolean; Message: string }> => {
+    const res = await executeFormTimePollFinalize(request);
+    if (res.Success) {
+      await this.loadTimePollPanel(this.generation);
+    }
+    return res;
+  };
+
+  public readonly SubmitOrganizerBallot = async (ballot: {
+    RespondentTimeZone: string;
+    Votes: Record<string, TimePollVoteChoice>;
+  }): Promise<{ Success: boolean; Message: string }> => {
+    const tp = this.TimePollState();
+    const versionId = this.LabelVersionID();
+    if (!tp || !versionId) {
+      return { Success: false, Message: 'Publish this form before recording organizer availability.' };
+    }
+    const res = await submitOrganizerTimePollBallot({
+      FormID: tp.FormID,
+      FormVersionID: versionId,
+      QuestionID: tp.QuestionID,
+      ExistingResponseID: tp.ExistingOrganizerResponseID,
+      RespondentTimeZone: ballot.RespondentTimeZone,
+      Votes: ballot.Votes,
+    });
+    if (res.Success) {
+      await this.loadTimePollPanel(this.generation);
+    }
+    return res;
+  };
+
+  public OnOrganizerBallotSubmitted(_ballot: {
+    RespondentTimeZone: string;
+    Votes: Record<string, TimePollVoteChoice>;
+  }): void {
+    // Persistence is handled asynchronously by SubmitOrganizerBallot above.
+  }
 
   /** Where the open response sits in the whole list; null while none is open or it is not on this page. */
   public readonly DetailPosition = computed<DetailPosition | null>(() => {
@@ -453,6 +547,7 @@ export class ResponsesTabComponent implements OnInit, OnDestroy {
       this.LabelVersionID.set(page.labelVersionId);
       this.Rows.set(page.rows);
       this.Total.set(page.total);
+      void this.loadTimePollPanel(generation);
       return true;
     } catch (err) {
       if (generation === this.generation) {
@@ -464,6 +559,22 @@ export class ResponsesTabComponent implements OnInit, OnDestroy {
       if (generation === this.generation) {
         this.Loading.set(false);
         this.Paging.set(false);
+      }
+    }
+  }
+
+  private async loadTimePollPanel(generation: number): Promise<void> {
+    try {
+      const state = await loadFormTimePollState(this.FormID);
+      if (generation === this.generation) {
+        this.TimePollState.set(state);
+        if (state && !this.timePollDispatchCustomized) {
+          this.TimePollDispatchInvites.set(state.HasFinalizeAutomation);
+        }
+      }
+    } catch {
+      if (generation === this.generation) {
+        this.TimePollState.set(null);
       }
     }
   }

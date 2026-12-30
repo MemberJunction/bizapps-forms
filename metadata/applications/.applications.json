@@ -33,6 +33,13 @@
           "ResourceType": "Dashboards",
           "RecordID": "EB23CCFD-AAF5-48BE-8B81-33A3944AD898",
           "isDefault": false
+        },
+        {
+          "Label": "Research & Evaluation",
+          "Icon": "fa-solid fa-flask",
+          "ResourceType": "Dashboards",
+          "RecordID": "8B41E9A2-3C7D-4F18-9A62-5D0E7F3C2B41",
+          "isDefault": false
         }
       ]
     },

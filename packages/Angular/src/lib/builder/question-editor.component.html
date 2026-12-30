@@ -235,6 +235,20 @@
       </div>
     }
 
+    @if (isTimePollQuestion) {
+      <div class="qe-section">
+        <p class="qe-section-title">Candidate Time Slots</p>
+        <mjf-time-poll-slot-author
+          [QuestionKey]="node.entity.ID"
+          [Slots]="timePollSlots"
+          [OrganizerTimeZone]="timePollOrganizerTimeZone"
+          [DurationMinutes]="timePollDurationMinutes"
+          (SlotsChange)="onTimePollSlotsChange($event)"
+          (DurationMinutesChange)="onTimePollDurationChange($event)"
+        />
+      </div>
+    }
+
     @if (optionMode === 'matrix') {
       <!-- Rows and columns are the same table with an axis discriminator, so they get two lists
            rather than one: an author looking at a grid thinks in rows and columns, not in a flat
