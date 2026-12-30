@@ -16,6 +16,11 @@ export * from './form-structure-graph'
 // Browser- and server-safe metadata & bounded form-definition cache engine (`FormsEngineBase`).
 // Kept out of `./contracts` so the respondent widget stays free of BaseEngine / RunView runtime code.
 export * from './FormsEngineBase'
+// Pillar 2 Research & Evaluation L0 runtime (Rubric scoring, Split Tests FormArmV1, RecordDigest boundary,
+// Simulated Respondents, Calibration & 10,000-draw paired bootstrap analysis).
+export * from './research'
+// TimePoll ("Find a Time") & Generic Form-Level OnFinalize Lifecycle Hook L0 contracts.
+export * from './time-poll/time-poll'
 
 /**
  * Forces the generated entity subclasses to be loaded so their @RegisterClass

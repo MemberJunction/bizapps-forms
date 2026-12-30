@@ -111,6 +111,10 @@ export interface PersistenceInputs {
    * transaction right next to the response write, not after commit.
    */
   recipientId?: string;
+  /** Authoritative split-test variant ID resolved server-side from a verified FormRenderProof. */
+  splitTestVariantId?: string | null;
+  /** Authoritative split-test assignment ID resolved server-side from a verified FormRenderProof. */
+  splitTestAssignmentId?: string | null;
 }
 
 /** The caller identity these inputs describe. One place builds it, so no call site can forget half. */
@@ -537,6 +541,13 @@ function applyResponseIdentity(
   // Write-once like the owner: a response attributed to a person stays attributed to them.
   if (inputs.respondentPersonId && !response.RespondentPersonID) {
     response.RespondentPersonID = inputs.respondentPersonId;
+  }
+  // Write-once authoritative split-test attribution (only populated from verified server FormRenderProof).
+  if (inputs.splitTestVariantId && !response.SplitTestVariantID) {
+    response.SplitTestVariantID = inputs.splitTestVariantId;
+  }
+  if (inputs.splitTestAssignmentId && !response.SplitTestAssignmentID) {
+    response.SplitTestAssignmentID = inputs.splitTestAssignmentId;
   }
   return { ok: true };
 }

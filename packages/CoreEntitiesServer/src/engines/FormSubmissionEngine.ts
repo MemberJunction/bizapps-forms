@@ -45,7 +45,7 @@
  * windows are shared through MJ's Redis when the host has one, else per-process (#321); the
  * in-flight cap is per-process by design.
  */
-import { LogError, LogStatus, RunInEntityTransaction, type DatabaseProviderBase, type UserInfo } from '@memberjunction/core';
+import { LogError, LogStatus, RunInEntityTransaction, RunView, type DatabaseProviderBase, type UserInfo } from '@memberjunction/core';
 import { BaseSingleton } from '@memberjunction/global';
 import { UserCache } from '@memberjunction/generic-database-provider';
 import {
@@ -53,7 +53,11 @@ import {
   buildAnswerMap,
   CanonicalAnswers,
   CAPTCHA_NOT_CONFIGURED_MESSAGE,
+  NormalizeTimePollQuestionSettings,
+  ParseTimePollAnswerToBallot,
+  quoteSqlString,
   type AnswerValue,
+  type FormArmValidationTarget,
   resolveEndingScreen,
   resolveResponseOutcome,
   validateAnswers,
@@ -64,6 +68,12 @@ import {
   type RespondentFormDefinition,
   type ResumeSnapshot,
 } from '@mj-biz-apps/forms-entities';
+import {
+  DatabaseFormRenderProofStore,
+  FormSplitTestEngine,
+  type IFormRenderProofStore,
+} from '../research/form-split-test-engine.js';
+import { FormTimePollEngine } from '../time-poll/form-time-poll-engine.js';
 import { apiOwnOrigin, checkEmbedOrigin, FOREIGN_ORIGIN_MESSAGE } from '../shared/embed-origin.js';
 import { FORMS_ENTITY } from '../shared/entity-names.js';
 import { InFlightLimiter } from '../shared/in-flight-limiter.js';
@@ -83,7 +93,7 @@ import {
 import { resolveLinkVersion, resolveOpenLink, type ResolvedDefinition } from '../submission/published-link.js';
 import { resolveSaveVersion } from '../submission/version-pin.js';
 import { partialSaveKey, queuedTrigger } from '../submission/queued-automations.js';
-import { consumeDistributionSlot, distributionQuotaExceeded, formQuotaReached } from '../submission/quota.js';
+import { consumeDistributionSlot, distributionQuotaExceeded, formQuotaReached, lockFormRow } from '../submission/quota.js';
 import { FormsRateLimiter, rateLimitedMessage } from '../submission/rate-limit.js';
 import { checkRespondentScope } from '../submission/respondent-scope.js';
 import { completionEnding, disqualificationEnding, sealedScreeningEnding, type EndingFields } from '../submission/respondent-ending.js';
@@ -166,6 +176,8 @@ export interface SubmissionSeams {
    * server-wide DMV a database-scoped login cannot read (#339).
    */
   readonly beforeCommit?: () => Promise<void>;
+  /** Render proof store for live split-test attribution; defaults to DatabaseFormRenderProofStore. */
+  readonly renderProofStore?: IFormRenderProofStore;
 }
 
 /** What `GetRespondentForm` returns: the projection, and the per-session extras. */
@@ -218,6 +230,7 @@ interface CommitPlan {
   readonly queue: ResponseSubmittedQueue;
   /** An owner's edit of a submitted response: no quota is consulted (it already holds its slot). */
   readonly editing: boolean;
+  readonly renderProofStore?: IFormRenderProofStore;
 }
 
 export class FormSubmissionEngine extends BaseSingleton<FormSubmissionEngine> {
@@ -707,6 +720,7 @@ export class FormSubmissionEngine extends BaseSingleton<FormSubmissionEngine> {
       trigger,
       queue,
       editing,
+      renderProofStore: seams.renderProofStore,
     });
     if ('refused' in committed) {
       return report(refusal(committed.refused));
@@ -821,13 +835,90 @@ export class FormSubmissionEngine extends BaseSingleton<FormSubmissionEngine> {
         if (plan.terminalCompletion && !plan.editing && (await formQuotaReached(gate.provider, resolved.definition.formId, resolved.definition.settings, gate.system, ownResponseId))) {
           throw new SaveRefusal(QUOTA_REACHED_MESSAGE);
         }
-        const persisted = await persistSubmission(gate.provider, persistenceInputsFor(plan, target), gate.system);
+        // Server-side TimePoll MaxVotesPerSlot enforcement inside the save transaction (serialized via Form row lock).
+        if (plan.complete && !plan.knockout) {
+          await enforceTimePollSlotCaps(gate.provider, resolved.definition.formId, plan.validated.answers, ownResponseId, gate.system);
+        }
+        // Step 1 of authoritative Split Test attribution: verify server-backed FormRenderProof using
+        // a strictly server-derived subjectKey BEFORE creating the FormResponse row.
+        let verifiedProof: {
+          HandleHash: string;
+          SplitTestVariantID: string;
+          SplitTestAssignmentID: string;
+        } | null = null;
+        const proofHandle = request.renderProofHandle?.trim();
+        const proofStore = proofHandle
+          ? (plan.renderProofStore ?? new DatabaseFormRenderProofStore(gate.provider, gate.system))
+          : null;
+        if (proofHandle && proofStore) {
+          // Subject key is ALWAYS derived server-side from verified recipient or session — never from caller input.
+          const subjectKey = plan.recipient?.PersonID
+            ? `p:${plan.recipient.PersonID}`
+            : `v:${gate.sessionId}`;
+          const baseTarget: FormArmValidationTarget = {
+            FormVersionID: resolved.version.ID,
+            Questions: resolved.definition.pages.flatMap((page) =>
+              page.questions.map((q) => ({
+                ID: q.id,
+                Type: q.type,
+                Prompt: q.prompt,
+                HelpText: q.helpText ?? null,
+                Required: q.isRequired,
+                Options: q.options?.map((o) => ({ Value: o.value, Label: o.label })),
+              })),
+            ),
+          };
+          try {
+            const v = await FormSplitTestEngine.Instance.VerifyRenderProofForSave({
+              Origin: 'Human',
+              OpaqueHandle: proofHandle,
+              SubjectKey: subjectKey,
+              FormID: resolved.definition.formId,
+              FormVersionID: resolved.version.ID,
+              FormDistributionID: resolved.distribution.ID,
+              BaseTarget: baseTarget,
+              Store: proofStore,
+              Now: new Date(),
+            });
+            verifiedProof = {
+              HandleHash: v.HandleHash,
+              SplitTestVariantID: v.SplitTestVariantID,
+              SplitTestAssignmentID: v.SplitTestAssignmentID,
+            };
+          } catch (proofErr) {
+            LogError(
+              `[Forms] SplitTest render proof rejected: ${proofErr instanceof Error ? proofErr.message : String(proofErr)}`,
+            );
+            throw new SaveRefusal('This form session expired or could not be verified. Please reload and try again.');
+          }
+        }
+        const persisted = await persistSubmission(
+          gate.provider,
+          persistenceInputsFor(plan, target, {
+            splitTestVariantId: verifiedProof?.SplitTestVariantID ?? null,
+            splitTestAssignmentId: verifiedProof?.SplitTestAssignmentID ?? null,
+          }),
+          gate.system,
+        );
         if (persisted.outcome === 'failed') {
           throw new SaveRefusal(persisted.message);
         }
         if (persisted.outcome === 'conflict') {
           // Nothing was written; the transaction commits only the locks it took.
           return { conflict: persisted };
+        }
+        // Step 2 of authoritative Split Test attribution: now that FormResponse.ID exists in this
+        // transaction, atomically claim the FormRenderProof (satisfies FK_FormRenderProof_Response
+        // and rolls back the entire transaction if another concurrent response claimed the proof).
+        if (verifiedProof && proofStore) {
+          const claimedProof = await proofStore.ClaimResponseOnce(
+            verifiedProof.HandleHash,
+            persisted.responseId,
+            new Date(),
+          );
+          if (!claimedProof) {
+            throw new SaveRefusal('This form session expired or could not be verified. Please reload and try again.');
+          }
         }
         if (plan.recipient && !claimed) {
           if (!persisted.createdByThisSave) {
@@ -1008,7 +1099,11 @@ interface WriteTarget {
 }
 
 /** What persistence is asked to write for this plan, against `target`. */
-function persistenceInputsFor(plan: CommitPlan, target: WriteTarget): PersistenceInputs {
+function persistenceInputsFor(
+  plan: CommitPlan,
+  target: WriteTarget,
+  splitAttribution?: { splitTestVariantId: string | null; splitTestAssignmentId: string | null },
+): PersistenceInputs {
   const { gate, resolved, request } = plan;
   return {
     formId: resolved.definition.formId,
@@ -1033,7 +1128,103 @@ function persistenceInputsFor(plan: CommitPlan, target: WriteTarget): Persistenc
     respondentPersonId: plan.recipient?.PersonID ?? undefined,
     recipientId: plan.recipient?.ID,
     editingRevision: plan.editing ? request.editingRevision : undefined,
+    splitTestVariantId: splitAttribution?.splitTestVariantId ?? null,
+    splitTestAssignmentId: splitAttribution?.splitTestAssignmentId ?? null,
   };
+}
+
+/**
+ * Enforces `MaxVotesPerSlot` on any submitted `TimePoll` question inside the save transaction by
+ * counting existing `Complete` `Origin = 'Human'` `'Yes'` votes per candidate slot.
+ */
+async function enforceTimePollSlotCaps(
+  provider: DatabaseProviderBase,
+  formId: string,
+  answers: ReadonlyArray<{ question: { id: string; type: string; settings?: Record<string, unknown> }; input: { jsonValue?: unknown } }>,
+  excludeResponseId: string | undefined,
+  system: UserInfo,
+): Promise<void> {
+  const capped = answers
+    .filter((a) => a.question.type === 'TimePoll')
+    .map((a) => ({
+      answer: a,
+      config: NormalizeTimePollQuestionSettings(a.question.settings),
+    }))
+    .filter((item): item is { answer: typeof answers[number]; config: NonNullable<ReturnType<typeof NormalizeTimePollQuestionSettings>> } =>
+      item.config !== null && item.config.MaxVotesPerSlot !== null,
+    );
+
+  if (capped.length === 0) {
+    return;
+  }
+
+  // Acquire the form-row update lock before counting votes so concurrent submissions taking the
+  // last slot serialize cleanly under SQL Server READ_COMMITTED_SNAPSHOT and PostgreSQL MVCC.
+  await lockFormRow(provider, formId, system);
+
+  const rv = new RunView(provider);
+  const respFilter = excludeResponseId
+    ? `FormID = ${quoteSqlString(formId)} AND Status = 'Complete' AND Origin = 'Human' AND ID <> ${quoteSqlString(excludeResponseId)}`
+    : `FormID = ${quoteSqlString(formId)} AND Status = 'Complete' AND Origin = 'Human'`;
+  const respRes = await rv.RunView<{ ID: string }>(
+    {
+      EntityName: FORMS_ENTITY.FormResponse,
+      ExtraFilter: respFilter,
+      Fields: ['ID'],
+      IgnoreMaxRows: true,
+      ResultType: 'simple',
+    },
+    system,
+  );
+  if (!respRes.Success) {
+    throw new SaveRefusal(SUBMIT_FAILED_MESSAGE);
+  }
+  const completedIds = (respRes.Results ?? []).map((r) => r.ID);
+
+  for (const { answer, config } of capped) {
+    const yesCounts: Record<string, number> = {};
+    if (completedIds.length > 0) {
+      const idList = completedIds.map((id) => quoteSqlString(id)).join(', ');
+      const ansRes = await rv.RunView<{ JSONValue: string | null }>(
+        {
+          EntityName: FORMS_ENTITY.FormResponseAnswer,
+          ExtraFilter: `QuestionID = ${quoteSqlString(answer.question.id)} AND ResponseID IN (${idList})`,
+          Fields: ['JSONValue'],
+          IgnoreMaxRows: true,
+          ResultType: 'simple',
+        },
+        system,
+      );
+      if (!ansRes.Success) {
+        throw new SaveRefusal(SUBMIT_FAILED_MESSAGE);
+      }
+      for (const row of ansRes.Results ?? []) {
+        if (!row.JSONValue) continue;
+        try {
+          const parsed = JSON.parse(row.JSONValue) as unknown;
+          const ballot = ParseTimePollAnswerToBallot(parsed, config.OrganizerTimeZone);
+          if (!ballot) continue;
+          for (const [slotId, choice] of Object.entries(ballot.Votes)) {
+            if (choice === 'Yes') {
+              yesCounts[slotId] = (yesCounts[slotId] ?? 0) + 1;
+            }
+          }
+        } catch {
+          // Ignore malformed legacy rows
+        }
+      }
+    }
+
+    const parsedIncoming = ParseTimePollAnswerToBallot(answer.input.jsonValue, config.OrganizerTimeZone);
+    const verdict = FormTimePollEngine.Instance.ValidateSubmitBallot({
+      RawBallot: parsedIncoming ?? answer.input.jsonValue,
+      Config: config,
+      ExistingYesCountsBySlot: yesCounts,
+    });
+    if (!verdict.Valid) {
+      throw new SaveRefusal(verdict.Errors[0] ?? 'Selected time slot is no longer available.');
+    }
+  }
 }
 
 /**

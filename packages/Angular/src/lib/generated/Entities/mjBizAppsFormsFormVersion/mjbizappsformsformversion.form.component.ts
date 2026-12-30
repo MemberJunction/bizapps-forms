@@ -20,7 +20,11 @@ export class mjBizAppsFormsFormVersionFormComponent extends BaseFormComponent {
             { sectionKey: 'versionDetails', sectionName: 'Version Details', isExpanded: true },
             { sectionKey: 'details', sectionName: 'Details', isExpanded: true },
             { sectionKey: 'systemMetadata', sectionName: 'System Metadata', isExpanded: false },
-            { sectionKey: 'mJBizAppsFormsFormResponses', sectionName: 'Form Responses', isExpanded: false }
+            { sectionKey: 'mJBizAppsFormsFormResponses', sectionName: 'Form Responses', isExpanded: false },
+            { sectionKey: 'mJBizAppsFormsFormRenderProofs', sectionName: 'Form Render Proofs', isExpanded: false },
+            { sectionKey: 'mJBizAppsFormsFormExperiments', sectionName: 'Form Experiments', isExpanded: false },
+            { sectionKey: 'mJBizAppsFormsFormRubrics', sectionName: 'Form Rubrics', isExpanded: false },
+            { sectionKey: 'mJBizAppsFormsFormStudies', sectionName: 'Form Studies', isExpanded: false }
         ]);
     }
 }

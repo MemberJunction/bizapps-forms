@@ -237,6 +237,7 @@ class FormTreeCopier {
     copy.StyleID = source.StyleID;
     copy.RenderMode = source.RenderMode;
     copy.Settings = source.Settings;
+    copy.FinalizeActionID = source.FinalizeActionID;
     // A copy of a form that needs approval to publish needs it too: copying is not a way round review.
     copy.RequiresPublishApproval = source.RequiresPublishApproval;
     copy.PublishApproverRoleID = source.PublishApproverRoleID;

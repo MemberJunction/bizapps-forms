@@ -92,6 +92,7 @@ export const RESPONDENT_SETTING_KEYS: Readonly<Record<FormQuestionType, readonly
   Legal: ['terms'],
   Date: ['placeholder'],
   Time: ['placeholder'],
+  TimePoll: ['slots', 'organizerTimeZone', 'durationMinutes', 'allowIfNeeded', 'hideOtherVotes', 'maxVotesPerSlot'],
   Address: [],
   ContactInfo: [],
   FileUpload: ['accept'],

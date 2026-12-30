@@ -102,6 +102,7 @@ function fakeProvider(): ActionDataProvider {
         return {
           ID: 'resp-1',
           FormID: 'form-1',
+          Origin: 'Human',
           Load: async () => {
             if (state.responseLoadThrows) throw new Error(state.responseLoadThrows);
             return state.responseLoads;

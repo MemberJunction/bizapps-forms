@@ -103,6 +103,7 @@ function world(options: {
   definition?: PublishedFormDefinition;
   snapshot?: string | null;
   status?: string;
+  origin?: string;
   submissionRevision?: number;
   /** `FormAutomationEvent` rows: [event id, SubmissionRevision]. */
   events?: [string, number][];
@@ -120,6 +121,7 @@ function world(options: {
           FormID: 'form-1',
           FormVersionID: 'ver-1',
           FormDistributionID: 'dist-1',
+          Origin: options.origin ?? 'Human',
           Status: options.status ?? 'Complete',
           SubmissionRevision: options.submissionRevision ?? 1,
         },
@@ -689,5 +691,11 @@ describe('a replayed dead letter', () => {
 
     // `old`'s row belongs to another message, so `old` runs fresh (no row reused); `permanent` does not run.
     expect(dispatched.map((d) => [d.id, d.openRunId])).toEqual([['old', undefined]]);
+  });
+
+  it('refuses customer-facing automation dispatch for Simulated responses (H1 containment)', async () => {
+    const { db } = world({ origin: 'Simulated' });
+    await expect(run(db)).rejects.toThrow(/Simulated|Origin/i);
+    expect(dispatched).toEqual([]);
   });
 });

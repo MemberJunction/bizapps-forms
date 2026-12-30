@@ -65,6 +65,8 @@ export interface RespondentSaveRequest {
    * editing; ignored on a partial save and absent on every ordinary save.
    */
   readonly editingRevision?: number;
+  /** Optional opaque server render-proof handle for live Split Test attribution (subject key is strictly server-derived). */
+  readonly renderProofHandle?: string | null;
   readonly caller: RespondentCaller;
 }
 

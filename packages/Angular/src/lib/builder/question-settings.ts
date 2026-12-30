@@ -29,7 +29,7 @@ import {
  * accepts only `Blue`, and the fallback is silent by design. Offering the list makes the two
  * agree by construction — the options come FROM the same contract the widget validates against.
  */
-export type SettingKind = 'text' | 'number' | 'multiline' | 'choice';
+export type SettingKind = 'text' | 'number' | 'multiline' | 'choice' | 'boolean' | 'json';
 
 /** One editable setting on a question. */
 export interface QuestionSettingField {
@@ -117,6 +117,46 @@ const SETTINGS: Partial<Record<FormQuestionType, readonly QuestionSettingField[]
       hint: 'The text beside the box. The prompt above stays as the question.',
     },
   ],
+  TimePoll: [
+    {
+      key: 'organizerTimeZone',
+      label: 'Organizer time zone',
+      kind: 'text',
+      placeholder: 'America/New_York',
+      hint: 'IANA time zone shown alongside each candidate slot.',
+    },
+    {
+      key: 'durationMinutes',
+      label: 'Slot duration (minutes)',
+      kind: 'number',
+      hint: 'Default 45 minutes.',
+    },
+    {
+      key: 'allowIfNeeded',
+      label: 'Allow "If needed" votes',
+      kind: 'boolean',
+      hint: 'When enabled, voters may mark a slot as If needed in addition to Yes / No.',
+    },
+    {
+      key: 'hideOtherVotes',
+      label: 'Hide other voters until finalized',
+      kind: 'boolean',
+      hint: 'Enforced server-side: non-organizers never see other people’s names or vote counts.',
+    },
+    {
+      key: 'maxVotesPerSlot',
+      label: 'Max Yes votes per slot',
+      kind: 'number',
+      hint: 'Optional sign-up cap enforced atomically on submit. Blank means unlimited.',
+    },
+    {
+      key: 'slots',
+      label: 'Candidate time slots (JSON array)',
+      kind: 'json',
+      placeholder: '[{"SlotID":"slot-1","StartUtc":"2026-06-09T14:00:00Z","EndUtc":"2026-06-09T14:45:00Z","DurationMinutes":45,"Label":"Tue 10:00 AM"}]',
+      hint: 'Array of candidate slots with SlotID, StartUtc, EndUtc, DurationMinutes, and optional Label.',
+    },
+  ],
   FileUpload: [
     {
       key: 'accept',
@@ -171,7 +211,17 @@ export function settingText(settings: Record<string, JSONValue>, key: string): s
   if (typeof raw === 'string') {
     return raw;
   }
-  return typeof raw === 'number' ? String(raw) : '';
+  if (typeof raw === 'number' || typeof raw === 'boolean') {
+    return String(raw);
+  }
+  if (Array.isArray(raw)) {
+    try {
+      return JSON.stringify(raw, null, 2);
+    } catch {
+      return '';
+    }
+  }
+  return '';
 }
 
 /**
@@ -202,6 +252,25 @@ export function withSetting(
     }
     next[field.key] = parsed;
     return next;
+  }
+  if (field.kind === 'boolean') {
+    if (trimmed.toLowerCase() === 'true') {
+      next[field.key] = true;
+      return next;
+    }
+    if (trimmed.toLowerCase() === 'false') {
+      next[field.key] = false;
+      return next;
+    }
+    return settings;
+  }
+  if (field.kind === 'json') {
+    try {
+      next[field.key] = JSON.parse(trimmed) as JSONValue;
+      return next;
+    } catch {
+      return settings;
+    }
   }
   next[field.key] = raw;
   return next;

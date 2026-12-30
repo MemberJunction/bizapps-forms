@@ -1,0 +1,607 @@
+<div class="mjf-research-shell">
+  <header class="mjf-topbar">
+    <div class="mjf-brand-group">
+      <div class="mjf-mark" aria-hidden="true">FM</div>
+      <div class="mjf-brand-title">
+        <span>MJ Forms</span>
+        <span class="mjf-divider-slash">/</span>
+        <span>{{ Model.FormTitle }}</span>
+        <span class="mjf-pillar-badge">{{ Model.PillarBadge }}</span>
+      </div>
+    </div>
+    <div class="mjf-topbar-right">
+      @if (Model.IsSampleData) {
+        <span class="mjf-badge mjf-badge-warning">Sample Preview Data (Not Live)</span>
+      }
+      @if (ActionStatusMessage) {
+        <span class="mjf-badge mjf-badge-info">{{ ActionStatusMessage }}</span>
+      }
+      <span class="mjf-scope-pill">{{ Model.ScopePill }}</span>
+      @if (ShowThemeToggle) {
+        <button type="button" class="mjf-btn mjf-btn-sm" (click)="OnToggleTheme()">
+          <span>{{ Theme === 'dark' ? 'Light Mode' : 'Dark Mode' }}</span>
+        </button>
+      }
+    </div>
+  </header>
+
+  <nav class="mjf-subnav" aria-label="MJ Forms Research Workstreams">
+    <div class="mjf-tablist" role="tablist" aria-label="Forms workstreams">
+      @for (tab of Model.Tabs; track tab.Id) {
+        <button
+          type="button"
+          class="mjf-tab-btn"
+          role="tab"
+          [id]="'tab-' + tab.Id"
+          [attr.aria-selected]="ActiveTab === tab.Id"
+          [attr.aria-controls]="'panel-' + tab.Id"
+          (click)="SelectTab(tab.Id)"
+        >
+          <span>{{ tab.Label }}</span>
+          <span class="mjf-tab-pill">{{ tab.Pill }}</span>
+        </button>
+      }
+    </div>
+  </nav>
+
+  <main class="mjf-main">
+    @switch (ActiveTab) {
+      @case ('rubric') {
+        <section role="tabpanel" id="panel-rubric" aria-labelledby="tab-rubric">
+          <div class="mjf-study-banner">
+            <div>
+              <h1>
+                Rubric Scoring &amp; Graded Anchor Examples
+                <span class="mjf-badge mjf-badge-success">Automated on Submit</span>
+                <span class="mjf-badge mjf-badge-info">MJ: Rubric Evaluations (No Copied Scores)</span>
+              </h1>
+              <div class="mjf-study-sub">
+                Human and simulated answers share one scorer (<code>Forms: Score Response With Rubrics</code>), never one report. Choice/number questions stay rule-based ($0).
+              </div>
+            </div>
+            <div class="mjf-btn-group">
+              <button type="button" class="mjf-btn mjf-btn-primary" (click)="OnRefreshCohort()">
+                {{ CohortRefreshLabel }}
+              </button>
+              <button type="button" class="mjf-btn" (click)="JudgeCalibrationRequested.emit()">
+                Run Judge Calibration
+              </button>
+            </div>
+          </div>
+
+          <div class="mjf-split-60-40">
+            <div>
+              <article class="mjf-card">
+                <div class="mjf-card-header">
+                  <h2 class="mjf-card-title">Core Rubric: Problem Strength &amp; Specificity (MJ: Rubric Criterion Examples)</h2>
+                  <span class="mjf-badge mjf-badge-neutral">Edit = Patch Version</span>
+                </div>
+                <div class="mjf-card-body">
+                  <p class="mjf-study-sub">
+                    Rendered directly into <code>rubric-criterion.template.md</code> for both LLM and Decision Model judges. Includes a <strong>short, strong</strong> example and a <strong>long, weak</strong> example to prevent verbosity bias.
+                  </p>
+                  @for (ex of Model.GradedExamples; track ex.Title) {
+                    <div class="mjf-example-row" [class.mjf-strong]="ex.Tone === 'success'" [class.mjf-anti-bias]="ex.Tone === 'warning'">
+                      <div class="mjf-example-head">
+                        <div class="mjf-example-title">
+                          <span class="mjf-score-dot" [class.mjf-badge-success]="ex.Tone === 'success'" [class.mjf-badge-warning]="ex.Tone === 'warning'">{{ ex.ScoreLabel }}</span>
+                          <strong>{{ ex.Title }}</strong>
+                        </div>
+                        <span class="mjf-badge" [class.mjf-badge-success]="ex.Tone === 'success'" [class.mjf-badge-warning]="ex.Tone === 'warning'">{{ ex.BadgeLabel }}</span>
+                      </div>
+                      <p class="mjf-example-quote">{{ ex.SampleAnswer }}</p>
+                      <div class="mjf-example-rationale"><strong>Rationale:</strong> {{ ex.Rationale }}</div>
+                    </div>
+                  }
+                </div>
+              </article>
+
+              <article class="mjf-card">
+                <div class="mjf-card-header">
+                  <h2 class="mjf-card-title">Form Rubric Attachments &amp; Weights (Form Builder · Plan B1)</h2>
+                  <span class="mjf-badge mjf-badge-info">Weighted Average · On Complete</span>
+                </div>
+                <div class="mjf-card-body">
+                  <div class="mjf-table-wrap" role="region" aria-label="Form rubric attachments and weights" tabindex="0">
+                    <table class="mjf-table">
+                      <thead>
+                        <tr>
+                          <th>Question / Scope</th>
+                          <th>Attached Rubric</th>
+                          <th>Mode &amp; Evaluator</th>
+                          <th>Weight</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (row of Model.RubricAttachments; track row.QuestionScope) {
+                          <tr>
+                            <td><strong>{{ row.QuestionScope }}</strong></td>
+                            <td>{{ row.RubricName }}</td>
+                            <td class="mjf-mono">{{ row.ModeAndEvaluator }}</td>
+                            <td class="mjf-mono">{{ row.WeightDisplay }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </article>
+
+              <article class="mjf-card">
+                <div class="mjf-card-header">
+                  <h2 class="mjf-card-title">Live Response Scoring — Individual + Cohort Uniqueness</h2>
+                  <select
+                    class="mjf-select"
+                    aria-label="Select scored response"
+                    [value]="SelectedResponseId"
+                    (change)="OnSelectScoredResponse($event)"
+                  >
+                    @for (resp of Model.ScoredResponses; track resp.Id) {
+                      <option [value]="resp.Id">{{ resp.Label }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="mjf-card-body">
+                  <div class="mjf-table-wrap" role="region" aria-label="Question rubric scores" tabindex="0">
+                    <table class="mjf-table">
+                      <thead>
+                        <tr>
+                          <th>Question / Binding</th>
+                          <th>Evaluator</th>
+                          <th>Score</th>
+                          <th>Status &amp; Lineage</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (item of ActiveResponseScores; track item.QuestionBinding) {
+                          <tr>
+                            <td><strong>{{ item.QuestionBinding }}</strong></td>
+                            <td class="mjf-mono">{{ item.Evaluator }}</td>
+                            <td><span class="mjf-badge mjf-badge-success">{{ item.Score }}</span></td>
+                            <td>{{ item.StatusAndLineage }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </article>
+            </div>
+
+            <aside>
+              <article class="mjf-card">
+                <div class="mjf-card-header">
+                  <h2 class="mjf-card-title">Judge Honesty &amp; Calibration Health</h2>
+                  <span
+                    class="mjf-badge"
+                    [class.mjf-badge-success]="Model.JudgeHealthTone === 'success'"
+                    [class.mjf-badge-warning]="Model.JudgeHealthTone === 'warning'"
+                  >{{ Model.JudgeHealthLabel }}</span>
+                </div>
+                <div class="mjf-card-body">
+                  <div class="mjf-metric-block">
+                    <div class="mjf-bar-row">
+                      <span>Length-vs-Score Correlation (Spearman &rho;)</span>
+                      <strong class="mjf-mono mjf-success-text">{{ Model.SpearmanRhoLabel }}</strong>
+                    </div>
+                    <div class="mjf-bar-track">
+                      <div class="mjf-bar-fill mjf-green" [style.width.%]="Model.SpearmanPercentWidth"></div>
+                    </div>
+                    <div class="mjf-muted-note">{{ Model.JudgeSampleNote }}</div>
+                  </div>
+
+                  <div class="mjf-metric-block">
+                    <div class="mjf-bar-row">
+                      <span>DecisionThenLLM Confidence Calibration</span>
+                      <span class="mjf-badge mjf-badge-warning">Not Yet Fitted</span>
+                    </div>
+                    <p class="mjf-muted-note">
+                      Using direct <code>LLM</code> evaluator until &ge;20 human-labeled calibration pairs fit a rubric confidence curve. Legacy <code>Forms: Analyze Written Responses</code> skipped automatically on rubric-covered questions.
+                    </p>
+                  </div>
+
+                  <div class="mjf-divider-top">
+                    <strong>Cohort Uniqueness Evaluator (<code>FormsCohort</code>)</strong>
+                    <div class="mjf-study-sub">
+                      Cutoff: <span class="mjf-mono">{{ ActiveCohortCutoff }}</span> · Partition: <strong>{{ Model.CohortPartitionSummary }}</strong>. Embedding top-10 neighbors + blinded pairwise judge. Never compares Human against Simulated.
+                    </div>
+                  </div>
+                </div>
+              </article>
+
+              <article class="mjf-card">
+                <div class="mjf-card-header">
+                  <h2 class="mjf-card-title">Automation Safeguards</h2>
+                  <span class="mjf-badge mjf-badge-info">Fail-Loud</span>
+                </div>
+                <div class="mjf-card-body">
+                  <ul class="mjf-checklist">
+                    <li><i class="fa-solid fa-circle-check mjf-success-text" aria-hidden="true"></i><span><code>Forms Automation Runner</code> verified for <code>MJ: Rubric Evaluations</code> create/submit permissions — failed save fails the step visibly.</span></li>
+                    <li><i class="fa-solid fa-circle-check mjf-success-text" aria-hidden="true"></i><span>Choice &amp; rating points stay deterministic in code (zero LLM calls).</span></li>
+                    <li><i class="fa-solid fa-circle-check mjf-success-text" aria-hidden="true"></i><span>ATS / job application guardrail: rubric scores assist human reviewers and never auto-reject candidates.</span></li>
+                  </ul>
+                </div>
+              </article>
+            </aside>
+          </div>
+        </section>
+      }
+
+      @case ('split') {
+        <section role="tabpanel" id="panel-split" aria-labelledby="tab-split">
+          <div class="mjf-study-banner">
+            <div>
+              <h1>
+                Split Tests (A/B) in MJ Forms — Live Human Traffic
+                <span class="mjf-badge mjf-badge-info">TargetKind: Form</span>
+                <span class="mjf-badge mjf-badge-success">{{ Model.SplitTestStatusBadge }}</span>
+              </h1>
+              <div class="mjf-study-sub">
+                Built directly on MJ&rsquo;s core Split Test Engine via <code>FormsSurfaceAdapter</code>. Overrides apply to one published Form Version (<code>{{ Model.SplitTestVersionLabel }}</code>) — identical option values keep answers comparable.
+              </div>
+            </div>
+            <div class="mjf-btn-group">
+              <button type="button" class="mjf-btn mjf-btn-primary" (click)="OnSyncSnapshots()">
+                {{ SplitSyncLabel }}
+              </button>
+              <button type="button" class="mjf-btn" (click)="ArmOverridesValidateRequested.emit()">
+                Validate Arm Overrides
+              </button>
+            </div>
+          </div>
+
+          <div class="mjf-alert mjf-alert-info">
+            <div>
+              <strong>Strict Isolation Rule:</strong> Simulated study interviews <strong>never</strong> create Split Test assignments or enter these live Bayesian metrics. Same-person both-arms testing runs exclusively in Workstream 3 (Tab 3).
+            </div>
+            <span class="mjf-badge mjf-badge-info">Human Exposure Only</span>
+          </div>
+
+          <div class="mjf-two-col">
+            @for (arm of Model.SplitTestArms; track arm.ArmKey) {
+              <div class="mjf-arm-card" [class.mjf-winner]="arm.IsWinner">
+                <div class="mjf-example-head">
+                  <strong>{{ arm.Title }}</strong>
+                  <span class="mjf-badge" [class.mjf-badge-success]="arm.BadgeTone === 'success'" [class.mjf-badge-neutral]="arm.BadgeTone === 'neutral'">{{ arm.BadgeLabel }}</span>
+                </div>
+                <p class="mjf-study-sub"><strong>Pitch Override:</strong> <em>{{ arm.PitchOverride }}</em></p>
+                <div class="mjf-bar-row">
+                  <span>Completion Conversion</span>
+                  <strong>{{ arm.CompletionLabel }}</strong>
+                </div>
+                <div class="mjf-bar-track">
+                  <div class="mjf-bar-fill" [class.mjf-green]="arm.IsWinner" [style.width.%]="arm.CompletionPct"></div>
+                </div>
+                <div class="mjf-bar-row mjf-section-gap">
+                  <span>{{ Model.SplitTestGoalLabel }}</span>
+                  <strong [class.mjf-success-text]="arm.RubricGoalHighlight === 'success'">{{ arm.RubricGoalLabel }}</strong>
+                </div>
+                <div class="mjf-bar-track">
+                  <div class="mjf-bar-fill" [class.mjf-green]="arm.IsWinner" [style.width.%]="arm.RubricGoalPct"></div>
+                </div>
+              </div>
+            }
+          </div>
+
+          <article class="mjf-card mjf-section-gap">
+            <div class="mjf-card-header">
+              <h2 class="mjf-card-title">Allowed v1 Arm Overrides &amp; Server Serving Contract</h2>
+              <span class="mjf-badge mjf-badge-neutral">Schema: FormArmV1</span>
+            </div>
+            <div class="mjf-card-body">
+              <div class="mjf-table-wrap" role="region" aria-label="Split test serving contract" tabindex="0">
+                <table class="mjf-table">
+                  <thead>
+                    <tr>
+                      <th>Mechanism</th>
+                      <th>Behavior in v1</th>
+                      <th>Verification Guard</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>Allowed Changes</strong></td>
+                      <td>Statement text, question wording, help text, welcome/choice images, option display order</td>
+                      <td>Blocks adding/removing questions or altering option values at test launch</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Serving &amp; Exposure</strong></td>
+                      <td><code>GetRespondentForm</code> assigns arm &amp; emits signed render proof; <code>Forms.RecordDisplayedArm</code> logs exposure on render</td>
+                      <td><code>SaveResponse</code> validates against exact rendered arm and stamps <code>SplitTestVariantID</code></td>
+                    </tr>
+                    <tr>
+                      <td><strong>Respondent Identity</strong></td>
+                      <td>Personal link &rarr; <code>Principal (Person)</code>; Anonymous &rarr; consented HttpOnly <code>CoreVisitorService</code> cookie</td>
+                      <td>Blocked cookies / no consent fall back to untracked control outside statistics</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </article>
+        </section>
+      }
+
+      @case ('sim') {
+        <section role="tabpanel" id="panel-sim" aria-labelledby="tab-sim">
+          <div class="mjf-alert mjf-alert-warning">
+            <div>
+              <strong>SIMULATED RESPONDENTS — STRICTLY ISOLATED FROM LIVE DATA:</strong>
+              Saved via private server writer (<code>Origin = Simulated</code>, <code>RespondentPersonID = NULL</code>). Zero emails sent, zero CRM/People updates, zero automation triggers, excluded from all human reports &amp; Chief of Staff queries.
+            </div>
+            <span class="mjf-badge mjf-badge-warning">No Tools · No Web · No Agent Memory</span>
+          </div>
+
+          <div class="mjf-kpi-grid">
+            @for (kpi of Model.SimulatedKpis; track kpi.Label) {
+              <div class="mjf-kpi-card">
+                <div class="mjf-kpi-label">{{ kpi.Label }}</div>
+                <div class="mjf-kpi-value">{{ kpi.Value }}</div>
+                <div class="mjf-kpi-sub">{{ kpi.Subtext }}</div>
+              </div>
+            }
+          </div>
+
+          <div class="mjf-split-60-40">
+            <article class="mjf-card">
+              <div class="mjf-card-header">
+                <h2 class="mjf-card-title">Same-Person Both-Arms Transcript Inspector</h2>
+                <div class="mjf-btn-group">
+                  <select
+                    class="mjf-select"
+                    aria-label="Select simulated executive"
+                    [value]="SelectedExecutiveId"
+                    (change)="OnSelectExecutive($event)"
+                  >
+                    @for (exec of UniqueExecutives; track exec.Id) {
+                      <option [value]="exec.Id">{{ exec.Label }}</option>
+                    }
+                  </select>
+                  <div class="mjf-seg-toggle" role="group" aria-label="Select study arm">
+                    <button type="button" class="mjf-seg-btn" [class.mjf-active]="SelectedArmKey === 'A'" (click)="SelectArm('A')">Arm A · Productivity</button>
+                    <button type="button" class="mjf-seg-btn" [class.mjf-active]="SelectedArmKey === 'B'" (click)="SelectArm('B')">Arm B · Sovereignty</button>
+                  </div>
+                </div>
+              </div>
+              <div class="mjf-card-body">
+                @for (entry of ActiveTranscript?.Turns ?? []; track $index) {
+                  @if (entry.Kind === 'pitch') {
+                    <div class="mjf-pitch-divider">{{ entry.Content }}</div>
+                  } @else {
+                    <div class="mjf-turn" [class.mjf-interviewer]="entry.IsInterviewer" [class.mjf-persona]="!entry.IsInterviewer">
+                      <div class="mjf-turn-role">
+                        <span>{{ entry.Role }}</span>
+                        <span>{{ entry.MetaBadge }}</span>
+                      </div>
+                      <div>{{ entry.Content }}</div>
+                    </div>
+                  }
+                }
+              </div>
+            </article>
+
+            <aside>
+              <article class="mjf-card">
+                <div class="mjf-card-header">
+                  <h2 class="mjf-card-title">Quote-Anchored Extractor Output</h2>
+                  <span class="mjf-badge mjf-badge-violet">Separate Agent · No Inference</span>
+                </div>
+                <div class="mjf-card-body">
+                  @for (item of ActiveTranscript?.Extracted ?? []; track item.QuestionLabel) {
+                    <div class="mjf-example-row">
+                      <div class="mjf-example-head">
+                        <strong>{{ item.QuestionLabel }}</strong>
+                        <span class="mjf-badge mjf-badge-info">{{ item.ValueBadge }}</span>
+                      </div>
+                      <div class="mjf-example-rationale"><em>Supporting Quote: {{ item.SupportingQuote }}</em></div>
+                    </div>
+                  }
+                </div>
+              </article>
+
+              <article class="mjf-card">
+                <div class="mjf-card-header">
+                  <h2 class="mjf-card-title">Fleet Model Mix &amp; Concurrency</h2>
+                  <span class="mjf-badge mjf-badge-success">RecordSetProcessor Queue</span>
+                </div>
+                <div class="mjf-card-body">
+                  <div class="mjf-table-wrap" role="region" aria-label="Fleet model status" tabindex="0">
+                    <table class="mjf-table">
+                      <thead>
+                        <tr>
+                          <th>Pinned Model</th>
+                          <th>Cells</th>
+                          <th>Cap / Conc.</th>
+                          <th>Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (m of Model.FleetModels; track m.ModelName) {
+                          <tr>
+                            <td><strong>{{ m.ModelName }}</strong><br><span class="mjf-mono">{{ m.Revision }}</span></td>
+                            <td>{{ m.CellsDisplay }}</td>
+                            <td class="mjf-mono">{{ m.ConcurrencyDisplay }}</td>
+                            <td>
+                              <span
+                                class="mjf-badge"
+                                [class.mjf-badge-success]="m.StatusTone === 'success'"
+                                [class.mjf-badge-info]="m.StatusTone === 'info'"
+                                [class.mjf-badge-warning]="m.StatusTone === 'warning'"
+                              >{{ m.StatusLabel }}</span>
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </article>
+            </aside>
+          </div>
+        </section>
+      }
+
+      @case ('cal') {
+        <section role="tabpanel" id="panel-cal" aria-labelledby="tab-cal">
+          <div class="mjf-study-banner">
+            <div>
+              <h1>
+                Calibration, Single-Person Real vs. Simulated &amp; Paired Analysis
+                <span
+                  class="mjf-badge"
+                  [class.mjf-badge-success]="Model.CalibrationBannerTone === 'success'"
+                  [class.mjf-badge-warning]="Model.CalibrationBannerTone === 'warning'"
+                >{{ Model.CalibrationBannerBadge }}</span>
+                <span class="mjf-badge mjf-badge-violet">Restricted Named-People Role</span>
+              </h1>
+              <div class="mjf-study-sub">
+                {{ Model.PairedAnalysisSubtitle }}
+              </div>
+            </div>
+            <div class="mjf-btn-group">
+              <button type="button" class="mjf-btn mjf-btn-primary" (click)="OnRerunPerson()">
+                {{ RerunPersonLabel }}
+              </button>
+              <button type="button" class="mjf-btn" (click)="ExportAggregateRequested.emit()">
+                Export Aggregate Report (Labeled)
+              </button>
+            </div>
+          </div>
+
+          <div class="mjf-two-col">
+            <article class="mjf-card">
+              <div class="mjf-card-header">
+                <h2 class="mjf-card-title">{{ Model.CalibrationCardTitle }}</h2>
+                <span
+                  class="mjf-badge"
+                  [class.mjf-badge-success]="Model.CalibrationBeatTone === 'success'"
+                  [class.mjf-badge-warning]="Model.CalibrationBeatTone === 'warning'"
+                >{{ Model.CalibrationBeatBadge }}</span>
+              </div>
+              <div class="mjf-card-body">
+                <p class="mjf-study-sub">
+                  Real responses excluded from digests before simulation. Full Record Digest must beat both <strong>Title-Only Persona</strong> and <strong>Modal Guess</strong> to earn <code>Calibrated</code> status.
+                </p>
+                @for (b of Model.CalibrationBaselines; track b.Label) {
+                  <div class="mjf-metric-block">
+                    <div class="mjf-bar-row">
+                      <span>@if (b.IsPrimary) { <strong>{{ b.Label }}</strong> } @else { {{ b.Label }} }</span>
+                      <span [class.mjf-success-text]="b.Tone === 'success'">
+                        @if (b.IsPrimary) { <strong>{{ b.MetricsLabel }}</strong> } @else { {{ b.MetricsLabel }} }
+                      </span>
+                    </div>
+                    <div class="mjf-bar-track">
+                      <div
+                        class="mjf-bar-fill"
+                        [class.mjf-green]="b.Tone === 'success'"
+                        [class.mjf-violet]="b.Tone === 'violet'"
+                        [style.width.%]="b.WidthPct"
+                      ></div>
+                    </div>
+                  </div>
+                }
+              </div>
+            </article>
+
+            <article class="mjf-card">
+              <div class="mjf-card-header">
+                <h2 class="mjf-card-title">{{ Model.PairedAnalysisTitle }}</h2>
+                <span class="mjf-badge mjf-badge-info">10,000-Draw Person Bootstrap</span>
+              </div>
+              <div class="mjf-card-body">
+                <div class="mjf-example-head">
+                  <div>
+                    <div class="mjf-kpi-label">Paired Delta (Arm B Sovereignty &minus; Arm A Productivity)</div>
+                    <div class="mjf-delta-headline">
+                      {{ Model.PairedDeltaHeadline }}
+                      <span class="mjf-delta-detail">{{ Model.PairedDeltaDetail }}</span>
+                    </div>
+                  </div>
+                  <span class="mjf-badge mjf-badge-neutral">{{ Model.RawVsCalibratedBadge }}</span>
+                </div>
+                <ul class="mjf-checklist">
+                  @for (obj of Model.TopObjections; track obj.Label) {
+                    <li>
+                      <i
+                        class="fa-solid"
+                        [class.fa-triangle-exclamation]="obj.Icon === 'warning'"
+                        [class.fa-circle-check]="obj.Icon === 'success'"
+                        [class.mjf-success-text]="obj.Icon === 'success'"
+                        aria-hidden="true"
+                      ></i>
+                      <span><strong>{{ obj.Label }}</strong> {{ obj.Detail }}</span>
+                    </li>
+                  }
+                </ul>
+              </div>
+            </article>
+          </div>
+
+          <article class="mjf-card">
+            <div class="mjf-card-header">
+              <h2 class="mjf-card-title">
+                Compare One Person&rsquo;s Real vs. Simulated Answers — {{ Model.SinglePersonCompare.PersonDisplayName }} ({{ Model.SinglePersonCompare.PersonRoleAndOrg }})
+              </h2>
+              <div class="mjf-btn-group">
+                <span class="mjf-badge mjf-badge-info">Same Arm: {{ Model.SinglePersonCompare.RealArmKey }} · Date Gap: {{ Model.SinglePersonCompare.MaxDateGapDays }} days</span>
+                @if (Model.SinglePersonCompare.ClosestModelLabel) {
+                  <span class="mjf-badge mjf-badge-success">Closest Model: {{ Model.SinglePersonCompare.ClosestModelLabel }}</span>
+                }
+              </div>
+            </div>
+            <div class="mjf-card-body">
+              <div class="mjf-table-wrap" role="region" aria-label="Single person real versus simulated comparison matrix" tabindex="0">
+                <table class="mjf-table">
+                  <thead>
+                    <tr>
+                      <th>Question</th>
+                      @for (col of Model.SinglePersonCompare.Columns; track col.ColumnID) {
+                        <th>
+                          {{ col.Label }}<br>
+                          <span class="mjf-mono">
+                            @if (col.Origin === 'Human') {
+                              Personal Link · Arm {{ col.ArmKey }}
+                            } @else {
+                              {{ col.DigestVersion }} · Arm {{ col.ArmKey }} · {{ col.ModelVersion }}
+                            }
+                          </span>
+                        </th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (q of Model.SinglePersonCompare.Questions; track q.Code) {
+                      <tr>
+                        <td><strong>{{ q.Label }}</strong></td>
+                        @for (col of Model.SinglePersonCompare.Columns; track col.ColumnID) {
+                          <td>
+                            @if (col.AnswersByQuestionCode[q.Code]; as cell) {
+                              <div>{{ cell.DisplayValue }}</div>
+                              @if (cell.MatchBadge) {
+                                <span
+                                  class="mjf-badge"
+                                  [class.mjf-badge-success]="cell.MatchTone === 'success'"
+                                  [class.mjf-badge-warning]="cell.MatchTone === 'warning'"
+                                  [class.mjf-badge-error]="cell.MatchTone === 'error'"
+                                  [class.mjf-badge-info]="cell.MatchTone === 'info'"
+                                  [class.mjf-badge-neutral]="!cell.MatchTone || cell.MatchTone === 'neutral'"
+                                >{{ cell.MatchBadge }}</span>
+                              }
+                            }
+                          </td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <p class="mjf-muted-note">
+                <strong>Named-People Guardrails Active:</strong> Every simulated column labeled with exact model version &amp; digest version · Reruns append new columns (never overwrite) · Never used to update {{ Model.SinglePersonCompare.PersonDisplayName }}&rsquo;s CRM record or make individual decisions · Predictive Studio hook stores exact timestamps, model versions &amp; digest artifact version IDs.
+              </p>
+            </div>
+          </article>
+        </section>
+      }
+    }
+  </main>
+</div>

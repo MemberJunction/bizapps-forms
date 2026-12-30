@@ -14,7 +14,7 @@
     <mj-collapsible-panel
         SectionKey="automationContext"
         SectionName="Automation Context"
-        Icon="fa fa-info-circle"
+        Icon="fa-solid fa-circle-info"
         [Form]="this"
         [FormContext]="formContext">
         <mj-form-field 
@@ -49,7 +49,7 @@
     <mj-collapsible-panel
         SectionKey="executionStatus"
         SectionName="Execution Status"
-        Icon="fa fa-sync-alt"
+        Icon="fa-solid fa-sync-alt"
         [Form]="this"
         [FormContext]="formContext">
         <mj-form-field 
@@ -123,12 +123,12 @@
     <mj-collapsible-panel
         SectionKey="details"
         SectionName="Details"
-        Icon="fa fa-align-left"
+        Icon="fa-solid fa-align-left"
         [Form]="this"
         [FormContext]="formContext">
         <mj-form-field 
             [Record]="record"
-            [ShowLabel]="false"
+            [ShowLabel]="true"
             FieldName="SubmissionRevision"
             Type="number"
             [EditMode]="EditMode"
@@ -141,7 +141,7 @@
     <mj-collapsible-panel
         SectionKey="systemMetadata"
         SectionName="System Metadata"
-        Icon="fa fa-cog"
+        Icon="fa-solid fa-gear"
         [Form]="this"
         [FormContext]="formContext">
         <mj-form-field 
@@ -173,7 +173,7 @@
     <mj-collapsible-panel
         SectionKey="mJBizAppsFormsFormAutomationRuns"
         SectionName="Form Automation Runs"
-        Icon="fa fa-tasks"
+        Icon="fa-solid fa-tasks"
         Variant="related-entity"
         [Form]="this"
         [FormContext]="formContext"

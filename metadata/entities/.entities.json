@@ -401,5 +401,95 @@
         }
       ]
     }
+  },
+  {
+    "primaryKey": {
+      "ID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Cohort Members"
+    },
+    "fields": {},
+    "relatedEntities": {
+      "MJ: Entity Fields": [
+        {
+          "primaryKey": {
+            "ID": "@lookup:MJ: Entity Fields.Name=FormResponseID&EntityID=@parent:ID"
+          },
+          "fields": {
+            "IncludeRelatedEntityNameFieldInBaseView": false
+          }
+        }
+      ]
+    }
+  },
+  {
+    "primaryKey": {
+      "ID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Interviews"
+    },
+    "fields": {},
+    "relatedEntities": {
+      "MJ: Entity Fields": [
+        {
+          "primaryKey": {
+            "ID": "@lookup:MJ: Entity Fields.Name=SimulatedResponseID&EntityID=@parent:ID"
+          },
+          "fields": {
+            "IncludeRelatedEntityNameFieldInBaseView": false
+          }
+        }
+      ]
+    }
+  },
+  {
+    "primaryKey": {
+      "ID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Render Proofs"
+    },
+    "fields": {},
+    "relatedEntities": {
+      "MJ: Entity Fields": [
+        {
+          "primaryKey": {
+            "ID": "@lookup:MJ: Entity Fields.Name=FormResponseID&EntityID=@parent:ID"
+          },
+          "fields": {
+            "IncludeRelatedEntityNameFieldInBaseView": false
+          }
+        }
+      ]
+    }
+  },
+  {
+    "primaryKey": {
+      "ID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Score Jobs"
+    },
+    "fields": {},
+    "relatedEntities": {
+      "MJ: Entity Fields": [
+        {
+          "primaryKey": {
+            "ID": "@lookup:MJ: Entity Fields.Name=FormResponseID&EntityID=@parent:ID"
+          },
+          "fields": {
+            "IncludeRelatedEntityNameFieldInBaseView": false
+          }
+        }
+      ]
+    }
+  },
+  {
+    "primaryKey": {
+      "ID": "@lookup:MJ: Entities.Name=MJ_BizApps_Forms: Form Study Participants"
+    },
+    "fields": {},
+    "relatedEntities": {
+      "MJ: Entity Fields": [
+        {
+          "primaryKey": {
+            "ID": "@lookup:MJ: Entity Fields.Name=RealHumanResponseID&EntityID=@parent:ID"
+          },
+          "fields": {
+            "IncludeRelatedEntityNameFieldInBaseView": false
+          }
+        }
+      ]
+    }
   }
 ]

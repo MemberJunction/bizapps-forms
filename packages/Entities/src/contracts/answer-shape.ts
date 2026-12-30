@@ -284,6 +284,20 @@ function jsonShapeOk(type: FormQuestionType, value: unknown): boolean {
     case 'ContactInfo':
       // A part the respondent left empty may arrive as null.
       return isPlainRecord(value) && Object.values(value).every((part) => typeof part === 'string' || part === null);
+    case 'TimePoll': {
+      // Accept either `{ RespondentTimeZone?, Votes: Record<string, string> }` or flat `Record<string, string>`.
+      if (!isPlainRecord(value)) return false;
+      if ('Votes' in value) {
+        const votes = value['Votes'];
+        if (!isPlainRecord(votes)) return false;
+        const votesOk = Object.values(votes).every((v) => typeof v === 'string' || v === null);
+        const restOk = Object.entries(value).every(
+          ([k, v]) => k === 'Votes' || typeof v === 'string' || v === null,
+        );
+        return votesOk && restOk;
+      }
+      return Object.values(value).every((part) => typeof part === 'string' || part === null);
+    }
     default:
       // No other type stores JSON (`answerColumnFor`), so nothing else reaches here.
       return false;

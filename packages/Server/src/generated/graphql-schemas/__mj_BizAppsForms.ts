@@ -7,17 +7,17 @@
 *   >>> THE NEXT TIME THIS FILE IS GENERATED
 *
 **********************************************************************************/
-import { Arg, Ctx, Int, Query, Resolver, Field, Float, ObjectType, InputType, Mutation,
-            PubSub, PubSubEngine, ResolverBase, RunViewByIDInput, RunViewByNameInput, RunDynamicViewInput,
+import { Arg, Ctx, Int, Resolver, Field, Float, ObjectType, InputType, Mutation,
+            PubSub, PubSubEngine, ResolverBase,
             AppContext, KeyValuePairInput, DeleteOptionsInput, GraphQLTimestamp as Timestamp,
-            GetReadOnlyProvider, GetReadWriteProvider, RestoreContextInput } from '@memberjunction/server';
-import { Metadata, EntityPermissionType, CompositeKey, UserInfo } from '@memberjunction/core'
+            GetReadWriteProvider, RestoreContextInput } from '@memberjunction/server';
+import { CompositeKey } from '@memberjunction/core'
 
 import { MaxLength } from 'class-validator';
 import * as mj_core_schema_server_object_types from '@memberjunction/server'
 
 
-import { mjBizAppsFormsFormAutomationEventEntity, mjBizAppsFormsFormAutomationRunEntity, mjBizAppsFormsFormAutomationEntity, mjBizAppsFormsFormCategoryEntity, mjBizAppsFormsFormDistributionRecipientEntity, mjBizAppsFormsFormDistributionEntity, mjBizAppsFormsFormEntityBindingRecordEntity, mjBizAppsFormsFormEntityBindingEntity, mjBizAppsFormsFormPageEntity, mjBizAppsFormsFormQuestionOptionEntity, mjBizAppsFormsFormQuestionEntity, mjBizAppsFormsFormResponseAnswerEntity, mjBizAppsFormsFormResponseEntity, mjBizAppsFormsFormScreenEntity, mjBizAppsFormsFormStyleEntity, mjBizAppsFormsFormUploadEntity, mjBizAppsFormsFormVersionEntity, mjBizAppsFormsFormEntity } from '@mj-biz-apps/forms-entities';
+import { mjBizAppsFormsFormAutomationEventEntity, mjBizAppsFormsFormAutomationRunEntity, mjBizAppsFormsFormAutomationEntity, mjBizAppsFormsFormCategoryEntity, mjBizAppsFormsFormCohortBatchEntity, mjBizAppsFormsFormCohortMemberEntity, mjBizAppsFormsFormDistributionRecipientEntity, mjBizAppsFormsFormDistributionEntity, mjBizAppsFormsFormEntityBindingRecordEntity, mjBizAppsFormsFormEntityBindingEntity, mjBizAppsFormsFormExperimentEntity, mjBizAppsFormsFormFinalizeRunEntity, mjBizAppsFormsFormInterviewEntity, mjBizAppsFormsFormPageEntity, mjBizAppsFormsFormQuestionOptionEntity, mjBizAppsFormsFormQuestionEntity, mjBizAppsFormsFormRenderProofEntity, mjBizAppsFormsFormResponseAnswerEntity, mjBizAppsFormsFormResponseEntity, mjBizAppsFormsFormRubricEntity, mjBizAppsFormsFormScoreJobEntity, mjBizAppsFormsFormScreenEntity, mjBizAppsFormsFormStudyEntity, mjBizAppsFormsFormStudyAnalysisEntity, mjBizAppsFormsFormStudyArmEntity, mjBizAppsFormsFormStudyCalibrationEntity, mjBizAppsFormsFormStudyParticipantEntity, mjBizAppsFormsFormStyleEntity, mjBizAppsFormsFormUploadEntity, mjBizAppsFormsFormVersionEntity, mjBizAppsFormsFormEntity } from '@mj-biz-apps/forms-entities';
     
 
 //****************************************************************************
@@ -184,60 +184,8 @@ export class UpdatemjBizAppsFormsFormAutomationEventInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Forms: Form Automation Events
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsFormsFormAutomationEventViewResult {
-    @Field(() => [mjBizAppsFormsFormAutomationEvent_])
-    Results: mjBizAppsFormsFormAutomationEvent_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsFormsFormAutomationEvent_)
 export class mjBizAppsFormsFormAutomationEventResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsFormsFormAutomationEventViewResult)
-    async RunmjBizAppsFormsFormAutomationEventViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsFormsFormAutomationEventViewResult)
-    async RunmjBizAppsFormsFormAutomationEventViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsFormsFormAutomationEventViewResult)
-    async RunmjBizAppsFormsFormAutomationEventDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Forms: Form Automation Events';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsFormsFormAutomationEvent_, { nullable: true })
-    async mjBizAppsFormsFormAutomationEvent(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsFormsFormAutomationEvent_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Forms: Form Automation Events', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsForms', 'vwFormAutomationEvents')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Forms: Form Automation Events', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Forms: Form Automation Events', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsFormsFormAutomationEvent_)
     async CreatemjBizAppsFormsFormAutomationEvent(
         @Arg('input', () => CreatemjBizAppsFormsFormAutomationEventInput) input: CreatemjBizAppsFormsFormAutomationEventInput,
@@ -435,60 +383,8 @@ export class UpdatemjBizAppsFormsFormAutomationRunInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Forms: Form Automation Runs
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsFormsFormAutomationRunViewResult {
-    @Field(() => [mjBizAppsFormsFormAutomationRun_])
-    Results: mjBizAppsFormsFormAutomationRun_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsFormsFormAutomationRun_)
 export class mjBizAppsFormsFormAutomationRunResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsFormsFormAutomationRunViewResult)
-    async RunmjBizAppsFormsFormAutomationRunViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsFormsFormAutomationRunViewResult)
-    async RunmjBizAppsFormsFormAutomationRunViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsFormsFormAutomationRunViewResult)
-    async RunmjBizAppsFormsFormAutomationRunDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Forms: Form Automation Runs';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsFormsFormAutomationRun_, { nullable: true })
-    async mjBizAppsFormsFormAutomationRun(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsFormsFormAutomationRun_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Forms: Form Automation Runs', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsForms', 'vwFormAutomationRuns')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Forms: Form Automation Runs', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Forms: Form Automation Runs', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsFormsFormAutomationRun_)
     async CreatemjBizAppsFormsFormAutomationRun(
         @Arg('input', () => CreatemjBizAppsFormsFormAutomationRunInput) input: CreatemjBizAppsFormsFormAutomationRunInput,
@@ -728,60 +624,8 @@ export class UpdatemjBizAppsFormsFormAutomationInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Forms: Form Automations
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsFormsFormAutomationViewResult {
-    @Field(() => [mjBizAppsFormsFormAutomation_])
-    Results: mjBizAppsFormsFormAutomation_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsFormsFormAutomation_)
 export class mjBizAppsFormsFormAutomationResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsFormsFormAutomationViewResult)
-    async RunmjBizAppsFormsFormAutomationViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsFormsFormAutomationViewResult)
-    async RunmjBizAppsFormsFormAutomationViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsFormsFormAutomationViewResult)
-    async RunmjBizAppsFormsFormAutomationDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Forms: Form Automations';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsFormsFormAutomation_, { nullable: true })
-    async mjBizAppsFormsFormAutomation(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsFormsFormAutomation_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Forms: Form Automations', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsForms', 'vwFormAutomations')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Forms: Form Automations', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Forms: Form Automations', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsFormsFormAutomation_)
     async CreatemjBizAppsFormsFormAutomation(
         @Arg('input', () => CreatemjBizAppsFormsFormAutomationInput) input: CreatemjBizAppsFormsFormAutomationInput,
@@ -939,60 +783,8 @@ export class UpdatemjBizAppsFormsFormCategoryInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Forms: Form Categories
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsFormsFormCategoryViewResult {
-    @Field(() => [mjBizAppsFormsFormCategory_])
-    Results: mjBizAppsFormsFormCategory_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsFormsFormCategory_)
 export class mjBizAppsFormsFormCategoryResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsFormsFormCategoryViewResult)
-    async RunmjBizAppsFormsFormCategoryViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsFormsFormCategoryViewResult)
-    async RunmjBizAppsFormsFormCategoryViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsFormsFormCategoryViewResult)
-    async RunmjBizAppsFormsFormCategoryDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Forms: Form Categories';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsFormsFormCategory_, { nullable: true })
-    async mjBizAppsFormsFormCategory(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsFormsFormCategory_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Forms: Form Categories', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsForms', 'vwFormCategories')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Forms: Form Categories', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Forms: Form Categories', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsFormsFormCategory_)
     async CreatemjBizAppsFormsFormCategory(
         @Arg('input', () => CreatemjBizAppsFormsFormCategoryInput) input: CreatemjBizAppsFormsFormCategoryInput,
@@ -1018,6 +810,334 @@ export class mjBizAppsFormsFormCategoryResolver extends ResolverBase {
         const provider = GetReadWriteProvider(providers);
         const key = new CompositeKey([{FieldName: 'ID', Value: ID}]);
         return this.DeleteRecord('MJ_BizApps_Forms: Form Categories', key, options, provider, userPayload, pubSub);
+    }
+    
+}
+
+//****************************************************************************
+// ENTITY CLASS for MJ_BizApps_Forms: Form Cohort Batches
+//****************************************************************************
+@ObjectType({ description: "Cohort uniqueness scoring batch strictly partitioned by Human vs Simulated Origin" })
+export class mjBizAppsFormsFormCohortBatch_ {
+    @Field() 
+    @MaxLength(36)
+    ID: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    FormID?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    FormRubricID?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(20)
+    OriginPartition?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(30)
+    Status?: string;
+        
+    @Field(() => Int, {nullable: true}) 
+    MemberCount?: number;
+        
+    @Field(() => Int, {nullable: true}) 
+    PairwiseComparisonsRun?: number;
+        
+    @Field(() => Int, {nullable: true}) 
+    CacheHits?: number;
+        
+    @Field({nullable: true}) 
+    SummaryJSON?: string;
+        
+    @Field({nullable: true}) 
+    CompletedAt?: Date;
+        
+    @Field() 
+    _mj__CreatedAt: Date;
+        
+    @Field() 
+    _mj__UpdatedAt: Date;
+        
+    @Field({nullable: true}) 
+    @MaxLength(255)
+    Form?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(200)
+    FormRubric?: string;
+        
+    @Field(() => [String], { nullable: true, description: `Field-level security: when non-null, the fields on this entity the calling user may read. Any other field arriving as null was withheld by the server rather than genuinely empty. Null for callers with no field restrictions.` })
+    ReadableFields___?: string[];
+        
+}
+
+//****************************************************************************
+// INPUT TYPE for MJ_BizApps_Forms: Form Cohort Batches
+//****************************************************************************
+@InputType()
+export class CreatemjBizAppsFormsFormCohortBatchInput {
+    @Field({ nullable: true })
+    ID?: string;
+
+    @Field({ nullable: true })
+    FormID?: string;
+
+    @Field({ nullable: true })
+    FormRubricID?: string;
+
+    @Field({ nullable: true })
+    OriginPartition?: string;
+
+    @Field({ nullable: true })
+    Status?: string;
+
+    @Field(() => Int, { nullable: true })
+    MemberCount?: number;
+
+    @Field(() => Int, { nullable: true })
+    PairwiseComparisonsRun?: number;
+
+    @Field(() => Int, { nullable: true })
+    CacheHits?: number;
+
+    @Field({ nullable: true })
+    SummaryJSON: string | null;
+
+    @Field({ nullable: true })
+    CompletedAt: Date | null;
+
+    @Field(() => RestoreContextInput, { nullable: true })
+    RestoreContext___?: RestoreContextInput;
+}
+    
+
+//****************************************************************************
+// INPUT TYPE for MJ_BizApps_Forms: Form Cohort Batches
+//****************************************************************************
+@InputType()
+export class UpdatemjBizAppsFormsFormCohortBatchInput {
+    @Field()
+    ID: string;
+
+    @Field({ nullable: true })
+    FormID?: string;
+
+    @Field({ nullable: true })
+    FormRubricID?: string;
+
+    @Field({ nullable: true })
+    OriginPartition?: string;
+
+    @Field({ nullable: true })
+    Status?: string;
+
+    @Field(() => Int, { nullable: true })
+    MemberCount?: number;
+
+    @Field(() => Int, { nullable: true })
+    PairwiseComparisonsRun?: number;
+
+    @Field(() => Int, { nullable: true })
+    CacheHits?: number;
+
+    @Field({ nullable: true })
+    SummaryJSON?: string | null;
+
+    @Field({ nullable: true })
+    CompletedAt?: Date | null;
+
+    @Field(() => [KeyValuePairInput], { nullable: true })
+    OldValues___?: KeyValuePairInput[];
+
+    @Field(() => RestoreContextInput, { nullable: true })
+    RestoreContext___?: RestoreContextInput;
+}
+    
+//****************************************************************************
+// RESOLVER for MJ_BizApps_Forms: Form Cohort Batches
+//****************************************************************************
+@Resolver(mjBizAppsFormsFormCohortBatch_)
+export class mjBizAppsFormsFormCohortBatchResolver extends ResolverBase {
+    @Mutation(() => mjBizAppsFormsFormCohortBatch_)
+    async CreatemjBizAppsFormsFormCohortBatch(
+        @Arg('input', () => CreatemjBizAppsFormsFormCohortBatchInput) input: CreatemjBizAppsFormsFormCohortBatchInput,
+        @Ctx() { providers, userPayload }: AppContext,
+        @PubSub() pubSub: PubSubEngine
+    ) {
+        const provider = GetReadWriteProvider(providers);
+        return this.CreateRecord('MJ_BizApps_Forms: Form Cohort Batches', input, provider, userPayload, pubSub)
+    }
+        
+    @Mutation(() => mjBizAppsFormsFormCohortBatch_)
+    async UpdatemjBizAppsFormsFormCohortBatch(
+        @Arg('input', () => UpdatemjBizAppsFormsFormCohortBatchInput) input: UpdatemjBizAppsFormsFormCohortBatchInput,
+        @Ctx() { providers, userPayload }: AppContext,
+        @PubSub() pubSub: PubSubEngine
+    ) {
+        const provider = GetReadWriteProvider(providers);
+        return this.UpdateRecord('MJ_BizApps_Forms: Form Cohort Batches', input, provider, userPayload, pubSub);
+    }
+    
+    @Mutation(() => mjBizAppsFormsFormCohortBatch_)
+    async DeletemjBizAppsFormsFormCohortBatch(@Arg('ID', () => String) ID: string, @Arg('options___', () => DeleteOptionsInput) options: DeleteOptionsInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
+        const provider = GetReadWriteProvider(providers);
+        const key = new CompositeKey([{FieldName: 'ID', Value: ID}]);
+        return this.DeleteRecord('MJ_BizApps_Forms: Form Cohort Batches', key, options, provider, userPayload, pubSub);
+    }
+    
+}
+
+//****************************************************************************
+// ENTITY CLASS for MJ_BizApps_Forms: Form Cohort Members
+//****************************************************************************
+@ObjectType({ description: "Individual FormResponse participating in a FormCohortBatch uniqueness evaluation" })
+export class mjBizAppsFormsFormCohortMember_ {
+    @Field() 
+    @MaxLength(36)
+    ID: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    FormCohortBatchID?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    FormResponseID?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(20)
+    Origin?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(64)
+    NormalizedContentHash?: string;
+        
+    @Field(() => Float, {nullable: true}) 
+    UniquenessScore?: number;
+        
+    @Field(() => Int, {nullable: true}) 
+    RankOrder?: number;
+        
+    @Field({nullable: true}) 
+    NeighborSummaryJSON?: string;
+        
+    @Field() 
+    _mj__CreatedAt: Date;
+        
+    @Field() 
+    _mj__UpdatedAt: Date;
+        
+    @Field({nullable: true}) 
+    @MaxLength(255)
+    FormResponse?: string;
+        
+    @Field(() => [String], { nullable: true, description: `Field-level security: when non-null, the fields on this entity the calling user may read. Any other field arriving as null was withheld by the server rather than genuinely empty. Null for callers with no field restrictions.` })
+    ReadableFields___?: string[];
+        
+}
+
+//****************************************************************************
+// INPUT TYPE for MJ_BizApps_Forms: Form Cohort Members
+//****************************************************************************
+@InputType()
+export class CreatemjBizAppsFormsFormCohortMemberInput {
+    @Field({ nullable: true })
+    ID?: string;
+
+    @Field({ nullable: true })
+    FormCohortBatchID?: string;
+
+    @Field({ nullable: true })
+    FormResponseID?: string;
+
+    @Field({ nullable: true })
+    Origin?: string;
+
+    @Field({ nullable: true })
+    NormalizedContentHash?: string;
+
+    @Field(() => Float, { nullable: true })
+    UniquenessScore: number | null;
+
+    @Field(() => Int, { nullable: true })
+    RankOrder: number | null;
+
+    @Field({ nullable: true })
+    NeighborSummaryJSON: string | null;
+
+    @Field(() => RestoreContextInput, { nullable: true })
+    RestoreContext___?: RestoreContextInput;
+}
+    
+
+//****************************************************************************
+// INPUT TYPE for MJ_BizApps_Forms: Form Cohort Members
+//****************************************************************************
+@InputType()
+export class UpdatemjBizAppsFormsFormCohortMemberInput {
+    @Field()
+    ID: string;
+
+    @Field({ nullable: true })
+    FormCohortBatchID?: string;
+
+    @Field({ nullable: true })
+    FormResponseID?: string;
+
+    @Field({ nullable: true })
+    Origin?: string;
+
+    @Field({ nullable: true })
+    NormalizedContentHash?: string;
+
+    @Field(() => Float, { nullable: true })
+    UniquenessScore?: number | null;
+
+    @Field(() => Int, { nullable: true })
+    RankOrder?: number | null;
+
+    @Field({ nullable: true })
+    NeighborSummaryJSON?: string | null;
+
+    @Field(() => [KeyValuePairInput], { nullable: true })
+    OldValues___?: KeyValuePairInput[];
+
+    @Field(() => RestoreContextInput, { nullable: true })
+    RestoreContext___?: RestoreContextInput;
+}
+    
+//****************************************************************************
+// RESOLVER for MJ_BizApps_Forms: Form Cohort Members
+//****************************************************************************
+@Resolver(mjBizAppsFormsFormCohortMember_)
+export class mjBizAppsFormsFormCohortMemberResolver extends ResolverBase {
+    @Mutation(() => mjBizAppsFormsFormCohortMember_)
+    async CreatemjBizAppsFormsFormCohortMember(
+        @Arg('input', () => CreatemjBizAppsFormsFormCohortMemberInput) input: CreatemjBizAppsFormsFormCohortMemberInput,
+        @Ctx() { providers, userPayload }: AppContext,
+        @PubSub() pubSub: PubSubEngine
+    ) {
+        const provider = GetReadWriteProvider(providers);
+        return this.CreateRecord('MJ_BizApps_Forms: Form Cohort Members', input, provider, userPayload, pubSub)
+    }
+        
+    @Mutation(() => mjBizAppsFormsFormCohortMember_)
+    async UpdatemjBizAppsFormsFormCohortMember(
+        @Arg('input', () => UpdatemjBizAppsFormsFormCohortMemberInput) input: UpdatemjBizAppsFormsFormCohortMemberInput,
+        @Ctx() { providers, userPayload }: AppContext,
+        @PubSub() pubSub: PubSubEngine
+    ) {
+        const provider = GetReadWriteProvider(providers);
+        return this.UpdateRecord('MJ_BizApps_Forms: Form Cohort Members', input, provider, userPayload, pubSub);
+    }
+    
+    @Mutation(() => mjBizAppsFormsFormCohortMember_)
+    async DeletemjBizAppsFormsFormCohortMember(@Arg('ID', () => String) ID: string, @Arg('options___', () => DeleteOptionsInput) options: DeleteOptionsInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
+        const provider = GetReadWriteProvider(providers);
+        const key = new CompositeKey([{FieldName: 'ID', Value: ID}]);
+        return this.DeleteRecord('MJ_BizApps_Forms: Form Cohort Members', key, options, provider, userPayload, pubSub);
     }
     
 }
@@ -1243,60 +1363,8 @@ export class UpdatemjBizAppsFormsFormDistributionRecipientInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Forms: Form Distribution Recipients
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsFormsFormDistributionRecipientViewResult {
-    @Field(() => [mjBizAppsFormsFormDistributionRecipient_])
-    Results: mjBizAppsFormsFormDistributionRecipient_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsFormsFormDistributionRecipient_)
 export class mjBizAppsFormsFormDistributionRecipientResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsFormsFormDistributionRecipientViewResult)
-    async RunmjBizAppsFormsFormDistributionRecipientViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsFormsFormDistributionRecipientViewResult)
-    async RunmjBizAppsFormsFormDistributionRecipientViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsFormsFormDistributionRecipientViewResult)
-    async RunmjBizAppsFormsFormDistributionRecipientDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Forms: Form Distribution Recipients';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsFormsFormDistributionRecipient_, { nullable: true })
-    async mjBizAppsFormsFormDistributionRecipient(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsFormsFormDistributionRecipient_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Forms: Form Distribution Recipients', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsForms', 'vwFormDistributionRecipients')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Forms: Form Distribution Recipients', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Forms: Form Distribution Recipients', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsFormsFormDistributionRecipient_)
     async CreatemjBizAppsFormsFormDistributionRecipient(
         @Arg('input', () => CreatemjBizAppsFormsFormDistributionRecipientInput) input: CreatemjBizAppsFormsFormDistributionRecipientInput,
@@ -1541,60 +1609,8 @@ export class UpdatemjBizAppsFormsFormDistributionInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Forms: Form Distributions
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsFormsFormDistributionViewResult {
-    @Field(() => [mjBizAppsFormsFormDistribution_])
-    Results: mjBizAppsFormsFormDistribution_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsFormsFormDistribution_)
 export class mjBizAppsFormsFormDistributionResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsFormsFormDistributionViewResult)
-    async RunmjBizAppsFormsFormDistributionViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsFormsFormDistributionViewResult)
-    async RunmjBizAppsFormsFormDistributionViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsFormsFormDistributionViewResult)
-    async RunmjBizAppsFormsFormDistributionDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Forms: Form Distributions';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsFormsFormDistribution_, { nullable: true })
-    async mjBizAppsFormsFormDistribution(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsFormsFormDistribution_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Forms: Form Distributions', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsForms', 'vwFormDistributions')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Forms: Form Distributions', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Forms: Form Distributions', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsFormsFormDistribution_)
     async CreatemjBizAppsFormsFormDistribution(
         @Arg('input', () => CreatemjBizAppsFormsFormDistributionInput) input: CreatemjBizAppsFormsFormDistributionInput,
@@ -1661,6 +1677,10 @@ export class mjBizAppsFormsFormEntityBindingRecord_ {
         
     @Field() 
     _mj__UpdatedAt: Date;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    TargetRecordUUID?: string;
         
     @Field({nullable: true}) 
     @MaxLength(255)
@@ -1738,60 +1758,8 @@ export class UpdatemjBizAppsFormsFormEntityBindingRecordInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Forms: Form Entity Binding Records
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsFormsFormEntityBindingRecordViewResult {
-    @Field(() => [mjBizAppsFormsFormEntityBindingRecord_])
-    Results: mjBizAppsFormsFormEntityBindingRecord_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsFormsFormEntityBindingRecord_)
 export class mjBizAppsFormsFormEntityBindingRecordResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsFormsFormEntityBindingRecordViewResult)
-    async RunmjBizAppsFormsFormEntityBindingRecordViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsFormsFormEntityBindingRecordViewResult)
-    async RunmjBizAppsFormsFormEntityBindingRecordViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsFormsFormEntityBindingRecordViewResult)
-    async RunmjBizAppsFormsFormEntityBindingRecordDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Forms: Form Entity Binding Records';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsFormsFormEntityBindingRecord_, { nullable: true })
-    async mjBizAppsFormsFormEntityBindingRecord(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsFormsFormEntityBindingRecord_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Forms: Form Entity Binding Records', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsForms', 'vwFormEntityBindingRecords')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Forms: Form Entity Binding Records', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Forms: Form Entity Binding Records', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsFormsFormEntityBindingRecord_)
     async CreatemjBizAppsFormsFormEntityBindingRecord(
         @Arg('input', () => CreatemjBizAppsFormsFormEntityBindingRecordInput) input: CreatemjBizAppsFormsFormEntityBindingRecordInput,
@@ -1966,60 +1934,8 @@ export class UpdatemjBizAppsFormsFormEntityBindingInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Forms: Form Entity Bindings
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsFormsFormEntityBindingViewResult {
-    @Field(() => [mjBizAppsFormsFormEntityBinding_])
-    Results: mjBizAppsFormsFormEntityBinding_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsFormsFormEntityBinding_)
 export class mjBizAppsFormsFormEntityBindingResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsFormsFormEntityBindingViewResult)
-    async RunmjBizAppsFormsFormEntityBindingViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsFormsFormEntityBindingViewResult)
-    async RunmjBizAppsFormsFormEntityBindingViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsFormsFormEntityBindingViewResult)
-    async RunmjBizAppsFormsFormEntityBindingDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Forms: Form Entity Bindings';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsFormsFormEntityBinding_, { nullable: true })
-    async mjBizAppsFormsFormEntityBinding(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsFormsFormEntityBinding_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Forms: Form Entity Bindings', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsForms', 'vwFormEntityBindings')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Forms: Form Entity Bindings', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Forms: Form Entity Bindings', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsFormsFormEntityBinding_)
     async CreatemjBizAppsFormsFormEntityBinding(
         @Arg('input', () => CreatemjBizAppsFormsFormEntityBindingInput) input: CreatemjBizAppsFormsFormEntityBindingInput,
@@ -2045,6 +1961,564 @@ export class mjBizAppsFormsFormEntityBindingResolver extends ResolverBase {
         const provider = GetReadWriteProvider(providers);
         const key = new CompositeKey([{FieldName: 'ID', Value: ID}]);
         return this.DeleteRecord('MJ_BizApps_Forms: Form Entity Bindings', key, options, provider, userPayload, pubSub);
+    }
+    
+}
+
+//****************************************************************************
+// ENTITY CLASS for MJ_BizApps_Forms: Form Experiments
+//****************************************************************************
+@ObjectType({ description: "Binds a Form to an MJ Core SplitTest with validated FormArmV1 arm overrides and goal configuration" })
+export class mjBizAppsFormsFormExperiment_ {
+    @Field() 
+    @MaxLength(36)
+    ID: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    FormID?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    FormVersionID?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    SplitTestID?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(200)
+    Name?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(30)
+    Status?: string;
+        
+    @Field({nullable: true}) 
+    ArmOverridesJSON?: string;
+        
+    @Field({nullable: true}) 
+    GoalConfigJSON?: string;
+        
+    @Field({nullable: true}) 
+    StartedAt?: Date;
+        
+    @Field({nullable: true}) 
+    EndedAt?: Date;
+        
+    @Field() 
+    _mj__CreatedAt: Date;
+        
+    @Field() 
+    _mj__UpdatedAt: Date;
+        
+    @Field({nullable: true}) 
+    @MaxLength(255)
+    Form?: string;
+        
+    @Field(() => [String], { nullable: true, description: `Field-level security: when non-null, the fields on this entity the calling user may read. Any other field arriving as null was withheld by the server rather than genuinely empty. Null for callers with no field restrictions.` })
+    ReadableFields___?: string[];
+        
+}
+
+//****************************************************************************
+// INPUT TYPE for MJ_BizApps_Forms: Form Experiments
+//****************************************************************************
+@InputType()
+export class CreatemjBizAppsFormsFormExperimentInput {
+    @Field({ nullable: true })
+    ID?: string;
+
+    @Field({ nullable: true })
+    FormID?: string;
+
+    @Field({ nullable: true })
+    FormVersionID: string | null;
+
+    @Field({ nullable: true })
+    SplitTestID?: string;
+
+    @Field({ nullable: true })
+    Name?: string;
+
+    @Field({ nullable: true })
+    Status?: string;
+
+    @Field({ nullable: true })
+    ArmOverridesJSON: string | null;
+
+    @Field({ nullable: true })
+    GoalConfigJSON: string | null;
+
+    @Field({ nullable: true })
+    StartedAt: Date | null;
+
+    @Field({ nullable: true })
+    EndedAt: Date | null;
+
+    @Field(() => RestoreContextInput, { nullable: true })
+    RestoreContext___?: RestoreContextInput;
+}
+    
+
+//****************************************************************************
+// INPUT TYPE for MJ_BizApps_Forms: Form Experiments
+//****************************************************************************
+@InputType()
+export class UpdatemjBizAppsFormsFormExperimentInput {
+    @Field()
+    ID: string;
+
+    @Field({ nullable: true })
+    FormID?: string;
+
+    @Field({ nullable: true })
+    FormVersionID?: string | null;
+
+    @Field({ nullable: true })
+    SplitTestID?: string;
+
+    @Field({ nullable: true })
+    Name?: string;
+
+    @Field({ nullable: true })
+    Status?: string;
+
+    @Field({ nullable: true })
+    ArmOverridesJSON?: string | null;
+
+    @Field({ nullable: true })
+    GoalConfigJSON?: string | null;
+
+    @Field({ nullable: true })
+    StartedAt?: Date | null;
+
+    @Field({ nullable: true })
+    EndedAt?: Date | null;
+
+    @Field(() => [KeyValuePairInput], { nullable: true })
+    OldValues___?: KeyValuePairInput[];
+
+    @Field(() => RestoreContextInput, { nullable: true })
+    RestoreContext___?: RestoreContextInput;
+}
+    
+//****************************************************************************
+// RESOLVER for MJ_BizApps_Forms: Form Experiments
+//****************************************************************************
+@Resolver(mjBizAppsFormsFormExperiment_)
+export class mjBizAppsFormsFormExperimentResolver extends ResolverBase {
+    @Mutation(() => mjBizAppsFormsFormExperiment_)
+    async CreatemjBizAppsFormsFormExperiment(
+        @Arg('input', () => CreatemjBizAppsFormsFormExperimentInput) input: CreatemjBizAppsFormsFormExperimentInput,
+        @Ctx() { providers, userPayload }: AppContext,
+        @PubSub() pubSub: PubSubEngine
+    ) {
+        const provider = GetReadWriteProvider(providers);
+        return this.CreateRecord('MJ_BizApps_Forms: Form Experiments', input, provider, userPayload, pubSub)
+    }
+        
+    @Mutation(() => mjBizAppsFormsFormExperiment_)
+    async UpdatemjBizAppsFormsFormExperiment(
+        @Arg('input', () => UpdatemjBizAppsFormsFormExperimentInput) input: UpdatemjBizAppsFormsFormExperimentInput,
+        @Ctx() { providers, userPayload }: AppContext,
+        @PubSub() pubSub: PubSubEngine
+    ) {
+        const provider = GetReadWriteProvider(providers);
+        return this.UpdateRecord('MJ_BizApps_Forms: Form Experiments', input, provider, userPayload, pubSub);
+    }
+    
+    @Mutation(() => mjBizAppsFormsFormExperiment_)
+    async DeletemjBizAppsFormsFormExperiment(@Arg('ID', () => String) ID: string, @Arg('options___', () => DeleteOptionsInput) options: DeleteOptionsInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
+        const provider = GetReadWriteProvider(providers);
+        const key = new CompositeKey([{FieldName: 'ID', Value: ID}]);
+        return this.DeleteRecord('MJ_BizApps_Forms: Form Experiments', key, options, provider, userPayload, pubSub);
+    }
+    
+}
+
+//****************************************************************************
+// ENTITY CLASS for MJ_BizApps_Forms: Form Finalize Runs
+//****************************************************************************
+@ObjectType()
+export class mjBizAppsFormsFormFinalizeRun_ {
+    @Field() 
+    @MaxLength(36)
+    ID: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    FormID?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(200)
+    IdempotencyKey?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(120)
+    WinningSlotID?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(30)
+    Status?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(200)
+    CalendarEventID?: string;
+        
+    @Field(() => Int, {nullable: true}) 
+    DispatchedInviteCount?: number;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    FinalizedByUserID?: string;
+        
+    @Field({nullable: true}) 
+    FinalizedAt?: Date;
+        
+    @Field({nullable: true}) 
+    PayloadJSON?: string;
+        
+    @Field() 
+    _mj__CreatedAt: Date;
+        
+    @Field() 
+    _mj__UpdatedAt: Date;
+        
+    @Field({nullable: true}) 
+    @MaxLength(255)
+    Form?: string;
+        
+    @Field(() => [String], { nullable: true, description: `Field-level security: when non-null, the fields on this entity the calling user may read. Any other field arriving as null was withheld by the server rather than genuinely empty. Null for callers with no field restrictions.` })
+    ReadableFields___?: string[];
+        
+}
+
+//****************************************************************************
+// INPUT TYPE for MJ_BizApps_Forms: Form Finalize Runs
+//****************************************************************************
+@InputType()
+export class CreatemjBizAppsFormsFormFinalizeRunInput {
+    @Field({ nullable: true })
+    ID?: string;
+
+    @Field({ nullable: true })
+    FormID?: string;
+
+    @Field({ nullable: true })
+    IdempotencyKey?: string;
+
+    @Field({ nullable: true })
+    WinningSlotID: string | null;
+
+    @Field({ nullable: true })
+    Status?: string;
+
+    @Field({ nullable: true })
+    CalendarEventID: string | null;
+
+    @Field(() => Int, { nullable: true })
+    DispatchedInviteCount?: number;
+
+    @Field({ nullable: true })
+    FinalizedByUserID: string | null;
+
+    @Field({ nullable: true })
+    FinalizedAt?: Date;
+
+    @Field({ nullable: true })
+    PayloadJSON: string | null;
+
+    @Field(() => RestoreContextInput, { nullable: true })
+    RestoreContext___?: RestoreContextInput;
+}
+    
+
+//****************************************************************************
+// INPUT TYPE for MJ_BizApps_Forms: Form Finalize Runs
+//****************************************************************************
+@InputType()
+export class UpdatemjBizAppsFormsFormFinalizeRunInput {
+    @Field()
+    ID: string;
+
+    @Field({ nullable: true })
+    FormID?: string;
+
+    @Field({ nullable: true })
+    IdempotencyKey?: string;
+
+    @Field({ nullable: true })
+    WinningSlotID?: string | null;
+
+    @Field({ nullable: true })
+    Status?: string;
+
+    @Field({ nullable: true })
+    CalendarEventID?: string | null;
+
+    @Field(() => Int, { nullable: true })
+    DispatchedInviteCount?: number;
+
+    @Field({ nullable: true })
+    FinalizedByUserID?: string | null;
+
+    @Field({ nullable: true })
+    FinalizedAt?: Date;
+
+    @Field({ nullable: true })
+    PayloadJSON?: string | null;
+
+    @Field(() => [KeyValuePairInput], { nullable: true })
+    OldValues___?: KeyValuePairInput[];
+
+    @Field(() => RestoreContextInput, { nullable: true })
+    RestoreContext___?: RestoreContextInput;
+}
+    
+//****************************************************************************
+// RESOLVER for MJ_BizApps_Forms: Form Finalize Runs
+//****************************************************************************
+@Resolver(mjBizAppsFormsFormFinalizeRun_)
+export class mjBizAppsFormsFormFinalizeRunResolver extends ResolverBase {
+    @Mutation(() => mjBizAppsFormsFormFinalizeRun_)
+    async CreatemjBizAppsFormsFormFinalizeRun(
+        @Arg('input', () => CreatemjBizAppsFormsFormFinalizeRunInput) input: CreatemjBizAppsFormsFormFinalizeRunInput,
+        @Ctx() { providers, userPayload }: AppContext,
+        @PubSub() pubSub: PubSubEngine
+    ) {
+        const provider = GetReadWriteProvider(providers);
+        return this.CreateRecord('MJ_BizApps_Forms: Form Finalize Runs', input, provider, userPayload, pubSub)
+    }
+        
+    @Mutation(() => mjBizAppsFormsFormFinalizeRun_)
+    async UpdatemjBizAppsFormsFormFinalizeRun(
+        @Arg('input', () => UpdatemjBizAppsFormsFormFinalizeRunInput) input: UpdatemjBizAppsFormsFormFinalizeRunInput,
+        @Ctx() { providers, userPayload }: AppContext,
+        @PubSub() pubSub: PubSubEngine
+    ) {
+        const provider = GetReadWriteProvider(providers);
+        return this.UpdateRecord('MJ_BizApps_Forms: Form Finalize Runs', input, provider, userPayload, pubSub);
+    }
+    
+    @Mutation(() => mjBizAppsFormsFormFinalizeRun_)
+    async DeletemjBizAppsFormsFormFinalizeRun(@Arg('ID', () => String) ID: string, @Arg('options___', () => DeleteOptionsInput) options: DeleteOptionsInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
+        const provider = GetReadWriteProvider(providers);
+        const key = new CompositeKey([{FieldName: 'ID', Value: ID}]);
+        return this.DeleteRecord('MJ_BizApps_Forms: Form Finalize Runs', key, options, provider, userPayload, pubSub);
+    }
+    
+}
+
+//****************************************************************************
+// ENTITY CLASS for MJ_BizApps_Forms: Form Interviews
+//****************************************************************************
+@ObjectType({ description: "Single simulated respondent interview execution linking transcript, quote-anchored extraction, and Simulated FormResponse" })
+export class mjBizAppsFormsFormInterview_ {
+    @Field() 
+    @MaxLength(36)
+    ID: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    FormStudyID?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    FormStudyParticipantID?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    FormStudyArmID?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(120)
+    ModelKey?: string;
+        
+    @Field(() => Int, {nullable: true}) 
+    ExecutionGeneration?: number;
+        
+    @Field({nullable: true}) 
+    @MaxLength(30)
+    Status?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    SimulatedResponseID?: string;
+        
+    @Field({nullable: true}) 
+    TranscriptJSON?: string;
+        
+    @Field({nullable: true}) 
+    ExtractionJSON?: string;
+        
+    @Field(() => Float, {nullable: true}) 
+    CostUSD?: number;
+        
+    @Field(() => Int, {nullable: true}) 
+    TokenCount?: number;
+        
+    @Field({nullable: true}) 
+    StartedAt?: Date;
+        
+    @Field({nullable: true}) 
+    CompletedAt?: Date;
+        
+    @Field() 
+    _mj__CreatedAt: Date;
+        
+    @Field() 
+    _mj__UpdatedAt: Date;
+        
+    @Field({nullable: true}) 
+    @MaxLength(200)
+    FormStudy?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(255)
+    SimulatedResponse?: string;
+        
+    @Field(() => [String], { nullable: true, description: `Field-level security: when non-null, the fields on this entity the calling user may read. Any other field arriving as null was withheld by the server rather than genuinely empty. Null for callers with no field restrictions.` })
+    ReadableFields___?: string[];
+        
+}
+
+//****************************************************************************
+// INPUT TYPE for MJ_BizApps_Forms: Form Interviews
+//****************************************************************************
+@InputType()
+export class CreatemjBizAppsFormsFormInterviewInput {
+    @Field({ nullable: true })
+    ID?: string;
+
+    @Field({ nullable: true })
+    FormStudyID?: string;
+
+    @Field({ nullable: true })
+    FormStudyParticipantID?: string;
+
+    @Field({ nullable: true })
+    FormStudyArmID?: string;
+
+    @Field({ nullable: true })
+    ModelKey?: string;
+
+    @Field(() => Int, { nullable: true })
+    ExecutionGeneration?: number;
+
+    @Field({ nullable: true })
+    Status?: string;
+
+    @Field({ nullable: true })
+    SimulatedResponseID: string | null;
+
+    @Field({ nullable: true })
+    TranscriptJSON: string | null;
+
+    @Field({ nullable: true })
+    ExtractionJSON: string | null;
+
+    @Field(() => Float, { nullable: true })
+    CostUSD?: number;
+
+    @Field(() => Int, { nullable: true })
+    TokenCount?: number;
+
+    @Field({ nullable: true })
+    StartedAt: Date | null;
+
+    @Field({ nullable: true })
+    CompletedAt: Date | null;
+
+    @Field(() => RestoreContextInput, { nullable: true })
+    RestoreContext___?: RestoreContextInput;
+}
+    
+
+//****************************************************************************
+// INPUT TYPE for MJ_BizApps_Forms: Form Interviews
+//****************************************************************************
+@InputType()
+export class UpdatemjBizAppsFormsFormInterviewInput {
+    @Field()
+    ID: string;
+
+    @Field({ nullable: true })
+    FormStudyID?: string;
+
+    @Field({ nullable: true })
+    FormStudyParticipantID?: string;
+
+    @Field({ nullable: true })
+    FormStudyArmID?: string;
+
+    @Field({ nullable: true })
+    ModelKey?: string;
+
+    @Field(() => Int, { nullable: true })
+    ExecutionGeneration?: number;
+
+    @Field({ nullable: true })
+    Status?: string;
+
+    @Field({ nullable: true })
+    SimulatedResponseID?: string | null;
+
+    @Field({ nullable: true })
+    TranscriptJSON?: string | null;
+
+    @Field({ nullable: true })
+    ExtractionJSON?: string | null;
+
+    @Field(() => Float, { nullable: true })
+    CostUSD?: number;
+
+    @Field(() => Int, { nullable: true })
+    TokenCount?: number;
+
+    @Field({ nullable: true })
+    StartedAt?: Date | null;
+
+    @Field({ nullable: true })
+    CompletedAt?: Date | null;
+
+    @Field(() => [KeyValuePairInput], { nullable: true })
+    OldValues___?: KeyValuePairInput[];
+
+    @Field(() => RestoreContextInput, { nullable: true })
+    RestoreContext___?: RestoreContextInput;
+}
+    
+//****************************************************************************
+// RESOLVER for MJ_BizApps_Forms: Form Interviews
+//****************************************************************************
+@Resolver(mjBizAppsFormsFormInterview_)
+export class mjBizAppsFormsFormInterviewResolver extends ResolverBase {
+    @Mutation(() => mjBizAppsFormsFormInterview_)
+    async CreatemjBizAppsFormsFormInterview(
+        @Arg('input', () => CreatemjBizAppsFormsFormInterviewInput) input: CreatemjBizAppsFormsFormInterviewInput,
+        @Ctx() { providers, userPayload }: AppContext,
+        @PubSub() pubSub: PubSubEngine
+    ) {
+        const provider = GetReadWriteProvider(providers);
+        return this.CreateRecord('MJ_BizApps_Forms: Form Interviews', input, provider, userPayload, pubSub)
+    }
+        
+    @Mutation(() => mjBizAppsFormsFormInterview_)
+    async UpdatemjBizAppsFormsFormInterview(
+        @Arg('input', () => UpdatemjBizAppsFormsFormInterviewInput) input: UpdatemjBizAppsFormsFormInterviewInput,
+        @Ctx() { providers, userPayload }: AppContext,
+        @PubSub() pubSub: PubSubEngine
+    ) {
+        const provider = GetReadWriteProvider(providers);
+        return this.UpdateRecord('MJ_BizApps_Forms: Form Interviews', input, provider, userPayload, pubSub);
+    }
+    
+    @Mutation(() => mjBizAppsFormsFormInterview_)
+    async DeletemjBizAppsFormsFormInterview(@Arg('ID', () => String) ID: string, @Arg('options___', () => DeleteOptionsInput) options: DeleteOptionsInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
+        const provider = GetReadWriteProvider(providers);
+        const key = new CompositeKey([{FieldName: 'ID', Value: ID}]);
+        return this.DeleteRecord('MJ_BizApps_Forms: Form Interviews', key, options, provider, userPayload, pubSub);
     }
     
 }
@@ -2160,60 +2634,8 @@ export class UpdatemjBizAppsFormsFormPageInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Forms: Form Pages
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsFormsFormPageViewResult {
-    @Field(() => [mjBizAppsFormsFormPage_])
-    Results: mjBizAppsFormsFormPage_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsFormsFormPage_)
 export class mjBizAppsFormsFormPageResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsFormsFormPageViewResult)
-    async RunmjBizAppsFormsFormPageViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsFormsFormPageViewResult)
-    async RunmjBizAppsFormsFormPageViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsFormsFormPageViewResult)
-    async RunmjBizAppsFormsFormPageDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Forms: Form Pages';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsFormsFormPage_, { nullable: true })
-    async mjBizAppsFormsFormPage(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsFormsFormPage_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Forms: Form Pages', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsForms', 'vwFormPages')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Forms: Form Pages', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Forms: Form Pages', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsFormsFormPage_)
     async CreatemjBizAppsFormsFormPage(
         @Arg('input', () => CreatemjBizAppsFormsFormPageInput) input: CreatemjBizAppsFormsFormPageInput,
@@ -2362,60 +2784,8 @@ export class UpdatemjBizAppsFormsFormQuestionOptionInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Forms: Form Question Options
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsFormsFormQuestionOptionViewResult {
-    @Field(() => [mjBizAppsFormsFormQuestionOption_])
-    Results: mjBizAppsFormsFormQuestionOption_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsFormsFormQuestionOption_)
 export class mjBizAppsFormsFormQuestionOptionResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsFormsFormQuestionOptionViewResult)
-    async RunmjBizAppsFormsFormQuestionOptionViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsFormsFormQuestionOptionViewResult)
-    async RunmjBizAppsFormsFormQuestionOptionViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsFormsFormQuestionOptionViewResult)
-    async RunmjBizAppsFormsFormQuestionOptionDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Forms: Form Question Options';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsFormsFormQuestionOption_, { nullable: true })
-    async mjBizAppsFormsFormQuestionOption(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsFormsFormQuestionOption_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Forms: Form Question Options', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsForms', 'vwFormQuestionOptions')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Forms: Form Question Options', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Forms: Form Question Options', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsFormsFormQuestionOption_)
     async CreatemjBizAppsFormsFormQuestionOption(
         @Arg('input', () => CreatemjBizAppsFormsFormQuestionOptionInput) input: CreatemjBizAppsFormsFormQuestionOptionInput,
@@ -2606,60 +2976,8 @@ export class UpdatemjBizAppsFormsFormQuestionInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Forms: Form Questions
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsFormsFormQuestionViewResult {
-    @Field(() => [mjBizAppsFormsFormQuestion_])
-    Results: mjBizAppsFormsFormQuestion_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsFormsFormQuestion_)
 export class mjBizAppsFormsFormQuestionResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsFormsFormQuestionViewResult)
-    async RunmjBizAppsFormsFormQuestionViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsFormsFormQuestionViewResult)
-    async RunmjBizAppsFormsFormQuestionViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsFormsFormQuestionViewResult)
-    async RunmjBizAppsFormsFormQuestionDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Forms: Form Questions';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsFormsFormQuestion_, { nullable: true })
-    async mjBizAppsFormsFormQuestion(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsFormsFormQuestion_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Forms: Form Questions', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsForms', 'vwFormQuestions')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Forms: Form Questions', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Forms: Form Questions', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsFormsFormQuestion_)
     async CreatemjBizAppsFormsFormQuestion(
         @Arg('input', () => CreatemjBizAppsFormsFormQuestionInput) input: CreatemjBizAppsFormsFormQuestionInput,
@@ -2685,6 +3003,240 @@ export class mjBizAppsFormsFormQuestionResolver extends ResolverBase {
         const provider = GetReadWriteProvider(providers);
         const key = new CompositeKey([{FieldName: 'ID', Value: ID}]);
         return this.DeleteRecord('MJ_BizApps_Forms: Form Questions', key, options, provider, userPayload, pubSub);
+    }
+    
+}
+
+//****************************************************************************
+// ENTITY CLASS for MJ_BizApps_Forms: Form Render Proofs
+//****************************************************************************
+@ObjectType({ description: "Opaque single-claim server render proof backing live Form split-test exposure and submission attribution" })
+export class mjBizAppsFormsFormRenderProof_ {
+    @Field() 
+    @MaxLength(36)
+    ID: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    FormExperimentID?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    FormID?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    FormVersionID?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    FormDistributionID?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    SplitTestAssignmentID?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    SplitTestVariantID?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(200)
+    RespondentSubjectKey?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(64)
+    ArmContentHash?: string;
+        
+    @Field({nullable: true}) 
+    ArmOverrideJSON?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(64)
+    ProofTokenHash?: string;
+        
+    @Field({nullable: true}) 
+    ExposedAt?: Date;
+        
+    @Field({nullable: true}) 
+    ClaimedAt?: Date;
+        
+    @Field({nullable: true}) 
+    ExpiresAt?: Date;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    FormResponseID?: string;
+        
+    @Field() 
+    _mj__CreatedAt: Date;
+        
+    @Field() 
+    _mj__UpdatedAt: Date;
+        
+    @Field({nullable: true}) 
+    @MaxLength(200)
+    FormExperiment?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(255)
+    Form?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(255)
+    FormDistribution?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(255)
+    FormResponse?: string;
+        
+    @Field(() => [String], { nullable: true, description: `Field-level security: when non-null, the fields on this entity the calling user may read. Any other field arriving as null was withheld by the server rather than genuinely empty. Null for callers with no field restrictions.` })
+    ReadableFields___?: string[];
+        
+}
+
+//****************************************************************************
+// INPUT TYPE for MJ_BizApps_Forms: Form Render Proofs
+//****************************************************************************
+@InputType()
+export class CreatemjBizAppsFormsFormRenderProofInput {
+    @Field({ nullable: true })
+    ID?: string;
+
+    @Field({ nullable: true })
+    FormExperimentID?: string;
+
+    @Field({ nullable: true })
+    FormID?: string;
+
+    @Field({ nullable: true })
+    FormVersionID?: string;
+
+    @Field({ nullable: true })
+    FormDistributionID: string | null;
+
+    @Field({ nullable: true })
+    SplitTestAssignmentID?: string;
+
+    @Field({ nullable: true })
+    SplitTestVariantID?: string;
+
+    @Field({ nullable: true })
+    RespondentSubjectKey?: string;
+
+    @Field({ nullable: true })
+    ArmContentHash?: string;
+
+    @Field({ nullable: true })
+    ArmOverrideJSON: string | null;
+
+    @Field({ nullable: true })
+    ProofTokenHash?: string;
+
+    @Field({ nullable: true })
+    ExposedAt: Date | null;
+
+    @Field({ nullable: true })
+    ClaimedAt: Date | null;
+
+    @Field({ nullable: true })
+    ExpiresAt?: Date;
+
+    @Field({ nullable: true })
+    FormResponseID: string | null;
+
+    @Field(() => RestoreContextInput, { nullable: true })
+    RestoreContext___?: RestoreContextInput;
+}
+    
+
+//****************************************************************************
+// INPUT TYPE for MJ_BizApps_Forms: Form Render Proofs
+//****************************************************************************
+@InputType()
+export class UpdatemjBizAppsFormsFormRenderProofInput {
+    @Field()
+    ID: string;
+
+    @Field({ nullable: true })
+    FormExperimentID?: string;
+
+    @Field({ nullable: true })
+    FormID?: string;
+
+    @Field({ nullable: true })
+    FormVersionID?: string;
+
+    @Field({ nullable: true })
+    FormDistributionID?: string | null;
+
+    @Field({ nullable: true })
+    SplitTestAssignmentID?: string;
+
+    @Field({ nullable: true })
+    SplitTestVariantID?: string;
+
+    @Field({ nullable: true })
+    RespondentSubjectKey?: string;
+
+    @Field({ nullable: true })
+    ArmContentHash?: string;
+
+    @Field({ nullable: true })
+    ArmOverrideJSON?: string | null;
+
+    @Field({ nullable: true })
+    ProofTokenHash?: string;
+
+    @Field({ nullable: true })
+    ExposedAt?: Date | null;
+
+    @Field({ nullable: true })
+    ClaimedAt?: Date | null;
+
+    @Field({ nullable: true })
+    ExpiresAt?: Date;
+
+    @Field({ nullable: true })
+    FormResponseID?: string | null;
+
+    @Field(() => [KeyValuePairInput], { nullable: true })
+    OldValues___?: KeyValuePairInput[];
+
+    @Field(() => RestoreContextInput, { nullable: true })
+    RestoreContext___?: RestoreContextInput;
+}
+    
+//****************************************************************************
+// RESOLVER for MJ_BizApps_Forms: Form Render Proofs
+//****************************************************************************
+@Resolver(mjBizAppsFormsFormRenderProof_)
+export class mjBizAppsFormsFormRenderProofResolver extends ResolverBase {
+    @Mutation(() => mjBizAppsFormsFormRenderProof_)
+    async CreatemjBizAppsFormsFormRenderProof(
+        @Arg('input', () => CreatemjBizAppsFormsFormRenderProofInput) input: CreatemjBizAppsFormsFormRenderProofInput,
+        @Ctx() { providers, userPayload }: AppContext,
+        @PubSub() pubSub: PubSubEngine
+    ) {
+        const provider = GetReadWriteProvider(providers);
+        return this.CreateRecord('MJ_BizApps_Forms: Form Render Proofs', input, provider, userPayload, pubSub)
+    }
+        
+    @Mutation(() => mjBizAppsFormsFormRenderProof_)
+    async UpdatemjBizAppsFormsFormRenderProof(
+        @Arg('input', () => UpdatemjBizAppsFormsFormRenderProofInput) input: UpdatemjBizAppsFormsFormRenderProofInput,
+        @Ctx() { providers, userPayload }: AppContext,
+        @PubSub() pubSub: PubSubEngine
+    ) {
+        const provider = GetReadWriteProvider(providers);
+        return this.UpdateRecord('MJ_BizApps_Forms: Form Render Proofs', input, provider, userPayload, pubSub);
+    }
+    
+    @Mutation(() => mjBizAppsFormsFormRenderProof_)
+    async DeletemjBizAppsFormsFormRenderProof(@Arg('ID', () => String) ID: string, @Arg('options___', () => DeleteOptionsInput) options: DeleteOptionsInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
+        const provider = GetReadWriteProvider(providers);
+        const key = new CompositeKey([{FieldName: 'ID', Value: ID}]);
+        return this.DeleteRecord('MJ_BizApps_Forms: Form Render Proofs', key, options, provider, userPayload, pubSub);
     }
     
 }
@@ -2837,60 +3389,8 @@ export class UpdatemjBizAppsFormsFormResponseAnswerInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Forms: Form Response Answers
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsFormsFormResponseAnswerViewResult {
-    @Field(() => [mjBizAppsFormsFormResponseAnswer_])
-    Results: mjBizAppsFormsFormResponseAnswer_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsFormsFormResponseAnswer_)
 export class mjBizAppsFormsFormResponseAnswerResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsFormsFormResponseAnswerViewResult)
-    async RunmjBizAppsFormsFormResponseAnswerViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsFormsFormResponseAnswerViewResult)
-    async RunmjBizAppsFormsFormResponseAnswerViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsFormsFormResponseAnswerViewResult)
-    async RunmjBizAppsFormsFormResponseAnswerDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Forms: Form Response Answers';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsFormsFormResponseAnswer_, { nullable: true })
-    async mjBizAppsFormsFormResponseAnswer(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsFormsFormResponseAnswer_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Forms: Form Response Answers', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsForms', 'vwFormResponseAnswers')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Forms: Form Response Answers', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Forms: Form Response Answers', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsFormsFormResponseAnswer_)
     async CreatemjBizAppsFormsFormResponseAnswer(
         @Arg('input', () => CreatemjBizAppsFormsFormResponseAnswerInput) input: CreatemjBizAppsFormsFormResponseAnswerInput,
@@ -2974,6 +3474,18 @@ export class mjBizAppsFormsFormResponse_ {
     @Field(() => Int, {nullable: true, description: "The revision an owner reopened for editing (Forms.ReopenResponse); a final save naming this revision replaces the answers and clears it. NULL when no edit is open"}) 
     EditOpenRevision?: number;
         
+    @Field({nullable: true, description: "Server-owned origin discriminator isolating Human submissions from Simulated research interviews"}) 
+    @MaxLength(20)
+    Origin?: string;
+        
+    @Field({nullable: true, description: "SplitTest variant ID authoritatively attributed when submitting a live split-test form"}) 
+    @MaxLength(36)
+    SplitTestVariantID?: string;
+        
+    @Field({nullable: true, description: "SplitTest assignment ID authoritatively attributed when submitting a live split-test form"}) 
+    @MaxLength(36)
+    SplitTestAssignmentID?: string;
+        
     @Field({nullable: true}) 
     @MaxLength(255)
     Form?: string;
@@ -3032,6 +3544,15 @@ export class CreatemjBizAppsFormsFormResponseInput {
     @Field(() => Int, { nullable: true })
     EditOpenRevision: number | null;
 
+    @Field({ nullable: true })
+    Origin?: string;
+
+    @Field({ nullable: true })
+    SplitTestVariantID: string | null;
+
+    @Field({ nullable: true })
+    SplitTestAssignmentID: string | null;
+
     @Field(() => RestoreContextInput, { nullable: true })
     RestoreContext___?: RestoreContextInput;
 }
@@ -3078,6 +3599,15 @@ export class UpdatemjBizAppsFormsFormResponseInput {
     @Field(() => Int, { nullable: true })
     EditOpenRevision?: number | null;
 
+    @Field({ nullable: true })
+    Origin?: string;
+
+    @Field({ nullable: true })
+    SplitTestVariantID?: string | null;
+
+    @Field({ nullable: true })
+    SplitTestAssignmentID?: string | null;
+
     @Field(() => [KeyValuePairInput], { nullable: true })
     OldValues___?: KeyValuePairInput[];
 
@@ -3088,60 +3618,8 @@ export class UpdatemjBizAppsFormsFormResponseInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Forms: Form Responses
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsFormsFormResponseViewResult {
-    @Field(() => [mjBizAppsFormsFormResponse_])
-    Results: mjBizAppsFormsFormResponse_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsFormsFormResponse_)
 export class mjBizAppsFormsFormResponseResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsFormsFormResponseViewResult)
-    async RunmjBizAppsFormsFormResponseViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsFormsFormResponseViewResult)
-    async RunmjBizAppsFormsFormResponseViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsFormsFormResponseViewResult)
-    async RunmjBizAppsFormsFormResponseDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Forms: Form Responses';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsFormsFormResponse_, { nullable: true })
-    async mjBizAppsFormsFormResponse(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsFormsFormResponse_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Forms: Form Responses', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsForms', 'vwFormResponses')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Forms: Form Responses', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Forms: Form Responses', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsFormsFormResponse_)
     async CreatemjBizAppsFormsFormResponse(
         @Arg('input', () => CreatemjBizAppsFormsFormResponseInput) input: CreatemjBizAppsFormsFormResponseInput,
@@ -3167,6 +3645,407 @@ export class mjBizAppsFormsFormResponseResolver extends ResolverBase {
         const provider = GetReadWriteProvider(providers);
         const key = new CompositeKey([{FieldName: 'ID', Value: ID}]);
         return this.DeleteRecord('MJ_BizApps_Forms: Form Responses', key, options, provider, userPayload, pubSub);
+    }
+    
+}
+
+//****************************************************************************
+// ENTITY CLASS for MJ_BizApps_Forms: Form Rubrics
+//****************************************************************************
+@ObjectType({ description: "Attaches an MJ Core Rubric to a Form with weight, pass threshold, and deterministic/LLM question bindings" })
+export class mjBizAppsFormsFormRubric_ {
+    @Field() 
+    @MaxLength(36)
+    ID: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    FormID?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    FormVersionID?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    RubricID?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    RubricVersionID?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(200)
+    Name?: string;
+        
+    @Field(() => Float, {nullable: true}) 
+    Weight?: number;
+        
+    @Field(() => Float, {nullable: true}) 
+    PassThreshold?: number;
+        
+    @Field({nullable: true}) 
+    @MaxLength(30)
+    EvaluationMode?: string;
+        
+    @Field(() => Boolean, {nullable: true}) 
+    IsActive?: boolean;
+        
+    @Field({nullable: true}) 
+    QuestionBindingJSON?: string;
+        
+    @Field() 
+    _mj__CreatedAt: Date;
+        
+    @Field() 
+    _mj__UpdatedAt: Date;
+        
+    @Field({nullable: true}) 
+    @MaxLength(255)
+    Form?: string;
+        
+    @Field(() => [String], { nullable: true, description: `Field-level security: when non-null, the fields on this entity the calling user may read. Any other field arriving as null was withheld by the server rather than genuinely empty. Null for callers with no field restrictions.` })
+    ReadableFields___?: string[];
+        
+}
+
+//****************************************************************************
+// INPUT TYPE for MJ_BizApps_Forms: Form Rubrics
+//****************************************************************************
+@InputType()
+export class CreatemjBizAppsFormsFormRubricInput {
+    @Field({ nullable: true })
+    ID?: string;
+
+    @Field({ nullable: true })
+    FormID?: string;
+
+    @Field({ nullable: true })
+    FormVersionID: string | null;
+
+    @Field({ nullable: true })
+    RubricID?: string;
+
+    @Field({ nullable: true })
+    RubricVersionID: string | null;
+
+    @Field({ nullable: true })
+    Name?: string;
+
+    @Field(() => Float, { nullable: true })
+    Weight?: number;
+
+    @Field(() => Float, { nullable: true })
+    PassThreshold: number | null;
+
+    @Field({ nullable: true })
+    EvaluationMode?: string;
+
+    @Field(() => Boolean, { nullable: true })
+    IsActive?: boolean;
+
+    @Field({ nullable: true })
+    QuestionBindingJSON: string | null;
+
+    @Field(() => RestoreContextInput, { nullable: true })
+    RestoreContext___?: RestoreContextInput;
+}
+    
+
+//****************************************************************************
+// INPUT TYPE for MJ_BizApps_Forms: Form Rubrics
+//****************************************************************************
+@InputType()
+export class UpdatemjBizAppsFormsFormRubricInput {
+    @Field()
+    ID: string;
+
+    @Field({ nullable: true })
+    FormID?: string;
+
+    @Field({ nullable: true })
+    FormVersionID?: string | null;
+
+    @Field({ nullable: true })
+    RubricID?: string;
+
+    @Field({ nullable: true })
+    RubricVersionID?: string | null;
+
+    @Field({ nullable: true })
+    Name?: string;
+
+    @Field(() => Float, { nullable: true })
+    Weight?: number;
+
+    @Field(() => Float, { nullable: true })
+    PassThreshold?: number | null;
+
+    @Field({ nullable: true })
+    EvaluationMode?: string;
+
+    @Field(() => Boolean, { nullable: true })
+    IsActive?: boolean;
+
+    @Field({ nullable: true })
+    QuestionBindingJSON?: string | null;
+
+    @Field(() => [KeyValuePairInput], { nullable: true })
+    OldValues___?: KeyValuePairInput[];
+
+    @Field(() => RestoreContextInput, { nullable: true })
+    RestoreContext___?: RestoreContextInput;
+}
+    
+//****************************************************************************
+// RESOLVER for MJ_BizApps_Forms: Form Rubrics
+//****************************************************************************
+@Resolver(mjBizAppsFormsFormRubric_)
+export class mjBizAppsFormsFormRubricResolver extends ResolverBase {
+    @Mutation(() => mjBizAppsFormsFormRubric_)
+    async CreatemjBizAppsFormsFormRubric(
+        @Arg('input', () => CreatemjBizAppsFormsFormRubricInput) input: CreatemjBizAppsFormsFormRubricInput,
+        @Ctx() { providers, userPayload }: AppContext,
+        @PubSub() pubSub: PubSubEngine
+    ) {
+        const provider = GetReadWriteProvider(providers);
+        return this.CreateRecord('MJ_BizApps_Forms: Form Rubrics', input, provider, userPayload, pubSub)
+    }
+        
+    @Mutation(() => mjBizAppsFormsFormRubric_)
+    async UpdatemjBizAppsFormsFormRubric(
+        @Arg('input', () => UpdatemjBizAppsFormsFormRubricInput) input: UpdatemjBizAppsFormsFormRubricInput,
+        @Ctx() { providers, userPayload }: AppContext,
+        @PubSub() pubSub: PubSubEngine
+    ) {
+        const provider = GetReadWriteProvider(providers);
+        return this.UpdateRecord('MJ_BizApps_Forms: Form Rubrics', input, provider, userPayload, pubSub);
+    }
+    
+    @Mutation(() => mjBizAppsFormsFormRubric_)
+    async DeletemjBizAppsFormsFormRubric(@Arg('ID', () => String) ID: string, @Arg('options___', () => DeleteOptionsInput) options: DeleteOptionsInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
+        const provider = GetReadWriteProvider(providers);
+        const key = new CompositeKey([{FieldName: 'ID', Value: ID}]);
+        return this.DeleteRecord('MJ_BizApps_Forms: Form Rubrics', key, options, provider, userPayload, pubSub);
+    }
+    
+}
+
+//****************************************************************************
+// ENTITY CLASS for MJ_BizApps_Forms: Form Score Jobs
+//****************************************************************************
+@ObjectType({ description: "Tracks rubric scoring execution, composite score, and revision supersession per FormResponse" })
+export class mjBizAppsFormsFormScoreJob_ {
+    @Field() 
+    @MaxLength(36)
+    ID: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    FormID?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    FormResponseID?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    FormRubricID?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(30)
+    Status?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(40)
+    TriggerReason?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    RubricEvaluationID?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    SupersedesEvaluationID?: string;
+        
+    @Field(() => Float, {nullable: true}) 
+    CompositeScore?: number;
+        
+    @Field({nullable: true}) 
+    @MaxLength(50)
+    PassBand?: string;
+        
+    @Field({nullable: true}) 
+    ResultJSON?: string;
+        
+    @Field({nullable: true}) 
+    ErrorMessage?: string;
+        
+    @Field({nullable: true}) 
+    StartedAt?: Date;
+        
+    @Field({nullable: true}) 
+    CompletedAt?: Date;
+        
+    @Field() 
+    _mj__CreatedAt: Date;
+        
+    @Field() 
+    _mj__UpdatedAt: Date;
+        
+    @Field({nullable: true}) 
+    @MaxLength(255)
+    Form?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(255)
+    FormResponse?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(200)
+    FormRubric?: string;
+        
+    @Field(() => [String], { nullable: true, description: `Field-level security: when non-null, the fields on this entity the calling user may read. Any other field arriving as null was withheld by the server rather than genuinely empty. Null for callers with no field restrictions.` })
+    ReadableFields___?: string[];
+        
+}
+
+//****************************************************************************
+// INPUT TYPE for MJ_BizApps_Forms: Form Score Jobs
+//****************************************************************************
+@InputType()
+export class CreatemjBizAppsFormsFormScoreJobInput {
+    @Field({ nullable: true })
+    ID?: string;
+
+    @Field({ nullable: true })
+    FormID?: string;
+
+    @Field({ nullable: true })
+    FormResponseID?: string;
+
+    @Field({ nullable: true })
+    FormRubricID?: string;
+
+    @Field({ nullable: true })
+    Status?: string;
+
+    @Field({ nullable: true })
+    TriggerReason?: string;
+
+    @Field({ nullable: true })
+    RubricEvaluationID: string | null;
+
+    @Field({ nullable: true })
+    SupersedesEvaluationID: string | null;
+
+    @Field(() => Float, { nullable: true })
+    CompositeScore: number | null;
+
+    @Field({ nullable: true })
+    PassBand: string | null;
+
+    @Field({ nullable: true })
+    ResultJSON: string | null;
+
+    @Field({ nullable: true })
+    ErrorMessage: string | null;
+
+    @Field({ nullable: true })
+    StartedAt: Date | null;
+
+    @Field({ nullable: true })
+    CompletedAt: Date | null;
+
+    @Field(() => RestoreContextInput, { nullable: true })
+    RestoreContext___?: RestoreContextInput;
+}
+    
+
+//****************************************************************************
+// INPUT TYPE for MJ_BizApps_Forms: Form Score Jobs
+//****************************************************************************
+@InputType()
+export class UpdatemjBizAppsFormsFormScoreJobInput {
+    @Field()
+    ID: string;
+
+    @Field({ nullable: true })
+    FormID?: string;
+
+    @Field({ nullable: true })
+    FormResponseID?: string;
+
+    @Field({ nullable: true })
+    FormRubricID?: string;
+
+    @Field({ nullable: true })
+    Status?: string;
+
+    @Field({ nullable: true })
+    TriggerReason?: string;
+
+    @Field({ nullable: true })
+    RubricEvaluationID?: string | null;
+
+    @Field({ nullable: true })
+    SupersedesEvaluationID?: string | null;
+
+    @Field(() => Float, { nullable: true })
+    CompositeScore?: number | null;
+
+    @Field({ nullable: true })
+    PassBand?: string | null;
+
+    @Field({ nullable: true })
+    ResultJSON?: string | null;
+
+    @Field({ nullable: true })
+    ErrorMessage?: string | null;
+
+    @Field({ nullable: true })
+    StartedAt?: Date | null;
+
+    @Field({ nullable: true })
+    CompletedAt?: Date | null;
+
+    @Field(() => [KeyValuePairInput], { nullable: true })
+    OldValues___?: KeyValuePairInput[];
+
+    @Field(() => RestoreContextInput, { nullable: true })
+    RestoreContext___?: RestoreContextInput;
+}
+    
+//****************************************************************************
+// RESOLVER for MJ_BizApps_Forms: Form Score Jobs
+//****************************************************************************
+@Resolver(mjBizAppsFormsFormScoreJob_)
+export class mjBizAppsFormsFormScoreJobResolver extends ResolverBase {
+    @Mutation(() => mjBizAppsFormsFormScoreJob_)
+    async CreatemjBizAppsFormsFormScoreJob(
+        @Arg('input', () => CreatemjBizAppsFormsFormScoreJobInput) input: CreatemjBizAppsFormsFormScoreJobInput,
+        @Ctx() { providers, userPayload }: AppContext,
+        @PubSub() pubSub: PubSubEngine
+    ) {
+        const provider = GetReadWriteProvider(providers);
+        return this.CreateRecord('MJ_BizApps_Forms: Form Score Jobs', input, provider, userPayload, pubSub)
+    }
+        
+    @Mutation(() => mjBizAppsFormsFormScoreJob_)
+    async UpdatemjBizAppsFormsFormScoreJob(
+        @Arg('input', () => UpdatemjBizAppsFormsFormScoreJobInput) input: UpdatemjBizAppsFormsFormScoreJobInput,
+        @Ctx() { providers, userPayload }: AppContext,
+        @PubSub() pubSub: PubSubEngine
+    ) {
+        const provider = GetReadWriteProvider(providers);
+        return this.UpdateRecord('MJ_BizApps_Forms: Form Score Jobs', input, provider, userPayload, pubSub);
+    }
+    
+    @Mutation(() => mjBizAppsFormsFormScoreJob_)
+    async DeletemjBizAppsFormsFormScoreJob(@Arg('ID', () => String) ID: string, @Arg('options___', () => DeleteOptionsInput) options: DeleteOptionsInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
+        const provider = GetReadWriteProvider(providers);
+        const key = new CompositeKey([{FieldName: 'ID', Value: ID}]);
+        return this.DeleteRecord('MJ_BizApps_Forms: Form Score Jobs', key, options, provider, userPayload, pubSub);
     }
     
 }
@@ -3340,60 +4219,8 @@ export class UpdatemjBizAppsFormsFormScreenInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Forms: Form Screens
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsFormsFormScreenViewResult {
-    @Field(() => [mjBizAppsFormsFormScreen_])
-    Results: mjBizAppsFormsFormScreen_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsFormsFormScreen_)
 export class mjBizAppsFormsFormScreenResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsFormsFormScreenViewResult)
-    async RunmjBizAppsFormsFormScreenViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsFormsFormScreenViewResult)
-    async RunmjBizAppsFormsFormScreenViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsFormsFormScreenViewResult)
-    async RunmjBizAppsFormsFormScreenDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Forms: Form Screens';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsFormsFormScreen_, { nullable: true })
-    async mjBizAppsFormsFormScreen(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsFormsFormScreen_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Forms: Form Screens', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsForms', 'vwFormScreens')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Forms: Form Screens', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Forms: Form Screens', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsFormsFormScreen_)
     async CreatemjBizAppsFormsFormScreen(
         @Arg('input', () => CreatemjBizAppsFormsFormScreenInput) input: CreatemjBizAppsFormsFormScreenInput,
@@ -3419,6 +4246,853 @@ export class mjBizAppsFormsFormScreenResolver extends ResolverBase {
         const provider = GetReadWriteProvider(providers);
         const key = new CompositeKey([{FieldName: 'ID', Value: ID}]);
         return this.DeleteRecord('MJ_BizApps_Forms: Form Screens', key, options, provider, userPayload, pubSub);
+    }
+    
+}
+
+//****************************************************************************
+// ENTITY CLASS for MJ_BizApps_Forms: Form Studies
+//****************************************************************************
+@ObjectType({ description: "Simulated respondent research study with pinned Record Digest policy, knowledge cutoff, and budget controls" })
+export class mjBizAppsFormsFormStudy_ {
+    @Field() 
+    @MaxLength(36)
+    ID: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    FormID?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    FormVersionID?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(200)
+    Name?: string;
+        
+    @Field({nullable: true}) 
+    Description?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(30)
+    Status?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(30)
+    DesignMode?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(150)
+    DigestTypeKey?: string;
+        
+    @Field({nullable: true}) 
+    KnowledgeCutoffAt?: Date;
+        
+    @Field(() => Float, {nullable: true}) 
+    BudgetCapUSD?: number;
+        
+    @Field(() => Float, {nullable: true}) 
+    ActualCostUSD?: number;
+        
+    @Field({nullable: true}) 
+    ConfigJSON?: string;
+        
+    @Field() 
+    _mj__CreatedAt: Date;
+        
+    @Field() 
+    _mj__UpdatedAt: Date;
+        
+    @Field({nullable: true}) 
+    @MaxLength(255)
+    Form?: string;
+        
+    @Field(() => [String], { nullable: true, description: `Field-level security: when non-null, the fields on this entity the calling user may read. Any other field arriving as null was withheld by the server rather than genuinely empty. Null for callers with no field restrictions.` })
+    ReadableFields___?: string[];
+        
+}
+
+//****************************************************************************
+// INPUT TYPE for MJ_BizApps_Forms: Form Studies
+//****************************************************************************
+@InputType()
+export class CreatemjBizAppsFormsFormStudyInput {
+    @Field({ nullable: true })
+    ID?: string;
+
+    @Field({ nullable: true })
+    FormID?: string;
+
+    @Field({ nullable: true })
+    FormVersionID: string | null;
+
+    @Field({ nullable: true })
+    Name?: string;
+
+    @Field({ nullable: true })
+    Description: string | null;
+
+    @Field({ nullable: true })
+    Status?: string;
+
+    @Field({ nullable: true })
+    DesignMode?: string;
+
+    @Field({ nullable: true })
+    DigestTypeKey?: string;
+
+    @Field({ nullable: true })
+    KnowledgeCutoffAt: Date | null;
+
+    @Field(() => Float, { nullable: true })
+    BudgetCapUSD: number | null;
+
+    @Field(() => Float, { nullable: true })
+    ActualCostUSD?: number;
+
+    @Field({ nullable: true })
+    ConfigJSON: string | null;
+
+    @Field(() => RestoreContextInput, { nullable: true })
+    RestoreContext___?: RestoreContextInput;
+}
+    
+
+//****************************************************************************
+// INPUT TYPE for MJ_BizApps_Forms: Form Studies
+//****************************************************************************
+@InputType()
+export class UpdatemjBizAppsFormsFormStudyInput {
+    @Field()
+    ID: string;
+
+    @Field({ nullable: true })
+    FormID?: string;
+
+    @Field({ nullable: true })
+    FormVersionID?: string | null;
+
+    @Field({ nullable: true })
+    Name?: string;
+
+    @Field({ nullable: true })
+    Description?: string | null;
+
+    @Field({ nullable: true })
+    Status?: string;
+
+    @Field({ nullable: true })
+    DesignMode?: string;
+
+    @Field({ nullable: true })
+    DigestTypeKey?: string;
+
+    @Field({ nullable: true })
+    KnowledgeCutoffAt?: Date | null;
+
+    @Field(() => Float, { nullable: true })
+    BudgetCapUSD?: number | null;
+
+    @Field(() => Float, { nullable: true })
+    ActualCostUSD?: number;
+
+    @Field({ nullable: true })
+    ConfigJSON?: string | null;
+
+    @Field(() => [KeyValuePairInput], { nullable: true })
+    OldValues___?: KeyValuePairInput[];
+
+    @Field(() => RestoreContextInput, { nullable: true })
+    RestoreContext___?: RestoreContextInput;
+}
+    
+//****************************************************************************
+// RESOLVER for MJ_BizApps_Forms: Form Studies
+//****************************************************************************
+@Resolver(mjBizAppsFormsFormStudy_)
+export class mjBizAppsFormsFormStudyResolver extends ResolverBase {
+    @Mutation(() => mjBizAppsFormsFormStudy_)
+    async CreatemjBizAppsFormsFormStudy(
+        @Arg('input', () => CreatemjBizAppsFormsFormStudyInput) input: CreatemjBizAppsFormsFormStudyInput,
+        @Ctx() { providers, userPayload }: AppContext,
+        @PubSub() pubSub: PubSubEngine
+    ) {
+        const provider = GetReadWriteProvider(providers);
+        return this.CreateRecord('MJ_BizApps_Forms: Form Studies', input, provider, userPayload, pubSub)
+    }
+        
+    @Mutation(() => mjBizAppsFormsFormStudy_)
+    async UpdatemjBizAppsFormsFormStudy(
+        @Arg('input', () => UpdatemjBizAppsFormsFormStudyInput) input: UpdatemjBizAppsFormsFormStudyInput,
+        @Ctx() { providers, userPayload }: AppContext,
+        @PubSub() pubSub: PubSubEngine
+    ) {
+        const provider = GetReadWriteProvider(providers);
+        return this.UpdateRecord('MJ_BizApps_Forms: Form Studies', input, provider, userPayload, pubSub);
+    }
+    
+    @Mutation(() => mjBizAppsFormsFormStudy_)
+    async DeletemjBizAppsFormsFormStudy(@Arg('ID', () => String) ID: string, @Arg('options___', () => DeleteOptionsInput) options: DeleteOptionsInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
+        const provider = GetReadWriteProvider(providers);
+        const key = new CompositeKey([{FieldName: 'ID', Value: ID}]);
+        return this.DeleteRecord('MJ_BizApps_Forms: Form Studies', key, options, provider, userPayload, pubSub);
+    }
+    
+}
+
+//****************************************************************************
+// ENTITY CLASS for MJ_BizApps_Forms: Form Study Analyses
+//****************************************************************************
+@ObjectType({ description: "Paired person-bootstrap A/B analysis snapshot (10,000 seeded draws) for a FormStudy" })
+export class mjBizAppsFormsFormStudyAnalysis_ {
+    @Field() 
+    @MaxLength(36)
+    ID: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    FormStudyID?: string;
+        
+    @Field(() => Int, {nullable: true}) 
+    BootstrapDraws?: number;
+        
+    @Field(() => Int, {nullable: true}) 
+    BootstrapSeed?: number;
+        
+    @Field({nullable: true}) 
+    @MaxLength(60)
+    WinnerArmKey?: string;
+        
+    @Field(() => Float, {nullable: true}) 
+    EstimatedLift?: number;
+        
+    @Field(() => Float, {nullable: true}) 
+    ConfidenceIntervalLow?: number;
+        
+    @Field(() => Float, {nullable: true}) 
+    ConfidenceIntervalHigh?: number;
+        
+    @Field({nullable: true}) 
+    ReportJSON?: string;
+        
+    @Field() 
+    _mj__CreatedAt: Date;
+        
+    @Field() 
+    _mj__UpdatedAt: Date;
+        
+    @Field({nullable: true}) 
+    @MaxLength(200)
+    FormStudy?: string;
+        
+    @Field(() => [String], { nullable: true, description: `Field-level security: when non-null, the fields on this entity the calling user may read. Any other field arriving as null was withheld by the server rather than genuinely empty. Null for callers with no field restrictions.` })
+    ReadableFields___?: string[];
+        
+}
+
+//****************************************************************************
+// INPUT TYPE for MJ_BizApps_Forms: Form Study Analyses
+//****************************************************************************
+@InputType()
+export class CreatemjBizAppsFormsFormStudyAnalysisInput {
+    @Field({ nullable: true })
+    ID?: string;
+
+    @Field({ nullable: true })
+    FormStudyID?: string;
+
+    @Field(() => Int, { nullable: true })
+    BootstrapDraws?: number;
+
+    @Field(() => Int, { nullable: true })
+    BootstrapSeed?: number;
+
+    @Field({ nullable: true })
+    WinnerArmKey: string | null;
+
+    @Field(() => Float, { nullable: true })
+    EstimatedLift: number | null;
+
+    @Field(() => Float, { nullable: true })
+    ConfidenceIntervalLow: number | null;
+
+    @Field(() => Float, { nullable: true })
+    ConfidenceIntervalHigh: number | null;
+
+    @Field({ nullable: true })
+    ReportJSON: string | null;
+
+    @Field(() => RestoreContextInput, { nullable: true })
+    RestoreContext___?: RestoreContextInput;
+}
+    
+
+//****************************************************************************
+// INPUT TYPE for MJ_BizApps_Forms: Form Study Analyses
+//****************************************************************************
+@InputType()
+export class UpdatemjBizAppsFormsFormStudyAnalysisInput {
+    @Field()
+    ID: string;
+
+    @Field({ nullable: true })
+    FormStudyID?: string;
+
+    @Field(() => Int, { nullable: true })
+    BootstrapDraws?: number;
+
+    @Field(() => Int, { nullable: true })
+    BootstrapSeed?: number;
+
+    @Field({ nullable: true })
+    WinnerArmKey?: string | null;
+
+    @Field(() => Float, { nullable: true })
+    EstimatedLift?: number | null;
+
+    @Field(() => Float, { nullable: true })
+    ConfidenceIntervalLow?: number | null;
+
+    @Field(() => Float, { nullable: true })
+    ConfidenceIntervalHigh?: number | null;
+
+    @Field({ nullable: true })
+    ReportJSON?: string | null;
+
+    @Field(() => [KeyValuePairInput], { nullable: true })
+    OldValues___?: KeyValuePairInput[];
+
+    @Field(() => RestoreContextInput, { nullable: true })
+    RestoreContext___?: RestoreContextInput;
+}
+    
+//****************************************************************************
+// RESOLVER for MJ_BizApps_Forms: Form Study Analyses
+//****************************************************************************
+@Resolver(mjBizAppsFormsFormStudyAnalysis_)
+export class mjBizAppsFormsFormStudyAnalysisResolver extends ResolverBase {
+    @Mutation(() => mjBizAppsFormsFormStudyAnalysis_)
+    async CreatemjBizAppsFormsFormStudyAnalysis(
+        @Arg('input', () => CreatemjBizAppsFormsFormStudyAnalysisInput) input: CreatemjBizAppsFormsFormStudyAnalysisInput,
+        @Ctx() { providers, userPayload }: AppContext,
+        @PubSub() pubSub: PubSubEngine
+    ) {
+        const provider = GetReadWriteProvider(providers);
+        return this.CreateRecord('MJ_BizApps_Forms: Form Study Analyses', input, provider, userPayload, pubSub)
+    }
+        
+    @Mutation(() => mjBizAppsFormsFormStudyAnalysis_)
+    async UpdatemjBizAppsFormsFormStudyAnalysis(
+        @Arg('input', () => UpdatemjBizAppsFormsFormStudyAnalysisInput) input: UpdatemjBizAppsFormsFormStudyAnalysisInput,
+        @Ctx() { providers, userPayload }: AppContext,
+        @PubSub() pubSub: PubSubEngine
+    ) {
+        const provider = GetReadWriteProvider(providers);
+        return this.UpdateRecord('MJ_BizApps_Forms: Form Study Analyses', input, provider, userPayload, pubSub);
+    }
+    
+    @Mutation(() => mjBizAppsFormsFormStudyAnalysis_)
+    async DeletemjBizAppsFormsFormStudyAnalysis(@Arg('ID', () => String) ID: string, @Arg('options___', () => DeleteOptionsInput) options: DeleteOptionsInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
+        const provider = GetReadWriteProvider(providers);
+        const key = new CompositeKey([{FieldName: 'ID', Value: ID}]);
+        return this.DeleteRecord('MJ_BizApps_Forms: Form Study Analyses', key, options, provider, userPayload, pubSub);
+    }
+    
+}
+
+//****************************************************************************
+// ENTITY CLASS for MJ_BizApps_Forms: Form Study Arms
+//****************************************************************************
+@ObjectType({ description: "Stimulus arm tested within a FormStudy (e.g., Arm A vs Arm B)" })
+export class mjBizAppsFormsFormStudyArm_ {
+    @Field() 
+    @MaxLength(36)
+    ID: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    FormStudyID?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(60)
+    ArmKey?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(200)
+    Label?: string;
+        
+    @Field(() => Int, {nullable: true}) 
+    Sequence?: number;
+        
+    @Field({nullable: true}) 
+    ArmOverridesJSON?: string;
+        
+    @Field() 
+    _mj__CreatedAt: Date;
+        
+    @Field() 
+    _mj__UpdatedAt: Date;
+        
+    @Field({nullable: true}) 
+    @MaxLength(200)
+    FormStudy?: string;
+        
+    @Field(() => [String], { nullable: true, description: `Field-level security: when non-null, the fields on this entity the calling user may read. Any other field arriving as null was withheld by the server rather than genuinely empty. Null for callers with no field restrictions.` })
+    ReadableFields___?: string[];
+        
+}
+
+//****************************************************************************
+// INPUT TYPE for MJ_BizApps_Forms: Form Study Arms
+//****************************************************************************
+@InputType()
+export class CreatemjBizAppsFormsFormStudyArmInput {
+    @Field({ nullable: true })
+    ID?: string;
+
+    @Field({ nullable: true })
+    FormStudyID?: string;
+
+    @Field({ nullable: true })
+    ArmKey?: string;
+
+    @Field({ nullable: true })
+    Label?: string;
+
+    @Field(() => Int, { nullable: true })
+    Sequence?: number;
+
+    @Field({ nullable: true })
+    ArmOverridesJSON: string | null;
+
+    @Field(() => RestoreContextInput, { nullable: true })
+    RestoreContext___?: RestoreContextInput;
+}
+    
+
+//****************************************************************************
+// INPUT TYPE for MJ_BizApps_Forms: Form Study Arms
+//****************************************************************************
+@InputType()
+export class UpdatemjBizAppsFormsFormStudyArmInput {
+    @Field()
+    ID: string;
+
+    @Field({ nullable: true })
+    FormStudyID?: string;
+
+    @Field({ nullable: true })
+    ArmKey?: string;
+
+    @Field({ nullable: true })
+    Label?: string;
+
+    @Field(() => Int, { nullable: true })
+    Sequence?: number;
+
+    @Field({ nullable: true })
+    ArmOverridesJSON?: string | null;
+
+    @Field(() => [KeyValuePairInput], { nullable: true })
+    OldValues___?: KeyValuePairInput[];
+
+    @Field(() => RestoreContextInput, { nullable: true })
+    RestoreContext___?: RestoreContextInput;
+}
+    
+//****************************************************************************
+// RESOLVER for MJ_BizApps_Forms: Form Study Arms
+//****************************************************************************
+@Resolver(mjBizAppsFormsFormStudyArm_)
+export class mjBizAppsFormsFormStudyArmResolver extends ResolverBase {
+    @Mutation(() => mjBizAppsFormsFormStudyArm_)
+    async CreatemjBizAppsFormsFormStudyArm(
+        @Arg('input', () => CreatemjBizAppsFormsFormStudyArmInput) input: CreatemjBizAppsFormsFormStudyArmInput,
+        @Ctx() { providers, userPayload }: AppContext,
+        @PubSub() pubSub: PubSubEngine
+    ) {
+        const provider = GetReadWriteProvider(providers);
+        return this.CreateRecord('MJ_BizApps_Forms: Form Study Arms', input, provider, userPayload, pubSub)
+    }
+        
+    @Mutation(() => mjBizAppsFormsFormStudyArm_)
+    async UpdatemjBizAppsFormsFormStudyArm(
+        @Arg('input', () => UpdatemjBizAppsFormsFormStudyArmInput) input: UpdatemjBizAppsFormsFormStudyArmInput,
+        @Ctx() { providers, userPayload }: AppContext,
+        @PubSub() pubSub: PubSubEngine
+    ) {
+        const provider = GetReadWriteProvider(providers);
+        return this.UpdateRecord('MJ_BizApps_Forms: Form Study Arms', input, provider, userPayload, pubSub);
+    }
+    
+    @Mutation(() => mjBizAppsFormsFormStudyArm_)
+    async DeletemjBizAppsFormsFormStudyArm(@Arg('ID', () => String) ID: string, @Arg('options___', () => DeleteOptionsInput) options: DeleteOptionsInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
+        const provider = GetReadWriteProvider(providers);
+        const key = new CompositeKey([{FieldName: 'ID', Value: ID}]);
+        return this.DeleteRecord('MJ_BizApps_Forms: Form Study Arms', key, options, provider, userPayload, pubSub);
+    }
+    
+}
+
+//****************************************************************************
+// ENTITY CLASS for MJ_BizApps_Forms: Form Study Calibrations
+//****************************************************************************
+@ObjectType({ description: "Append-only calibration run comparing Digest-grounded simulation against Title-Only and Modal baselines on matched humans" })
+export class mjBizAppsFormsFormStudyCalibration_ {
+    @Field() 
+    @MaxLength(36)
+    ID: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    FormStudyID?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(120)
+    ModelKey?: string;
+        
+    @Field(() => Int, {nullable: true}) 
+    ExecutionGeneration?: number;
+        
+    @Field(() => Int, {nullable: true}) 
+    MatchedHumanCount?: number;
+        
+    @Field(() => Float, {nullable: true}) 
+    DigestAccuracy?: number;
+        
+    @Field(() => Float, {nullable: true}) 
+    TitleOnlyAccuracy?: number;
+        
+    @Field(() => Float, {nullable: true}) 
+    ModalBaselineAccuracy?: number;
+        
+    @Field(() => Float, {nullable: true}) 
+    LiftOverTitleOnly?: number;
+        
+    @Field(() => Float, {nullable: true}) 
+    LiftOverModal?: number;
+        
+    @Field({nullable: true}) 
+    ReportJSON?: string;
+        
+    @Field() 
+    _mj__CreatedAt: Date;
+        
+    @Field() 
+    _mj__UpdatedAt: Date;
+        
+    @Field({nullable: true}) 
+    @MaxLength(200)
+    FormStudy?: string;
+        
+    @Field(() => [String], { nullable: true, description: `Field-level security: when non-null, the fields on this entity the calling user may read. Any other field arriving as null was withheld by the server rather than genuinely empty. Null for callers with no field restrictions.` })
+    ReadableFields___?: string[];
+        
+}
+
+//****************************************************************************
+// INPUT TYPE for MJ_BizApps_Forms: Form Study Calibrations
+//****************************************************************************
+@InputType()
+export class CreatemjBizAppsFormsFormStudyCalibrationInput {
+    @Field({ nullable: true })
+    ID?: string;
+
+    @Field({ nullable: true })
+    FormStudyID?: string;
+
+    @Field({ nullable: true })
+    ModelKey?: string;
+
+    @Field(() => Int, { nullable: true })
+    ExecutionGeneration?: number;
+
+    @Field(() => Int, { nullable: true })
+    MatchedHumanCount?: number;
+
+    @Field(() => Float, { nullable: true })
+    DigestAccuracy: number | null;
+
+    @Field(() => Float, { nullable: true })
+    TitleOnlyAccuracy: number | null;
+
+    @Field(() => Float, { nullable: true })
+    ModalBaselineAccuracy: number | null;
+
+    @Field(() => Float, { nullable: true })
+    LiftOverTitleOnly: number | null;
+
+    @Field(() => Float, { nullable: true })
+    LiftOverModal: number | null;
+
+    @Field({ nullable: true })
+    ReportJSON: string | null;
+
+    @Field(() => RestoreContextInput, { nullable: true })
+    RestoreContext___?: RestoreContextInput;
+}
+    
+
+//****************************************************************************
+// INPUT TYPE for MJ_BizApps_Forms: Form Study Calibrations
+//****************************************************************************
+@InputType()
+export class UpdatemjBizAppsFormsFormStudyCalibrationInput {
+    @Field()
+    ID: string;
+
+    @Field({ nullable: true })
+    FormStudyID?: string;
+
+    @Field({ nullable: true })
+    ModelKey?: string;
+
+    @Field(() => Int, { nullable: true })
+    ExecutionGeneration?: number;
+
+    @Field(() => Int, { nullable: true })
+    MatchedHumanCount?: number;
+
+    @Field(() => Float, { nullable: true })
+    DigestAccuracy?: number | null;
+
+    @Field(() => Float, { nullable: true })
+    TitleOnlyAccuracy?: number | null;
+
+    @Field(() => Float, { nullable: true })
+    ModalBaselineAccuracy?: number | null;
+
+    @Field(() => Float, { nullable: true })
+    LiftOverTitleOnly?: number | null;
+
+    @Field(() => Float, { nullable: true })
+    LiftOverModal?: number | null;
+
+    @Field({ nullable: true })
+    ReportJSON?: string | null;
+
+    @Field(() => [KeyValuePairInput], { nullable: true })
+    OldValues___?: KeyValuePairInput[];
+
+    @Field(() => RestoreContextInput, { nullable: true })
+    RestoreContext___?: RestoreContextInput;
+}
+    
+//****************************************************************************
+// RESOLVER for MJ_BizApps_Forms: Form Study Calibrations
+//****************************************************************************
+@Resolver(mjBizAppsFormsFormStudyCalibration_)
+export class mjBizAppsFormsFormStudyCalibrationResolver extends ResolverBase {
+    @Mutation(() => mjBizAppsFormsFormStudyCalibration_)
+    async CreatemjBizAppsFormsFormStudyCalibration(
+        @Arg('input', () => CreatemjBizAppsFormsFormStudyCalibrationInput) input: CreatemjBizAppsFormsFormStudyCalibrationInput,
+        @Ctx() { providers, userPayload }: AppContext,
+        @PubSub() pubSub: PubSubEngine
+    ) {
+        const provider = GetReadWriteProvider(providers);
+        return this.CreateRecord('MJ_BizApps_Forms: Form Study Calibrations', input, provider, userPayload, pubSub)
+    }
+        
+    @Mutation(() => mjBizAppsFormsFormStudyCalibration_)
+    async UpdatemjBizAppsFormsFormStudyCalibration(
+        @Arg('input', () => UpdatemjBizAppsFormsFormStudyCalibrationInput) input: UpdatemjBizAppsFormsFormStudyCalibrationInput,
+        @Ctx() { providers, userPayload }: AppContext,
+        @PubSub() pubSub: PubSubEngine
+    ) {
+        const provider = GetReadWriteProvider(providers);
+        return this.UpdateRecord('MJ_BizApps_Forms: Form Study Calibrations', input, provider, userPayload, pubSub);
+    }
+    
+    @Mutation(() => mjBizAppsFormsFormStudyCalibration_)
+    async DeletemjBizAppsFormsFormStudyCalibration(@Arg('ID', () => String) ID: string, @Arg('options___', () => DeleteOptionsInput) options: DeleteOptionsInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
+        const provider = GetReadWriteProvider(providers);
+        const key = new CompositeKey([{FieldName: 'ID', Value: ID}]);
+        return this.DeleteRecord('MJ_BizApps_Forms: Form Study Calibrations', key, options, provider, userPayload, pubSub);
+    }
+    
+}
+
+//****************************************************************************
+// ENTITY CLASS for MJ_BizApps_Forms: Form Study Participants
+//****************************************************************************
+@ObjectType({ description: "Named person or synthetic persona enrolled in a FormStudy with pinned Record Digest ArtifactVersionID" })
+export class mjBizAppsFormsFormStudyParticipant_ {
+    @Field() 
+    @MaxLength(36)
+    ID: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    FormStudyID?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    PersonID?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(200)
+    DisplayLabel?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(200)
+    OrganizationLabel?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(200)
+    RoleTitle?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    RecordDigestID?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    ArtifactVersionID?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(64)
+    DigestSourceHash?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    RealHumanResponseID?: string;
+        
+    @Field() 
+    _mj__CreatedAt: Date;
+        
+    @Field() 
+    _mj__UpdatedAt: Date;
+        
+    @Field({nullable: true}) 
+    @MaxLength(200)
+    FormStudy?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(250)
+    Person?: string;
+        
+    @Field({nullable: true}) 
+    @MaxLength(255)
+    RealHumanResponse?: string;
+        
+    @Field(() => [String], { nullable: true, description: `Field-level security: when non-null, the fields on this entity the calling user may read. Any other field arriving as null was withheld by the server rather than genuinely empty. Null for callers with no field restrictions.` })
+    ReadableFields___?: string[];
+        
+}
+
+//****************************************************************************
+// INPUT TYPE for MJ_BizApps_Forms: Form Study Participants
+//****************************************************************************
+@InputType()
+export class CreatemjBizAppsFormsFormStudyParticipantInput {
+    @Field({ nullable: true })
+    ID?: string;
+
+    @Field({ nullable: true })
+    FormStudyID?: string;
+
+    @Field({ nullable: true })
+    PersonID: string | null;
+
+    @Field({ nullable: true })
+    DisplayLabel?: string;
+
+    @Field({ nullable: true })
+    OrganizationLabel: string | null;
+
+    @Field({ nullable: true })
+    RoleTitle: string | null;
+
+    @Field({ nullable: true })
+    RecordDigestID: string | null;
+
+    @Field({ nullable: true })
+    ArtifactVersionID: string | null;
+
+    @Field({ nullable: true })
+    DigestSourceHash: string | null;
+
+    @Field({ nullable: true })
+    RealHumanResponseID: string | null;
+
+    @Field(() => RestoreContextInput, { nullable: true })
+    RestoreContext___?: RestoreContextInput;
+}
+    
+
+//****************************************************************************
+// INPUT TYPE for MJ_BizApps_Forms: Form Study Participants
+//****************************************************************************
+@InputType()
+export class UpdatemjBizAppsFormsFormStudyParticipantInput {
+    @Field()
+    ID: string;
+
+    @Field({ nullable: true })
+    FormStudyID?: string;
+
+    @Field({ nullable: true })
+    PersonID?: string | null;
+
+    @Field({ nullable: true })
+    DisplayLabel?: string;
+
+    @Field({ nullable: true })
+    OrganizationLabel?: string | null;
+
+    @Field({ nullable: true })
+    RoleTitle?: string | null;
+
+    @Field({ nullable: true })
+    RecordDigestID?: string | null;
+
+    @Field({ nullable: true })
+    ArtifactVersionID?: string | null;
+
+    @Field({ nullable: true })
+    DigestSourceHash?: string | null;
+
+    @Field({ nullable: true })
+    RealHumanResponseID?: string | null;
+
+    @Field(() => [KeyValuePairInput], { nullable: true })
+    OldValues___?: KeyValuePairInput[];
+
+    @Field(() => RestoreContextInput, { nullable: true })
+    RestoreContext___?: RestoreContextInput;
+}
+    
+//****************************************************************************
+// RESOLVER for MJ_BizApps_Forms: Form Study Participants
+//****************************************************************************
+@Resolver(mjBizAppsFormsFormStudyParticipant_)
+export class mjBizAppsFormsFormStudyParticipantResolver extends ResolverBase {
+    @Mutation(() => mjBizAppsFormsFormStudyParticipant_)
+    async CreatemjBizAppsFormsFormStudyParticipant(
+        @Arg('input', () => CreatemjBizAppsFormsFormStudyParticipantInput) input: CreatemjBizAppsFormsFormStudyParticipantInput,
+        @Ctx() { providers, userPayload }: AppContext,
+        @PubSub() pubSub: PubSubEngine
+    ) {
+        const provider = GetReadWriteProvider(providers);
+        return this.CreateRecord('MJ_BizApps_Forms: Form Study Participants', input, provider, userPayload, pubSub)
+    }
+        
+    @Mutation(() => mjBizAppsFormsFormStudyParticipant_)
+    async UpdatemjBizAppsFormsFormStudyParticipant(
+        @Arg('input', () => UpdatemjBizAppsFormsFormStudyParticipantInput) input: UpdatemjBizAppsFormsFormStudyParticipantInput,
+        @Ctx() { providers, userPayload }: AppContext,
+        @PubSub() pubSub: PubSubEngine
+    ) {
+        const provider = GetReadWriteProvider(providers);
+        return this.UpdateRecord('MJ_BizApps_Forms: Form Study Participants', input, provider, userPayload, pubSub);
+    }
+    
+    @Mutation(() => mjBizAppsFormsFormStudyParticipant_)
+    async DeletemjBizAppsFormsFormStudyParticipant(@Arg('ID', () => String) ID: string, @Arg('options___', () => DeleteOptionsInput) options: DeleteOptionsInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
+        const provider = GetReadWriteProvider(providers);
+        const key = new CompositeKey([{FieldName: 'ID', Value: ID}]);
+        return this.DeleteRecord('MJ_BizApps_Forms: Form Study Participants', key, options, provider, userPayload, pubSub);
     }
     
 }
@@ -3539,60 +5213,8 @@ export class UpdatemjBizAppsFormsFormStyleInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Forms: Form Styles
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsFormsFormStyleViewResult {
-    @Field(() => [mjBizAppsFormsFormStyle_])
-    Results: mjBizAppsFormsFormStyle_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsFormsFormStyle_)
 export class mjBizAppsFormsFormStyleResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsFormsFormStyleViewResult)
-    async RunmjBizAppsFormsFormStyleViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsFormsFormStyleViewResult)
-    async RunmjBizAppsFormsFormStyleViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsFormsFormStyleViewResult)
-    async RunmjBizAppsFormsFormStyleDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Forms: Form Styles';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsFormsFormStyle_, { nullable: true })
-    async mjBizAppsFormsFormStyle(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsFormsFormStyle_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Forms: Form Styles', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsForms', 'vwFormStyles')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Forms: Form Styles', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Forms: Form Styles', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsFormsFormStyle_)
     async CreatemjBizAppsFormsFormStyle(
         @Arg('input', () => CreatemjBizAppsFormsFormStyleInput) input: CreatemjBizAppsFormsFormStyleInput,
@@ -3808,60 +5430,8 @@ export class UpdatemjBizAppsFormsFormUploadInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Forms: Form Uploads
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsFormsFormUploadViewResult {
-    @Field(() => [mjBizAppsFormsFormUpload_])
-    Results: mjBizAppsFormsFormUpload_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsFormsFormUpload_)
 export class mjBizAppsFormsFormUploadResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsFormsFormUploadViewResult)
-    async RunmjBizAppsFormsFormUploadViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsFormsFormUploadViewResult)
-    async RunmjBizAppsFormsFormUploadViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsFormsFormUploadViewResult)
-    async RunmjBizAppsFormsFormUploadDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Forms: Form Uploads';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsFormsFormUpload_, { nullable: true })
-    async mjBizAppsFormsFormUpload(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsFormsFormUpload_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Forms: Form Uploads', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsForms', 'vwFormUploads')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Forms: Form Uploads', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Forms: Form Uploads', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsFormsFormUpload_)
     async CreatemjBizAppsFormsFormUpload(
         @Arg('input', () => CreatemjBizAppsFormsFormUploadInput) input: CreatemjBizAppsFormsFormUploadInput,
@@ -4017,60 +5587,8 @@ export class UpdatemjBizAppsFormsFormVersionInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Forms: Form Versions
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsFormsFormVersionViewResult {
-    @Field(() => [mjBizAppsFormsFormVersion_])
-    Results: mjBizAppsFormsFormVersion_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsFormsFormVersion_)
 export class mjBizAppsFormsFormVersionResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsFormsFormVersionViewResult)
-    async RunmjBizAppsFormsFormVersionViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsFormsFormVersionViewResult)
-    async RunmjBizAppsFormsFormVersionViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsFormsFormVersionViewResult)
-    async RunmjBizAppsFormsFormVersionDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Forms: Form Versions';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsFormsFormVersion_, { nullable: true })
-    async mjBizAppsFormsFormVersion(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsFormsFormVersion_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Forms: Form Versions', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsForms', 'vwFormVersions')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Forms: Form Versions', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Forms: Form Versions', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsFormsFormVersion_)
     async CreatemjBizAppsFormsFormVersion(
         @Arg('input', () => CreatemjBizAppsFormsFormVersionInput) input: CreatemjBizAppsFormsFormVersionInput,
@@ -4159,6 +5677,23 @@ export class mjBizAppsFormsForm_ {
     @MaxLength(36)
     PublishApproverRoleID?: string;
         
+    @Field(() => Boolean, {nullable: true, description: "Explicit opt-in allowing completed Human responses to this form to contribute direct-answer evidence to Record Digests (default 0 / OFF)"}) 
+    AllowRecordDigestUse?: boolean;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    FinalizeActionID?: string;
+        
+    @Field({nullable: true}) 
+    FinalizedAt?: Date;
+        
+    @Field({nullable: true}) 
+    @MaxLength(36)
+    FinalizedByUserID?: string;
+        
+    @Field({nullable: true}) 
+    FinalizedPayloadJSON?: string;
+        
     @Field({nullable: true}) 
     @MaxLength(255)
     Category?: string;
@@ -4228,6 +5763,21 @@ export class CreatemjBizAppsFormsFormInput {
     @Field({ nullable: true })
     PublishApproverRoleID: string | null;
 
+    @Field(() => Boolean, { nullable: true })
+    AllowRecordDigestUse?: boolean;
+
+    @Field({ nullable: true })
+    FinalizeActionID: string | null;
+
+    @Field({ nullable: true })
+    FinalizedAt: Date | null;
+
+    @Field({ nullable: true })
+    FinalizedByUserID: string | null;
+
+    @Field({ nullable: true })
+    FinalizedPayloadJSON: string | null;
+
     @Field(() => RestoreContextInput, { nullable: true })
     RestoreContext___?: RestoreContextInput;
 }
@@ -4277,6 +5827,21 @@ export class UpdatemjBizAppsFormsFormInput {
     @Field({ nullable: true })
     PublishApproverRoleID?: string | null;
 
+    @Field(() => Boolean, { nullable: true })
+    AllowRecordDigestUse?: boolean;
+
+    @Field({ nullable: true })
+    FinalizeActionID?: string | null;
+
+    @Field({ nullable: true })
+    FinalizedAt?: Date | null;
+
+    @Field({ nullable: true })
+    FinalizedByUserID?: string | null;
+
+    @Field({ nullable: true })
+    FinalizedPayloadJSON?: string | null;
+
     @Field(() => [KeyValuePairInput], { nullable: true })
     OldValues___?: KeyValuePairInput[];
 
@@ -4287,60 +5852,8 @@ export class UpdatemjBizAppsFormsFormInput {
 //****************************************************************************
 // RESOLVER for MJ_BizApps_Forms: Forms
 //****************************************************************************
-@ObjectType()
-export class RunmjBizAppsFormsFormViewResult {
-    @Field(() => [mjBizAppsFormsForm_])
-    Results: mjBizAppsFormsForm_[];
-
-    @Field(() => String, {nullable: true})
-    UserViewRunID?: string;
-
-    @Field(() => Int, {nullable: true})
-    RowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    TotalRowCount: number;
-
-    @Field(() => Int, {nullable: true})
-    ExecutionTime: number;
-
-    @Field({nullable: true})
-    ErrorMessage?: string;
-
-    @Field(() => Boolean, {nullable: false})
-    Success: boolean;
-}
-
 @Resolver(mjBizAppsFormsForm_)
 export class mjBizAppsFormsFormResolver extends ResolverBase {
-    @Query(() => RunmjBizAppsFormsFormViewResult)
-    async RunmjBizAppsFormsFormViewByID(@Arg('input', () => RunViewByIDInput) input: RunViewByIDInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByIDGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsFormsFormViewResult)
-    async RunmjBizAppsFormsFormViewByName(@Arg('input', () => RunViewByNameInput) input: RunViewByNameInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        return super.RunViewByNameGeneric(input, provider, userPayload, pubSub);
-    }
-
-    @Query(() => RunmjBizAppsFormsFormViewResult)
-    async RunmjBizAppsFormsFormDynamicView(@Arg('input', () => RunDynamicViewInput) input: RunDynamicViewInput, @Ctx() { providers, userPayload }: AppContext, @PubSub() pubSub: PubSubEngine) {
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        input.EntityName = 'MJ_BizApps_Forms: Forms';
-        return super.RunDynamicViewGeneric(input, provider, userPayload, pubSub);
-    }
-    @Query(() => mjBizAppsFormsForm_, { nullable: true })
-    async mjBizAppsFormsForm(@Arg('ID', () => String) ID: string, @Ctx() { userPayload, providers }: AppContext, @PubSub() pubSub: PubSubEngine): Promise<mjBizAppsFormsForm_ | null> {
-        this.CheckUserReadPermissions('MJ_BizApps_Forms: Forms', userPayload);
-        const provider = GetReadOnlyProvider(providers, { allowFallbackToReadWrite: true });
-        const sSQL = `SELECT * FROM ${provider.QuoteSchemaAndView('__mj_BizAppsForms', 'vwForms')} WHERE ${provider.QuoteIdentifier('ID')}=${provider.BuildParameterPlaceholder(0)} ` + this.getRowLevelSecurityWhereClause(provider, 'MJ_BizApps_Forms: Forms', userPayload, EntityPermissionType.Read, 'AND');
-        const rows = await provider.ExecuteSQL(sSQL, [ID], undefined, this.GetUserFromPayload(userPayload));
-        const result = await this.MapFieldNamesToCodeNames('MJ_BizApps_Forms: Forms', rows && rows.length > 0 ? rows[0] : null, this.GetUserFromPayload(userPayload));
-        return result;
-    }
-    
     @Mutation(() => mjBizAppsFormsForm_)
     async CreatemjBizAppsFormsForm(
         @Arg('input', () => CreatemjBizAppsFormsFormInput) input: CreatemjBizAppsFormsFormInput,

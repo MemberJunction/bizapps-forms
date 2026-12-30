@@ -56,6 +56,9 @@ import {
 // @RegisterClass(BasePageWidgetConfigComponent, 'MJFormsPageWidgetConfig') for the mj-forms-embed widget.
 import './lib/page-widget';
 import { LoadMJFormsPageWidgetConfig } from './lib/page-widget';
+// Pillar 2 Research & Evaluation Suite — side-effect import fires @RegisterClass(BaseDashboard, 'FormsResearchSuiteDashboard')
+import './lib/research';
+import { LoadFormsResearchSuiteDashboard } from './lib/research';
 
 /**
  * Bootstrap function called during MJExplorer initialization.
@@ -69,6 +72,7 @@ export function LoadBizAppsFormsClient(): void {
     LoadFormsCompletionFunnelWidget();
     LoadFormsActiveDistributionsWidget();
     LoadMJFormsPageWidgetConfig();
+    LoadFormsResearchSuiteDashboard();
 }
 
 // WP-C — respondent widget (<mj-form> custom element + S1 API seam + runtime)
@@ -81,3 +85,7 @@ export * from './lib/home';
 export * from './lib/home/widgets';
 // MJ Pages / Web Studio Page Composer config panel for the mj-forms-embed widget.
 export * from './lib/page-widget';
+// Pillar 2 Research & Evaluation Suite (L1/L2 Angular widget, L1R/L2R React parity, L3A Explorer surface).
+export * from './lib/research';
+// TimePoll ("Find a Time") Voter + Organizer Finalize L1/L2 UI widget.
+export { TimePollWorkspaceComponent } from './lib/time-poll/time-poll-workspace.component';

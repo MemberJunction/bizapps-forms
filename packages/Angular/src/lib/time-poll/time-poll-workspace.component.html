@@ -1,0 +1,136 @@
+<section class="mjf-tp-shell" aria-label="Find a Time Poll">
+  <header class="mjf-tp-header">
+    <div>
+      <h2 class="mjf-tp-title">{{ PollTitle }}</h2>
+      <p class="mjf-tp-sub">
+        <span>{{ OrganizerLabel }}</span>
+        <span class="mjf-tp-dot" aria-hidden="true">·</span>
+        <span>Your timezone: {{ VoterTimeZone }}</span>
+        @if (Config.HideOtherVotes && !IsOrganizerView) {
+          <span class="mjf-tp-pill mjf-tp-pill-info">Votes Hidden Until Finalized</span>
+        }
+      </p>
+    </div>
+    @if (ShowPrivateCalendarOverlay) {
+      <div class="mjf-tp-privacy-badge" role="note">
+        Private Calendar Overlay Active · Local In-Memory Only (Never Saved)
+      </div>
+    }
+  </header>
+
+  @if (FinalizedSlotID) {
+    <div class="mjf-tp-finalized-banner" role="status">
+      Finalized · Winning slot locked ({{ FinalizedSlotID }}). Invites dispatched via OnFinalize workflow.
+    </div>
+  }
+
+  <div class="mjf-tp-slots">
+    @for (slot of Tally.Slots; track slot.SlotID) {
+      <article
+        class="mjf-tp-slot-card"
+        [class.mjf-tp-slot-winner]="SelectedWinnerSlotID === slot.SlotID || FinalizedSlotID === slot.SlotID"
+      >
+        <div class="mjf-tp-slot-main">
+          <div class="mjf-tp-slot-label">{{ slot.Label || slot.StartUtc }}</div>
+          <div class="mjf-tp-slot-meta">
+            <span>{{ slot.DurationMinutes }} min</span>
+            @if (slot.MaxVotesPerSlot !== null) {
+              <span>Cap: {{ slot.MaxVotesPerSlot }}</span>
+            }
+            @if (slot.IsFull) {
+              <span class="mjf-tp-pill mjf-tp-pill-warn">Slot Full</span>
+            }
+            @if (IsOrganizerView && Tally.RecommendedWinnerSlotID === slot.SlotID) {
+              <span class="mjf-tp-pill mjf-tp-pill-success">Top Choice</span>
+            }
+          </div>
+
+          @if (ShowPrivateCalendarOverlay && ConflictFor(slot.SlotID)?.HasConflict) {
+            <div class="mjf-tp-conflict-chip">
+              Calendar conflict (private): {{ ConflictFor(slot.SlotID)?.ConflictingTitles?.join(', ') }}
+            </div>
+          }
+
+          @if (!Tally.HiddenByPrivacyPolicy) {
+            <div class="mjf-tp-tally-row">
+              <span class="mjf-tp-count mjf-tp-count-yes">{{ slot.YesCount }} Yes</span>
+              <span class="mjf-tp-count mjf-tp-count-maybe">{{ slot.IfNeededCount }} If needed</span>
+              <span class="mjf-tp-count mjf-tp-count-no">{{ slot.NoCount }} No</span>
+            </div>
+          }
+        </div>
+
+        <div class="mjf-tp-actions">
+          @if (!IsOrganizerView) {
+            <div class="mjf-tp-vote-group" role="group" [attr.aria-label]="'Vote for ' + (slot.Label || slot.SlotID)">
+              <button
+                type="button"
+                class="mjf-tp-vote-btn"
+                [class.mjf-tp-vote-active]="DraftVotes[slot.SlotID] === 'Yes'"
+                [disabled]="slot.IsFull || !!FinalizedSlotID"
+                (click)="SetVote(slot.SlotID, 'Yes')"
+              >
+                Yes
+              </button>
+              @if (Config.AllowIfNeeded) {
+                <button
+                  type="button"
+                  class="mjf-tp-vote-btn"
+                  [class.mjf-tp-vote-active]="DraftVotes[slot.SlotID] === 'IfNeeded'"
+                  [disabled]="!!FinalizedSlotID"
+                  (click)="SetVote(slot.SlotID, 'IfNeeded')"
+                >
+                  If Needed
+                </button>
+              }
+              <button
+                type="button"
+                class="mjf-tp-vote-btn"
+                [class.mjf-tp-vote-active]="DraftVotes[slot.SlotID] === 'No'"
+                [disabled]="!!FinalizedSlotID"
+                (click)="SetVote(slot.SlotID, 'No')"
+              >
+                No
+              </button>
+            </div>
+          } @else {
+            <button
+              type="button"
+              class="mjf-tp-select-btn"
+              [class.mjf-tp-select-active]="SelectedWinnerSlotID === slot.SlotID"
+              [disabled]="!!FinalizedSlotID"
+              (click)="SelectWinner(slot.SlotID)"
+            >
+              {{ SelectedWinnerSlotID === slot.SlotID ? 'Selected Winner' : 'Select Slot' }}
+            </button>
+          }
+        </div>
+      </article>
+    }
+  </div>
+
+  @if (!IsOrganizerView) {
+    <footer class="mjf-tp-footer">
+      <button type="button" class="mjf-tp-primary-btn" [disabled]="!!FinalizedSlotID" (click)="SubmitBallot()">
+        Submit Availability
+      </button>
+      @if (SubmittedNotice) {
+        <span class="mjf-tp-notice">{{ SubmittedNotice }}</span>
+      }
+    </footer>
+  } @else {
+    <footer class="mjf-tp-organizer-bar">
+      <button
+        type="button"
+        class="mjf-tp-primary-btn"
+        [disabled]="!!FinalizedSlotID || !SelectedWinnerSlotID"
+        (click)="RequestFinalize()"
+      >
+        {{ FinalizedSlotID ? 'TimePoll Finalized' : 'Finalize Winner & Dispatch Invites' }}
+      </button>
+      <div class="mjf-tp-organizer-meta">
+        OnFinalize workflow: <strong>{{ OnFinalizeWorkflowEnabled ? 'Forms: Finalize TimePoll (Calendar + Invites)' : 'Lock Slot Only (Hook Off)' }}</strong>
+      </div>
+    </footer>
+  }
+</section>

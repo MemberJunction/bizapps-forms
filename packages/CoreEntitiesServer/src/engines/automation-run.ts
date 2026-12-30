@@ -56,6 +56,7 @@ import { FORMS_ENTITY } from '../shared/entity-names.js';
 import { withIsolatedProvider } from '../shared/isolated-provider.js';
 import { parsePublishedDefinition } from '../shared/snapshot-parser.js';
 import type { ResponseSubmittedTrigger } from '../automation/outbox/response-submitted-event.js';
+import { AssertHumanOriginForBusinessPath } from '../research/origin-containment.js';
 import { FormAutomationError } from './automation-errors.js';
 import { isGuid } from '../shared/guid.js';
 
@@ -113,7 +114,7 @@ export interface ResponseAutomationReport {
 
 type ResponseRow = Pick<
   mjBizAppsFormsFormResponseEntityType,
-  'ID' | 'FormID' | 'FormVersionID' | 'FormDistributionID' | 'Status' | 'SubmissionRevision'
+  'ID' | 'FormID' | 'FormVersionID' | 'FormDistributionID' | 'Status' | 'SubmissionRevision' | 'Origin'
 >;
 
 /** A run row as the event scope reads it. */
@@ -165,6 +166,7 @@ export async function runResponseAutomations(
   }
   const principal = request.principal;
   const loaded = await loadResponse(request.responseId, request.eventId, provider, reader);
+  AssertHumanOriginForBusinessPath(loaded.response.Origin, 'FormAutomationEngine.RunForResponse');
   if (request.trigger === 'OnPartial' && loaded.response.Status === 'Complete') {
     // Stale (controller ruling, Task 7 fix round 2): the completion has its own event. Running the
     // partial's steps now would at best repeat work, and at worst write run rows the final event
@@ -410,7 +412,7 @@ async function loadResponse(
     {
       EntityName: FORMS_ENTITY.FormResponse,
       ExtraFilter: `ID=${quoteSqlString(id)}`,
-      Fields: ['ID', 'FormID', 'FormVersionID', 'FormDistributionID', 'Status', 'SubmissionRevision'],
+      Fields: ['ID', 'FormID', 'FormVersionID', 'FormDistributionID', 'Status', 'SubmissionRevision', 'Origin'],
       ResultType: 'simple',
       BypassCache: true,
     },

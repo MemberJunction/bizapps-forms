@@ -107,6 +107,24 @@ function slotStatement(provider: DatabaseProviderBase, distributionId: string): 
  *
  * Fail-closed: a count that cannot be read reports the quota as reached, and logs why.
  */
+/**
+ * Takes an update lock on the `Form` row inside the caller's transaction so concurrent submissions
+ * to the same form serialize (under SQL Server `READ_COMMITTED_SNAPSHOT` and PostgreSQL MVCC).
+ * Reused by both `formQuotaReached` and `TimePoll` `MaxVotesPerSlot` enforcement (lock order: Form -> Distribution).
+ */
+export async function lockFormRow(
+  provider: DatabaseProviderBase,
+  formId: string,
+  contextUser: UserInfo,
+): Promise<void> {
+  const q = (name: string): string => provider.QuoteIdentifier(name);
+  const lock =
+    provider.PlatformKey === 'postgresql'
+      ? `SELECT ${q('ID')} FROM ${tableOf(provider, FORMS_ENTITY.Form)} WHERE ${q('ID')} = ${quoteSqlString(formId)} FOR UPDATE`
+      : formsProcedureCall(provider, FORMS_ENTITY.Form, 'spFormLockRowForQuota', { ID: formId });
+  await provider.ExecuteSQL(lock, undefined, undefined, contextUser);
+}
+
 export async function formQuotaReached(
   provider: DatabaseProviderBase,
   formId: string,
@@ -117,16 +135,11 @@ export async function formQuotaReached(
   if (settings.quota === undefined) {
     return false;
   }
-  const q = (name: string): string => provider.QuoteIdentifier(name);
-  const lock =
-    provider.PlatformKey === 'postgresql'
-      ? `SELECT ${q('ID')} FROM ${tableOf(provider, FORMS_ENTITY.Form)} WHERE ${q('ID')} = ${quoteSqlString(formId)} FOR UPDATE`
-      : formsProcedureCall(provider, FORMS_ENTITY.Form, 'spFormLockRowForQuota', { ID: formId });
-  await provider.ExecuteSQL(lock, undefined, undefined, contextUser);
+  await lockFormRow(provider, formId, contextUser);
   const result = await provider.RunView(
     {
       EntityName: FORMS_ENTITY.FormResponse,
-      ExtraFilter: `FormID=${quoteSqlString(formId)} AND Status='Complete'` + (ownResponseId ? ` AND ID<>${quoteSqlString(ownResponseId)}` : ''),
+      ExtraFilter: `FormID=${quoteSqlString(formId)} AND Status='Complete' AND Origin='Human'` + (ownResponseId ? ` AND ID<>${quoteSqlString(ownResponseId)}` : ''),
       ResultType: 'count_only',
     },
     contextUser,

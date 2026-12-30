@@ -34,6 +34,7 @@ WITH scoped AS (
     FROM [__mj_BizAppsForms].[vwFormResponses] r
     WHERE r.FormID = {{ FormID | sqlString }}
       AND r.Status = N'Complete'
+      AND r.Origin = N'Human'
     {% if FormVersionID %}
       AND r.FormVersionID = {{ FormVersionID | sqlString }}
     {% endif %}

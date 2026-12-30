@@ -429,6 +429,51 @@
         @case ('ContactInfo') {
           <ng-container *ngTemplateOutlet="compositeControl" />
         }
+        @case ('TimePoll') {
+          @if (timePollConfig(); as pollCfg) {
+            <div class="mjf-choices" role="group" [attr.aria-label]="q.prompt">
+              <p class="mjf-question__help">
+                Organizer time zone: {{ pollCfg.OrganizerTimeZone }} · {{ pollCfg.DurationMinutes }} min
+              </p>
+              @for (slot of pollCfg.Slots; track slot.SlotID) {
+                <div class="mjf-yesno" role="group" [attr.aria-label]="slot.Label || slot.StartUtc">
+                  <span class="mjf-question__help">{{ slot.Label || slot.StartUtc }}</span>
+                  <button
+                    type="button"
+                    class="mjf-choice"
+                    [class.mjf-choice--selected]="timePollChoiceOf(slot.SlotID) === 'Yes'"
+                    [attr.aria-pressed]="timePollChoiceOf(slot.SlotID) === 'Yes'"
+                    (click)="onTimePollVote(slot.SlotID, 'Yes')"
+                  >
+                    Yes
+                  </button>
+                  @if (pollCfg.AllowIfNeeded) {
+                    <button
+                      type="button"
+                      class="mjf-choice"
+                      [class.mjf-choice--selected]="timePollChoiceOf(slot.SlotID) === 'IfNeeded'"
+                      [attr.aria-pressed]="timePollChoiceOf(slot.SlotID) === 'IfNeeded'"
+                      (click)="onTimePollVote(slot.SlotID, 'IfNeeded')"
+                    >
+                      If needed
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    class="mjf-choice"
+                    [class.mjf-choice--selected]="timePollChoiceOf(slot.SlotID) === 'No'"
+                    [attr.aria-pressed]="timePollChoiceOf(slot.SlotID) === 'No'"
+                    (click)="onTimePollVote(slot.SlotID, 'No')"
+                  >
+                    No
+                  </button>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="mjf-question__help">No candidate time slots configured for this poll yet.</p>
+          }
+        }
         @case ('Doodle') {
           <!-- Controlled, like every other control in this switch. `subject` is the repaint key:
                Scroll destroys this pad on leaving the section, and OneQuestion re-points ONE pad

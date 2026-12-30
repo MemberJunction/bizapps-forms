@@ -687,6 +687,17 @@
           "primaryKey": {
             "ID": "1C49B74C-DC90-487B-994F-58772DF287C9"
           }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "ResultCode": "SIMULATED_ORIGIN_REFUSED",
+            "IsSuccess": false,
+            "Description": "Refused because this response has Origin='Simulated'; human on-submit automations never run on simulated research responses."
+          },
+          "primaryKey": {
+            "ID": "533B83A0-384B-41DF-BA2E-FB6F0D925AF1"
+          }
         }
       ]
     },
@@ -786,6 +797,456 @@
           },
           "primaryKey": {
             "ID": "FEA65235-3808-40A9-9230-6B624A137F99"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "fields": {
+      "Name": "Forms: Score Response With Rubrics",
+      "Description": "On-submit or manual research hook — scores a FormResponse against all attached FormRubric definitions using deterministic choice/numeric scoring ($0) and MJ Core Rubrics Engine for subjective written criteria, with revision supersession and ATS human-review guardrails.",
+      "DriverClass": "Forms: Score Response With Rubrics",
+      "Type": "Custom",
+      "CategoryID": "@lookup:MJ: Action Categories.Name=Forms",
+      "Status": "Active",
+      "IconClass": "fa-solid fa-clipboard-check"
+    },
+    "primaryKey": {
+      "ID": "F3632DF2-91AD-4436-96EB-2B9DADA1393A"
+    },
+    "relatedEntities": {
+      "MJ: Action Params": [
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "Name": "FormResponseID",
+            "Type": "Input",
+            "ValueType": "Scalar",
+            "IsArray": false,
+            "IsRequired": true,
+            "Description": "The FormResponse ID to score against attached rubrics."
+          },
+          "primaryKey": {
+            "ID": "6C8DA826-A13B-40F8-BC3D-3BCA9FE9A210"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "Name": "AllowSimulated",
+            "Type": "Input",
+            "ValueType": "Scalar",
+            "IsArray": false,
+            "IsRequired": false,
+            "Description": "Set true only when invoked from an explicit Simulated Research Study run; defaults to false (Human responses only)."
+          },
+          "primaryKey": {
+            "ID": "87B750C1-AFEB-41E0-90B3-D23578070704"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "Name": "Summary",
+            "Type": "Output",
+            "ValueType": "Simple Object",
+            "IsArray": false,
+            "IsRequired": false,
+            "Description": "Structured scoring summary including per-rubric composite scores, pass bands, supersession metadata, and human-review advisories."
+          },
+          "primaryKey": {
+            "ID": "39667A08-8F87-4577-8B56-84AF9F6F77D6"
+          }
+        }
+      ],
+      "MJ: Action Result Codes": [
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "ResultCode": "SUCCESS",
+            "IsSuccess": true,
+            "Description": "All attached rubrics scored the response successfully."
+          },
+          "primaryKey": {
+            "ID": "8A431B1C-D861-4E3F-B05D-4E0D97A93CBA"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "ResultCode": "SKIPPED",
+            "IsSuccess": true,
+            "Description": "No active rubrics were attached to this form version."
+          },
+          "primaryKey": {
+            "ID": "BB6B2D88-7332-4A8D-AD14-B3CE8480EAB3"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "ResultCode": "MISSING_PARAMETERS",
+            "IsSuccess": false,
+            "Description": "The required FormResponseID parameter was not provided."
+          },
+          "primaryKey": {
+            "ID": "FCD3FC08-7E53-4203-A375-1109EF27E012"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "ResultCode": "RESPONSE_LOAD_FAILED",
+            "IsSuccess": false,
+            "Description": "The FormResponse could not be loaded."
+          },
+          "primaryKey": {
+            "ID": "A4664121-0B3F-4123-89BB-2D1BDF4B2775"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "ResultCode": "SIMULATED_ORIGIN_REFUSED",
+            "IsSuccess": false,
+            "Description": "Refused because the response has Origin='Simulated' and AllowSimulated was not explicitly set."
+          },
+          "primaryKey": {
+            "ID": "15BCBD5F-AB53-46E8-AB4E-6E205A9B1013"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "ResultCode": "RUBRIC_BRIDGE_UNAVAILABLE",
+            "IsSuccess": false,
+            "Description": "MJ Core RubricEngine bridge is not configured; cannot score LLM or Decision rubrics."
+          },
+          "primaryKey": {
+            "ID": "E5701F3A-C8F2-4D90-9146-47B7D9285D90"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "ResultCode": "RUBRIC_SCORING_FAILED",
+            "IsSuccess": false,
+            "Description": "One or more rubric evaluations failed or did not produce verified scores."
+          },
+          "primaryKey": {
+            "ID": "02BF4A5C-6337-445A-AD68-134513E11AF9"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "ResultCode": "SCORE_JOB_PERSIST_FAILED",
+            "IsSuccess": false,
+            "Description": "A FormScoreJob record could not be persisted; prior Completed scores were left intact."
+          },
+          "primaryKey": {
+            "ID": "22336D3D-DDF8-45F2-95EA-4BB8E5045C12"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "fields": {
+      "Name": "Forms: Finalize TimePoll",
+      "Description": "Form-level OnFinalize lifecycle action — atomically locks the winning TimePoll slot (preventing double-finalization), creates a Calendar Event via Unified Calendar/Scheduling, and dispatches confirmation/invite emails to voters.",
+      "DriverClass": "Forms: Finalize TimePoll",
+      "Type": "Custom",
+      "CategoryID": "@lookup:MJ: Action Categories.Name=Forms",
+      "Status": "Active",
+      "IconClass": "fa-solid fa-calendar-check",
+      "IsIdempotent": true
+    },
+    "primaryKey": {
+      "ID": "9E42B6D1-5C18-4A0F-9D7E-8A3B1C4F6E21"
+    },
+    "relatedEntities": {
+      "MJ: Action Params": [
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "Name": "FormID",
+            "Type": "Input",
+            "ValueType": "Scalar",
+            "IsArray": false,
+            "IsRequired": true,
+            "Description": "The Form ID being finalized."
+          },
+          "primaryKey": {
+            "ID": "1F94A2E7-7E31-4B5A-82C1-0E8B3D7A5C12"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "Name": "WinningSlotID",
+            "Type": "Input",
+            "ValueType": "Scalar",
+            "IsArray": false,
+            "IsRequired": true,
+            "Description": "Selected candidate slot ID to lock as winner."
+          },
+          "primaryKey": {
+            "ID": "2B83C1D6-6D20-4A49-91B0-1D7A2C6F4B23"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "Name": "IdempotencyKey",
+            "Type": "Input",
+            "ValueType": "Scalar",
+            "IsArray": false,
+            "IsRequired": true,
+            "Description": "Caller-supplied idempotency token preventing duplicate finalization or duplicate invites."
+          },
+          "primaryKey": {
+            "ID": "3C72D0C5-5C19-4938-A0A9-2C691B5E3A34"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "Name": "EventTitle",
+            "Type": "Input",
+            "ValueType": "Scalar",
+            "IsArray": false,
+            "IsRequired": false,
+            "Description": "Calendar event title."
+          },
+          "primaryKey": {
+            "ID": "4D61E9B4-4B08-4827-B998-3B580A4D2945"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "Name": "StartUtc",
+            "Type": "Input",
+            "ValueType": "Scalar",
+            "IsArray": false,
+            "IsRequired": true,
+            "Description": "Winning slot start timestamp in UTC ISO-8601."
+          },
+          "primaryKey": {
+            "ID": "5E50F8A3-3A97-4716-C887-4A479F3C1856"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "Name": "EndUtc",
+            "Type": "Input",
+            "ValueType": "Scalar",
+            "IsArray": false,
+            "IsRequired": true,
+            "Description": "Winning slot end timestamp in UTC ISO-8601."
+          },
+          "primaryKey": {
+            "ID": "6F49A792-2986-4605-D776-59368E2B0767"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "Name": "OrganizerTimeZone",
+            "Type": "Input",
+            "ValueType": "Scalar",
+            "IsArray": false,
+            "IsRequired": false,
+            "Description": "IANA timezone of the poll organizer."
+          },
+          "primaryKey": {
+            "ID": "7A38B681-1875-4594-E665-68257D1AF678"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "Name": "AttendeeEmailsJSON",
+            "Type": "Input",
+            "ValueType": "Scalar",
+            "IsArray": false,
+            "IsRequired": false,
+            "Description": "JSON array of voter email addresses to invite."
+          },
+          "primaryKey": {
+            "ID": "8B27C570-0764-4483-F554-77146C09E589"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "Name": "AllowLockOnly",
+            "Type": "Input",
+            "ValueType": "Scalar",
+            "IsArray": false,
+            "IsRequired": false,
+            "Description": "When 'true', locks the winning slot without requiring external calendar or invite bridges."
+          },
+          "primaryKey": {
+            "ID": "9E38D681-1875-4594-E665-88257D1AF69A"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "Name": "FinalizeStatus",
+            "Type": "Output",
+            "ValueType": "Scalar",
+            "IsArray": false,
+            "IsRequired": false,
+            "Description": "Finalized or AlreadyFinalizedIdempotent."
+          },
+          "primaryKey": {
+            "ID": "9C16D46F-F653-4372-8443-86035BF8D49A"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "Name": "CalendarEventID",
+            "Type": "Output",
+            "ValueType": "Scalar",
+            "IsArray": false,
+            "IsRequired": false,
+            "Description": "Created Calendar Event ID."
+          },
+          "primaryKey": {
+            "ID": "AD05E35E-E542-4261-9332-95F24AE7C3AB"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "Name": "DispatchedInviteCount",
+            "Type": "Output",
+            "ValueType": "Scalar",
+            "IsArray": false,
+            "IsRequired": false,
+            "Description": "Number of voter confirmation/invite emails dispatched."
+          },
+          "primaryKey": {
+            "ID": "BE94F24D-D431-4150-A221-A4E139D6B2BC"
+          }
+        }
+      ],
+      "MJ: Action Authorizations": [
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "AuthorizationID": "@lookup:MJ: Authorizations.Name=Manage Form Defaults",
+            "Comments": "Allows authorized form organizers (subject to server-side Form.OwnerUserID / admin check inside FinalizeTimePollAction) to invoke Forms: Finalize TimePoll."
+          },
+          "primaryKey": {
+            "ID": "3C91F2E4-7B5A-4D83-9E12-6A4B8C9D0E1F"
+          }
+        }
+      ],
+      "MJ: Action Result Codes": [
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "ResultCode": "SUCCESS",
+            "IsSuccess": true,
+            "Description": "TimePoll finalized, winning slot locked, calendar event created, and invites dispatched."
+          },
+          "primaryKey": {
+            "ID": "C183A13C-C320-404F-B110-B3D028C5A1CD"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "ResultCode": "ALREADY_FINALIZED",
+            "IsSuccess": true,
+            "Description": "Idempotent retry matched prior finalization lock; zero duplicate invites sent."
+          },
+          "primaryKey": {
+            "ID": "D272B02B-B21F-4F3E-C00F-C2CF17B490DE"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "ResultCode": "MISSING_PARAMETERS",
+            "IsSuccess": false,
+            "Description": "Required finalize parameters were omitted."
+          },
+          "primaryKey": {
+            "ID": "E361C91A-A10E-4E2D-D9FE-D1BE06A38FEF"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "ResultCode": "INVALID_PARAMETERS",
+            "IsSuccess": false,
+            "Description": "AttendeeEmailsJSON was not valid JSON."
+          },
+          "primaryKey": {
+            "ID": "F450D809-90FD-4D1C-E8ED-E0AD95927EF0"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "ResultCode": "ALREADY_FINALIZED_CONFLICT",
+            "IsSuccess": false,
+            "Description": "Form was already finalized with a different idempotency key or winning slot."
+          },
+          "primaryKey": {
+            "ID": "0549E7F8-8FEC-4C0B-F7DC-FF9C84816DF1"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "ResultCode": "FINALIZE_IN_PROGRESS",
+            "IsSuccess": false,
+            "Description": "Another finalization request for this form is currently in progress."
+          },
+          "primaryKey": {
+            "ID": "165AF809-90FD-4D1C-A8ED-10AD95927EF2"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "ResultCode": "FINALIZE_DISPATCH_FAILED",
+            "IsSuccess": false,
+            "Description": "Calendar event or invite dispatch failed; lock marked Failed for safe retry."
+          },
+          "primaryKey": {
+            "ID": "276B091A-A10E-4E2D-B9FE-21BE06A38FF3"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "ResultCode": "DISPATCH_BRIDGES_UNCONFIGURED",
+            "IsSuccess": false,
+            "Description": "Neither calendar nor invite dispatch bridge is configured and AllowLockOnly was not enabled."
+          },
+          "primaryKey": {
+            "ID": "387C1A2B-B21F-4F3E-C00F-32CF17B49004"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "ResultCode": "UNAUTHORIZED_FINALIZE",
+            "IsSuccess": false,
+            "Description": "Caller is neither the form owner nor an administrator."
+          },
+          "primaryKey": {
+            "ID": "498D2B3C-C320-404F-D110-43D028C5A115"
           }
         }
       ]

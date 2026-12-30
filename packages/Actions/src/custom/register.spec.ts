@@ -13,6 +13,7 @@ const S3_ACTION_NAMES = [
   'Forms: Send Confirmation Email',
   'Forms: Create Followup Task',
   'Forms: Analyze Written Responses',
+  'Forms: Score Response With Rubrics',
 ] as const;
 
 const AUTHORING_ACTION_NAMES = [
@@ -54,8 +55,8 @@ function classChain(cls: unknown): string[] {
 }
 
 describe('action registration', () => {
-  it('LoadFormsActions reports all eight action classes', () => {
-    expect(LoadFormsActions()).toBe(8);
+  it('LoadFormsActions reports all ten action classes', () => {
+    expect(LoadFormsActions()).toBe(10);
   });
 
   it.each([...S3_ACTION_NAMES, ...AUTHORING_ACTION_NAMES])(

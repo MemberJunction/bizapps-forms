@@ -194,7 +194,19 @@
                   <option [value]="choice.value" [selected]="choice.value === settingValue(field)">{{ choice.label }}</option>
                 }
               </select>
-            } @else if (field.kind === 'multiline') {
+            } @else if (field.kind === 'boolean') {
+              <select
+                #setBoolSelect
+                class="mjf-select"
+                [id]="'qe-set-' + field.key"
+                [value]="settingValue(field)"
+                (change)="setSetting(field, setBoolSelect.value)"
+              >
+                <option value="" [selected]="settingValue(field) === ''">Default</option>
+                <option value="true" [selected]="settingValue(field) === 'true'">Yes</option>
+                <option value="false" [selected]="settingValue(field) === 'false'">No</option>
+              </select>
+            } @else if (field.kind === 'multiline' || field.kind === 'json') {
               <textarea
                 #setInput
                 class="mjf-textarea"

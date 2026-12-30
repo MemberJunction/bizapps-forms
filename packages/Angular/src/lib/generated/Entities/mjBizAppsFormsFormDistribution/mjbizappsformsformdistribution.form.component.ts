@@ -22,7 +22,8 @@ export class mjBizAppsFormsFormDistributionFormComponent extends BaseFormCompone
             { sectionKey: 'systemMetadata', sectionName: 'System Metadata', isExpanded: false },
             { sectionKey: 'mJBizAppsFormsFormUploads', sectionName: 'Form Uploads', isExpanded: false },
             { sectionKey: 'mJBizAppsFormsFormResponses', sectionName: 'Form Responses', isExpanded: false },
-            { sectionKey: 'mJBizAppsFormsFormDistributionRecipients', sectionName: 'Form Distribution Recipients', isExpanded: false }
+            { sectionKey: 'mJBizAppsFormsFormDistributionRecipients', sectionName: 'Form Distribution Recipients', isExpanded: false },
+            { sectionKey: 'mJBizAppsFormsFormRenderProofs', sectionName: 'Form Render Proofs', isExpanded: false }
         ]);
     }
 }

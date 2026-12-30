@@ -503,7 +503,7 @@ describe('Additional Forms Dashboard Widgets', () => {
 
     expect(provider.CapturedParams[0]).toMatchObject({
       EntityName: FORMS_ENTITY.FormResponse,
-      ExtraFilter: "Status = 'Complete'",
+      ExtraFilter: "Status = 'Complete' AND Origin = 'Human'",
       OrderBy: '__mj_CreatedAt DESC',
       MaxRows: 5,
       ResultType: 'simple',
@@ -583,7 +583,7 @@ describe('Additional Forms Dashboard Widgets', () => {
     await widget.loadContent();
 
     const responseQuery = provider.CapturedParams.find((p) => p.EntityName === FORMS_ENTITY.FormResponse);
-    expect(responseQuery?.ExtraFilter).toBe("FormID = 'f1'");
+    expect(responseQuery?.ExtraFilter).toBe("FormID = 'f1' AND Origin = 'Human'");
     expect(widget.Stats.totalResponses).toBe(3);
     expect(widget.FormOptions).toEqual([{ ID: 'f1', Name: 'Feedback' }]);
     expect(widget.HeaderBadgeText).toBe('60% complete');

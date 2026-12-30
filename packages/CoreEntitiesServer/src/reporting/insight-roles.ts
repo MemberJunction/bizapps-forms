@@ -69,6 +69,7 @@ export const QUESTION_INSIGHT_ROLE: Record<FormQuestionType, QuestionInsightRole
 
   // Charted as row x column cell counts, never as rendered answers.
   Matrix: 'composite',
+  TimePoll: 'composite',
 
   Statement: 'none',
 };

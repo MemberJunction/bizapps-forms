@@ -36,6 +36,7 @@
  * Pure — no I/O, no Node APIs (the widget bundle runs this in a browser).
  */
 import { isAnswerSupplied, type AnswerValue, type ValidationRule } from './conditional-rule';
+import { ContainsForbiddenTimePollOverlayKey } from '../time-poll/time-poll';
 import {
   coerceAnswerToNumber,
   isRequiredSatisfied,
@@ -236,6 +237,11 @@ export function validateAnswers(
     if (problem) {
       errors.push({ questionId: question.id, message: problem.message });
     } else if (input && isAnswerSupplied(value)) {
+      // Zero Partial autosave leak for TimePoll: ballots are NEVER persisted on draft/Partial
+      // saves (only on explicit Complete Submit), while forbidden overlay keys are rejected above.
+      if (mode === 'draft' && question.type === 'TimePoll') {
+        continue;
+      }
       visible.push({ question, input });
     }
   }
@@ -343,6 +349,13 @@ function validateDraft(
   value: AnswerValue,
   rule: ValidationRule | undefined,
 ): string | undefined {
+  if (question.type === 'TimePoll') {
+    const forbiddenHit = ContainsForbiddenTimePollOverlayKey(value);
+    if (forbiddenHit) {
+      return `Private calendar overlay field '${forbiddenHit}' cannot be saved in a TimePoll draft.`;
+    }
+    return undefined;
+  }
   const column = answerColumnFor(question.type);
   if (column === 'date') {
     const unstorable = validateAnswerFormat(question, value);

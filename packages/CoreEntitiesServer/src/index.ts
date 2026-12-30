@@ -32,6 +32,7 @@ import { FormDistributionEntityServer } from './magic-link/FormDistributionEntit
 import { FormEntityServer } from './entities/FormEntityServer.js';
 import { FormVersionEntityServer } from './entities/FormVersionEntityServer.js';
 import { FormQuestionEntityServer } from './entities/FormQuestionEntityServer.js';
+import { FormResponseEntityServer } from './entities/FormResponseEntityServer.js';
 
 /** The entity server subclasses this package registers — referenced so their decorators run. */
 const FORMS_ENTITY_SERVER_SUBCLASSES = [
@@ -39,6 +40,7 @@ const FORMS_ENTITY_SERVER_SUBCLASSES = [
   FormEntityServer,
   FormVersionEntityServer,
   FormQuestionEntityServer,
+  FormResponseEntityServer,
 ] as const;
 
 /**
@@ -85,10 +87,17 @@ export {
   type MintedLink,
   type PersistCredential,
 } from './magic-link/provision-runner.js';
-export { FormDistributionEntityServer, FormEntityServer, FormVersionEntityServer, FormQuestionEntityServer };
+export {
+  FormDistributionEntityServer,
+  FormEntityServer,
+  FormVersionEntityServer,
+  FormQuestionEntityServer,
+  FormResponseEntityServer,
+};
 export { FORM_ENTITY_NAME } from './entities/FormEntityServer.js';
 export { FORM_VERSION_ENTITY_NAME } from './entities/FormVersionEntityServer.js';
 export { FORM_QUESTION_ENTITY_NAME } from './entities/FormQuestionEntityServer.js';
+export { FORM_RESPONSE_ENTITY_NAME } from './entities/FormResponseEntityServer.js';
 export {
   formStatusViolations,
   needsPublishedVersionCheck,
@@ -418,3 +427,10 @@ export {
   type DistributionRight,
   type FormPermissionSource,
 } from './operations/form-authoring-authorization.js';
+
+export { buildConditionAnswers } from './automation/condition-answers.js';
+// Pillar 2 Research & Evaluation Suite server engines (Origin containment, Rubric scoring,
+// Cohort uniqueness, Live Split Tests & FormsSurfaceAdapter, Simulated Respondents & Calibration).
+export * from './research/index.js';
+// TimePoll ("Find a Time") & Generic Form-Level OnFinalize Lifecycle Server Engine.
+export * from './time-poll/form-time-poll-engine.js';

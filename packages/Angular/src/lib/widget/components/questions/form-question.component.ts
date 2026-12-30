@@ -34,12 +34,15 @@ import {
   doodlePen,
   isAnswerableQuestionType,
   missingMatrixRows,
+  NormalizeTimePollQuestionSettings,
   numericScalePoints,
   opinionScaleBounds,
+  ParseTimePollAnswerToBallot,
   ratingScaleMax,
   type AnswerValue,
   type PublishedFormQuestion,
   type PublishedFormQuestionOption,
+  type TimePollVoteChoice,
 } from '@mj-biz-apps/forms-entities/contracts';
 
 import { NgTemplateOutlet } from '@angular/common';
@@ -699,14 +702,42 @@ export class FormQuestionComponent {
     this.valueChange.emit(null);
   }
 
-  /**
-   * The pen this doodle question draws with, validated on the way out of the open settings blob.
-   *
-   * Parsed HERE rather than inside the pad so the pad receives a value it can always render:
-   * `Settings` is reachable by paste and by API, and `doodlePen` falls back key by key, so an
-   * unknown colour or a nonsense width becomes the default before it can reach a canvas.
-   */
+  /** The pen this doodle question draws with, validated on the way out of the open settings blob. */
   protected readonly pen = computed(() => doodlePen(this.question().settings));
+
+  // --- TimePoll ("Find a Time") --------------------------------------------
+
+  protected readonly timePollConfig = computed(() =>
+    this.question().type === 'TimePoll'
+      ? NormalizeTimePollQuestionSettings(this.question().settings as Record<string, unknown> | undefined)
+      : null,
+  );
+
+  protected readonly timePollVotes = computed<Record<string, TimePollVoteChoice>>(() => {
+    const parsed = ParseTimePollAnswerToBallot(this.value(), this.timePollConfig()?.OrganizerTimeZone ?? 'UTC');
+    return parsed?.Votes ?? {};
+  });
+
+  protected timePollChoiceOf(slotId: string): TimePollVoteChoice | '' {
+    return this.timePollVotes()[slotId] ?? '';
+  }
+
+  protected onTimePollVote(slotId: string, choice: TimePollVoteChoice): void {
+    const config = this.timePollConfig();
+    if (choice === 'IfNeeded' && config && !config.AllowIfNeeded) {
+      return;
+    }
+    const nextVotes: Record<string, TimePollVoteChoice> = { ...this.timePollVotes(), [slotId]: choice };
+    const resolvedTz =
+      (typeof Intl !== 'undefined' && Intl.DateTimeFormat().resolvedOptions().timeZone) ||
+      config?.OrganizerTimeZone ||
+      'UTC';
+    // Emit strictly timezone + slot votes; private calendar overlay data is never placed in answers.
+    this.valueChange.emit({
+      RespondentTimeZone: resolvedTz,
+      Votes: nextVotes,
+    } as unknown as AnswerValue);
+  }
 
   /** Read a string setting off the question, or '' when unset or the wrong type. */
   private settingText(key: string): string {

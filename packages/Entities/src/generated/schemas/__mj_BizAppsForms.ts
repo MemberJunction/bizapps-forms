@@ -1,10 +1,23 @@
 import { z } from "zod";
 
+/**
+ * Keep a regular ZodObject while deferring field construction. Memoize the
+ * shape because Zod can invoke its factory again on every .shape access.
+ */
+function deferredEntitySchema<Fields extends z.ZodRawShape>(build: () => ReturnType<typeof z.object<Fields>>) {
+  type Schema = ReturnType<typeof build>;
+  // Hosts without Zod 3's late.object keep ordinary eager construction.
+  const lazyCreate = (z.ZodObject as typeof z.ZodObject & { lazycreate?: (shape: () => Fields) => Schema }).lazycreate;
+  let fields: Fields | undefined;
+  return lazyCreate ? lazyCreate(() => fields ??= build().shape) : build();
+}
+
 
 /**
  * zod schema definition for the entity MJ_BizApps_Forms: Form Automation Events
  */
-export const mjBizAppsFormsFormAutomationEventSchema = z.object({
+export const mjBizAppsFormsFormAutomationEventSchema = /* @__PURE__ */ deferredEntitySchema(() => {
+  return z.object({
     ID: z.string().describe(`
         * * Field Name: ID
         * * Display Name: ID
@@ -97,6 +110,7 @@ export const mjBizAppsFormsFormAutomationEventSchema = z.object({
         * * SQL Data Type: int
         * * Default Value: 1
         * * Description: The response revision whose completion this event announces; an OnComplete event behind the response's current revision settles as stale without running`),
+  });
 });
 
 export type mjBizAppsFormsFormAutomationEventEntityType = z.infer<typeof mjBizAppsFormsFormAutomationEventSchema>;
@@ -104,7 +118,8 @@ export type mjBizAppsFormsFormAutomationEventEntityType = z.infer<typeof mjBizAp
 /**
  * zod schema definition for the entity MJ_BizApps_Forms: Form Automation Runs
  */
-export const mjBizAppsFormsFormAutomationRunSchema = z.object({
+export const mjBizAppsFormsFormAutomationRunSchema = /* @__PURE__ */ deferredEntitySchema(() => {
+  return z.object({
     ID: z.string().describe(`
         * * Field Name: ID
         * * Display Name: ID
@@ -199,6 +214,7 @@ export const mjBizAppsFormsFormAutomationRunSchema = z.object({
         * * Field Name: AIAgentRun
         * * Display Name: AI Agent Run
         * * SQL Data Type: nvarchar(255)`),
+  });
 });
 
 export type mjBizAppsFormsFormAutomationRunEntityType = z.infer<typeof mjBizAppsFormsFormAutomationRunSchema>;
@@ -206,7 +222,8 @@ export type mjBizAppsFormsFormAutomationRunEntityType = z.infer<typeof mjBizApps
 /**
  * zod schema definition for the entity MJ_BizApps_Forms: Form Automations
  */
-export const mjBizAppsFormsFormAutomationSchema = z.object({
+export const mjBizAppsFormsFormAutomationSchema = /* @__PURE__ */ deferredEntitySchema(() => {
+  return z.object({
     ID: z.string().describe(`
         * * Field Name: ID
         * * Display Name: ID
@@ -255,7 +272,7 @@ export const mjBizAppsFormsFormAutomationSchema = z.object({
         * * SQL Data Type: uniqueidentifier
         * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Entity Bindings (vwFormEntityBindings.ID)
         * * Description: The entity binding to execute; set only when TargetType is EntityBinding`),
-    Trigger: z.union([z.literal('OnComplete'), z.literal('OnCompleteOrPartial'), z.literal('OnPartial')]).describe(`
+    Trigger: z.union([z.literal('OnComplete'), z.literal('OnCompleteOrPartial'), z.literal('OnFinalize'), z.literal('OnPartial')]).describe(`
         * * Field Name: Trigger
         * * Display Name: Trigger
         * * SQL Data Type: nvarchar(30)
@@ -264,6 +281,7 @@ export const mjBizAppsFormsFormAutomationSchema = z.object({
     * * Possible Values 
     *   * OnComplete
     *   * OnCompleteOrPartial
+    *   * OnFinalize
     *   * OnPartial
         * * Description: Which save fires this automation: a completed submission, a partial autosave, or both`),
     ExecutionMode: z.union([z.literal('Async'), z.literal('Sync')]).describe(`
@@ -335,6 +353,7 @@ export const mjBizAppsFormsFormAutomationSchema = z.object({
         * * Field Name: Binding
         * * Display Name: Binding Name
         * * SQL Data Type: nvarchar(255)`),
+  });
 });
 
 export type mjBizAppsFormsFormAutomationEntityType = z.infer<typeof mjBizAppsFormsFormAutomationSchema>;
@@ -342,7 +361,8 @@ export type mjBizAppsFormsFormAutomationEntityType = z.infer<typeof mjBizAppsFor
 /**
  * zod schema definition for the entity MJ_BizApps_Forms: Form Categories
  */
-export const mjBizAppsFormsFormCategorySchema = z.object({
+export const mjBizAppsFormsFormCategorySchema = /* @__PURE__ */ deferredEntitySchema(() => {
+  return z.object({
     ID: z.string().describe(`
         * * Field Name: ID
         * * Display Name: ID
@@ -414,14 +434,166 @@ export const mjBizAppsFormsFormCategorySchema = z.object({
         * * Field Name: ParentIDChildCount
         * * Display Name: Child Count
         * * SQL Data Type: int`),
+  });
 });
 
 export type mjBizAppsFormsFormCategoryEntityType = z.infer<typeof mjBizAppsFormsFormCategorySchema>;
 
 /**
+ * zod schema definition for the entity MJ_BizApps_Forms: Form Cohort Batches
+ */
+export const mjBizAppsFormsFormCohortBatchSchema = /* @__PURE__ */ deferredEntitySchema(() => {
+  return z.object({
+    ID: z.string().describe(`
+        * * Field Name: ID
+        * * Display Name: ID
+        * * SQL Data Type: uniqueidentifier
+        * * Default Value: newsequentialid()`),
+    FormID: z.string().describe(`
+        * * Field Name: FormID
+        * * Display Name: Form ID
+        * * SQL Data Type: uniqueidentifier
+        * * Related Entity/Foreign Key: MJ_BizApps_Forms: Forms (vwForms.ID)`),
+    FormRubricID: z.string().describe(`
+        * * Field Name: FormRubricID
+        * * Display Name: Form Rubric ID
+        * * SQL Data Type: uniqueidentifier
+        * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Rubrics (vwFormRubrics.ID)`),
+    OriginPartition: z.union([z.literal('Human'), z.literal('Simulated')]).describe(`
+        * * Field Name: OriginPartition
+        * * Display Name: Origin Partition
+        * * SQL Data Type: nvarchar(20)
+        * * Default Value: Human
+    * * Value List Type: List
+    * * Possible Values 
+    *   * Human
+    *   * Simulated`),
+    Status: z.union([z.literal('Completed'), z.literal('Failed'), z.literal('Pending'), z.literal('Running')]).describe(`
+        * * Field Name: Status
+        * * Display Name: Status
+        * * SQL Data Type: nvarchar(30)
+        * * Default Value: Pending
+    * * Value List Type: List
+    * * Possible Values 
+    *   * Completed
+    *   * Failed
+    *   * Pending
+    *   * Running`),
+    MemberCount: z.number().describe(`
+        * * Field Name: MemberCount
+        * * Display Name: Member Count
+        * * SQL Data Type: int
+        * * Default Value: 0`),
+    PairwiseComparisonsRun: z.number().describe(`
+        * * Field Name: PairwiseComparisonsRun
+        * * Display Name: Pairwise Comparisons Run
+        * * SQL Data Type: int
+        * * Default Value: 0`),
+    CacheHits: z.number().describe(`
+        * * Field Name: CacheHits
+        * * Display Name: Cache Hits
+        * * SQL Data Type: int
+        * * Default Value: 0`),
+    SummaryJSON: z.string().nullable().describe(`
+        * * Field Name: SummaryJSON
+        * * Display Name: Summary JSON
+        * * SQL Data Type: nvarchar(MAX)`),
+    CompletedAt: z.date().nullable().describe(`
+        * * Field Name: CompletedAt
+        * * Display Name: Completed At
+        * * SQL Data Type: datetimeoffset`),
+    __mj_CreatedAt: z.date().describe(`
+        * * Field Name: __mj_CreatedAt
+        * * Display Name: Created At
+        * * SQL Data Type: datetimeoffset
+        * * Default Value: getutcdate()`),
+    __mj_UpdatedAt: z.date().describe(`
+        * * Field Name: __mj_UpdatedAt
+        * * Display Name: Updated At
+        * * SQL Data Type: datetimeoffset
+        * * Default Value: getutcdate()`),
+    Form: z.string().nullable().describe(`
+        * * Field Name: Form
+        * * Display Name: Form
+        * * SQL Data Type: nvarchar(255)`),
+    FormRubric: z.string().nullable().describe(`
+        * * Field Name: FormRubric
+        * * Display Name: Form Rubric
+        * * SQL Data Type: nvarchar(200)`),
+  });
+});
+
+export type mjBizAppsFormsFormCohortBatchEntityType = z.infer<typeof mjBizAppsFormsFormCohortBatchSchema>;
+
+/**
+ * zod schema definition for the entity MJ_BizApps_Forms: Form Cohort Members
+ */
+export const mjBizAppsFormsFormCohortMemberSchema = /* @__PURE__ */ deferredEntitySchema(() => {
+  return z.object({
+    ID: z.string().describe(`
+        * * Field Name: ID
+        * * Display Name: ID
+        * * SQL Data Type: uniqueidentifier
+        * * Default Value: newsequentialid()`),
+    FormCohortBatchID: z.string().describe(`
+        * * Field Name: FormCohortBatchID
+        * * Display Name: Form Cohort Batch
+        * * SQL Data Type: uniqueidentifier
+        * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Cohort Batches (vwFormCohortBatches.ID)`),
+    FormResponseID: z.string().describe(`
+        * * Field Name: FormResponseID
+        * * Display Name: Form Response ID
+        * * SQL Data Type: uniqueidentifier
+        * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Responses (vwFormResponses.ID)`),
+    Origin: z.union([z.literal('Human'), z.literal('Simulated')]).describe(`
+        * * Field Name: Origin
+        * * Display Name: Origin
+        * * SQL Data Type: nvarchar(20)
+        * * Default Value: Human
+    * * Value List Type: List
+    * * Possible Values 
+    *   * Human
+    *   * Simulated`),
+    NormalizedContentHash: z.string().describe(`
+        * * Field Name: NormalizedContentHash
+        * * Display Name: Normalized Content Hash
+        * * SQL Data Type: nvarchar(64)`),
+    UniquenessScore: z.number().nullable().describe(`
+        * * Field Name: UniquenessScore
+        * * Display Name: Uniqueness Score
+        * * SQL Data Type: decimal(10, 4)`),
+    RankOrder: z.number().nullable().describe(`
+        * * Field Name: RankOrder
+        * * Display Name: Rank Order
+        * * SQL Data Type: int`),
+    NeighborSummaryJSON: z.string().nullable().describe(`
+        * * Field Name: NeighborSummaryJSON
+        * * Display Name: Neighbor Summary
+        * * SQL Data Type: nvarchar(MAX)`),
+    __mj_CreatedAt: z.date().describe(`
+        * * Field Name: __mj_CreatedAt
+        * * Display Name: Created At
+        * * SQL Data Type: datetimeoffset
+        * * Default Value: getutcdate()`),
+    __mj_UpdatedAt: z.date().describe(`
+        * * Field Name: __mj_UpdatedAt
+        * * Display Name: Updated At
+        * * SQL Data Type: datetimeoffset
+        * * Default Value: getutcdate()`),
+    FormResponse: z.string().nullable().describe(`
+        * * Field Name: FormResponse
+        * * Display Name: Form Response
+        * * SQL Data Type: nvarchar(255)`),
+  });
+});
+
+export type mjBizAppsFormsFormCohortMemberEntityType = z.infer<typeof mjBizAppsFormsFormCohortMemberSchema>;
+
+/**
  * zod schema definition for the entity MJ_BizApps_Forms: Form Distribution Recipients
  */
-export const mjBizAppsFormsFormDistributionRecipientSchema = z.object({
+export const mjBizAppsFormsFormDistributionRecipientSchema = /* @__PURE__ */ deferredEntitySchema(() => {
+  return z.object({
     ID: z.string().describe(`
         * * Field Name: ID
         * * Display Name: ID
@@ -545,6 +717,7 @@ export const mjBizAppsFormsFormDistributionRecipientSchema = z.object({
         * * Field Name: Person
         * * Display Name: Person
         * * SQL Data Type: nvarchar(250)`),
+  });
 });
 
 export type mjBizAppsFormsFormDistributionRecipientEntityType = z.infer<typeof mjBizAppsFormsFormDistributionRecipientSchema>;
@@ -552,7 +725,8 @@ export type mjBizAppsFormsFormDistributionRecipientEntityType = z.infer<typeof m
 /**
  * zod schema definition for the entity MJ_BizApps_Forms: Form Distributions
  */
-export const mjBizAppsFormsFormDistributionSchema = z.object({
+export const mjBizAppsFormsFormDistributionSchema = /* @__PURE__ */ deferredEntitySchema(() => {
+  return z.object({
     ID: z.string().describe(`
         * * Field Name: ID
         * * Display Name: ID
@@ -675,6 +849,7 @@ export const mjBizAppsFormsFormDistributionSchema = z.object({
         * * Field Name: Form
         * * Display Name: Form Name
         * * SQL Data Type: nvarchar(255)`),
+  });
 });
 
 export type mjBizAppsFormsFormDistributionEntityType = z.infer<typeof mjBizAppsFormsFormDistributionSchema>;
@@ -682,7 +857,8 @@ export type mjBizAppsFormsFormDistributionEntityType = z.infer<typeof mjBizAppsF
 /**
  * zod schema definition for the entity MJ_BizApps_Forms: Form Entity Binding Records
  */
-export const mjBizAppsFormsFormEntityBindingRecordSchema = z.object({
+export const mjBizAppsFormsFormEntityBindingRecordSchema = /* @__PURE__ */ deferredEntitySchema(() => {
+  return z.object({
     ID: z.string().describe(`
         * * Field Name: ID
         * * Display Name: ID
@@ -734,10 +910,15 @@ export const mjBizAppsFormsFormEntityBindingRecordSchema = z.object({
         * * Display Name: Updated At
         * * SQL Data Type: datetimeoffset
         * * Default Value: getutcdate()`),
+    TargetRecordUUID: z.string().nullable().describe(`
+        * * Field Name: TargetRecordUUID
+        * * Display Name: Target Record UUID
+        * * SQL Data Type: uniqueidentifier`),
     Binding: z.string().nullable().describe(`
         * * Field Name: Binding
         * * Display Name: Binding
         * * SQL Data Type: nvarchar(255)`),
+  });
 });
 
 export type mjBizAppsFormsFormEntityBindingRecordEntityType = z.infer<typeof mjBizAppsFormsFormEntityBindingRecordSchema>;
@@ -745,7 +926,8 @@ export type mjBizAppsFormsFormEntityBindingRecordEntityType = z.infer<typeof mjB
 /**
  * zod schema definition for the entity MJ_BizApps_Forms: Form Entity Bindings
  */
-export const mjBizAppsFormsFormEntityBindingSchema = z.object({
+export const mjBizAppsFormsFormEntityBindingSchema = /* @__PURE__ */ deferredEntitySchema(() => {
+  return z.object({
     ID: z.string().describe(`
         * * Field Name: ID
         * * Display Name: ID
@@ -820,14 +1002,265 @@ export const mjBizAppsFormsFormEntityBindingSchema = z.object({
         * * Field Name: TargetEntity
         * * Display Name: Target Entity
         * * SQL Data Type: nvarchar(255)`),
+  });
 });
 
 export type mjBizAppsFormsFormEntityBindingEntityType = z.infer<typeof mjBizAppsFormsFormEntityBindingSchema>;
 
 /**
+ * zod schema definition for the entity MJ_BizApps_Forms: Form Experiments
+ */
+export const mjBizAppsFormsFormExperimentSchema = /* @__PURE__ */ deferredEntitySchema(() => {
+  return z.object({
+    ID: z.string().describe(`
+        * * Field Name: ID
+        * * Display Name: ID
+        * * SQL Data Type: uniqueidentifier
+        * * Default Value: newsequentialid()`),
+    FormID: z.string().describe(`
+        * * Field Name: FormID
+        * * Display Name: Form
+        * * SQL Data Type: uniqueidentifier
+        * * Related Entity/Foreign Key: MJ_BizApps_Forms: Forms (vwForms.ID)`),
+    FormVersionID: z.string().nullable().describe(`
+        * * Field Name: FormVersionID
+        * * Display Name: Form Version
+        * * SQL Data Type: uniqueidentifier
+        * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Versions (vwFormVersions.ID)`),
+    SplitTestID: z.string().describe(`
+        * * Field Name: SplitTestID
+        * * Display Name: Split Test
+        * * SQL Data Type: uniqueidentifier`),
+    Name: z.string().describe(`
+        * * Field Name: Name
+        * * Display Name: Name
+        * * SQL Data Type: nvarchar(200)`),
+    Status: z.union([z.literal('Active'), z.literal('Archived'), z.literal('Completed'), z.literal('Draft'), z.literal('Paused')]).describe(`
+        * * Field Name: Status
+        * * Display Name: Status
+        * * SQL Data Type: nvarchar(30)
+        * * Default Value: Draft
+    * * Value List Type: List
+    * * Possible Values 
+    *   * Active
+    *   * Archived
+    *   * Completed
+    *   * Draft
+    *   * Paused`),
+    ArmOverridesJSON: z.string().nullable().describe(`
+        * * Field Name: ArmOverridesJSON
+        * * Display Name: Arm Overrides
+        * * SQL Data Type: nvarchar(MAX)`),
+    GoalConfigJSON: z.string().nullable().describe(`
+        * * Field Name: GoalConfigJSON
+        * * Display Name: Goal Configuration
+        * * SQL Data Type: nvarchar(MAX)`),
+    StartedAt: z.date().nullable().describe(`
+        * * Field Name: StartedAt
+        * * Display Name: Started At
+        * * SQL Data Type: datetimeoffset`),
+    EndedAt: z.date().nullable().describe(`
+        * * Field Name: EndedAt
+        * * Display Name: Ended At
+        * * SQL Data Type: datetimeoffset`),
+    __mj_CreatedAt: z.date().describe(`
+        * * Field Name: __mj_CreatedAt
+        * * Display Name: Created At
+        * * SQL Data Type: datetimeoffset
+        * * Default Value: getutcdate()`),
+    __mj_UpdatedAt: z.date().describe(`
+        * * Field Name: __mj_UpdatedAt
+        * * Display Name: Updated At
+        * * SQL Data Type: datetimeoffset
+        * * Default Value: getutcdate()`),
+    Form: z.string().nullable().describe(`
+        * * Field Name: Form
+        * * Display Name: Form Name
+        * * SQL Data Type: nvarchar(255)`),
+  });
+});
+
+export type mjBizAppsFormsFormExperimentEntityType = z.infer<typeof mjBizAppsFormsFormExperimentSchema>;
+
+/**
+ * zod schema definition for the entity MJ_BizApps_Forms: Form Finalize Runs
+ */
+export const mjBizAppsFormsFormFinalizeRunSchema = /* @__PURE__ */ deferredEntitySchema(() => {
+  return z.object({
+    ID: z.string().describe(`
+        * * Field Name: ID
+        * * Display Name: ID
+        * * SQL Data Type: uniqueidentifier
+        * * Default Value: newsequentialid()`),
+    FormID: z.string().describe(`
+        * * Field Name: FormID
+        * * Display Name: Form ID
+        * * SQL Data Type: uniqueidentifier
+        * * Related Entity/Foreign Key: MJ_BizApps_Forms: Forms (vwForms.ID)`),
+    IdempotencyKey: z.string().describe(`
+        * * Field Name: IdempotencyKey
+        * * Display Name: Idempotency Key
+        * * SQL Data Type: nvarchar(200)`),
+    WinningSlotID: z.string().nullable().describe(`
+        * * Field Name: WinningSlotID
+        * * Display Name: Winning Slot ID
+        * * SQL Data Type: nvarchar(120)`),
+    Status: z.union([z.literal('Failed'), z.literal('Finalized'), z.literal('InProgress')]).describe(`
+        * * Field Name: Status
+        * * Display Name: Status
+        * * SQL Data Type: nvarchar(30)
+        * * Default Value: Finalized
+    * * Value List Type: List
+    * * Possible Values 
+    *   * Failed
+    *   * Finalized
+    *   * InProgress`),
+    CalendarEventID: z.string().nullable().describe(`
+        * * Field Name: CalendarEventID
+        * * Display Name: Calendar Event ID
+        * * SQL Data Type: nvarchar(200)`),
+    DispatchedInviteCount: z.number().describe(`
+        * * Field Name: DispatchedInviteCount
+        * * Display Name: Dispatched Invite Count
+        * * SQL Data Type: int
+        * * Default Value: 0`),
+    FinalizedByUserID: z.string().nullable().describe(`
+        * * Field Name: FinalizedByUserID
+        * * Display Name: Finalized By User
+        * * SQL Data Type: uniqueidentifier`),
+    FinalizedAt: z.date().describe(`
+        * * Field Name: FinalizedAt
+        * * Display Name: Finalized At
+        * * SQL Data Type: datetimeoffset
+        * * Default Value: getutcdate()`),
+    PayloadJSON: z.string().nullable().describe(`
+        * * Field Name: PayloadJSON
+        * * Display Name: Payload JSON
+        * * SQL Data Type: nvarchar(MAX)`),
+    __mj_CreatedAt: z.date().describe(`
+        * * Field Name: __mj_CreatedAt
+        * * Display Name: Created At
+        * * SQL Data Type: datetimeoffset
+        * * Default Value: getutcdate()`),
+    __mj_UpdatedAt: z.date().describe(`
+        * * Field Name: __mj_UpdatedAt
+        * * Display Name: Updated At
+        * * SQL Data Type: datetimeoffset
+        * * Default Value: getutcdate()`),
+    Form: z.string().nullable().describe(`
+        * * Field Name: Form
+        * * Display Name: Form
+        * * SQL Data Type: nvarchar(255)`),
+  });
+});
+
+export type mjBizAppsFormsFormFinalizeRunEntityType = z.infer<typeof mjBizAppsFormsFormFinalizeRunSchema>;
+
+/**
+ * zod schema definition for the entity MJ_BizApps_Forms: Form Interviews
+ */
+export const mjBizAppsFormsFormInterviewSchema = /* @__PURE__ */ deferredEntitySchema(() => {
+  return z.object({
+    ID: z.string().describe(`
+        * * Field Name: ID
+        * * Display Name: ID
+        * * SQL Data Type: uniqueidentifier
+        * * Default Value: newsequentialid()`),
+    FormStudyID: z.string().describe(`
+        * * Field Name: FormStudyID
+        * * Display Name: Form Study
+        * * SQL Data Type: uniqueidentifier
+        * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Studies (vwFormStudies.ID)`),
+    FormStudyParticipantID: z.string().describe(`
+        * * Field Name: FormStudyParticipantID
+        * * Display Name: Form Study Participant
+        * * SQL Data Type: uniqueidentifier
+        * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Study Participants (vwFormStudyParticipants.ID)`),
+    FormStudyArmID: z.string().describe(`
+        * * Field Name: FormStudyArmID
+        * * Display Name: Form Study Arm
+        * * SQL Data Type: uniqueidentifier
+        * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Study Arms (vwFormStudyArms.ID)`),
+    ModelKey: z.string().describe(`
+        * * Field Name: ModelKey
+        * * Display Name: Model Key
+        * * SQL Data Type: nvarchar(120)`),
+    ExecutionGeneration: z.number().describe(`
+        * * Field Name: ExecutionGeneration
+        * * Display Name: Execution Generation
+        * * SQL Data Type: int
+        * * Default Value: 1`),
+    Status: z.union([z.literal('Completed'), z.literal('Failed'), z.literal('NeedsReview'), z.literal('Pending'), z.literal('Running')]).describe(`
+        * * Field Name: Status
+        * * Display Name: Status
+        * * SQL Data Type: nvarchar(30)
+        * * Default Value: Pending
+    * * Value List Type: List
+    * * Possible Values 
+    *   * Completed
+    *   * Failed
+    *   * NeedsReview
+    *   * Pending
+    *   * Running`),
+    SimulatedResponseID: z.string().nullable().describe(`
+        * * Field Name: SimulatedResponseID
+        * * Display Name: Simulated Response
+        * * SQL Data Type: uniqueidentifier
+        * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Responses (vwFormResponses.ID)`),
+    TranscriptJSON: z.string().nullable().describe(`
+        * * Field Name: TranscriptJSON
+        * * Display Name: Transcript JSON
+        * * SQL Data Type: nvarchar(MAX)`),
+    ExtractionJSON: z.string().nullable().describe(`
+        * * Field Name: ExtractionJSON
+        * * Display Name: Extraction JSON
+        * * SQL Data Type: nvarchar(MAX)`),
+    CostUSD: z.number().describe(`
+        * * Field Name: CostUSD
+        * * Display Name: Cost (USD)
+        * * SQL Data Type: decimal(10, 6)
+        * * Default Value: 0`),
+    TokenCount: z.number().describe(`
+        * * Field Name: TokenCount
+        * * Display Name: Token Count
+        * * SQL Data Type: int
+        * * Default Value: 0`),
+    StartedAt: z.date().nullable().describe(`
+        * * Field Name: StartedAt
+        * * Display Name: Started At
+        * * SQL Data Type: datetimeoffset`),
+    CompletedAt: z.date().nullable().describe(`
+        * * Field Name: CompletedAt
+        * * Display Name: Completed At
+        * * SQL Data Type: datetimeoffset`),
+    __mj_CreatedAt: z.date().describe(`
+        * * Field Name: __mj_CreatedAt
+        * * Display Name: Created At
+        * * SQL Data Type: datetimeoffset
+        * * Default Value: getutcdate()`),
+    __mj_UpdatedAt: z.date().describe(`
+        * * Field Name: __mj_UpdatedAt
+        * * Display Name: Updated At
+        * * SQL Data Type: datetimeoffset
+        * * Default Value: getutcdate()`),
+    FormStudy: z.string().nullable().describe(`
+        * * Field Name: FormStudy
+        * * Display Name: Form Study Name
+        * * SQL Data Type: nvarchar(200)`),
+    SimulatedResponse: z.string().nullable().describe(`
+        * * Field Name: SimulatedResponse
+        * * Display Name: Simulated Response Name
+        * * SQL Data Type: nvarchar(255)`),
+  });
+});
+
+export type mjBizAppsFormsFormInterviewEntityType = z.infer<typeof mjBizAppsFormsFormInterviewSchema>;
+
+/**
  * zod schema definition for the entity MJ_BizApps_Forms: Form Pages
  */
-export const mjBizAppsFormsFormPageSchema = z.object({
+export const mjBizAppsFormsFormPageSchema = /* @__PURE__ */ deferredEntitySchema(() => {
+  return z.object({
     ID: z.string().describe(`
         * * Field Name: ID
         * * Display Name: ID
@@ -879,6 +1312,7 @@ export const mjBizAppsFormsFormPageSchema = z.object({
         * * Field Name: Form
         * * Display Name: Form
         * * SQL Data Type: nvarchar(255)`),
+  });
 });
 
 export type mjBizAppsFormsFormPageEntityType = z.infer<typeof mjBizAppsFormsFormPageSchema>;
@@ -886,7 +1320,8 @@ export type mjBizAppsFormsFormPageEntityType = z.infer<typeof mjBizAppsFormsForm
 /**
  * zod schema definition for the entity MJ_BizApps_Forms: Form Question Options
  */
-export const mjBizAppsFormsFormQuestionOptionSchema = z.object({
+export const mjBizAppsFormsFormQuestionOptionSchema = /* @__PURE__ */ deferredEntitySchema(() => {
+  return z.object({
     ID: z.string().describe(`
         * * Field Name: ID
         * * Display Name: ID
@@ -943,6 +1378,7 @@ export const mjBizAppsFormsFormQuestionOptionSchema = z.object({
     *   * Column
     *   * Row
         * * Description: Matrix only: whether this option is a Row or a Column of the grid. NULL for every other question type, and read as Row if left NULL on a Matrix`),
+  });
 });
 
 export type mjBizAppsFormsFormQuestionOptionEntityType = z.infer<typeof mjBizAppsFormsFormQuestionOptionSchema>;
@@ -950,7 +1386,8 @@ export type mjBizAppsFormsFormQuestionOptionEntityType = z.infer<typeof mjBizApp
 /**
  * zod schema definition for the entity MJ_BizApps_Forms: Form Questions
  */
-export const mjBizAppsFormsFormQuestionSchema = z.object({
+export const mjBizAppsFormsFormQuestionSchema = /* @__PURE__ */ deferredEntitySchema(() => {
+  return z.object({
     ID: z.string().describe(`
         * * Field Name: ID
         * * Display Name: ID
@@ -966,7 +1403,7 @@ export const mjBizAppsFormsFormQuestionSchema = z.object({
         * * Display Name: Page ID
         * * SQL Data Type: uniqueidentifier
         * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Pages (vwFormPages.ID)`),
-    QuestionType: z.union([z.literal('Address'), z.literal('Checkbox'), z.literal('ContactInfo'), z.literal('Date'), z.literal('Doodle'), z.literal('Dropdown'), z.literal('Email'), z.literal('FileUpload'), z.literal('Legal'), z.literal('LongText'), z.literal('Matrix'), z.literal('MultiChoice'), z.literal('NPS'), z.literal('Number'), z.literal('OpinionScale'), z.literal('Phone'), z.literal('PictureChoice'), z.literal('Ranking'), z.literal('Rating'), z.literal('ShortText'), z.literal('SingleChoice'), z.literal('Statement'), z.literal('Time'), z.literal('Website'), z.literal('YesNo')]).describe(`
+    QuestionType: z.union([z.literal('Address'), z.literal('Checkbox'), z.literal('ContactInfo'), z.literal('Date'), z.literal('Doodle'), z.literal('Dropdown'), z.literal('Email'), z.literal('FileUpload'), z.literal('Legal'), z.literal('LongText'), z.literal('Matrix'), z.literal('MultiChoice'), z.literal('NPS'), z.literal('Number'), z.literal('OpinionScale'), z.literal('Phone'), z.literal('PictureChoice'), z.literal('Ranking'), z.literal('Rating'), z.literal('ShortText'), z.literal('SingleChoice'), z.literal('Statement'), z.literal('Time'), z.literal('TimePoll'), z.literal('Website'), z.literal('YesNo')]).describe(`
         * * Field Name: QuestionType
         * * Display Name: Question Type
         * * SQL Data Type: nvarchar(50)
@@ -995,6 +1432,7 @@ export const mjBizAppsFormsFormQuestionSchema = z.object({
     *   * SingleChoice
     *   * Statement
     *   * Time
+    *   * TimePoll
     *   * Website
     *   * YesNo
         * * Description: Question input type (ShortText, Email, SingleChoice, Rating, NPS, FileUpload, Statement, etc.)`),
@@ -1058,14 +1496,118 @@ export const mjBizAppsFormsFormQuestionSchema = z.object({
         * * Field Name: Page
         * * Display Name: Page
         * * SQL Data Type: nvarchar(255)`),
+  });
 });
 
 export type mjBizAppsFormsFormQuestionEntityType = z.infer<typeof mjBizAppsFormsFormQuestionSchema>;
 
 /**
+ * zod schema definition for the entity MJ_BizApps_Forms: Form Render Proofs
+ */
+export const mjBizAppsFormsFormRenderProofSchema = /* @__PURE__ */ deferredEntitySchema(() => {
+  return z.object({
+    ID: z.string().describe(`
+        * * Field Name: ID
+        * * Display Name: ID
+        * * SQL Data Type: uniqueidentifier
+        * * Default Value: newsequentialid()`),
+    FormExperimentID: z.string().describe(`
+        * * Field Name: FormExperimentID
+        * * Display Name: Form Experiment ID
+        * * SQL Data Type: uniqueidentifier
+        * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Experiments (vwFormExperiments.ID)`),
+    FormID: z.string().describe(`
+        * * Field Name: FormID
+        * * Display Name: Form ID
+        * * SQL Data Type: uniqueidentifier
+        * * Related Entity/Foreign Key: MJ_BizApps_Forms: Forms (vwForms.ID)`),
+    FormVersionID: z.string().describe(`
+        * * Field Name: FormVersionID
+        * * Display Name: Form Version ID
+        * * SQL Data Type: uniqueidentifier
+        * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Versions (vwFormVersions.ID)`),
+    FormDistributionID: z.string().nullable().describe(`
+        * * Field Name: FormDistributionID
+        * * Display Name: Form Distribution ID
+        * * SQL Data Type: uniqueidentifier
+        * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Distributions (vwFormDistributions.ID)`),
+    SplitTestAssignmentID: z.string().describe(`
+        * * Field Name: SplitTestAssignmentID
+        * * Display Name: Split Test Assignment ID
+        * * SQL Data Type: uniqueidentifier`),
+    SplitTestVariantID: z.string().describe(`
+        * * Field Name: SplitTestVariantID
+        * * Display Name: Split Test Variant ID
+        * * SQL Data Type: uniqueidentifier`),
+    RespondentSubjectKey: z.string().describe(`
+        * * Field Name: RespondentSubjectKey
+        * * Display Name: Respondent Subject Key
+        * * SQL Data Type: nvarchar(200)`),
+    ArmContentHash: z.string().describe(`
+        * * Field Name: ArmContentHash
+        * * Display Name: Arm Content Hash
+        * * SQL Data Type: nvarchar(64)`),
+    ArmOverrideJSON: z.string().nullable().describe(`
+        * * Field Name: ArmOverrideJSON
+        * * Display Name: Arm Override JSON
+        * * SQL Data Type: nvarchar(MAX)`),
+    ProofTokenHash: z.string().describe(`
+        * * Field Name: ProofTokenHash
+        * * Display Name: Proof Token Hash
+        * * SQL Data Type: nvarchar(64)`),
+    ExposedAt: z.date().nullable().describe(`
+        * * Field Name: ExposedAt
+        * * Display Name: Exposed At
+        * * SQL Data Type: datetimeoffset`),
+    ClaimedAt: z.date().nullable().describe(`
+        * * Field Name: ClaimedAt
+        * * Display Name: Claimed At
+        * * SQL Data Type: datetimeoffset`),
+    ExpiresAt: z.date().describe(`
+        * * Field Name: ExpiresAt
+        * * Display Name: Expires At
+        * * SQL Data Type: datetimeoffset`),
+    FormResponseID: z.string().nullable().describe(`
+        * * Field Name: FormResponseID
+        * * Display Name: Form Response ID
+        * * SQL Data Type: uniqueidentifier
+        * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Responses (vwFormResponses.ID)`),
+    __mj_CreatedAt: z.date().describe(`
+        * * Field Name: __mj_CreatedAt
+        * * Display Name: Created At
+        * * SQL Data Type: datetimeoffset
+        * * Default Value: getutcdate()`),
+    __mj_UpdatedAt: z.date().describe(`
+        * * Field Name: __mj_UpdatedAt
+        * * Display Name: Updated At
+        * * SQL Data Type: datetimeoffset
+        * * Default Value: getutcdate()`),
+    FormExperiment: z.string().nullable().describe(`
+        * * Field Name: FormExperiment
+        * * Display Name: Form Experiment
+        * * SQL Data Type: nvarchar(200)`),
+    Form: z.string().nullable().describe(`
+        * * Field Name: Form
+        * * Display Name: Form
+        * * SQL Data Type: nvarchar(255)`),
+    FormDistribution: z.string().nullable().describe(`
+        * * Field Name: FormDistribution
+        * * Display Name: Form Distribution
+        * * SQL Data Type: nvarchar(255)`),
+    FormResponse: z.string().nullable().describe(`
+        * * Field Name: FormResponse
+        * * Display Name: Form Response
+        * * SQL Data Type: nvarchar(255)`),
+  });
+});
+
+export type mjBizAppsFormsFormRenderProofEntityType = z.infer<typeof mjBizAppsFormsFormRenderProofSchema>;
+
+/**
  * zod schema definition for the entity MJ_BizApps_Forms: Form Response Answers
  */
-export const mjBizAppsFormsFormResponseAnswerSchema = z.object({
+export const mjBizAppsFormsFormResponseAnswerSchema = /* @__PURE__ */ deferredEntitySchema(() => {
+  return z.object({
     ID: z.string().describe(`
         * * Field Name: ID
         * * Display Name: ID
@@ -1135,6 +1677,7 @@ export const mjBizAppsFormsFormResponseAnswerSchema = z.object({
         * * Field Name: File
         * * Display Name: File
         * * SQL Data Type: nvarchar(500)`),
+  });
 });
 
 export type mjBizAppsFormsFormResponseAnswerEntityType = z.infer<typeof mjBizAppsFormsFormResponseAnswerSchema>;
@@ -1142,7 +1685,8 @@ export type mjBizAppsFormsFormResponseAnswerEntityType = z.infer<typeof mjBizApp
 /**
  * zod schema definition for the entity MJ_BizApps_Forms: Form Responses
  */
-export const mjBizAppsFormsFormResponseSchema = z.object({
+export const mjBizAppsFormsFormResponseSchema = /* @__PURE__ */ deferredEntitySchema(() => {
+  return z.object({
     ID: z.string().describe(`
         * * Field Name: ID
         * * Display Name: ID
@@ -1221,6 +1765,26 @@ export const mjBizAppsFormsFormResponseSchema = z.object({
         * * Display Name: Edit Open Revision
         * * SQL Data Type: int
         * * Description: The revision an owner reopened for editing (Forms.ReopenResponse); a final save naming this revision replaces the answers and clears it. NULL when no edit is open`),
+    Origin: z.union([z.literal('Human'), z.literal('Simulated')]).describe(`
+        * * Field Name: Origin
+        * * Display Name: Origin
+        * * SQL Data Type: nvarchar(20)
+        * * Default Value: Human
+    * * Value List Type: List
+    * * Possible Values 
+    *   * Human
+    *   * Simulated
+        * * Description: Server-owned origin discriminator isolating Human submissions from Simulated research interviews`),
+    SplitTestVariantID: z.string().nullable().describe(`
+        * * Field Name: SplitTestVariantID
+        * * Display Name: Split Test Variant
+        * * SQL Data Type: uniqueidentifier
+        * * Description: SplitTest variant ID authoritatively attributed when submitting a live split-test form`),
+    SplitTestAssignmentID: z.string().nullable().describe(`
+        * * Field Name: SplitTestAssignmentID
+        * * Display Name: Split Test Assignment
+        * * SQL Data Type: uniqueidentifier
+        * * Description: SplitTest assignment ID authoritatively attributed when submitting a live split-test form`),
     Form: z.string().nullable().describe(`
         * * Field Name: Form
         * * Display Name: Form Name
@@ -1233,14 +1797,202 @@ export const mjBizAppsFormsFormResponseSchema = z.object({
         * * Field Name: FormDistribution
         * * Display Name: Form Distribution
         * * SQL Data Type: nvarchar(255)`),
+  });
 });
 
 export type mjBizAppsFormsFormResponseEntityType = z.infer<typeof mjBizAppsFormsFormResponseSchema>;
 
 /**
+ * zod schema definition for the entity MJ_BizApps_Forms: Form Rubrics
+ */
+export const mjBizAppsFormsFormRubricSchema = /* @__PURE__ */ deferredEntitySchema(() => {
+  return z.object({
+    ID: z.string().describe(`
+        * * Field Name: ID
+        * * Display Name: ID
+        * * SQL Data Type: uniqueidentifier
+        * * Default Value: newsequentialid()`),
+    FormID: z.string().describe(`
+        * * Field Name: FormID
+        * * Display Name: Form ID
+        * * SQL Data Type: uniqueidentifier
+        * * Related Entity/Foreign Key: MJ_BizApps_Forms: Forms (vwForms.ID)`),
+    FormVersionID: z.string().nullable().describe(`
+        * * Field Name: FormVersionID
+        * * Display Name: Form Version
+        * * SQL Data Type: uniqueidentifier
+        * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Versions (vwFormVersions.ID)`),
+    RubricID: z.string().describe(`
+        * * Field Name: RubricID
+        * * Display Name: Rubric
+        * * SQL Data Type: uniqueidentifier`),
+    RubricVersionID: z.string().nullable().describe(`
+        * * Field Name: RubricVersionID
+        * * Display Name: Rubric Version
+        * * SQL Data Type: uniqueidentifier`),
+    Name: z.string().describe(`
+        * * Field Name: Name
+        * * Display Name: Name
+        * * SQL Data Type: nvarchar(200)`),
+    Weight: z.number().describe(`
+        * * Field Name: Weight
+        * * Display Name: Weight
+        * * SQL Data Type: decimal(8, 4)
+        * * Default Value: 1.0`),
+    PassThreshold: z.number().nullable().describe(`
+        * * Field Name: PassThreshold
+        * * Display Name: Pass Threshold
+        * * SQL Data Type: decimal(8, 4)`),
+    EvaluationMode: z.union([z.literal('AutoOnSubmit'), z.literal('CohortBatch'), z.literal('Manual')]).describe(`
+        * * Field Name: EvaluationMode
+        * * Display Name: Evaluation Mode
+        * * SQL Data Type: nvarchar(30)
+        * * Default Value: AutoOnSubmit
+    * * Value List Type: List
+    * * Possible Values 
+    *   * AutoOnSubmit
+    *   * CohortBatch
+    *   * Manual`),
+    IsActive: z.boolean().describe(`
+        * * Field Name: IsActive
+        * * Display Name: Active
+        * * SQL Data Type: bit
+        * * Default Value: 1`),
+    QuestionBindingJSON: z.string().nullable().describe(`
+        * * Field Name: QuestionBindingJSON
+        * * Display Name: Question Binding JSON
+        * * SQL Data Type: nvarchar(MAX)`),
+    __mj_CreatedAt: z.date().describe(`
+        * * Field Name: __mj_CreatedAt
+        * * Display Name: Created At
+        * * SQL Data Type: datetimeoffset
+        * * Default Value: getutcdate()`),
+    __mj_UpdatedAt: z.date().describe(`
+        * * Field Name: __mj_UpdatedAt
+        * * Display Name: Updated At
+        * * SQL Data Type: datetimeoffset
+        * * Default Value: getutcdate()`),
+    Form: z.string().nullable().describe(`
+        * * Field Name: Form
+        * * Display Name: Form
+        * * SQL Data Type: nvarchar(255)`),
+  });
+});
+
+export type mjBizAppsFormsFormRubricEntityType = z.infer<typeof mjBizAppsFormsFormRubricSchema>;
+
+/**
+ * zod schema definition for the entity MJ_BizApps_Forms: Form Score Jobs
+ */
+export const mjBizAppsFormsFormScoreJobSchema = /* @__PURE__ */ deferredEntitySchema(() => {
+  return z.object({
+    ID: z.string().describe(`
+        * * Field Name: ID
+        * * Display Name: ID
+        * * SQL Data Type: uniqueidentifier
+        * * Default Value: newsequentialid()`),
+    FormID: z.string().describe(`
+        * * Field Name: FormID
+        * * Display Name: Form ID
+        * * SQL Data Type: uniqueidentifier
+        * * Related Entity/Foreign Key: MJ_BizApps_Forms: Forms (vwForms.ID)`),
+    FormResponseID: z.string().describe(`
+        * * Field Name: FormResponseID
+        * * Display Name: Form Response ID
+        * * SQL Data Type: uniqueidentifier
+        * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Responses (vwFormResponses.ID)`),
+    FormRubricID: z.string().describe(`
+        * * Field Name: FormRubricID
+        * * Display Name: Form Rubric ID
+        * * SQL Data Type: uniqueidentifier
+        * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Rubrics (vwFormRubrics.ID)`),
+    Status: z.union([z.literal('Completed'), z.literal('Failed'), z.literal('Pending'), z.literal('Running'), z.literal('Superseded')]).describe(`
+        * * Field Name: Status
+        * * Display Name: Status
+        * * SQL Data Type: nvarchar(30)
+        * * Default Value: Pending
+    * * Value List Type: List
+    * * Possible Values 
+    *   * Completed
+    *   * Failed
+    *   * Pending
+    *   * Running
+    *   * Superseded`),
+    TriggerReason: z.union([z.literal('Manual'), z.literal('OnSubmit'), z.literal('RevisionRescore'), z.literal('StudyRun')]).describe(`
+        * * Field Name: TriggerReason
+        * * Display Name: Trigger Reason
+        * * SQL Data Type: nvarchar(40)
+        * * Default Value: OnSubmit
+    * * Value List Type: List
+    * * Possible Values 
+    *   * Manual
+    *   * OnSubmit
+    *   * RevisionRescore
+    *   * StudyRun`),
+    RubricEvaluationID: z.string().nullable().describe(`
+        * * Field Name: RubricEvaluationID
+        * * Display Name: Rubric Evaluation
+        * * SQL Data Type: uniqueidentifier`),
+    SupersedesEvaluationID: z.string().nullable().describe(`
+        * * Field Name: SupersedesEvaluationID
+        * * Display Name: Supersedes Evaluation
+        * * SQL Data Type: uniqueidentifier`),
+    CompositeScore: z.number().nullable().describe(`
+        * * Field Name: CompositeScore
+        * * Display Name: Composite Score
+        * * SQL Data Type: decimal(10, 4)`),
+    PassBand: z.string().nullable().describe(`
+        * * Field Name: PassBand
+        * * Display Name: Pass Band
+        * * SQL Data Type: nvarchar(50)`),
+    ResultJSON: z.string().nullable().describe(`
+        * * Field Name: ResultJSON
+        * * Display Name: Result JSON
+        * * SQL Data Type: nvarchar(MAX)`),
+    ErrorMessage: z.string().nullable().describe(`
+        * * Field Name: ErrorMessage
+        * * Display Name: Error Message
+        * * SQL Data Type: nvarchar(MAX)`),
+    StartedAt: z.date().nullable().describe(`
+        * * Field Name: StartedAt
+        * * Display Name: Started At
+        * * SQL Data Type: datetimeoffset`),
+    CompletedAt: z.date().nullable().describe(`
+        * * Field Name: CompletedAt
+        * * Display Name: Completed At
+        * * SQL Data Type: datetimeoffset`),
+    __mj_CreatedAt: z.date().describe(`
+        * * Field Name: __mj_CreatedAt
+        * * Display Name: Created At
+        * * SQL Data Type: datetimeoffset
+        * * Default Value: getutcdate()`),
+    __mj_UpdatedAt: z.date().describe(`
+        * * Field Name: __mj_UpdatedAt
+        * * Display Name: Updated At
+        * * SQL Data Type: datetimeoffset
+        * * Default Value: getutcdate()`),
+    Form: z.string().nullable().describe(`
+        * * Field Name: Form
+        * * Display Name: Form
+        * * SQL Data Type: nvarchar(255)`),
+    FormResponse: z.string().nullable().describe(`
+        * * Field Name: FormResponse
+        * * Display Name: Form Response
+        * * SQL Data Type: nvarchar(255)`),
+    FormRubric: z.string().nullable().describe(`
+        * * Field Name: FormRubric
+        * * Display Name: Form Rubric
+        * * SQL Data Type: nvarchar(200)`),
+  });
+});
+
+export type mjBizAppsFormsFormScoreJobEntityType = z.infer<typeof mjBizAppsFormsFormScoreJobSchema>;
+
+/**
  * zod schema definition for the entity MJ_BizApps_Forms: Form Screens
  */
-export const mjBizAppsFormsFormScreenSchema = z.object({
+export const mjBizAppsFormsFormScreenSchema = /* @__PURE__ */ deferredEntitySchema(() => {
+  return z.object({
     ID: z.string().describe(`
         * * Field Name: ID
         * * Display Name: ID
@@ -1327,14 +2079,371 @@ export const mjBizAppsFormsFormScreenSchema = z.object({
         * * Field Name: Form
         * * Display Name: Form
         * * SQL Data Type: nvarchar(255)`),
+  });
 });
 
 export type mjBizAppsFormsFormScreenEntityType = z.infer<typeof mjBizAppsFormsFormScreenSchema>;
 
 /**
+ * zod schema definition for the entity MJ_BizApps_Forms: Form Studies
+ */
+export const mjBizAppsFormsFormStudySchema = /* @__PURE__ */ deferredEntitySchema(() => {
+  return z.object({
+    ID: z.string().describe(`
+        * * Field Name: ID
+        * * Display Name: ID
+        * * SQL Data Type: uniqueidentifier
+        * * Default Value: newsequentialid()`),
+    FormID: z.string().describe(`
+        * * Field Name: FormID
+        * * Display Name: Form
+        * * SQL Data Type: uniqueidentifier
+        * * Related Entity/Foreign Key: MJ_BizApps_Forms: Forms (vwForms.ID)`),
+    FormVersionID: z.string().nullable().describe(`
+        * * Field Name: FormVersionID
+        * * Display Name: Form Version
+        * * SQL Data Type: uniqueidentifier
+        * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Versions (vwFormVersions.ID)`),
+    Name: z.string().describe(`
+        * * Field Name: Name
+        * * Display Name: Name
+        * * SQL Data Type: nvarchar(200)`),
+    Description: z.string().nullable().describe(`
+        * * Field Name: Description
+        * * Display Name: Description
+        * * SQL Data Type: nvarchar(MAX)`),
+    Status: z.union([z.literal('Archived'), z.literal('Completed'), z.literal('Draft'), z.literal('Failed'), z.literal('Paused'), z.literal('Running')]).describe(`
+        * * Field Name: Status
+        * * Display Name: Status
+        * * SQL Data Type: nvarchar(30)
+        * * Default Value: Draft
+    * * Value List Type: List
+    * * Possible Values 
+    *   * Archived
+    *   * Completed
+    *   * Draft
+    *   * Failed
+    *   * Paused
+    *   * Running`),
+    DesignMode: z.union([z.literal('BetweenSubject'), z.literal('CalibrationOnly'), z.literal('WithinSubject')]).describe(`
+        * * Field Name: DesignMode
+        * * Display Name: Design Mode
+        * * SQL Data Type: nvarchar(30)
+        * * Default Value: WithinSubject
+    * * Value List Type: List
+    * * Possible Values 
+    *   * BetweenSubject
+    *   * CalibrationOnly
+    *   * WithinSubject`),
+    DigestTypeKey: z.string().describe(`
+        * * Field Name: DigestTypeKey
+        * * Display Name: Digest Type Key
+        * * SQL Data Type: nvarchar(150)
+        * * Default Value: common.person.research`),
+    KnowledgeCutoffAt: z.date().nullable().describe(`
+        * * Field Name: KnowledgeCutoffAt
+        * * Display Name: Knowledge Cutoff At
+        * * SQL Data Type: datetimeoffset`),
+    BudgetCapUSD: z.number().nullable().describe(`
+        * * Field Name: BudgetCapUSD
+        * * Display Name: Budget Cap (USD)
+        * * SQL Data Type: decimal(10, 4)`),
+    ActualCostUSD: z.number().describe(`
+        * * Field Name: ActualCostUSD
+        * * Display Name: Actual Cost (USD)
+        * * SQL Data Type: decimal(10, 4)
+        * * Default Value: 0`),
+    ConfigJSON: z.string().nullable().describe(`
+        * * Field Name: ConfigJSON
+        * * Display Name: Configuration JSON
+        * * SQL Data Type: nvarchar(MAX)`),
+    __mj_CreatedAt: z.date().describe(`
+        * * Field Name: __mj_CreatedAt
+        * * Display Name: Created At
+        * * SQL Data Type: datetimeoffset
+        * * Default Value: getutcdate()`),
+    __mj_UpdatedAt: z.date().describe(`
+        * * Field Name: __mj_UpdatedAt
+        * * Display Name: Updated At
+        * * SQL Data Type: datetimeoffset
+        * * Default Value: getutcdate()`),
+    Form: z.string().nullable().describe(`
+        * * Field Name: Form
+        * * Display Name: Form Context
+        * * SQL Data Type: nvarchar(255)`),
+  });
+});
+
+export type mjBizAppsFormsFormStudyEntityType = z.infer<typeof mjBizAppsFormsFormStudySchema>;
+
+/**
+ * zod schema definition for the entity MJ_BizApps_Forms: Form Study Analyses
+ */
+export const mjBizAppsFormsFormStudyAnalysisSchema = /* @__PURE__ */ deferredEntitySchema(() => {
+  return z.object({
+    ID: z.string().describe(`
+        * * Field Name: ID
+        * * Display Name: ID
+        * * SQL Data Type: uniqueidentifier
+        * * Default Value: newsequentialid()`),
+    FormStudyID: z.string().describe(`
+        * * Field Name: FormStudyID
+        * * Display Name: Form Study
+        * * SQL Data Type: uniqueidentifier
+        * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Studies (vwFormStudies.ID)`),
+    BootstrapDraws: z.number().describe(`
+        * * Field Name: BootstrapDraws
+        * * Display Name: Bootstrap Draws
+        * * SQL Data Type: int
+        * * Default Value: 10000`),
+    BootstrapSeed: z.number().describe(`
+        * * Field Name: BootstrapSeed
+        * * Display Name: Bootstrap Seed
+        * * SQL Data Type: int
+        * * Default Value: 20261229`),
+    WinnerArmKey: z.string().nullable().describe(`
+        * * Field Name: WinnerArmKey
+        * * Display Name: Winner Arm Key
+        * * SQL Data Type: nvarchar(60)`),
+    EstimatedLift: z.number().nullable().describe(`
+        * * Field Name: EstimatedLift
+        * * Display Name: Estimated Lift
+        * * SQL Data Type: decimal(10, 4)`),
+    ConfidenceIntervalLow: z.number().nullable().describe(`
+        * * Field Name: ConfidenceIntervalLow
+        * * Display Name: Confidence Interval Low
+        * * SQL Data Type: decimal(10, 4)`),
+    ConfidenceIntervalHigh: z.number().nullable().describe(`
+        * * Field Name: ConfidenceIntervalHigh
+        * * Display Name: Confidence Interval High
+        * * SQL Data Type: decimal(10, 4)`),
+    ReportJSON: z.string().nullable().describe(`
+        * * Field Name: ReportJSON
+        * * Display Name: Report JSON
+        * * SQL Data Type: nvarchar(MAX)`),
+    __mj_CreatedAt: z.date().describe(`
+        * * Field Name: __mj_CreatedAt
+        * * Display Name: Created At
+        * * SQL Data Type: datetimeoffset
+        * * Default Value: getutcdate()`),
+    __mj_UpdatedAt: z.date().describe(`
+        * * Field Name: __mj_UpdatedAt
+        * * Display Name: Updated At
+        * * SQL Data Type: datetimeoffset
+        * * Default Value: getutcdate()`),
+    FormStudy: z.string().nullable().describe(`
+        * * Field Name: FormStudy
+        * * Display Name: Form Study Name
+        * * SQL Data Type: nvarchar(200)`),
+  });
+});
+
+export type mjBizAppsFormsFormStudyAnalysisEntityType = z.infer<typeof mjBizAppsFormsFormStudyAnalysisSchema>;
+
+/**
+ * zod schema definition for the entity MJ_BizApps_Forms: Form Study Arms
+ */
+export const mjBizAppsFormsFormStudyArmSchema = /* @__PURE__ */ deferredEntitySchema(() => {
+  return z.object({
+    ID: z.string().describe(`
+        * * Field Name: ID
+        * * Display Name: ID
+        * * SQL Data Type: uniqueidentifier
+        * * Default Value: newsequentialid()`),
+    FormStudyID: z.string().describe(`
+        * * Field Name: FormStudyID
+        * * Display Name: Form Study ID
+        * * SQL Data Type: uniqueidentifier
+        * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Studies (vwFormStudies.ID)`),
+    ArmKey: z.string().describe(`
+        * * Field Name: ArmKey
+        * * Display Name: Arm Key
+        * * SQL Data Type: nvarchar(60)`),
+    Label: z.string().describe(`
+        * * Field Name: Label
+        * * Display Name: Label
+        * * SQL Data Type: nvarchar(200)`),
+    Sequence: z.number().describe(`
+        * * Field Name: Sequence
+        * * Display Name: Sequence
+        * * SQL Data Type: int
+        * * Default Value: 1`),
+    ArmOverridesJSON: z.string().nullable().describe(`
+        * * Field Name: ArmOverridesJSON
+        * * Display Name: Arm Overrides JSON
+        * * SQL Data Type: nvarchar(MAX)`),
+    __mj_CreatedAt: z.date().describe(`
+        * * Field Name: __mj_CreatedAt
+        * * Display Name: Created At
+        * * SQL Data Type: datetimeoffset
+        * * Default Value: getutcdate()`),
+    __mj_UpdatedAt: z.date().describe(`
+        * * Field Name: __mj_UpdatedAt
+        * * Display Name: Updated At
+        * * SQL Data Type: datetimeoffset
+        * * Default Value: getutcdate()`),
+    FormStudy: z.string().nullable().describe(`
+        * * Field Name: FormStudy
+        * * Display Name: Form Study
+        * * SQL Data Type: nvarchar(200)`),
+  });
+});
+
+export type mjBizAppsFormsFormStudyArmEntityType = z.infer<typeof mjBizAppsFormsFormStudyArmSchema>;
+
+/**
+ * zod schema definition for the entity MJ_BizApps_Forms: Form Study Calibrations
+ */
+export const mjBizAppsFormsFormStudyCalibrationSchema = /* @__PURE__ */ deferredEntitySchema(() => {
+  return z.object({
+    ID: z.string().describe(`
+        * * Field Name: ID
+        * * Display Name: ID
+        * * SQL Data Type: uniqueidentifier
+        * * Default Value: newsequentialid()`),
+    FormStudyID: z.string().describe(`
+        * * Field Name: FormStudyID
+        * * Display Name: Form Study ID
+        * * SQL Data Type: uniqueidentifier
+        * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Studies (vwFormStudies.ID)`),
+    ModelKey: z.string().describe(`
+        * * Field Name: ModelKey
+        * * Display Name: Model Key
+        * * SQL Data Type: nvarchar(120)`),
+    ExecutionGeneration: z.number().describe(`
+        * * Field Name: ExecutionGeneration
+        * * Display Name: Execution Generation
+        * * SQL Data Type: int
+        * * Default Value: 1`),
+    MatchedHumanCount: z.number().describe(`
+        * * Field Name: MatchedHumanCount
+        * * Display Name: Matched Human Count
+        * * SQL Data Type: int
+        * * Default Value: 0`),
+    DigestAccuracy: z.number().nullable().describe(`
+        * * Field Name: DigestAccuracy
+        * * Display Name: Digest Accuracy
+        * * SQL Data Type: decimal(8, 4)`),
+    TitleOnlyAccuracy: z.number().nullable().describe(`
+        * * Field Name: TitleOnlyAccuracy
+        * * Display Name: Title Only Accuracy
+        * * SQL Data Type: decimal(8, 4)`),
+    ModalBaselineAccuracy: z.number().nullable().describe(`
+        * * Field Name: ModalBaselineAccuracy
+        * * Display Name: Modal Baseline Accuracy
+        * * SQL Data Type: decimal(8, 4)`),
+    LiftOverTitleOnly: z.number().nullable().describe(`
+        * * Field Name: LiftOverTitleOnly
+        * * Display Name: Lift Over Title Only
+        * * SQL Data Type: decimal(8, 4)`),
+    LiftOverModal: z.number().nullable().describe(`
+        * * Field Name: LiftOverModal
+        * * Display Name: Lift Over Modal
+        * * SQL Data Type: decimal(8, 4)`),
+    ReportJSON: z.string().nullable().describe(`
+        * * Field Name: ReportJSON
+        * * Display Name: Report JSON
+        * * SQL Data Type: nvarchar(MAX)`),
+    __mj_CreatedAt: z.date().describe(`
+        * * Field Name: __mj_CreatedAt
+        * * Display Name: Created At
+        * * SQL Data Type: datetimeoffset
+        * * Default Value: getutcdate()`),
+    __mj_UpdatedAt: z.date().describe(`
+        * * Field Name: __mj_UpdatedAt
+        * * Display Name: Updated At
+        * * SQL Data Type: datetimeoffset
+        * * Default Value: getutcdate()`),
+    FormStudy: z.string().nullable().describe(`
+        * * Field Name: FormStudy
+        * * Display Name: Form Study
+        * * SQL Data Type: nvarchar(200)`),
+  });
+});
+
+export type mjBizAppsFormsFormStudyCalibrationEntityType = z.infer<typeof mjBizAppsFormsFormStudyCalibrationSchema>;
+
+/**
+ * zod schema definition for the entity MJ_BizApps_Forms: Form Study Participants
+ */
+export const mjBizAppsFormsFormStudyParticipantSchema = /* @__PURE__ */ deferredEntitySchema(() => {
+  return z.object({
+    ID: z.string().describe(`
+        * * Field Name: ID
+        * * Display Name: ID
+        * * SQL Data Type: uniqueidentifier
+        * * Default Value: newsequentialid()`),
+    FormStudyID: z.string().describe(`
+        * * Field Name: FormStudyID
+        * * Display Name: Form Study
+        * * SQL Data Type: uniqueidentifier
+        * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Studies (vwFormStudies.ID)`),
+    PersonID: z.string().nullable().describe(`
+        * * Field Name: PersonID
+        * * Display Name: Person
+        * * SQL Data Type: uniqueidentifier
+        * * Related Entity/Foreign Key: MJ_BizApps_Common: People (vwPeople.ID)`),
+    DisplayLabel: z.string().describe(`
+        * * Field Name: DisplayLabel
+        * * Display Name: Display Label
+        * * SQL Data Type: nvarchar(200)`),
+    OrganizationLabel: z.string().nullable().describe(`
+        * * Field Name: OrganizationLabel
+        * * Display Name: Organization Label
+        * * SQL Data Type: nvarchar(200)`),
+    RoleTitle: z.string().nullable().describe(`
+        * * Field Name: RoleTitle
+        * * Display Name: Role Title
+        * * SQL Data Type: nvarchar(200)`),
+    RecordDigestID: z.string().nullable().describe(`
+        * * Field Name: RecordDigestID
+        * * Display Name: Record Digest
+        * * SQL Data Type: uniqueidentifier`),
+    ArtifactVersionID: z.string().nullable().describe(`
+        * * Field Name: ArtifactVersionID
+        * * Display Name: Artifact Version
+        * * SQL Data Type: uniqueidentifier`),
+    DigestSourceHash: z.string().nullable().describe(`
+        * * Field Name: DigestSourceHash
+        * * Display Name: Digest Source Hash
+        * * SQL Data Type: nvarchar(64)`),
+    RealHumanResponseID: z.string().nullable().describe(`
+        * * Field Name: RealHumanResponseID
+        * * Display Name: Real Human Response
+        * * SQL Data Type: uniqueidentifier
+        * * Related Entity/Foreign Key: MJ_BizApps_Forms: Form Responses (vwFormResponses.ID)`),
+    __mj_CreatedAt: z.date().describe(`
+        * * Field Name: __mj_CreatedAt
+        * * Display Name: Created At
+        * * SQL Data Type: datetimeoffset
+        * * Default Value: getutcdate()`),
+    __mj_UpdatedAt: z.date().describe(`
+        * * Field Name: __mj_UpdatedAt
+        * * Display Name: Updated At
+        * * SQL Data Type: datetimeoffset
+        * * Default Value: getutcdate()`),
+    FormStudy: z.string().nullable().describe(`
+        * * Field Name: FormStudy
+        * * Display Name: Form Study Name
+        * * SQL Data Type: nvarchar(200)`),
+    Person: z.string().nullable().describe(`
+        * * Field Name: Person
+        * * Display Name: Person Name
+        * * SQL Data Type: nvarchar(250)`),
+    RealHumanResponse: z.string().nullable().describe(`
+        * * Field Name: RealHumanResponse
+        * * Display Name: Real Human Response Details
+        * * SQL Data Type: nvarchar(255)`),
+  });
+});
+
+export type mjBizAppsFormsFormStudyParticipantEntityType = z.infer<typeof mjBizAppsFormsFormStudyParticipantSchema>;
+
+/**
  * zod schema definition for the entity MJ_BizApps_Forms: Form Styles
  */
-export const mjBizAppsFormsFormStyleSchema = z.object({
+export const mjBizAppsFormsFormStyleSchema = /* @__PURE__ */ deferredEntitySchema(() => {
+  return z.object({
     ID: z.string().describe(`
         * * Field Name: ID
         * * Display Name: ID
@@ -1387,6 +2496,7 @@ export const mjBizAppsFormsFormStyleSchema = z.object({
         * * Display Name: Updated At
         * * SQL Data Type: datetimeoffset
         * * Default Value: getutcdate()`),
+  });
 });
 
 export type mjBizAppsFormsFormStyleEntityType = z.infer<typeof mjBizAppsFormsFormStyleSchema>;
@@ -1394,7 +2504,8 @@ export type mjBizAppsFormsFormStyleEntityType = z.infer<typeof mjBizAppsFormsFor
 /**
  * zod schema definition for the entity MJ_BizApps_Forms: Form Uploads
  */
-export const mjBizAppsFormsFormUploadSchema = z.object({
+export const mjBizAppsFormsFormUploadSchema = /* @__PURE__ */ deferredEntitySchema(() => {
+  return z.object({
     ID: z.string().describe(`
         * * Field Name: ID
         * * Display Name: ID
@@ -1496,6 +2607,7 @@ export const mjBizAppsFormsFormUploadSchema = z.object({
         * * Field Name: UploadedByUser
         * * Display Name: Uploaded By User Reference
         * * SQL Data Type: nvarchar(100)`),
+  });
 });
 
 export type mjBizAppsFormsFormUploadEntityType = z.infer<typeof mjBizAppsFormsFormUploadSchema>;
@@ -1503,7 +2615,8 @@ export type mjBizAppsFormsFormUploadEntityType = z.infer<typeof mjBizAppsFormsFo
 /**
  * zod schema definition for the entity MJ_BizApps_Forms: Form Versions
  */
-export const mjBizAppsFormsFormVersionSchema = z.object({
+export const mjBizAppsFormsFormVersionSchema = /* @__PURE__ */ deferredEntitySchema(() => {
+  return z.object({
     ID: z.string().describe(`
         * * Field Name: ID
         * * Display Name: ID
@@ -1571,6 +2684,7 @@ export const mjBizAppsFormsFormVersionSchema = z.object({
         * * Field Name: ApprovalWorkflowTask
         * * Display Name: Approval Workflow Task
         * * SQL Data Type: nvarchar(255)`),
+  });
 });
 
 export type mjBizAppsFormsFormVersionEntityType = z.infer<typeof mjBizAppsFormsFormVersionSchema>;
@@ -1578,7 +2692,8 @@ export type mjBizAppsFormsFormVersionEntityType = z.infer<typeof mjBizAppsFormsF
 /**
  * zod schema definition for the entity MJ_BizApps_Forms: Forms
  */
-export const mjBizAppsFormsFormSchema = z.object({
+export const mjBizAppsFormsFormSchema = /* @__PURE__ */ deferredEntitySchema(() => {
+  return z.object({
     ID: z.string().describe(`
         * * Field Name: ID
         * * Display Name: ID
@@ -1669,6 +2784,28 @@ export const mjBizAppsFormsFormSchema = z.object({
         * * SQL Data Type: uniqueidentifier
         * * Related Entity/Foreign Key: MJ: Roles (vwRoles.ID)
         * * Description: The role whose members review a new version of this form before it is published. Required while RequiresPublishApproval is on.`),
+    AllowRecordDigestUse: z.boolean().describe(`
+        * * Field Name: AllowRecordDigestUse
+        * * Display Name: Allow Record Digest Use
+        * * SQL Data Type: bit
+        * * Default Value: 0
+        * * Description: Explicit opt-in allowing completed Human responses to this form to contribute direct-answer evidence to Record Digests (default 0 / OFF)`),
+    FinalizeActionID: z.string().nullable().describe(`
+        * * Field Name: FinalizeActionID
+        * * Display Name: Finalize Action
+        * * SQL Data Type: uniqueidentifier`),
+    FinalizedAt: z.date().nullable().describe(`
+        * * Field Name: FinalizedAt
+        * * Display Name: Finalized At
+        * * SQL Data Type: datetimeoffset`),
+    FinalizedByUserID: z.string().nullable().describe(`
+        * * Field Name: FinalizedByUserID
+        * * Display Name: Finalized By User
+        * * SQL Data Type: uniqueidentifier`),
+    FinalizedPayloadJSON: z.string().nullable().describe(`
+        * * Field Name: FinalizedPayloadJSON
+        * * Display Name: Finalized Payload JSON
+        * * SQL Data Type: nvarchar(MAX)`),
     Category: z.string().nullable().describe(`
         * * Field Name: Category
         * * Display Name: Category
@@ -1689,6 +2826,7 @@ export const mjBizAppsFormsFormSchema = z.object({
         * * Field Name: PublishApproverRole
         * * Display Name: Publish Approver Role
         * * SQL Data Type: nvarchar(50)`),
+  });
 });
 
 export type mjBizAppsFormsFormEntityType = z.infer<typeof mjBizAppsFormsFormSchema>;

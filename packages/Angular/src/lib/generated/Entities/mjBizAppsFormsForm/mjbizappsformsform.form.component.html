@@ -14,7 +14,7 @@
     <mj-collapsible-panel
         SectionKey="formInformation"
         SectionName="Form Information"
-        Icon="fa fa-file-alt"
+        Icon="fa-solid fa-file-alt"
         [Form]="this"
         [FormContext]="formContext">
         <mj-form-field 
@@ -76,6 +76,31 @@
             [FormContext]="formContext"
             LinkType="Record"
         ></mj-form-field>
+        <mj-form-field 
+            [Record]="record"
+            [ShowLabel]="true"
+            FieldName="RequiresPublishApproval"
+            Type="checkbox"
+            [EditMode]="EditMode"
+            [FormContext]="formContext"
+        ></mj-form-field>
+        <mj-form-field 
+            [Record]="record"
+            [ShowLabel]="true"
+            FieldName="PublishApproverRoleID"
+            Type="textbox"
+            [EditMode]="EditMode"
+            [FormContext]="formContext"
+            LinkType="Record"
+        ></mj-form-field>
+        <mj-form-field 
+            [Record]="record"
+            [ShowLabel]="true"
+            FieldName="AllowRecordDigestUse"
+            Type="checkbox"
+            [EditMode]="EditMode"
+            [FormContext]="formContext"
+        ></mj-form-field>
 
     </mj-collapsible-panel>
 
@@ -83,7 +108,7 @@
     <mj-collapsible-panel
         SectionKey="presentationSettings"
         SectionName="Presentation & Settings"
-        Icon="fa fa-sliders-h"
+        Icon="fa-solid fa-sliders"
         [Form]="this"
         [FormContext]="formContext">
         <mj-form-field 
@@ -111,32 +136,37 @@
             [EditMode]="EditMode"
             [FormContext]="formContext"
         ></mj-form-field>
-
-    </mj-collapsible-panel>
-
-    <!-- Details Section -->
-    <mj-collapsible-panel
-        SectionKey="details"
-        SectionName="Details"
-        Icon="fa fa-align-left"
-        [Form]="this"
-        [FormContext]="formContext">
         <mj-form-field 
             [Record]="record"
             [ShowLabel]="true"
-            FieldName="RequiresPublishApproval"
-            Type="checkbox"
+            FieldName="FinalizeActionID"
+            Type="textbox"
             [EditMode]="EditMode"
             [FormContext]="formContext"
         ></mj-form-field>
         <mj-form-field 
             [Record]="record"
             [ShowLabel]="true"
-            FieldName="PublishApproverRoleID"
+            FieldName="FinalizedAt"
+            Type="datepicker"
+            [EditMode]="EditMode"
+            [FormContext]="formContext"
+        ></mj-form-field>
+        <mj-form-field 
+            [Record]="record"
+            [ShowLabel]="true"
+            FieldName="FinalizedByUserID"
             Type="textbox"
             [EditMode]="EditMode"
             [FormContext]="formContext"
-            LinkType="Record"
+        ></mj-form-field>
+        <mj-form-field 
+            [Record]="record"
+            [ShowLabel]="true"
+            FieldName="FinalizedPayloadJSON"
+            Type="textarea"
+            [EditMode]="EditMode"
+            [FormContext]="formContext"
         ></mj-form-field>
 
     </mj-collapsible-panel>
@@ -145,7 +175,7 @@
     <mj-collapsible-panel
         SectionKey="systemMetadata"
         SectionName="System Metadata"
-        Icon="fa fa-cog"
+        Icon="fa-solid fa-gear"
         [Form]="this"
         [FormContext]="formContext">
         <mj-form-field 
@@ -177,7 +207,7 @@
     <mj-collapsible-panel
         SectionKey="mJBizAppsFormsFormDistributions"
         SectionName="Form Distributions"
-        Icon="fa fa-share-square"
+        Icon="fa-solid fa-share-square"
         Variant="related-entity"
         [Form]="this"
         [FormContext]="formContext"
@@ -202,7 +232,7 @@
     <mj-collapsible-panel
         SectionKey="mJBizAppsFormsFormVersions"
         SectionName="Form Versions"
-        Icon="fa fa-history"
+        Icon="fa-solid fa-history"
         Variant="related-entity"
         [Form]="this"
         [FormContext]="formContext"
@@ -227,7 +257,7 @@
     <mj-collapsible-panel
         SectionKey="mJBizAppsFormsFormQuestions"
         SectionName="Form Questions"
-        Icon="fa fa-question-circle"
+        Icon="fa-solid fa-question-circle"
         Variant="related-entity"
         [Form]="this"
         [FormContext]="formContext"
@@ -252,7 +282,7 @@
     <mj-collapsible-panel
         SectionKey="mJBizAppsFormsFormPages"
         SectionName="Form Pages"
-        Icon="fa fa-file-medical-alt"
+        Icon="fa-solid fa-file-medical-alt"
         Variant="related-entity"
         [Form]="this"
         [FormContext]="formContext"
@@ -277,7 +307,7 @@
     <mj-collapsible-panel
         SectionKey="mJBizAppsFormsFormResponses"
         SectionName="Form Responses"
-        Icon="fa fa-file-signature"
+        Icon="fa-solid fa-file-signature"
         Variant="related-entity"
         [Form]="this"
         [FormContext]="formContext"
@@ -302,7 +332,7 @@
     <mj-collapsible-panel
         SectionKey="mJBizAppsFormsFormAutomations"
         SectionName="Form Automations"
-        Icon="fa fa-bolt"
+        Icon="fa-solid fa-bolt"
         Variant="related-entity"
         [Form]="this"
         [FormContext]="formContext"
@@ -327,7 +357,7 @@
     <mj-collapsible-panel
         SectionKey="mJBizAppsFormsFormEntityBindings"
         SectionName="Form Entity Bindings"
-        Icon="fa fa-plug"
+        Icon="fa-solid fa-plug"
         Variant="related-entity"
         [Form]="this"
         [FormContext]="formContext"
@@ -352,7 +382,7 @@
     <mj-collapsible-panel
         SectionKey="mJBizAppsFormsFormUploads"
         SectionName="Form Uploads"
-        Icon="fa fa-file-upload"
+        Icon="fa-solid fa-file-upload"
         Variant="related-entity"
         [Form]="this"
         [FormContext]="formContext"
@@ -377,7 +407,7 @@
     <mj-collapsible-panel
         SectionKey="mJBizAppsFormsFormScreens"
         SectionName="Form Screens"
-        Icon="fa fa-file-alt"
+        Icon="fa-solid fa-file-alt"
         Variant="related-entity"
         [Form]="this"
         [FormContext]="formContext"
@@ -402,7 +432,7 @@
     <mj-collapsible-panel
         SectionKey="mJBizAppsFormsForms"
         SectionName="Forms"
-        Icon="fa fa-wpforms"
+        Icon="fa-solid fa-wpforms"
         Variant="related-entity"
         [Form]="this"
         [FormContext]="formContext"
@@ -417,6 +447,181 @@
                 [ShowToolbar]="true"
                 (Navigate)="OnFormNavigate($event)"
                 (AfterDataLoad)="SetSectionRowCount('mJBizAppsFormsForms', $event.totalRowCount)"
+                >
+            </mj-explorer-entity-data-grid>
+        </div>
+        }
+    </mj-collapsible-panel>
+
+    <!-- Form Score Jobs Section -->
+    <mj-collapsible-panel
+        SectionKey="mJBizAppsFormsFormScoreJobs"
+        SectionName="Form Score Jobs"
+        Icon="fa-solid fa-tasks"
+        Variant="related-entity"
+        [Form]="this"
+        [FormContext]="formContext"
+        [BadgeCount]="GetSectionRowCount('mJBizAppsFormsFormScoreJobs')"
+        [DefaultExpanded]="false">
+        @if (record.IsSaved) {
+        <div>
+            <mj-explorer-entity-data-grid
+                [Params]="BuildRelationshipViewParamsByEntityName('MJ_BizApps_Forms: Form Score Jobs','FormID')"
+                [NewRecordValues]="NewRecordValues('MJ_BizApps_Forms: Form Score Jobs','FormID')"
+                [AllowLoad]="IsSectionExpanded('mJBizAppsFormsFormScoreJobs')"
+                [ShowToolbar]="true"
+                (Navigate)="OnFormNavigate($event)"
+                (AfterDataLoad)="SetSectionRowCount('mJBizAppsFormsFormScoreJobs', $event.totalRowCount)"
+                >
+            </mj-explorer-entity-data-grid>
+        </div>
+        }
+    </mj-collapsible-panel>
+
+    <!-- Form Render Proofs Section -->
+    <mj-collapsible-panel
+        SectionKey="mJBizAppsFormsFormRenderProofs"
+        SectionName="Form Render Proofs"
+        Icon="fa-solid fa-file-alt"
+        Variant="related-entity"
+        [Form]="this"
+        [FormContext]="formContext"
+        [BadgeCount]="GetSectionRowCount('mJBizAppsFormsFormRenderProofs')"
+        [DefaultExpanded]="false">
+        @if (record.IsSaved) {
+        <div>
+            <mj-explorer-entity-data-grid
+                [Params]="BuildRelationshipViewParamsByEntityName('MJ_BizApps_Forms: Form Render Proofs','FormID')"
+                [NewRecordValues]="NewRecordValues('MJ_BizApps_Forms: Form Render Proofs','FormID')"
+                [AllowLoad]="IsSectionExpanded('mJBizAppsFormsFormRenderProofs')"
+                [ShowToolbar]="true"
+                (Navigate)="OnFormNavigate($event)"
+                (AfterDataLoad)="SetSectionRowCount('mJBizAppsFormsFormRenderProofs', $event.totalRowCount)"
+                >
+            </mj-explorer-entity-data-grid>
+        </div>
+        }
+    </mj-collapsible-panel>
+
+    <!-- Form Cohort Batches Section -->
+    <mj-collapsible-panel
+        SectionKey="mJBizAppsFormsFormCohortBatches"
+        SectionName="Form Cohort Batches"
+        Icon="fa-solid fa-layer-group"
+        Variant="related-entity"
+        [Form]="this"
+        [FormContext]="formContext"
+        [BadgeCount]="GetSectionRowCount('mJBizAppsFormsFormCohortBatches')"
+        [DefaultExpanded]="false">
+        @if (record.IsSaved) {
+        <div>
+            <mj-explorer-entity-data-grid
+                [Params]="BuildRelationshipViewParamsByEntityName('MJ_BizApps_Forms: Form Cohort Batches','FormID')"
+                [NewRecordValues]="NewRecordValues('MJ_BizApps_Forms: Form Cohort Batches','FormID')"
+                [AllowLoad]="IsSectionExpanded('mJBizAppsFormsFormCohortBatches')"
+                [ShowToolbar]="true"
+                (Navigate)="OnFormNavigate($event)"
+                (AfterDataLoad)="SetSectionRowCount('mJBizAppsFormsFormCohortBatches', $event.totalRowCount)"
+                >
+            </mj-explorer-entity-data-grid>
+        </div>
+        }
+    </mj-collapsible-panel>
+
+    <!-- Form Experiments Section -->
+    <mj-collapsible-panel
+        SectionKey="mJBizAppsFormsFormExperiments"
+        SectionName="Form Experiments"
+        Icon="fa-solid fa-flask"
+        Variant="related-entity"
+        [Form]="this"
+        [FormContext]="formContext"
+        [BadgeCount]="GetSectionRowCount('mJBizAppsFormsFormExperiments')"
+        [DefaultExpanded]="false">
+        @if (record.IsSaved) {
+        <div>
+            <mj-explorer-entity-data-grid
+                [Params]="BuildRelationshipViewParamsByEntityName('MJ_BizApps_Forms: Form Experiments','FormID')"
+                [NewRecordValues]="NewRecordValues('MJ_BizApps_Forms: Form Experiments','FormID')"
+                [AllowLoad]="IsSectionExpanded('mJBizAppsFormsFormExperiments')"
+                [ShowToolbar]="true"
+                (Navigate)="OnFormNavigate($event)"
+                (AfterDataLoad)="SetSectionRowCount('mJBizAppsFormsFormExperiments', $event.totalRowCount)"
+                >
+            </mj-explorer-entity-data-grid>
+        </div>
+        }
+    </mj-collapsible-panel>
+
+    <!-- Form Finalize Runs Section -->
+    <mj-collapsible-panel
+        SectionKey="mJBizAppsFormsFormFinalizeRuns"
+        SectionName="Form Finalize Runs"
+        Icon="fa-solid fa-tasks"
+        Variant="related-entity"
+        [Form]="this"
+        [FormContext]="formContext"
+        [BadgeCount]="GetSectionRowCount('mJBizAppsFormsFormFinalizeRuns')"
+        [DefaultExpanded]="false">
+        @if (record.IsSaved) {
+        <div>
+            <mj-explorer-entity-data-grid
+                [Params]="BuildRelationshipViewParamsByEntityName('MJ_BizApps_Forms: Form Finalize Runs','FormID')"
+                [NewRecordValues]="NewRecordValues('MJ_BizApps_Forms: Form Finalize Runs','FormID')"
+                [AllowLoad]="IsSectionExpanded('mJBizAppsFormsFormFinalizeRuns')"
+                [ShowToolbar]="true"
+                (Navigate)="OnFormNavigate($event)"
+                (AfterDataLoad)="SetSectionRowCount('mJBizAppsFormsFormFinalizeRuns', $event.totalRowCount)"
+                >
+            </mj-explorer-entity-data-grid>
+        </div>
+        }
+    </mj-collapsible-panel>
+
+    <!-- Form Rubrics Section -->
+    <mj-collapsible-panel
+        SectionKey="mJBizAppsFormsFormRubrics"
+        SectionName="Form Rubrics"
+        Icon="fa-solid fa-tasks"
+        Variant="related-entity"
+        [Form]="this"
+        [FormContext]="formContext"
+        [BadgeCount]="GetSectionRowCount('mJBizAppsFormsFormRubrics')"
+        [DefaultExpanded]="false">
+        @if (record.IsSaved) {
+        <div>
+            <mj-explorer-entity-data-grid
+                [Params]="BuildRelationshipViewParamsByEntityName('MJ_BizApps_Forms: Form Rubrics','FormID')"
+                [NewRecordValues]="NewRecordValues('MJ_BizApps_Forms: Form Rubrics','FormID')"
+                [AllowLoad]="IsSectionExpanded('mJBizAppsFormsFormRubrics')"
+                [ShowToolbar]="true"
+                (Navigate)="OnFormNavigate($event)"
+                (AfterDataLoad)="SetSectionRowCount('mJBizAppsFormsFormRubrics', $event.totalRowCount)"
+                >
+            </mj-explorer-entity-data-grid>
+        </div>
+        }
+    </mj-collapsible-panel>
+
+    <!-- Form Studies Section -->
+    <mj-collapsible-panel
+        SectionKey="mJBizAppsFormsFormStudies"
+        SectionName="Form Studies"
+        Icon="fa-solid fa-poll"
+        Variant="related-entity"
+        [Form]="this"
+        [FormContext]="formContext"
+        [BadgeCount]="GetSectionRowCount('mJBizAppsFormsFormStudies')"
+        [DefaultExpanded]="false">
+        @if (record.IsSaved) {
+        <div>
+            <mj-explorer-entity-data-grid
+                [Params]="BuildRelationshipViewParamsByEntityName('MJ_BizApps_Forms: Form Studies','FormID')"
+                [NewRecordValues]="NewRecordValues('MJ_BizApps_Forms: Form Studies','FormID')"
+                [AllowLoad]="IsSectionExpanded('mJBizAppsFormsFormStudies')"
+                [ShowToolbar]="true"
+                (Navigate)="OnFormNavigate($event)"
+                (AfterDataLoad)="SetSectionRowCount('mJBizAppsFormsFormStudies', $event.totalRowCount)"
                 >
             </mj-explorer-entity-data-grid>
         </div>

@@ -14,7 +14,7 @@
     <mj-collapsible-panel
         SectionKey="formResponseContext"
         SectionName="Form Response Context"
-        Icon="fa fa-link"
+        Icon="fa-solid fa-link"
         [Form]="this"
         [FormContext]="formContext">
         <mj-form-field 
@@ -42,7 +42,7 @@
     <mj-collapsible-panel
         SectionKey="answerContent"
         SectionName="Answer Content"
-        Icon="fa fa-edit"
+        Icon="fa-solid fa-edit"
         [Form]="this"
         [FormContext]="formContext">
         <mj-form-field 
@@ -92,12 +92,12 @@
     <mj-collapsible-panel
         SectionKey="fileAttachment"
         SectionName="File Attachment"
-        Icon="fa fa-paperclip"
+        Icon="fa-solid fa-paperclip"
         [Form]="this"
         [FormContext]="formContext">
         <mj-form-field 
             [Record]="record"
-            [ShowLabel]="false"
+            [ShowLabel]="true"
             FieldName="FileID"
             Type="textbox"
             [EditMode]="EditMode"
@@ -111,7 +111,7 @@
     <mj-collapsible-panel
         SectionKey="evaluationAndScoring"
         SectionName="Evaluation and Scoring"
-        Icon="fa fa-star"
+        Icon="fa-solid fa-star"
         [Form]="this"
         [FormContext]="formContext">
         <mj-form-field 
@@ -137,7 +137,7 @@
     <mj-collapsible-panel
         SectionKey="systemMetadata"
         SectionName="System Metadata"
-        Icon="fa fa-cog"
+        Icon="fa-solid fa-gear"
         [Form]="this"
         [FormContext]="formContext">
         <mj-form-field 

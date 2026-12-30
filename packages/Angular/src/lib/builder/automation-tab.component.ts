@@ -783,7 +783,7 @@ export class AutomationTabComponent implements OnInit {
     this.previewNote.set('');
     const latest = await new RunView().RunView<{ ID: string }>({
       EntityName: 'MJ_BizApps_Forms: Form Responses',
-      ExtraFilter: `FormID='${escapeSqlString(this.FormID)}' AND Status='Complete'`,
+      ExtraFilter: `FormID='${escapeSqlString(this.FormID)}' AND Status='Complete' AND Origin='Human'`,
       OrderBy: '__mj_CreatedAt DESC',
       MaxRows: 1,
       Fields: ['ID'],

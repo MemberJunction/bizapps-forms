@@ -419,6 +419,10 @@ describe('Clone — the copy carries every column it should', () => {
     OwnerUserID: 'the caller (asserted in "is always Draft")',
     IsTemplate: 'from the plan: asTemplate',
     TemplateSourceFormID: 'the source on a template, null on a form (asserted in the provenance specs)',
+    AllowRecordDigestUse: 'explicit opt-in per form (Decision 6): cloning resets to default false so a copy never silently feeds Record Digests',
+    FinalizedAt: 'per-instance finalization timestamp: a cloned form starts un-finalized',
+    FinalizedByUserID: 'per-instance finalizer user: a cloned form starts un-finalized',
+    FinalizedPayloadJSON: 'per-instance finalization audit payload: a cloned form starts un-finalized',
   };
 
   it('carries every settable column of the Form row it does not decide itself', async () => {

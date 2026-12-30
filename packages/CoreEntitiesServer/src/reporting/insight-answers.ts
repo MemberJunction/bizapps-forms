@@ -96,7 +96,7 @@ function completeResponsesSubquery(provider: InsightAnswerSource, scope: ReportS
   }
   const view = provider.QuoteSchemaAndView(responses.SchemaName, responses.BaseView);
   const version = scope.formVersionId ? ` AND FormVersionID=${quoteSqlString(scope.formVersionId)}` : '';
-  return `SELECT ID FROM ${view} WHERE FormID=${quoteSqlString(scope.formId)} AND Status='Complete'${version}`;
+  return `SELECT ID FROM ${view} WHERE FormID=${quoteSqlString(scope.formId)} AND Status='Complete' AND Origin='Human'${version}`;
 }
 
 async function countRows(provider: InsightAnswerSource, filter: string, scope: ReportScope, system: UserInfo): Promise<number> {

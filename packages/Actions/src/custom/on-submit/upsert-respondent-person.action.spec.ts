@@ -43,6 +43,7 @@ type FakeEntityField = 'RespondentPersonID' | 'FirstName' | 'LastName' | 'Email'
 class FakeEntity {
   ID = '';
   FormID = 'form-1';
+  Origin = 'Human';
   RespondentPersonID: string | null = null;
   FirstName: string | null = null;
   LastName: string | null = null;
