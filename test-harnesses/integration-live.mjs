@@ -119,6 +119,8 @@ async function graphql(token, query, variables = {}) {
   return json.data;
 }
 
+const PERMISSION_DENIED_RE = /permission|not authorized|unauthorized|forbidden|access denied|does not have (?:read|view|permission)|rls|denied/i;
+
 async function gqlRunView(token, entityName, extraFilter = '', fields = [], allowDenied = false) {
   const q = `
     query RunDynamicView($input: RunDynamicViewInput!) {
@@ -136,8 +138,11 @@ async function gqlRunView(token, entityName, extraFilter = '', fields = [], allo
   const data = await graphql(token, q, { input });
   const rv = data?.RunDynamicView;
   if (!rv || !rv.Success) {
-    if (allowDenied) return { denied: true, error: rv?.ErrorMessage ?? 'denied', rows: [] };
-    throw new Error(`RunDynamicView(${entityName}) failed: ${rv?.ErrorMessage ?? 'no response'}`);
+    const errMsg = rv?.ErrorMessage ?? 'no response';
+    if (allowDenied && PERMISSION_DENIED_RE.test(errMsg)) {
+      return { denied: true, error: errMsg, rows: [] };
+    }
+    throw new Error(`RunDynamicView(${entityName}) failed: ${errMsg}`);
   }
   const rows = (rv.Results ?? []).map((r) => JSON.parse(r.Data));
   return allowDenied ? { denied: false, rows } : rows;
@@ -396,7 +401,23 @@ async function main() {
       return `Bianca sees ${forms.length} forms cleanly under UI role`;
     });
 
-    await runCheck('R3', 'Restricted Form Respondent (Catarina Silva) sees 0 other respondents responses, answers, automations & forms', async () => {
+    await runCheck('R3', 'Restricted Form Respondent (Catarina Silva) sees 0 other respondents responses, answers, automations & bindings (with positive control)', async () => {
+      // Positive control: presenter sees >0 rows of these entities, and respondent's JWT is valid against MJAPI.
+      const [ownerResps, ownerAnswers, ownerAutos, ownerBindings] = await Promise.all([
+        gqlRunView(presenterToken, 'MJ_BizApps_Forms: Form Responses', '', ['ID']),
+        gqlRunView(presenterToken, 'MJ_BizApps_Forms: Form Response Answers', '', ['ID']),
+        gqlRunView(presenterToken, 'MJ_BizApps_Forms: Form Automations', '', ['ID']),
+        gqlRunView(presenterToken, 'MJ_BizApps_Forms: Form Entity Bindings', '', ['ID']),
+      ]);
+      assert(ownerResps.length > 0 && ownerAnswers.length > 0, 'Positive control failed: presenter must see >0 Form Responses and Answers');
+      assert(ownerAutos.length > 0 && ownerBindings.length > 0, 'Positive control failed: presenter must see >0 Automations and Entity Bindings');
+
+      const currentUserData = await graphql(respondentToken, '{ CurrentUser { ID Email } }');
+      assert(
+        currentUserData?.CurrentUser?.Email?.toLowerCase() === RESPONDENT_EMAIL,
+        `Positive control failed: respondent JWT did not resolve to ${RESPONDENT_EMAIL}`,
+      );
+
       const [resps, answers, autos, bindings] = await Promise.all([
         gqlRunView(respondentToken, 'MJ_BizApps_Forms: Form Responses', '', ['ID', 'Status'], true),
         gqlRunView(respondentToken, 'MJ_BizApps_Forms: Form Response Answers', '', ['ID', 'TextValue'], true),
@@ -407,7 +428,8 @@ async function main() {
       assert(answers.denied || answers.rows.length === 0, `Form Respondent leaked ${answers.rows.length} Form Response Answers!`);
       assert(autos.denied || autos.rows.length === 0, `Form Respondent leaked ${autos.rows.length} Form Automations!`);
       assert(bindings.denied || bindings.rows.length === 0, `Form Respondent leaked ${bindings.rows.length} Entity Bindings!`);
-      return `0 leaked responses (${resps.denied ? 'denied' : '0 rows'}), 0 leaked answers, 0 automations, 0 bindings`;
+      const mode = (r) => (r.denied ? 'denied' : '0-rows');
+      return `positive-control(owner=${ownerResps.length}/${ownerAnswers.length}/${ownerAutos.length}/${ownerBindings.length}); respondent=${mode(resps)}/${mode(answers)}/${mode(autos)}/${mode(bindings)}`;
     });
 
     // =========================================================================

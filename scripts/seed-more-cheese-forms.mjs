@@ -542,7 +542,9 @@ async function main() {
       });
       for (const rn of roleNames) {
         const rid = roleByName.get(rn);
-        if (!rid) continue;
+        if (!rid) {
+          throw new Error(`Required role '${rn}' not found in MJ: Roles when provisioning user '${email}'.`);
+        }
         const ur = await rv.RunView(
           { EntityName: 'MJ: User Roles', ExtraFilter: `UserID = '${userId}' AND RoleID = '${rid}'`, Fields: ['ID'], ResultType: 'simple' },
           systemUser,
@@ -552,7 +554,10 @@ async function main() {
           rec.NewRecord();
           rec.Set('UserID', userId);
           rec.Set('RoleID', rid);
-          await rec.Save();
+          const saved = await rec.Save();
+          if (!saved) {
+            throw new Error(`Failed to grant role '${rn}' to '${email}': ${rec.LatestResult?.CompleteMessage ?? 'unknown error'}`);
+          }
         }
       }
       return userId;

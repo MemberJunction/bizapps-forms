@@ -45,6 +45,7 @@ jobs:
       DB_HOST: localhost
       DB_PORT: '1433'
       DB_DATABASE: bizapps_forms_it
+      SA_PASSWORD: 'VeryStr0ngP@ssw0rd'
       DB_USERNAME: sa
       DB_PASSWORD: 'VeryStr0ngP@ssw0rd'
       CODEGEN_DB_USERNAME: sa
@@ -159,6 +160,22 @@ jobs:
           node ../MJ/packages/MJCLI/bin/run.js migrate --schema __mj_BizAppsForms --dir ./migrations
           node ../MJ/packages/MJCLI/bin/run.js sync push --dir=metadata --ci
           (cd ../MJ && node packages/MJCLI/bin/run.js rls reconcile --mode=sensitive --skip-classify)
+          node --input-type=module -e "
+            import { createRequire } from 'node:module';
+            const req = createRequire(process.cwd() + '/../MJ/packages/SQLServerDataProvider/package.json');
+            const sql = req('mssql');
+            const pool = await new sql.ConnectionPool({
+              server: 'localhost', port: 1433, database: 'bizapps_forms_it',
+              user: 'sa', password: process.env.SA_PASSWORD,
+              options: { encrypt: true, trustServerCertificate: true },
+            }).connect();
+            await pool.request().query(\`
+              IF DATABASE_PRINCIPAL_ID(N'mj_rls_bypass') IS NULL
+                THROW 50000, 'Expected mj_rls_bypass role to exist after Layer 3 rls reconcile', 1;
+              ALTER ROLE [mj_rls_bypass] ADD MEMBER [mj_rls_codegen];
+            \`);
+            await pool.close();
+          "
 
       - name: Seed ICF More Cheese Forms world and RLS personas
         run: node scripts/seed-more-cheese-forms.mjs
@@ -171,7 +188,7 @@ jobs:
             const sql = req('mssql');
             const pool = await new sql.ConnectionPool({
               server: 'localhost', port: 1433, database: 'master',
-              user: 'sa', password: 'VeryStr0ngP@ssw0rd',
+              user: 'sa', password: process.env.SA_PASSWORD,
               options: { encrypt: true, trustServerCertificate: true },
             }).connect();
             await pool.request().query(\`
@@ -244,11 +261,14 @@ jobs:
           node --input-type=module -e "
             import { readFileSync } from 'node:fs';
             const summary = JSON.parse(readFileSync('/tmp/forms-it-summary/integration-live-summary.json', 'utf8'));
-            if (!(summary.passed >= 6 && summary.failed === 0)) {
-              console.error('Non-vacuity check failed:', summary);
+            const required = ['L1', 'L2', 'L3', 'R1', 'R2', 'R3'];
+            const byId = new Map((summary.checks || []).map((c) => [c.id, c]));
+            const missingOrFailed = required.filter((id) => !byId.get(id)?.passed);
+            if (summary.failed !== 0 || missingOrFailed.length > 0) {
+              console.error('Non-vacuity check failed. missingOrFailed:', missingOrFailed, summary);
               process.exit(1);
             }
-            console.log('Non-vacuity passed:', summary.passed, 'passed,', summary.failed, 'failed');
+            console.log('Non-vacuity passed for all required checks:', required.join(', '));
           "
 
       - name: Dump MJAPI log on failure
@@ -355,5 +375,24 @@ jobs:
       - name: Run PostgreSQL Forms object-model CRUD, constraint, view & cross-app FK test
         run: node scripts/pg-objectmodel-test.mjs
 
-      - name: Verify ICF More Cheese Forms showcase seed on PostgreSQL
-        run: node scripts/seed-more-cheese-forms.mjs
+      - name: Seed ICF More Cheese Forms showcase on PostgreSQL and verify seeded row counts
+        run: |
+          node scripts/seed-more-cheese-forms.mjs
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          DECLARE
+            f_count int;
+            d_count int;
+            r_count int;
+            fail_runs int;
+          BEGIN
+            SELECT count(*) INTO f_count FROM __mj_bizappsforms."Form";
+            SELECT count(*) INTO d_count FROM __mj_bizappsforms."FormDistribution";
+            SELECT count(*) INTO r_count FROM __mj_bizappsforms."FormResponse";
+            SELECT count(*) INTO fail_runs FROM __mj_bizappsforms."FormAutomationRun" WHERE "Status" = 'Failed';
+            RAISE NOTICE 'PG Forms seed counts: % forms, % distributions, % responses, % failed runs', f_count, d_count, r_count, fail_runs;
+            IF f_count < 5 OR d_count < 7 OR r_count < 28 OR fail_runs < 1 THEN
+              RAISE EXCEPTION 'PG Forms seed count assertion failed: forms=%, distributions=%, responses=%, failed_runs=%', f_count, d_count, r_count, fail_runs;
+            END IF;
+          END $$;
+          SQL
