@@ -16,7 +16,7 @@
  * safely throws before a statement exists.
  */
 import type { DatabaseProviderBase } from '@memberjunction/core';
-import { quoteSqlString } from '@mj-biz-apps/forms-entities';
+import { quoteSqlString, sqlLiteral } from '@mj-biz-apps/forms-entities';
 
 /** A procedure parameter's value: a string, an integer, or `NULL`. */
 export type ProcedureParamValue = string | number | null;
@@ -71,5 +71,7 @@ function renderParam(procedure: string, name: string, value: ProcedureParamValue
     }
     return String(value);
   }
-  return quoteSqlString(value);
+  // Preserve non-ASCII Unicode characters on SQL Server NVARCHAR procedure parameters (M4-07)
+  // while keeping plain ASCII literals unchanged.
+  return /[^\x00-\x7F]/.test(value) ? sqlLiteral(value, 'sqlserver') : quoteSqlString(value);
 }

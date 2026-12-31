@@ -55,11 +55,16 @@ export {
   type FormRubricBindingLoader,
 } from './on-submit/score-response-with-rubrics.action';
 export {
+  getTimePollCalendarBridge,
+  isTimePollCalendarBridgeOverridden,
+  registerDefaultTimePollCalendarBridge,
   setTimePollCalendarBridge,
   setTimePollInviteBridge,
   setTimePollFinalizeLockStore,
   type ITimePollCalendarBridge,
   type ITimePollInviteBridge,
+  type TimePollCalendarBridgeInput,
+  type TimePollInviteDeliveryStatus,
 } from './finalize/finalize-time-poll.action';
 export {
   AIPromptResponseAnalyzerModel,

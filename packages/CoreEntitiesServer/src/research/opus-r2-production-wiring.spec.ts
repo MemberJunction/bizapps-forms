@@ -652,6 +652,7 @@ describe('Opus 5.6 Round 2 — Production Wiring Regressions', () => {
         Success: true,
         Results: [
           {
+            Status: 'InProgress',
             CalendarEventID: null,
             DispatchedInviteCount: 0,
             PayloadJSON: '{}',

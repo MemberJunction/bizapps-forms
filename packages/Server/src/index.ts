@@ -65,6 +65,11 @@ import './generated/generated.js';
 import { installConfirmationEmailSender } from './confirmation-email/install-sender.js';
 installConfirmationEmailSender();
 
+// Install the canonical MJ_BizApps_Tasks: Meetings default calendar bridge for TimePoll
+// finalization. Respects any explicit host override (including setTimePollCalendarBridge(null)).
+import { installDefaultTimePollCalendarBridge } from './time-poll/install-time-poll-calendar-bridge.js';
+installDefaultTimePollCalendarBridge();
+
 // Import the request-identity middleware so its @RegisterClass fires and MJ server bootstrap
 // mounts it PRE-AUTH. It establishes the server-derived caller identity (resolved peer IP, salted
 // and hashed) that the public routes key their abuse ceilings on — without it those ceilings fall
@@ -121,6 +126,16 @@ import './storage/LocalDiskFileStorage.js';
 
 // Re-export the generated class registrations manifest for consumers
 export { CLASS_REGISTRATIONS } from './generated/class-registrations-manifest.js';
+export {
+  BuildTimePollCorrelationTag,
+  BuildTimePollICalUID,
+  DefaultTimePollCalendarBridge,
+  type DefaultTimePollCalendarBridgeOptions,
+} from './time-poll/default-time-poll-calendar-bridge.js';
+export {
+  installDefaultTimePollCalendarBridge,
+  type InstallTimePollCalendarBridgeOptions,
+} from './time-poll/install-time-poll-calendar-bridge.js';
 
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
@@ -190,4 +205,7 @@ export function LoadBizAppsFormsServer(): void {
     // Register the concrete magic-link minter so the FormDistribution hook can provision anonymous
     // links. Idempotent: re-registering simply replaces the instance.
     MagicLinkMinterRegistry.Instance.Register(new MagicLinkInviteMinter());
+    // Ensure the default TimePoll calendar bridge is installed (no-op if already installed or
+    // explicitly overridden by the host).
+    installDefaultTimePollCalendarBridge();
 }

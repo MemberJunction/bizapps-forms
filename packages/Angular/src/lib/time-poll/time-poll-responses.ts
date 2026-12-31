@@ -4,6 +4,7 @@
  */
 import { Metadata, RunView, type IMetadataProvider } from '@memberjunction/core';
 import type { ActionParam } from '@memberjunction/actions-base';
+import { GraphQLDataProvider } from '@memberjunction/graphql-dataprovider';
 import {
   ContainsForbiddenTimePollOverlayKey,
   FINALIZE_TIME_POLL_ACTION_NAME,
@@ -33,6 +34,14 @@ export interface LoadedFormTimePollState {
   Config: TimePollQuestionConfig;
   Ballots: TimePollBallot[];
   FinalizedSlotID: string | null;
+  /** Created canonical meeting/calendar event ID when finalized. */
+  FinalizedCalendarEventID?: string | null;
+  /** Number of voter email invitations dispatched when finalized. */
+  FinalizedInviteCount?: number;
+  /** Persisted invite delivery status (`Dispatched`, `MeetingAttendeesRecordedNoEmailBridge`, `SkippedLockOnly`, `Unknown`, etc.). */
+  FinalizedInviteDeliveryStatus?: string | null;
+  /** Non-null when response or answer reads failed (blocks finalizing with an incomplete recipient list). */
+  DataLoadError?: string | null;
   /** True when the form has at least one active `OnFinalize` automation configured. */
   HasFinalizeAutomation: boolean;
   /** Existing response ID belonging to the current organizer (for idempotent ballot updates). */
@@ -51,6 +60,8 @@ export interface TimePollFinalizeExecutionRequest {
   AttendeeEmails: string[];
   IdempotencyKey: string;
   DispatchInvites: boolean;
+  /** Optional explicit opt-in requiring synchronous email invite delivery before locking the poll. */
+  RequireInviteDispatch?: boolean;
 }
 
 export interface TimePollOrganizerBallotRequest {
@@ -83,7 +94,10 @@ export function BuildFormTimePollStateFromRows(args: {
   questions: ReadonlyArray<Pick<mjBizAppsFormsFormQuestionEntity, 'ID' | 'Prompt' | 'QuestionType' | 'Settings'>>;
   responses: ReadonlyArray<Pick<mjBizAppsFormsFormResponseEntity, 'ID' | 'Status' | 'SubmittedAt' | 'RespondentPerson' | 'Origin' | 'SourceMetadata'>>;
   answers: ReadonlyArray<Pick<mjBizAppsFormsFormResponseAnswerEntity, 'ResponseID' | 'QuestionID' | 'TextValue' | 'JSONValue'>>;
-  finalizeRuns: ReadonlyArray<Pick<mjBizAppsFormsFormFinalizeRunEntity, 'Status' | 'WinningSlotID'>>;
+  finalizeRuns: ReadonlyArray<
+    Pick<mjBizAppsFormsFormFinalizeRunEntity, 'Status' | 'WinningSlotID'> &
+      Partial<Pick<mjBizAppsFormsFormFinalizeRunEntity, 'CalendarEventID' | 'DispatchedInviteCount' | 'PayloadJSON'>>
+  >;
   automations?: ReadonlyArray<Pick<mjBizAppsFormsFormAutomationEntity, 'Trigger' | 'IsActive'>>;
   organizerLabel?: string;
   currentUserId?: string | null;
@@ -188,6 +202,7 @@ export function BuildFormTimePollStateFromRows(args: {
   }
 
   const finalizedRun = args.finalizeRuns.find((r) => r.Status === 'Finalized' && r.WinningSlotID);
+  const finalizedDelivery = extractFinalizedDeliveryMeta(finalizedRun);
   const hasFinalizeAutomation = (args.automations ?? []).some(
     (a) => a.Trigger === FORM_FINALIZE_TRIGGER && a.IsActive,
   );
@@ -200,9 +215,71 @@ export function BuildFormTimePollStateFromRows(args: {
     Config: config,
     Ballots: ballots,
     FinalizedSlotID: finalizedRun?.WinningSlotID ?? null,
+    FinalizedCalendarEventID: finalizedDelivery.CalendarEventID,
+    FinalizedInviteCount: finalizedDelivery.DispatchedInviteCount,
+    FinalizedInviteDeliveryStatus: finalizedDelivery.InviteDeliveryStatus,
     HasFinalizeAutomation: hasFinalizeAutomation,
     ExistingOrganizerResponseID: existingOrganizerResponseId,
     OrganizerDraftVotes: organizerDraftVotes,
+  };
+}
+
+const VALID_TIME_POLL_INVITE_DELIVERY_STATUSES: ReadonlySet<string> = new Set([
+  'Dispatched',
+  'PartiallyDispatched',
+  'ZeroDeliveredByInviteBridge',
+  'MeetingAttendeesRecordedNoEmailBridge',
+  'NotConfigured',
+  'NoRecipients',
+  'SkippedLockOnly',
+  'Unknown',
+]);
+
+/**
+ * Validates persisted or action-returned `InviteDeliveryStatus` strings against the canonical
+ * union, normalizing any unrecognized non-empty value to `'Unknown'` (L8-01).
+ */
+function normalizeInviteDeliveryStatus(raw: unknown): string | null {
+  if (typeof raw !== 'string') {
+    return null;
+  }
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return null;
+  }
+  return VALID_TIME_POLL_INVITE_DELIVERY_STATUSES.has(trimmed) ? trimmed : 'Unknown';
+}
+
+function extractFinalizedDeliveryMeta(
+  run:
+    | (Pick<mjBizAppsFormsFormFinalizeRunEntity, 'Status' | 'WinningSlotID'> &
+        Partial<Pick<mjBizAppsFormsFormFinalizeRunEntity, 'CalendarEventID' | 'DispatchedInviteCount' | 'PayloadJSON'>>)
+    | undefined,
+): { CalendarEventID: string | null; DispatchedInviteCount: number; InviteDeliveryStatus: string | null } {
+  if (!run) {
+    return { CalendarEventID: null, DispatchedInviteCount: 0, InviteDeliveryStatus: null };
+  }
+  const calendarEventId = run.CalendarEventID ?? null;
+  const inviteCount = typeof run.DispatchedInviteCount === 'number' ? run.DispatchedInviteCount : 0;
+  let deliveryStatus: string | null = null;
+  if (run.PayloadJSON) {
+    try {
+      const parsed = JSON.parse(run.PayloadJSON) as Record<string, unknown>;
+      const cp = parsed['_checkpoint'] as Record<string, unknown> | undefined;
+      const snap = cp?.['DispatchSnapshot'] as Record<string, unknown> | undefined;
+      deliveryStatus = normalizeInviteDeliveryStatus(snap?.['InviteDeliveryStatus']);
+    } catch {
+      // Ignore unparseable legacy payload
+    }
+  }
+  if (!deliveryStatus) {
+    // M3-03: Never speculatively infer 'MeetingAttendeesRecordedNoEmailBridge' from CalendarEventID alone.
+    deliveryStatus = inviteCount > 0 ? 'Dispatched' : 'Unknown';
+  }
+  return {
+    CalendarEventID: calendarEventId,
+    DispatchedInviteCount: inviteCount,
+    InviteDeliveryStatus: deliveryStatus,
   };
 }
 
@@ -230,23 +307,27 @@ export async function loadFormTimePollState(
       EntityName: FORMS_ENTITY.FormQuestion,
       ExtraFilter: `FormID='${safeId}'`,
       OrderBy: 'DisplayOrder ASC',
+      IgnoreMaxRows: true,
       ResultType: 'entity_object',
     },
     {
       EntityName: FORMS_ENTITY.FormResponse,
       ExtraFilter: `FormID='${safeId}' AND Status='Complete' AND Origin='Human'`,
       OrderBy: 'SubmittedAt ASC',
+      IgnoreMaxRows: true,
       ResultType: 'entity_object',
     },
     {
       EntityName: FORMS_ENTITY.FormFinalizeRun,
       ExtraFilter: `FormID='${safeId}'`,
       OrderBy: 'FinalizedAt DESC',
+      IgnoreMaxRows: true,
       ResultType: 'entity_object',
     },
     {
       EntityName: FORMS_ENTITY.FormAutomation,
       ExtraFilter: `FormID='${safeId}' AND IsActive=1`,
+      IgnoreMaxRows: true,
       ResultType: 'entity_object',
     },
   ]);
@@ -261,19 +342,98 @@ export async function loadFormTimePollState(
     return null;
   }
 
-  const responses = responsesRes?.Success
-    ? (responsesRes.Results as mjBizAppsFormsFormResponseEntity[])
-    : [];
-  let answers: mjBizAppsFormsFormResponseAnswerEntity[] = [];
-  if (responses.length > 0) {
-    const respFilter = responses.map((r) => `'${EscapeSQLString(r.ID)}'`).join(',');
-    const ansRes = await rv.RunView<mjBizAppsFormsFormResponseAnswerEntity>({
-      EntityName: FORMS_ENTITY.FormResponseAnswer,
-      ExtraFilter: `ResponseID IN (${respFilter})`,
-      ResultType: 'entity_object',
+  // M5-06: Detect truncated FormQuestions reads (a capped question set can drop the Email question and omit voters!).
+  let questionLoadError: string | null = null;
+  if (typeof questionsRes.TotalRowCount === 'number' && questionsRes.TotalRowCount > questions.length) {
+    questionLoadError = `TimePoll form questions were truncated (${questions.length} of ${questionsRes.TotalRowCount} loaded); finalization is paused until all questions load.`;
+  }
+
+  // M3-09: Never treat failed response/answer reads as an empty recipient list.
+  if (!responsesRes?.Success) {
+    const baseState = BuildFormTimePollStateFromRows({
+      form,
+      questions,
+      responses: [],
+      answers: [],
+      finalizeRuns: finalizeRes?.Success ? (finalizeRes.Results as mjBizAppsFormsFormFinalizeRunEntity[]) : [],
+      automations: automationsRes?.Success ? (automationsRes.Results as mjBizAppsFormsFormAutomationEntity[]) : [],
+      organizerLabel: provider.CurrentUser?.Name?.trim() ? `${provider.CurrentUser.Name.trim()} (Organizer)` : 'Organizer',
+      currentUserId: provider.CurrentUser?.ID ?? null,
     });
-    if (ansRes.Success) {
-      answers = ansRes.Results;
+    return baseState
+      ? {
+          ...baseState,
+          DataLoadError:
+            questionLoadError ??
+            `Could not load TimePoll responses (${responsesRes?.ErrorMessage || 'read failed'}); finalization is paused until responses load.`,
+        }
+      : null;
+  }
+
+  const responses = responsesRes.Results as mjBizAppsFormsFormResponseEntity[];
+  let answers: mjBizAppsFormsFormResponseAnswerEntity[] = [];
+  let dataLoadError: string | null = questionLoadError;
+  // H4-10: Detect truncated successful responses reads (e.g. UserViewMaxRows=1000 cap) so voters are never silently omitted!
+  if (typeof responsesRes.TotalRowCount === 'number' && responsesRes.TotalRowCount > responses.length) {
+    dataLoadError = `TimePoll responses were truncated (${responses.length} of ${responsesRes.TotalRowCount} loaded); finalization is paused until all voter ballots load.`;
+  }
+  if (!dataLoadError && responses.length > 0) {
+    const RESPONSE_ANSWER_CHUNK_SIZE = 100;
+    const ANSWER_BATCH_SIZE = 5;
+    const answerQueries: Array<{
+      EntityName: string;
+      ExtraFilter: string;
+      IgnoreMaxRows: boolean;
+      ResultType: 'entity_object';
+    }> = [];
+    for (let i = 0; i < responses.length; i += RESPONSE_ANSWER_CHUNK_SIZE) {
+      const chunk = responses.slice(i, i + RESPONSE_ANSWER_CHUNK_SIZE);
+      const respFilter = chunk.map((r) => `'${EscapeSQLString(r.ID)}'`).join(',');
+      answerQueries.push({
+        EntityName: FORMS_ENTITY.FormResponseAnswer,
+        ExtraFilter: `ResponseID IN (${respFilter})`,
+        IgnoreMaxRows: true,
+        ResultType: 'entity_object',
+      });
+    }
+
+    // L7-02: Execute multi-chunk answer fetches in bounded RunViews batches to eliminate sequential
+    // round-trip waterfalls on large polls while retaining full failure & truncation detection.
+    if (answerQueries.length === 1) {
+      const ansRes = await rv.RunView<mjBizAppsFormsFormResponseAnswerEntity>(answerQueries[0]);
+      if (!ansRes.Success) {
+        dataLoadError = `Could not load TimePoll answers (${ansRes.ErrorMessage || 'read failed'}); finalization is paused until recipient data is complete.`;
+      } else {
+        const chunkRows = ansRes.Results ?? [];
+        if (typeof ansRes.TotalRowCount === 'number' && ansRes.TotalRowCount > chunkRows.length) {
+          dataLoadError = `TimePoll answers were truncated (${chunkRows.length} of ${ansRes.TotalRowCount} loaded); finalization is paused until all recipient answers load.`;
+        } else {
+          answers.push(...chunkRows);
+        }
+      }
+    } else {
+      for (let i = 0; i < answerQueries.length && !dataLoadError; i += ANSWER_BATCH_SIZE) {
+        const batch = answerQueries.slice(i, i + ANSWER_BATCH_SIZE);
+        const batchResults = await rv.RunViews(batch);
+        // M8-04: Require exact batch cardinality so a short/missing RunViews response can never silently omit ballots!
+        if (!Array.isArray(batchResults) || batchResults.length !== batch.length) {
+          const gotCount = Array.isArray(batchResults) ? batchResults.length : 0;
+          dataLoadError = `Could not load TimePoll answers (expected ${batch.length} batch result(s), received ${gotCount}); finalization is paused until recipient data is complete.`;
+          break;
+        }
+        for (const ansRes of batchResults) {
+          if (!ansRes?.Success) {
+            dataLoadError = `Could not load TimePoll answers (${ansRes?.ErrorMessage || 'read failed'}); finalization is paused until recipient data is complete.`;
+            break;
+          }
+          const chunkRows = (ansRes.Results ?? []) as mjBizAppsFormsFormResponseAnswerEntity[];
+          if (typeof ansRes.TotalRowCount === 'number' && ansRes.TotalRowCount > chunkRows.length) {
+            dataLoadError = `TimePoll answers were truncated (${chunkRows.length} of ${ansRes.TotalRowCount} loaded); finalization is paused until all recipient answers load.`;
+            break;
+          }
+          answers.push(...chunkRows);
+        }
+      }
     }
   }
 
@@ -286,7 +446,7 @@ export async function loadFormTimePollState(
   const currentUserName = provider.CurrentUser?.Name?.trim();
   const organizerLabel = currentUserName ? `${currentUserName} (Organizer)` : 'Organizer';
 
-  return BuildFormTimePollStateFromRows({
+  const built = BuildFormTimePollStateFromRows({
     form,
     questions,
     responses,
@@ -296,18 +456,72 @@ export async function loadFormTimePollState(
     organizerLabel,
     currentUserId: provider.CurrentUser?.ID ?? null,
   });
+  return built ? { ...built, DataLoadError: dataLoadError } : null;
+}
+
+/**
+ * Extracts a named output parameter from an MJ `ActionResult`, checking `result.Result` first
+ * (where `GraphQLActionClient` places output params) before falling back to `result.Params` (M3-01).
+ */
+function readActionOutputParam(
+  result: { Result?: unknown; Params?: ReadonlyArray<{ Name?: string; Type?: string; Value?: unknown }> },
+  name: string,
+): unknown {
+  const target = name.toLowerCase();
+  const collection = result.Result;
+  if (typeof collection === 'object' && collection !== null) {
+    const entries = Array.isArray(collection) ? collection : Object.values(collection);
+    for (const entry of entries) {
+      if (typeof entry === 'object' && entry !== null) {
+        const param = entry as { Name?: unknown; Value?: unknown };
+        if (typeof param.Name === 'string' && param.Name.toLowerCase() === target) {
+          return param.Value;
+        }
+      }
+    }
+  }
+  const paramHit = result.Params?.find(
+    (p) =>
+      p.Name?.toLowerCase() === target &&
+      (p.Type === undefined || p.Type === 'Output' || p.Type === 'Both'),
+  );
+  return paramHit?.Value;
 }
 
 /**
  * Invokes the server-side `Forms: Finalize TimePoll` Action with full slot timing and
- * idempotency parameters (honoring `DispatchInvites: false` as `AllowLockOnly: 'true'`).
+ * idempotency parameters.
+ * - `DispatchInvites: false` passes `AllowLockOnly: 'true'` (lock only).
+ * - `DispatchInvites: true` runs canonical meeting creation (and any configured invite bridge);
+ *   callers can opt into strict email-bridge gating via `RequireInviteDispatch: true` (M3-04).
  */
 export async function executeFormTimePollFinalize(
   request: TimePollFinalizeExecutionRequest,
   providerOverride?: IMetadataProvider | null,
-): Promise<{ Success: boolean; Message: string }> {
-  const provider = providerOverride ?? Metadata.Provider;
-  const rv = provider ? RunView.FromMetadataProvider(provider) : new RunView();
+): Promise<{
+  Success: boolean;
+  Message: string;
+  CalendarEventID?: string | null;
+  DispatchedInviteCount?: number;
+  InviteDeliveryStatus?: string | null;
+}> {
+  // M4-05: Reject contradictory delivery policy consistently with the server instead of silently downgrading.
+  if (request.RequireInviteDispatch && !request.DispatchInvites) {
+    return {
+      Success: false,
+      Message: 'RequireInviteDispatch cannot be enabled when DispatchInvites is false.',
+    };
+  }
+  // M5-05: Resolve ONE provider for both action lookup and GraphQL execution (never split new RunView() vs Instance).
+  const provider = providerOverride ?? Metadata.Provider ?? GraphQLDataProvider.Instance ?? null;
+  if (!provider) {
+    return {
+      Success: false,
+      Message: 'No active MemberJunction provider is available to finalize this TimePoll.',
+    };
+  }
+  const rv = RunView.FromMetadataProvider(provider);
+  const requireInviteDispatch = Boolean(request.RequireInviteDispatch) && request.AttendeeEmails.length > 0;
   const inputs: ActionParam[] = [
     { Name: 'FormID', Type: 'Input', Value: request.FormID },
     { Name: 'WinningSlotID', Type: 'Input', Value: request.WinningSlotID },
@@ -318,9 +532,11 @@ export async function executeFormTimePollFinalize(
     { Name: 'OrganizerTimeZone', Type: 'Input', Value: request.OrganizerTimeZone },
     { Name: 'AttendeeEmailsJSON', Type: 'Input', Value: JSON.stringify(request.AttendeeEmails) },
     { Name: 'AllowLockOnly', Type: 'Input', Value: request.DispatchInvites ? 'false' : 'true' },
+    { Name: 'RequireInviteDispatch', Type: 'Input', Value: requireInviteDispatch ? 'true' : 'false' },
   ];
 
-  const outcome = await runActionByName(FINALIZE_TIME_POLL_ACTION_NAME, inputs, rv);
+  // H4-09: Pass the SAME resolved provider (providerOverride ?? Metadata.Provider) to both lookup and execution!
+  const outcome = await runActionByName(FINALIZE_TIME_POLL_ACTION_NAME, inputs, rv, provider);
   if (!outcome.ok) {
     return { Success: false, Message: outcome.message };
   }
@@ -331,11 +547,28 @@ export async function executeFormTimePollFinalize(
     };
   }
   announceWrites([FORMS_ENTITY.FormFinalizeRun], 'save');
+  const rawEventId = readActionOutputParam(outcome.result, 'CalendarEventID');
+  const calendarEventId = typeof rawEventId === 'string' && rawEventId.length > 0 ? rawEventId : null;
+  const rawInviteCount = readActionOutputParam(outcome.result, 'DispatchedInviteCount');
+  const dispatchedInviteCount =
+    typeof rawInviteCount === 'number' && Number.isFinite(rawInviteCount)
+      ? rawInviteCount
+      : typeof rawInviteCount === 'string' && /^\d+$/.test(rawInviteCount.trim())
+        ? Number(rawInviteCount.trim())
+        : 0;
+  const rawDeliveryStatus = readActionOutputParam(outcome.result, 'InviteDeliveryStatus');
+  const inviteDeliveryStatus = normalizeInviteDeliveryStatus(rawDeliveryStatus);
+
   return {
     Success: true,
+    CalendarEventID: calendarEventId,
+    DispatchedInviteCount: dispatchedInviteCount,
+    InviteDeliveryStatus: inviteDeliveryStatus,
     Message:
       outcome.result.Message ||
-      (request.DispatchInvites ? 'TimePoll finalized and invites dispatched.' : 'Winning slot locked.'),
+      (inviteDeliveryStatus === 'Dispatched'
+        ? 'TimePoll finalized and invites dispatched.'
+        : 'Winning slot locked.'),
   };
 }
 

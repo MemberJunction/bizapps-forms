@@ -955,7 +955,7 @@
   {
     "fields": {
       "Name": "Forms: Finalize TimePoll",
-      "Description": "Form-level OnFinalize lifecycle action — atomically locks the winning TimePoll slot (preventing double-finalization), creates a Calendar Event via Unified Calendar/Scheduling, and dispatches confirmation/invite emails to voters.",
+      "Description": "Form-level OnFinalize lifecycle action — atomically locks the winning TimePoll slot (preventing double-finalization), creates a canonical MJ_BizApps_Tasks: Meetings record (or invokes a custom calendar bridge), and dispatches voter invitations when an invite bridge is configured (or fails closed when RequireInviteDispatch=true).",
       "DriverClass": "Forms: Finalize TimePoll",
       "Type": "Custom",
       "CategoryID": "@lookup:MJ: Action Categories.Name=Forms",
@@ -986,11 +986,11 @@
           "fields": {
             "ActionID": "@parent:ID",
             "Name": "WinningSlotID",
-            "Type": "Input",
+            "Type": "Both",
             "ValueType": "Scalar",
             "IsArray": false,
             "IsRequired": true,
-            "Description": "Selected candidate slot ID to lock as winner."
+            "Description": "Selected candidate slot ID to lock as winner (also echoed as an output parameter)."
           },
           "primaryKey": {
             "ID": "2B83C1D6-6D20-4A49-91B0-1D7A2C6F4B23"
@@ -1074,7 +1074,8 @@
             "ValueType": "Scalar",
             "IsArray": false,
             "IsRequired": false,
-            "Description": "JSON array of voter email addresses to invite."
+            "LogValue": false,
+            "Description": "JSON array of voter email addresses to invite (redacted from action execution logs)."
           },
           "primaryKey": {
             "ID": "8B27C570-0764-4483-F554-77146C09E589"
@@ -1092,6 +1093,20 @@
           },
           "primaryKey": {
             "ID": "9E38D681-1875-4594-E665-88257D1AF69A"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "Name": "RequireInviteDispatch",
+            "Type": "Input",
+            "ValueType": "Scalar",
+            "IsArray": false,
+            "IsRequired": false,
+            "Description": "When 'true' and recipients are present, fails closed unless an ITimePollInviteBridge is configured and delivers every requested invitation (mutually exclusive with AllowLockOnly='true')."
+          },
+          "primaryKey": {
+            "ID": "00744C62-F792-458E-8F25-2A7A8A7194E5"
           }
         },
         {
@@ -1135,6 +1150,20 @@
           "primaryKey": {
             "ID": "BE94F24D-D431-4150-A221-A4E139D6B2BC"
           }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "Name": "InviteDeliveryStatus",
+            "Type": "Output",
+            "ValueType": "Scalar",
+            "IsArray": false,
+            "IsRequired": false,
+            "Description": "Delivery outcome: Dispatched, PartiallyDispatched, ZeroDeliveredByInviteBridge, MeetingAttendeesRecordedNoEmailBridge, SkippedLockOnly, NoRecipients, Unknown, or NotConfigured."
+          },
+          "primaryKey": {
+            "ID": "3F40FF8A-D31E-4CBE-8A96-D1B579508A4A"
+          }
         }
       ],
       "MJ: Action Authorizations": [
@@ -1155,7 +1184,7 @@
             "ActionID": "@parent:ID",
             "ResultCode": "SUCCESS",
             "IsSuccess": true,
-            "Description": "TimePoll finalized, winning slot locked, calendar event created, and invites dispatched."
+            "Description": "TimePoll finalized and winning slot locked; inspect CalendarEventID, DispatchedInviteCount, and InviteDeliveryStatus for exact meeting and email delivery outcomes."
           },
           "primaryKey": {
             "ID": "C183A13C-C320-404F-B110-B3D028C5A1CD"
@@ -1188,7 +1217,7 @@
             "ActionID": "@parent:ID",
             "ResultCode": "INVALID_PARAMETERS",
             "IsSuccess": false,
-            "Description": "AttendeeEmailsJSON was not valid JSON."
+            "Description": "Parameters were invalid (malformed AttendeeEmailsJSON, invalid email address, mutually exclusive AllowLockOnly/RequireInviteDispatch flags, or slot timing mismatch)."
           },
           "primaryKey": {
             "ID": "F450D809-90FD-4D1C-E8ED-E0AD95927EF0"
@@ -1199,10 +1228,21 @@
             "ActionID": "@parent:ID",
             "ResultCode": "ALREADY_FINALIZED_CONFLICT",
             "IsSuccess": false,
-            "Description": "Form was already finalized with a different idempotency key or winning slot."
+            "Description": "Form was already finalized or committed side effects with a different idempotency key, winning slot, meeting details, or incompatible delivery policy."
           },
           "primaryKey": {
             "ID": "0549E7F8-8FEC-4C0B-F7DC-FF9C84816DF1"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "ResultCode": "FINALIZE_LOCK_ACQUIRE_FAILED",
+            "IsSuccess": false,
+            "Description": "Failed to acquire or retain the FormFinalizeRun lock (including lease expiry superseded by another worker)."
+          },
+          "primaryKey": {
+            "ID": "D9A05B83-DBB2-489E-9C5F-0F2DD7462B79"
           }
         },
         {
@@ -1221,7 +1261,7 @@
             "ActionID": "@parent:ID",
             "ResultCode": "FINALIZE_DISPATCH_FAILED",
             "IsSuccess": false,
-            "Description": "Calendar event or invite dispatch failed; lock marked Failed for safe retry."
+            "Description": "Calendar event, invite dispatch, or OnFinalize automation failed; confirmed pre-acceptance failures can be retried, while uncertain external outcomes fail closed until reconciled."
           },
           "primaryKey": {
             "ID": "276B091A-A10E-4E2D-B9FE-21BE06A38FF3"
@@ -1236,6 +1276,17 @@
           },
           "primaryKey": {
             "ID": "387C1A2B-B21F-4F3E-C00F-32CF17B49004"
+          }
+        },
+        {
+          "fields": {
+            "ActionID": "@parent:ID",
+            "ResultCode": "INVITE_BRIDGE_UNCONFIGURED",
+            "IsSuccess": false,
+            "Description": "RequireInviteDispatch was 'true' with one or more recipients, but no ITimePollInviteBridge was configured."
+          },
+          "primaryKey": {
+            "ID": "F552A115-EFD7-4B17-95B0-7C31DF4799A6"
           }
         },
         {

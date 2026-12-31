@@ -12,6 +12,9 @@ import {
 } from '@mj-biz-apps/forms-core-entities-server';
 import {
   FinalizeTimePollAction,
+  getTimePollCalendarBridge,
+  isTimePollCalendarBridgeOverridden,
+  registerDefaultTimePollCalendarBridge,
   setTimePollCalendarBridge,
   setTimePollFinalizeLockStore,
   setTimePollInviteBridge,
@@ -115,7 +118,7 @@ describe('Opus R2 Action Regressions — FinalizeTimePoll & ScoreResponseWithRub
       .fn()
       .mockRejectedValueOnce(new Error('Calendar 502'))
       .mockResolvedValueOnce({ CalendarEventID: 'cal-42' });
-    setTimePollCalendarBridge({ CreateFinalizedEvent: calFn });
+    setTimePollCalendarBridge({ SupportsUncertainCreationReconciliation: true, CreateFinalizedEvent: calFn });
     setTimePollInviteBridge({ SendFinalizedInvites: async () => ({ SentCount: 3 }) });
 
     const first = await new FinalizeTimePollAction().Run(
@@ -126,6 +129,7 @@ describe('Opus R2 Action Regressions — FinalizeTimePoll & ScoreResponseWithRub
           IdempotencyKey: 'k-retry',
           StartUtc: '2026-06-10T14:00:00Z',
           EndUtc: '2026-06-10T14:45:00Z',
+          AttendeeEmailsJSON: JSON.stringify(['a@example.org', 'b@example.org', 'c@example.org']),
         },
         ownerUser,
         provider,
@@ -142,6 +146,7 @@ describe('Opus R2 Action Regressions — FinalizeTimePoll & ScoreResponseWithRub
           IdempotencyKey: 'k-retry',
           StartUtc: '2026-06-10T14:00:00Z',
           EndUtc: '2026-06-10T14:45:00Z',
+          AttendeeEmailsJSON: JSON.stringify(['a@example.org', 'b@example.org', 'c@example.org']),
         },
         ownerUser,
         provider,
@@ -266,7 +271,7 @@ describe('Opus R2 Action Regressions — FinalizeTimePoll & ScoreResponseWithRub
     const calCreate = vi.fn().mockResolvedValue({ CalendarEventID: 'cal-single-001' });
     const inviteSend = vi
       .fn()
-      .mockRejectedValueOnce(new Error('SMTP 421'))
+      .mockRejectedValueOnce(Object.assign(new Error('SMTP 421'), { confirmedNotSent: true }))
       .mockResolvedValueOnce({ SentCount: 4 });
     setTimePollCalendarBridge({ CreateFinalizedEvent: calCreate });
     setTimePollInviteBridge({ SendFinalizedInvites: inviteSend });
@@ -278,6 +283,7 @@ describe('Opus R2 Action Regressions — FinalizeTimePoll & ScoreResponseWithRub
         IdempotencyKey: 'k-partial',
         StartUtc: '2026-06-10T14:00:00Z',
         EndUtc: '2026-06-10T14:45:00Z',
+        AttendeeEmailsJSON: JSON.stringify(['a@example.org', 'b@example.org', 'c@example.org', 'd@example.org']),
       }),
     );
     expect(firstTry.Success).toBe(false);
@@ -291,6 +297,7 @@ describe('Opus R2 Action Regressions — FinalizeTimePoll & ScoreResponseWithRub
         IdempotencyKey: 'k-partial',
         StartUtc: '2026-06-10T14:00:00Z',
         EndUtc: '2026-06-10T14:45:00Z',
+        AttendeeEmailsJSON: JSON.stringify(['a@example.org', 'b@example.org', 'c@example.org', 'd@example.org']),
       }),
     );
     expect(retryTry.Success).toBe(true);
@@ -376,11 +383,16 @@ describe('Opus R2 Action Regressions — FinalizeTimePoll & ScoreResponseWithRub
 
     const step1Calls: string[] = [];
     let step2Attempts = 0;
-    const fakeActions = [
-      { ID: 'act-step-1', Name: 'Step 1 Slack' },
-      { ID: 'act-step-2', Name: 'Step 2 CRM' },
-    ];
-    const actionsGetterSpy = vi.spyOn(ActionEngineServer.Instance, 'Actions', 'get').mockReturnValue(fakeActions as never);
+    let step2Registered = false;
+    const actionsGetterSpy = vi.spyOn(ActionEngineServer.Instance, 'Actions', 'get').mockImplementation(
+      () =>
+        (step2Registered
+          ? [
+              { ID: 'act-step-1', Name: 'Step 1 Slack' },
+              { ID: 'act-step-2', Name: 'Step 2 CRM' },
+            ]
+          : [{ ID: 'act-step-1', Name: 'Step 1 Slack' }]) as never,
+    );
     const runActionSpy = vi.spyOn(ActionEngineServer.Instance, 'RunAction').mockImplementation(async (p) => {
       const id = p.Action.ID;
       if (id === 'act-step-1') {
@@ -388,9 +400,6 @@ describe('Opus R2 Action Regressions — FinalizeTimePoll & ScoreResponseWithRub
         return { Success: true, Message: 'ok' } as never;
       }
       step2Attempts += 1;
-      if (step2Attempts === 1) {
-        return { Success: false, Message: 'CRM 503' } as never;
-      }
       return { Success: true, Message: 'ok' } as never;
     });
 
@@ -415,6 +424,7 @@ describe('Opus R2 Action Regressions — FinalizeTimePoll & ScoreResponseWithRub
       } as unknown as ActionDataProvider;
 
       // Attempt 1: calendar succeeds -> invites succeed -> step 1 succeeds -> step 2 fails!
+      const fiveVoters = JSON.stringify(['v1@example.org', 'v2@example.org', 'v3@example.org', 'v4@example.org', 'v5@example.org']);
       const attempt1 = await new FinalizeTimePollAction().Run(
         makeParams(
           {
@@ -423,6 +433,7 @@ describe('Opus R2 Action Regressions — FinalizeTimePoll & ScoreResponseWithRub
             IdempotencyKey: 'k-r4-cp',
             StartUtc: '2026-06-10T14:00:00Z',
             EndUtc: '2026-06-10T14:45:00Z',
+            AttendeeEmailsJSON: fiveVoters,
           },
           ownerUser,
           providerWithAutomations,
@@ -433,9 +444,10 @@ describe('Opus R2 Action Regressions — FinalizeTimePoll & ScoreResponseWithRub
       expect(calCreate).toHaveBeenCalledTimes(1);
       expect(inviteSend).toHaveBeenCalledTimes(1);
       expect(step1Calls).toEqual(['act-step-1']);
-      expect(step2Attempts).toBe(1);
+      expect(step2Attempts).toBe(0);
 
-      // Attempt 2: MUST skip calendar, skip invites, skip step 1, and run ONLY step 2!
+      // Register step 2 before Attempt 2: MUST skip calendar, skip invites, skip step 1, and run ONLY step 2!
+      step2Registered = true;
       const attempt2 = await new FinalizeTimePollAction().Run(
         makeParams(
           {
@@ -444,6 +456,7 @@ describe('Opus R2 Action Regressions — FinalizeTimePoll & ScoreResponseWithRub
             IdempotencyKey: 'k-r4-cp',
             StartUtc: '2026-06-10T14:00:00Z',
             EndUtc: '2026-06-10T14:45:00Z',
+            AttendeeEmailsJSON: fiveVoters,
           },
           ownerUser,
           providerWithAutomations,
@@ -454,7 +467,7 @@ describe('Opus R2 Action Regressions — FinalizeTimePoll & ScoreResponseWithRub
       expect(calCreate).toHaveBeenCalledTimes(1); // ZERO duplicate calendar event
       expect(inviteSend).toHaveBeenCalledTimes(1); // ZERO duplicate voter invites
       expect(step1Calls).toEqual(['act-step-1']); // ZERO duplicate step 1
-      expect(step2Attempts).toBe(2); // Ran ONLY step 2!
+      expect(step2Attempts).toBe(1); // Ran ONLY step 2!
 
       // High 1 reachability: configured OnFinalize automations execute even when bridges are unset AND AllowLockOnly=true
       setTimePollCalendarBridge(null);
@@ -507,17 +520,17 @@ describe('Opus R2 Action Regressions — FinalizeTimePoll & ScoreResponseWithRub
     setTimePollCalendarBridge({ CreateFinalizedEvent: calA });
     setTimePollInviteBridge({ SendFinalizedInvites: invA });
 
-    let step2FailOnce = true;
-    const fakeActions = [
-      { ID: 'act-s1', Name: 'Step 1' },
-      { ID: 'act-s2', Name: 'Step 2' },
-    ];
-    const actionsSpy = vi.spyOn(ActionEngineServer.Instance, 'Actions', 'get').mockReturnValue(fakeActions as never);
-    const runSpy = vi.spyOn(ActionEngineServer.Instance, 'RunAction').mockImplementation(async (p) => {
-      if (p.Action.ID === 'act-s2' && step2FailOnce) {
-        step2FailOnce = false;
-        return { Success: false, Message: 'transient 503' } as never;
-      }
+    let step2RegisteredR5 = false;
+    const actionsSpy = vi.spyOn(ActionEngineServer.Instance, 'Actions', 'get').mockImplementation(
+      () =>
+        (step2RegisteredR5
+          ? [
+              { ID: 'act-s1', Name: 'Step 1' },
+              { ID: 'act-s2', Name: 'Step 2' },
+            ]
+          : [{ ID: 'act-s1', Name: 'Step 1' }]) as never,
+    );
+    const runSpy = vi.spyOn(ActionEngineServer.Instance, 'RunAction').mockImplementation(async () => {
       return { Success: true, Message: 'ok' } as never;
     });
 
@@ -541,6 +554,7 @@ describe('Opus R2 Action Regressions — FinalizeTimePoll & ScoreResponseWithRub
         },
       } as unknown as ActionDataProvider;
 
+      const fiveVotersR5 = JSON.stringify(['v1@example.org', 'v2@example.org', 'v3@example.org', 'v4@example.org', 'v5@example.org']);
       const tueFail = await new FinalizeTimePollAction().Run(
         makeParams(
           {
@@ -549,6 +563,7 @@ describe('Opus R2 Action Regressions — FinalizeTimePoll & ScoreResponseWithRub
             IdempotencyKey: 'k-tue',
             StartUtc: '2026-06-09T14:00:00Z',
             EndUtc: '2026-06-09T14:45:00Z',
+            AttendeeEmailsJSON: fiveVotersR5,
           },
           ownerUser,
           autoProvider,
@@ -566,6 +581,7 @@ describe('Opus R2 Action Regressions — FinalizeTimePoll & ScoreResponseWithRub
             IdempotencyKey: 'k-wed',
             StartUtc: '2026-06-10T14:00:00Z',
             EndUtc: '2026-06-10T14:45:00Z',
+            AttendeeEmailsJSON: fiveVotersR5,
           },
           ownerUser,
           autoProvider,
@@ -575,7 +591,8 @@ describe('Opus R2 Action Regressions — FinalizeTimePoll & ScoreResponseWithRub
       expect(wedSwitch.ResultCode).toBe('ALREADY_FINALIZED_CONFLICT');
       expect(wedSwitch.Message).toContain('slot-TUE');
 
-      // Retrying the ORIGINAL Tuesday slot succeeds cleanly without duplicating calendar/invites/step 1!
+      // Retrying the ORIGINAL Tuesday slot succeeds cleanly once Step 2 is registered without duplicating calendar/invites/step 1!
+      step2RegisteredR5 = true;
       const tueRecover = await new FinalizeTimePollAction().Run(
         makeParams(
           {
@@ -584,6 +601,7 @@ describe('Opus R2 Action Regressions — FinalizeTimePoll & ScoreResponseWithRub
             IdempotencyKey: 'k-tue',
             StartUtc: '2026-06-09T14:00:00Z',
             EndUtc: '2026-06-09T14:45:00Z',
+            AttendeeEmailsJSON: fiveVotersR5,
           },
           ownerUser,
           autoProvider,
@@ -598,12 +616,13 @@ describe('Opus R2 Action Regressions — FinalizeTimePoll & ScoreResponseWithRub
       setTimePollFinalizeLockStore(storeB);
       const calB = vi
         .fn()
-        .mockRejectedValueOnce(new Error('Calendar 502 before creating event'))
+        .mockRejectedValueOnce(Object.assign(new Error('Calendar 502 before creating event'), { confirmedNotCreated: true }))
         .mockResolvedValueOnce({ CalendarEventID: 'cal-wed-clean' });
       const invB = vi.fn().mockResolvedValue({ SentCount: 3 });
       setTimePollCalendarBridge({ CreateFinalizedEvent: calB });
       setTimePollInviteBridge({ SendFinalizedInvites: invB });
 
+      const threeVoters = JSON.stringify(['v1@example.org', 'v2@example.org', 'v3@example.org']);
       const firstFail = await new FinalizeTimePollAction().Run(
         makeParams({
           FormID: 'form-r5-clean-switch',
@@ -611,6 +630,7 @@ describe('Opus R2 Action Regressions — FinalizeTimePoll & ScoreResponseWithRub
           IdempotencyKey: 'k-1',
           StartUtc: '2026-06-09T14:00:00Z',
           EndUtc: '2026-06-09T14:45:00Z',
+          AttendeeEmailsJSON: threeVoters,
         }),
       );
       expect(firstFail.Success).toBe(false);
@@ -622,6 +642,7 @@ describe('Opus R2 Action Regressions — FinalizeTimePoll & ScoreResponseWithRub
           IdempotencyKey: 'k-2',
           StartUtc: '2026-06-10T14:00:00Z',
           EndUtc: '2026-06-10T14:45:00Z',
+          AttendeeEmailsJSON: threeVoters,
         }),
       );
       expect(wedClean.Success).toBe(true);
@@ -631,5 +652,50 @@ describe('Opus R2 Action Regressions — FinalizeTimePoll & ScoreResponseWithRub
       actionsSpy.mockRestore();
       runSpy.mockRestore();
     }
+  });
+
+  it('exposes getTimePollCalendarBridge / registerDefaultTimePollCalendarBridge override semantics, rejects non-array AttendeeEmailsJSON, and fails closed on empty CalendarEventID', async () => {
+    const defaultBridge = { CreateFinalizedEvent: vi.fn().mockResolvedValue({ CalendarEventID: 'cal-default-1' }) };
+    const customBridge = { CreateFinalizedEvent: vi.fn().mockResolvedValue({ CalendarEventID: 'cal-custom-1' }) };
+
+    expect(registerDefaultTimePollCalendarBridge(defaultBridge, { force: true })).toBe(true);
+    expect(getTimePollCalendarBridge()).toBe(defaultBridge);
+    expect(isTimePollCalendarBridgeOverridden()).toBe(false);
+
+    // Explicit override blocks subsequent non-forced default installs
+    setTimePollCalendarBridge(customBridge);
+    expect(isTimePollCalendarBridgeOverridden()).toBe(true);
+    expect(registerDefaultTimePollCalendarBridge(defaultBridge)).toBe(false);
+    expect(getTimePollCalendarBridge()).toBe(customBridge);
+
+    // Non-array JSON in AttendeeEmailsJSON must fail with INVALID_PARAMETERS (never silently treated as [])
+    setTimePollFinalizeLockStore(new InMemoryFormFinalizeLockStore());
+    const nonArrayRes = await new FinalizeTimePollAction().Run(
+      makeParams({
+        FormID: 'form-non-array',
+        WinningSlotID: 'slot-1',
+        IdempotencyKey: 'k-non-array',
+        StartUtc: '2026-06-10T14:00:00Z',
+        EndUtc: '2026-06-10T14:45:00Z',
+        AttendeeEmailsJSON: JSON.stringify({ email: 'a@example.org' }),
+      }),
+    );
+    expect(nonArrayRes.Success).toBe(false);
+    expect(nonArrayRes.ResultCode).toBe('INVALID_PARAMETERS');
+
+    // Empty CalendarEventID from a broken bridge must fail closed
+    setTimePollCalendarBridge({ CreateFinalizedEvent: vi.fn().mockResolvedValue({ CalendarEventID: '   ' }) });
+    const emptyEventRes = await new FinalizeTimePollAction().Run(
+      makeParams({
+        FormID: 'form-empty-event',
+        WinningSlotID: 'slot-1',
+        IdempotencyKey: 'k-empty',
+        StartUtc: '2026-06-10T14:00:00Z',
+        EndUtc: '2026-06-10T14:45:00Z',
+      }),
+    );
+    expect(emptyEventRes.Success).toBe(false);
+    expect(emptyEventRes.ResultCode).toBe('FINALIZE_DISPATCH_FAILED');
+    expect(emptyEventRes.Message).toContain('empty CalendarEventID');
   });
 });
