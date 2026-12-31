@@ -25,6 +25,8 @@
     "class-validator": "^0.14.3"
   },
   "peerDependencies": {
+    "@mj-biz-apps/common-entities": ">=7.0.0 <8.0.0",
+    "@mj-biz-apps/tasks-entities": ">=7.0.0 <8.0.0",
     "@memberjunction/actions": ">=6.3.0-edge.4 <6.4.0",
     "@memberjunction/actions-base": ">=6.3.0-edge.4 <6.4.0",
     "@memberjunction/core": ">=6.3.0-edge.4 <6.4.0",
@@ -35,6 +37,8 @@
     "@memberjunction/storage": ">=6.3.0-edge.4 <6.4.0"
   },
   "devDependencies": {
+    "@mj-biz-apps/common-entities": "7.0.0",
+    "@mj-biz-apps/tasks-entities": "7.0.0",
     "@memberjunction/generic-database-provider": ">=6.3.0-edge.4 <6.4.0",
     "@types/express": "^5.0.6",
     "express": "^5.2.1",

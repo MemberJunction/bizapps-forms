@@ -21,6 +21,7 @@ const AUTHORING_ACTION_NAMES = [
   'Forms: Create Form From Template',
   'Forms: Bind Response To Entity',
   'Forms: Settle Publish Review',
+  'Forms: Finalize TimePoll',
 ] as const;
 
 /**
@@ -43,6 +44,9 @@ const SIBLING_ENTITY_CLASSES: ReadonlyArray<readonly [entityName: string, genera
   ['MJ_BizApps_Tasks: Tasks', 'mjBizAppsTasksTaskEntity'],
   ['MJ_BizApps_Tasks: Task Links', 'mjBizAppsTasksTaskLinkEntity'],
   ['MJ_BizApps_Tasks: Task Types', 'mjBizAppsTasksTaskTypeEntity'],
+  ['MJ_BizApps_Tasks: Meetings', 'mjBizAppsTasksMeetingEntity'],
+  ['MJ_BizApps_Tasks: Meeting Links', 'mjBizAppsTasksMeetingLinkEntity'],
+  ['MJ_BizApps_Tasks: Meeting Attendees', 'mjBizAppsTasksMeetingAttendeeEntity'],
 ];
 
 /** Class names from `cls` up through its prototype chain, so a subclass still shows its base. */

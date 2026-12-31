@@ -10,11 +10,14 @@
  */
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   EventEmitter,
   Input,
   OnChanges,
+  Optional,
   Output,
+  type SimpleChanges,
 } from '@angular/core';
 import {
   AggregateTimePollTally,
@@ -59,6 +62,11 @@ export class TimePollWorkspaceComponent implements OnChanges {
   @Input() Ballots: ReadonlyArray<TimePollBallot> = [];
   @Input() OnFinalizeWorkflowEnabled = true;
   @Input() FinalizedSlotID: string | null = null;
+  @Input() FinalizedCalendarEventID: string | null = null;
+  @Input() FinalizedInviteCount = 0;
+  @Input() FinalizedInviteDeliveryStatus: string | null = null;
+  /** Non-null when voter responses/answers failed to load; pauses finalization until data is complete. */
+  @Input() DataLoadError: string | null = null;
   /** Active display layout (`'list'` cards or `'grid'` Doodle-style matrix). */
   @Input() ViewMode: TimePollViewMode = 'list';
   /** Label shown on the interactive current-voter row in Grid View (e.g. `"You · Claire Dubois"`). */
@@ -85,7 +93,13 @@ export class TimePollWorkspaceComponent implements OnChanges {
     AttendeeEmails: string[];
     IdempotencyKey: string;
     DispatchInvites: boolean;
-  }) => Promise<{ Success: boolean; Message: string }>;
+  }) => Promise<{
+    Success: boolean;
+    Message: string;
+    CalendarEventID?: string | null;
+    DispatchedInviteCount?: number;
+    InviteDeliveryStatus?: string | null;
+  }>;
 
   /**
    * Optional persistence executor for ballot submission (wired by Explorer host when organizer
@@ -112,6 +126,38 @@ export class TimePollWorkspaceComponent implements OnChanges {
   public FinalizeStatusMessage = '';
   public Finalizing = false;
 
+  public get FinalizedBannerMessage(): string {
+    if (!this.FinalizedSlotID) {
+      return '';
+    }
+    // M3-02: Authoritative persisted delivery status takes precedence over stale transient notices.
+    switch (this.FinalizedInviteDeliveryStatus) {
+      case 'Dispatched':
+        return this.FinalizedInviteCount > 0
+          ? `Finalized · Winning slot locked (${this.FinalizedSlotID}). ${this.FinalizedInviteCount} invite(s) dispatched.`
+          : `Finalized · Winning slot locked (${this.FinalizedSlotID}). Invites dispatched.`;
+      case 'PartiallyDispatched':
+        return `Finalized · Winning slot locked (${this.FinalizedSlotID}). ${this.FinalizedInviteCount} invite(s) dispatched (partial delivery).`;
+      case 'MeetingAttendeesRecordedNoEmailBridge':
+        return `Finalized · Winning slot locked (${this.FinalizedSlotID}). Meeting scheduled; no email invite bridge configured.`;
+      case 'ZeroDeliveredByInviteBridge':
+        return `Finalized · Winning slot locked (${this.FinalizedSlotID}). Invite bridge reported 0 emails delivered.`;
+      case 'SkippedLockOnly':
+        return `Finalized · Winning slot locked (${this.FinalizedSlotID}). Slot locked only (invites skipped).`;
+      case 'NoRecipients':
+        return `Finalized · Winning slot locked (${this.FinalizedSlotID}). No invite recipients.`;
+      case 'Unknown':
+        return `Finalized · Winning slot locked (${this.FinalizedSlotID}).`;
+      default:
+        if (this.FinalizeStatusMessage) {
+          return this.FinalizeStatusMessage;
+        }
+        return this.FinalizedInviteCount > 0
+          ? `Finalized · Winning slot locked (${this.FinalizedSlotID}). ${this.FinalizedInviteCount} invite(s) dispatched.`
+          : `Finalized · Winning slot locked (${this.FinalizedSlotID}).`;
+    }
+  }
+
   public get ShowVoterRow(): boolean {
     return this.AllowInlineVoting !== null ? this.AllowInlineVoting : !this.IsOrganizerView;
   }
@@ -120,7 +166,23 @@ export class TimePollWorkspaceComponent implements OnChanges {
     return Object.keys(this.DraftVotes).length > 0;
   }
 
-  public ngOnChanges(): void {
+  /** Monotonic request generation guarding against late async finalize results overwriting a switched Form (M4-06). */
+  private finalizeRequestSeq = 0;
+
+  constructor(@Optional() private readonly cdr?: ChangeDetectorRef) {}
+
+  public ngOnChanges(changes?: SimpleChanges): void {
+    if (changes?.['FormID']) {
+      this.finalizeRequestSeq += 1;
+      this.Finalizing = false;
+      this.FinalizeStatusMessage = '';
+      this.SelectedWinnerSlotID = null;
+      this.DraftVotes = {};
+      this.SubmittedNotice = '';
+      this.SubmitErrorMessage = '';
+    } else if (changes && (changes['FinalizedSlotID'] || changes['FinalizedInviteDeliveryStatus'])) {
+      this.FinalizeStatusMessage = '';
+    }
     if (this.InitialDraftVotes && Object.keys(this.DraftVotes).length === 0) {
       this.DraftVotes = { ...this.InitialDraftVotes };
     }
@@ -174,6 +236,7 @@ export class TimePollWorkspaceComponent implements OnChanges {
         this.SubmitErrorMessage = err instanceof Error ? err.message : String(err);
       } finally {
         this.SubmittingBallot = false;
+        this.cdr?.markForCheck();
       }
       return;
     }
@@ -189,6 +252,10 @@ export class TimePollWorkspaceComponent implements OnChanges {
 
   public async RequestFinalize(): Promise<void> {
     if (this.FinalizedSlotID || !this.SelectedWinnerSlotID || this.Finalizing) return;
+    if (this.DataLoadError) {
+      this.FinalizeStatusMessage = this.DataLoadError;
+      return;
+    }
     const winningSlotId = this.SelectedWinnerSlotID;
     const dispatchInvites = this.OnFinalizeWorkflowEnabled;
     this.FinalizeRequested.emit({
@@ -208,28 +275,49 @@ export class TimePollWorkspaceComponent implements OnChanges {
             .filter((e) => e.length > 0),
         ),
       );
+      const requestSeq = ++this.finalizeRequestSeq;
+      const requestFormId = this.FormID;
       this.Finalizing = true;
       try {
         const res = await this.ExecuteFinalize({
-          FormID: this.FormID,
+          FormID: requestFormId,
           WinningSlotID: winningSlotId,
           StartUtc: slot.StartUtc,
           EndUtc: slot.EndUtc,
           OrganizerTimeZone: this.Config.OrganizerTimeZone,
           EventTitle: this.PollTitle || 'Scheduled Group Meeting',
           AttendeeEmails: attendeeEmails,
-          IdempotencyKey: `finalize:${this.FormID || 'poll'}:${winningSlotId}`,
+          IdempotencyKey: `finalize:${requestFormId || 'poll'}:${winningSlotId}`,
           DispatchInvites: dispatchInvites,
         });
+        // M4-06: Discard stale async completion if user switched polls while finalization was in flight!
+        if (requestSeq !== this.finalizeRequestSeq || requestFormId !== this.FormID) {
+          return;
+        }
         this.FinalizeStatusMessage = res.Message;
         if (res.Success) {
           this.FinalizedSlotID = winningSlotId;
+          if (res.CalendarEventID !== undefined) {
+            this.FinalizedCalendarEventID = res.CalendarEventID;
+          }
+          if (typeof res.DispatchedInviteCount === 'number') {
+            this.FinalizedInviteCount = res.DispatchedInviteCount;
+          }
+          if (res.InviteDeliveryStatus !== undefined) {
+            this.FinalizedInviteDeliveryStatus = res.InviteDeliveryStatus;
+          }
           this.recompute();
         }
       } catch (err) {
+        if (requestSeq !== this.finalizeRequestSeq || requestFormId !== this.FormID) {
+          return;
+        }
         this.FinalizeStatusMessage = err instanceof Error ? err.message : String(err);
       } finally {
-        this.Finalizing = false;
+        if (requestSeq === this.finalizeRequestSeq) {
+          this.Finalizing = false;
+        }
+        this.cdr?.markForCheck();
       }
     }
   }

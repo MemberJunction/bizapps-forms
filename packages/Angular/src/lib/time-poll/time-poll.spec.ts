@@ -11,7 +11,13 @@ import {
   TimePollCalendarSuggestionService,
   type CalendarRemoteOpExecutor,
 } from './time-poll-calendar-suggestions.service';
-import { BuildFormTimePollStateFromRows } from './time-poll-responses';
+import {
+  BuildFormTimePollStateFromRows,
+  executeFormTimePollFinalize,
+  loadFormTimePollState,
+} from './time-poll-responses';
+import { runActionByName } from '../shared/authoring-actions';
+import { Metadata, type IMetadataProvider } from '@memberjunction/core';
 
 describe('TimePollWorkspaceComponent (List | Grid toggle & Doodle Matrix)', () => {
   it('switches cleanly between List and Grid views and emits ViewModeChange', () => {
@@ -323,5 +329,451 @@ describe('BuildFormTimePollStateFromRows (Live Explorer Responses Tab Integratio
     expect(state?.Ballots[0].RespondentLabel).toBe('Henrik Lindqvist');
     expect(state?.Ballots[0].Votes).toEqual({ s1: 'IfNeeded', s2: 'Yes' });
     expect(state?.FinalizedSlotID).toBe('s2');
+
+    // H-04: Workspace finalized banner reflects persisted InviteDeliveryStatus honestly (never falsely claims invites dispatched)
+    const comp = new TimePollWorkspaceComponent();
+    comp.FinalizedSlotID = 's2';
+    comp.FinalizedInviteDeliveryStatus = 'MeetingAttendeesRecordedNoEmailBridge';
+    expect(comp.FinalizedBannerMessage).toContain('no email invite bridge configured');
+    expect(comp.FinalizedBannerMessage).not.toContain('Invites dispatched');
+
+    comp.FinalizedInviteDeliveryStatus = 'Dispatched';
+    comp.FinalizedInviteCount = 3;
+    expect(comp.FinalizedBannerMessage).toContain('3 invite(s) dispatched');
+  });
+
+  it('M3-03: reports Unknown (never speculatively MeetingAttendeesRecordedNoEmailBridge) on legacy finalize runs without persisted delivery status', () => {
+    const slots: TimePollSlot[] = [
+      { SlotID: 's1', StartUtc: '2026-06-16T13:00:00Z', EndUtc: '2026-06-16T13:45:00Z', DurationMinutes: 45, Label: 'Tue' },
+    ];
+    const state = BuildFormTimePollStateFromRows({
+      form: { ID: 'f-legacy', Name: 'Legacy Poll', Description: null },
+      questions: [
+        {
+          ID: 'q-poll',
+          Prompt: 'Pick a slot',
+          QuestionType: 'TimePoll',
+          Settings: JSON.stringify({ organizerTimeZone: 'UTC', durationMinutes: 45, slots }),
+        },
+      ],
+      responses: [],
+      answers: [],
+      finalizeRuns: [
+        {
+          Status: 'Finalized',
+          WinningSlotID: 's1',
+          CalendarEventID: 'meeting-legacy-1',
+          DispatchedInviteCount: 0,
+          PayloadJSON: null,
+        },
+      ],
+    });
+    expect(state?.FinalizedInviteDeliveryStatus).toBe('Unknown');
+  });
+
+  it('M3-02 & M3-09: clears stale FinalizeStatusMessage on ngOnChanges, prioritizes persisted FinalizedInviteDeliveryStatus, and blocks finalization when DataLoadError is set', async () => {
+    const ws = CreateSyntheticIcfTimePollWorkspace();
+    const comp = new TimePollWorkspaceComponent();
+    comp.FormID = 'form-a';
+    comp.Config = ws.Config;
+    comp.Ballots = ws.Ballots;
+    comp.IsOrganizerView = true;
+    comp.FinalizeStatusMessage = 'Stale message from previous form';
+    comp.FinalizedSlotID = 'slot-wed-mid';
+    comp.FinalizedInviteDeliveryStatus = 'MeetingAttendeesRecordedNoEmailBridge';
+    comp.ngOnChanges({
+      FormID: {
+        previousValue: 'form-prev',
+        currentValue: 'form-a',
+        firstChange: false,
+        isFirstChange: () => false,
+      },
+    });
+
+    expect(comp.FinalizeStatusMessage).toBe('');
+    expect(comp.FinalizedBannerMessage).toContain('no email invite bridge configured');
+
+    // DataLoadError blocks RequestFinalize cleanly
+    const execSpy = vi.fn(async () => ({ Success: true, Message: 'Should not run' }));
+    const blocked = new TimePollWorkspaceComponent();
+    blocked.FormID = 'form-b';
+    blocked.Config = ws.Config;
+    blocked.Ballots = [];
+    blocked.IsOrganizerView = true;
+    blocked.DataLoadError = 'Could not load TimePoll responses (timeout)';
+    blocked.ExecuteFinalize = execSpy;
+    blocked.ngOnChanges();
+    blocked.SelectWinner('slot-wed-mid');
+    await blocked.RequestFinalize();
+
+    expect(execSpy).not.toHaveBeenCalled();
+    expect(blocked.FinalizeStatusMessage).toContain('Could not load TimePoll responses');
+  });
+
+  it('M3-09: loadFormTimePollState surfaces DataLoadError when responses or answers fail to load instead of silently returning empty recipients', async () => {
+    const slots: TimePollSlot[] = [
+      { SlotID: 's1', StartUtc: '2026-06-16T13:00:00Z', EndUtc: '2026-06-16T13:45:00Z', DurationMinutes: 45, Label: 'Tue' },
+    ];
+    const makeProvider = (failResponses: boolean, failAnswers: boolean) =>
+      ({
+        CurrentUser: { ID: 'u-1', Name: 'Organizer' },
+        RunViews: async () => [
+          { Success: true, Results: [{ ID: 'f1', Name: 'Poll', Description: null }] },
+          {
+            Success: true,
+            Results: [
+              {
+                ID: 'q1',
+                Prompt: 'Pick time',
+                QuestionType: 'TimePoll',
+                Settings: JSON.stringify({ organizerTimeZone: 'UTC', durationMinutes: 45, slots }),
+              },
+            ],
+          },
+          failResponses
+            ? { Success: false, ErrorMessage: 'Responses DB timeout', Results: [] }
+            : {
+                Success: true,
+                Results: [
+                  { ID: 'r1', Status: 'Complete', SubmittedAt: new Date(), RespondentPerson: 'Voter', Origin: 'Human', SourceMetadata: null },
+                ],
+              },
+          { Success: true, Results: [] },
+          { Success: true, Results: [] },
+        ],
+        RunView: async () =>
+          failAnswers
+            ? { Success: false, ErrorMessage: 'Answers permission denied', Results: [] }
+            : { Success: true, Results: [] },
+      }) as unknown as IMetadataProvider;
+
+    const failedRespState = await loadFormTimePollState('f1', makeProvider(true, false));
+    expect(failedRespState?.DataLoadError).toContain('Responses DB timeout');
+
+    const failedAnsState = await loadFormTimePollState('f1', makeProvider(false, true));
+    expect(failedAnsState?.DataLoadError).toContain('Answers permission denied');
+  });
+
+  it('H3-09, M3-01 & M3-04: runActionByName rejects non-GraphQL providerOverride, binds execution to supplied GraphQL provider, reads result.Result outputs, and decouples RequireInviteDispatch from DispatchInvites', async () => {
+    // H3-09: Non-GraphQL providerOverride fails closed cleanly
+    const nonGqlProvider = {
+      RunView: async () => ({ Success: true, Results: [{ ID: 'act-1' }] }),
+    } as unknown as IMetadataProvider;
+    const rejected = await runActionByName(
+      'Forms: Finalize TimePoll',
+      [],
+      { RunView: async () => ({ Success: true, Results: [{ ID: 'act-1' }] }) as never },
+      nonGqlProvider,
+    );
+    expect(rejected.ok).toBe(false);
+    if (!rejected.ok) {
+      expect(rejected.message).toContain('does not support GraphQL action execution');
+    }
+
+    // H3-09 + M3-01 + M3-04: GraphQL-capable providerOverride receives ExecuteGQL with decoupled RequireInviteDispatch=false
+    // and executeFormTimePollFinalize extracts outputs from result.Result (GraphQL ResultData object map)
+    let capturedVariables: Record<string, unknown> | null = null;
+    const gqlProvider = {
+      RunView: async () => ({ Success: true, Results: [{ ID: 'act-finalize-1' }] }),
+      ExecuteGQL: async (_query: unknown, variables: Record<string, unknown>) => {
+        capturedVariables = variables;
+        return {
+          RunAction: {
+            Success: true,
+            Message: 'Finalized canonical meeting',
+            ResultCode: 'SUCCESS',
+            ResultData: JSON.stringify({
+              '0': { Name: 'CalendarEventID', Value: 'mtg-gql-42', Type: 'Output' },
+              '1': { Name: 'DispatchedInviteCount', Value: '2', Type: 'Output' },
+              '2': { Name: 'InviteDeliveryStatus', Value: 'MeetingAttendeesRecordedNoEmailBridge', Type: 'Output' },
+            }),
+          },
+        };
+      },
+    } as unknown as IMetadataProvider;
+
+    const finalizeRes = await executeFormTimePollFinalize(
+      {
+        FormID: 'form-gql-1',
+        WinningSlotID: 'slot-1',
+        StartUtc: '2026-06-16T13:00:00Z',
+        EndUtc: '2026-06-16T13:45:00Z',
+        OrganizerTimeZone: 'UTC',
+        EventTitle: 'Sync',
+        AttendeeEmails: ['a@example.org', 'b@example.org'],
+        IdempotencyKey: 'idem-gql-1',
+        DispatchInvites: true,
+      },
+      gqlProvider,
+    );
+
+    expect(finalizeRes.Success).toBe(true);
+    expect(finalizeRes.CalendarEventID).toBe('mtg-gql-42');
+    expect(finalizeRes.DispatchedInviteCount).toBe(2);
+    expect(finalizeRes.InviteDeliveryStatus).toBe('MeetingAttendeesRecordedNoEmailBridge');
+
+    const sentParams = (capturedVariables?.['input'] as { Params: Array<{ Name: string; Value: string }> } | undefined)?.Params ?? [];
+    expect(sentParams.find((p) => p.Name === 'AllowLockOnly')?.Value).toBe('false');
+    expect(sentParams.find((p) => p.Name === 'RequireInviteDispatch')?.Value).toBe('false');
+  });
+
+  it('H4-09, H4-10, M4-05 & M4-06: binds default Metadata.Provider consistently without override, flags truncated reads, rejects contradictory RequireInviteDispatch+DispatchInvites=false, and drops stale async finalize completions after Form switch', async () => {
+    // H4-09: Without explicit providerOverride, executeFormTimePollFinalize routes BOTH lookup and GraphQL execution to Metadata.Provider!
+    const prevProvider = Metadata.Provider;
+    let gqlExecutedOnMetadataProvider = false;
+    const activeMetaProvider = {
+      RunView: async () => ({ Success: true, Results: [{ ID: 'act-meta-1' }] }),
+      ExecuteGQL: async () => {
+        gqlExecutedOnMetadataProvider = true;
+        return {
+          RunAction: {
+            Success: true,
+            Message: 'Executed on Metadata.Provider',
+            ResultCode: 'SUCCESS',
+            ResultData: JSON.stringify({
+              '0': { Name: 'CalendarEventID', Value: 'mtg-meta-9', Type: 'Output' },
+              '1': { Name: 'InviteDeliveryStatus', Value: 'MeetingAttendeesRecordedNoEmailBridge', Type: 'Output' },
+            }),
+          },
+        };
+      },
+    } as unknown as IMetadataProvider;
+    Metadata.Provider = activeMetaProvider;
+    try {
+      const noOverrideRes = await executeFormTimePollFinalize({
+        FormID: 'form-meta-1',
+        WinningSlotID: 'slot-1',
+        StartUtc: '2026-06-16T13:00:00Z',
+        EndUtc: '2026-06-16T13:45:00Z',
+        OrganizerTimeZone: 'UTC',
+        EventTitle: 'Sync',
+        AttendeeEmails: ['a@example.org'],
+        IdempotencyKey: 'idem-meta-1',
+        DispatchInvites: true,
+      });
+      expect(noOverrideRes.Success).toBe(true);
+      expect(gqlExecutedOnMetadataProvider).toBe(true);
+    } finally {
+      Metadata.Provider = prevProvider;
+    }
+
+    // M4-05: Contradictory { DispatchInvites: false, RequireInviteDispatch: true } rejected client-side
+    const contraClientRes = await executeFormTimePollFinalize({
+      FormID: 'form-contra-1',
+      WinningSlotID: 'slot-1',
+      StartUtc: '2026-06-16T13:00:00Z',
+      EndUtc: '2026-06-16T13:45:00Z',
+      OrganizerTimeZone: 'UTC',
+      EventTitle: 'Sync',
+      AttendeeEmails: ['a@example.org'],
+      IdempotencyKey: 'idem-contra-1',
+      DispatchInvites: false,
+      RequireInviteDispatch: true,
+    });
+    expect(contraClientRes.Success).toBe(false);
+    expect(contraClientRes.Message).toContain('RequireInviteDispatch');
+
+    // H4-10: Successful but truncated responses/answers reads set DataLoadError!
+    const slots: TimePollSlot[] = [
+      { SlotID: 's1', StartUtc: '2026-06-16T13:00:00Z', EndUtc: '2026-06-16T13:45:00Z', DurationMinutes: 45, Label: 'Tue' },
+    ];
+    const truncatedProvider = {
+      CurrentUser: { ID: 'u-1', Name: 'Organizer' },
+      RunViews: async () => [
+        { Success: true, Results: [{ ID: 'f-trunc', Name: 'Poll', Description: null }] },
+        {
+          Success: true,
+          Results: [
+            {
+              ID: 'q1',
+              Prompt: 'Pick time',
+              QuestionType: 'TimePoll',
+              Settings: JSON.stringify({ organizerTimeZone: 'UTC', durationMinutes: 45, slots }),
+            },
+          ],
+        },
+        {
+          Success: true,
+          TotalRowCount: 1500,
+          Results: [
+            { ID: 'r1', Status: 'Complete', SubmittedAt: new Date(), RespondentPerson: 'Voter 1', Origin: 'Human', SourceMetadata: null },
+          ],
+        },
+        { Success: true, Results: [] },
+        { Success: true, Results: [] },
+      ],
+      RunView: async () => ({ Success: true, Results: [] }),
+    } as unknown as IMetadataProvider;
+    const truncState = await loadFormTimePollState('f-trunc', truncatedProvider);
+    expect(truncState?.DataLoadError).toContain('truncated');
+
+    // M4-06: Late async finalize completion for Form A is discarded after switching to Form B!
+    const ws = CreateSyntheticIcfTimePollWorkspace();
+    const comp = new TimePollWorkspaceComponent();
+    comp.FormID = 'form-A';
+    comp.Config = ws.Config;
+    comp.Ballots = ws.Ballots;
+    comp.IsOrganizerView = true;
+    let resolveFormA: (v: { Success: boolean; Message: string; CalendarEventID: string }) => void = () => undefined;
+    comp.ExecuteFinalize = () =>
+      new Promise((res) => {
+        resolveFormA = res;
+      });
+    comp.ngOnChanges();
+    comp.SelectWinner('slot-wed-mid');
+    const pendingFinalizeA = comp.RequestFinalize();
+
+    // User switches to Form B before Form A finishes!
+    comp.FormID = 'form-B';
+    comp.FinalizedSlotID = null;
+    comp.FinalizedCalendarEventID = null;
+    comp.ngOnChanges({
+      FormID: { previousValue: 'form-A', currentValue: 'form-B', firstChange: false, isFirstChange: () => false },
+    });
+
+    resolveFormA({ Success: true, Message: 'Form A finalized', CalendarEventID: 'mtg-form-A' });
+    await pendingFinalizeA;
+
+    expect(comp.FinalizedSlotID).toBeNull();
+    expect(comp.FinalizedCalendarEventID).toBeNull();
+    expect(comp.FinalizeStatusMessage).toBe('');
+
+    // M5-06: Truncated FormQuestions read sets DataLoadError (prevents omitting Email question & voters)
+    const truncQuestionsProvider = {
+      CurrentUser: { ID: 'u-1', Name: 'Organizer' },
+      RunViews: async () => [
+        { Success: true, Results: [{ ID: 'f-tq', Name: 'Poll', Description: null }] },
+        {
+          Success: true,
+          TotalRowCount: 5,
+          Results: [
+            {
+              ID: 'q1',
+              Prompt: 'Pick time',
+              QuestionType: 'TimePoll',
+              Settings: JSON.stringify({ organizerTimeZone: 'UTC', durationMinutes: 45, slots }),
+            },
+          ],
+        },
+        { Success: true, TotalRowCount: 0, Results: [] },
+        { Success: true, Results: [] },
+        { Success: true, Results: [] },
+      ],
+      RunView: async () => ({ Success: true, Results: [] }),
+    } as unknown as IMetadataProvider;
+    const truncQState = await loadFormTimePollState('f-tq', truncQuestionsProvider);
+    expect(truncQState?.DataLoadError).toContain('form questions were truncated');
+
+    // M5-07: OnPush ChangeDetectorRef.markForCheck() is invoked when async RequestFinalize settles (including errors)
+    const markForCheck = vi.fn();
+    const cdrComp = new TimePollWorkspaceComponent({ markForCheck } as never);
+    cdrComp.FormID = 'form-cdr';
+    cdrComp.Config = ws.Config;
+    cdrComp.Ballots = ws.Ballots;
+    cdrComp.IsOrganizerView = true;
+    cdrComp.ExecuteFinalize = vi.fn().mockRejectedValue(new Error('Network down'));
+    cdrComp.ngOnChanges();
+    cdrComp.SelectWinner('slot-wed-mid');
+    await cdrComp.RequestFinalize();
+    expect(cdrComp.Finalizing).toBe(false);
+    expect(cdrComp.FinalizeStatusMessage).toBe('Network down');
+    expect(markForCheck).toHaveBeenCalled();
+
+    // L7-02: Multi-chunk (>100 responses) answer loading uses bounded RunViews batches instead of sequential waterfall
+    const manyResponses = Array.from({ length: 250 }, (_, idx) => ({
+      ID: `resp-${idx + 1}`,
+      Status: 'Complete',
+      SubmittedAt: new Date(),
+      RespondentPerson: `Voter ${idx + 1}`,
+      Origin: 'Human',
+      SourceMetadata: null,
+    }));
+    const answerRunViewsCalls: number[] = [];
+    let isFirstRunViews = true;
+    const batchedProvider = {
+      CurrentUser: { ID: 'u-1', Name: 'Organizer' },
+      RunViews: async (queries: unknown[]) => {
+        if (isFirstRunViews) {
+          isFirstRunViews = false;
+          return [
+            { Success: true, Results: [{ ID: 'f-batch', Name: 'Big Poll', Description: null }] },
+            {
+              Success: true,
+              TotalRowCount: 1,
+              Results: [
+                {
+                  ID: 'q1',
+                  Prompt: 'Pick time',
+                  QuestionType: 'TimePoll',
+                  Settings: JSON.stringify({ organizerTimeZone: 'UTC', durationMinutes: 45, slots }),
+                },
+              ],
+            },
+            { Success: true, TotalRowCount: 250, Results: manyResponses },
+            { Success: true, Results: [] },
+            { Success: true, Results: [] },
+          ];
+        }
+        answerRunViewsCalls.push(queries.length);
+        return queries.map(() => ({ Success: true, TotalRowCount: 0, Results: [] }));
+      },
+      RunView: async () => {
+        throw new Error('Should use batched RunViews for multi-chunk answers, not sequential RunView');
+      },
+    } as unknown as IMetadataProvider;
+    const batchedState = await loadFormTimePollState('f-batch', batchedProvider);
+    expect(batchedState?.DataLoadError).toBeNull();
+    expect(answerRunViewsCalls).toEqual([3]);
+
+    // M8-04 & L8-01: Short RunViews answer batch MUST set DataLoadError (never silently return 0 ballots)
+    // AND unrecognized persisted/returned InviteDeliveryStatus normalizes to 'Unknown' in Explorer state!
+    const manyResponses601 = Array.from({ length: 601 }, (_, idx) => ({
+      ID: `r-${idx + 1}`,
+      Status: 'Complete',
+      SubmittedAt: new Date(),
+      RespondentPerson: `Voter ${idx + 1}`,
+      Origin: 'Human',
+      SourceMetadata: null,
+    }));
+    let shortBatchFirst = true;
+    const shortBatchProvider = {
+      CurrentUser: { ID: 'u-1', Name: 'Organizer' },
+      RunViews: async () => {
+        if (shortBatchFirst) {
+          shortBatchFirst = false;
+          return [
+            { Success: true, Results: [{ ID: 'f-short', Name: 'Poll', Description: null }] },
+            {
+              Success: true,
+              TotalRowCount: 1,
+              Results: [
+                {
+                  ID: 'q1',
+                  Prompt: 'Pick time',
+                  QuestionType: 'TimePoll',
+                  Settings: JSON.stringify({ organizerTimeZone: 'UTC', durationMinutes: 45, slots }),
+                },
+              ],
+            },
+            { Success: true, TotalRowCount: 601, Results: manyResponses601 },
+            {
+              Success: true,
+              Results: [
+                {
+                  WinningSlotID: 's1',
+                  Status: 'Finalized',
+                  PayloadJSON: JSON.stringify({ _checkpoint: { DispatchSnapshot: { InviteDeliveryStatus: 'bogus' } } }),
+                },
+              ],
+            },
+            { Success: true, Results: [] },
+          ];
+        }
+        return []; // Missing batch results!
+      },
+    } as unknown as IMetadataProvider;
+    const shortState = await loadFormTimePollState('f-short', shortBatchProvider);
+    expect(shortState?.DataLoadError).toContain('expected 5 batch result(s), received 0');
+    expect(shortState?.FinalizedInviteDeliveryStatus).toBe('Unknown');
   });
 });

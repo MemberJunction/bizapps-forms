@@ -54,7 +54,7 @@
   @if (FinalizedSlotID) {
     <div class="mjf-tp-finalized-banner" role="status">
       <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-      <span>Finalized · Winning slot locked ({{ FinalizedSlotID }}). Invites dispatched via OnFinalize workflow.</span>
+      <span>{{ FinalizedBannerMessage }}</span>
     </div>
   }
 
@@ -428,13 +428,16 @@
     </footer>
   } @else {
     <footer class="mjf-tp-organizer-bar">
+      @if (DataLoadError) {
+        <span class="mjf-tp-error" role="alert">{{ DataLoadError }}</span>
+      }
       <button
         type="button"
         class="mjf-tp-primary-btn"
-        [disabled]="!!FinalizedSlotID || !SelectedWinnerSlotID || Finalizing"
+        [disabled]="!!FinalizedSlotID || !SelectedWinnerSlotID || Finalizing || !!DataLoadError"
         (click)="RequestFinalize()"
       >
-        {{ FinalizedSlotID ? 'TimePoll Finalized' : Finalizing ? 'Finalizing…' : OnFinalizeWorkflowEnabled ? 'Finalize Winner & Dispatch Invites' : 'Finalize & Lock Winning Slot' }}
+        {{ FinalizedSlotID ? 'TimePoll Finalized' : Finalizing ? 'Finalizing…' : OnFinalizeWorkflowEnabled ? 'Finalize Winning Slot' : 'Finalize & Lock Winning Slot' }}
       </button>
       @if (ShowVoterRow && HasDraftVotes && !FinalizedSlotID) {
         <button type="button" class="mjf-tp-secondary-btn" [disabled]="SubmittingBallot" (click)="SubmitBallot()">
@@ -445,10 +448,10 @@
         <input
           type="checkbox"
           [checked]="OnFinalizeWorkflowEnabled"
-          [disabled]="!!FinalizedSlotID || Finalizing"
+          [disabled]="!!FinalizedSlotID || Finalizing || !!DataLoadError"
           (change)="ToggleFinalizeWorkflow()"
         />
-        <span>{{ OnFinalizeWorkflowEnabled ? 'Dispatch invites via OnFinalize workflow' : 'Lock slot only (skip invites)' }}</span>
+        <span>{{ OnFinalizeWorkflowEnabled ? 'Run calendar/invite dispatch (per host bridges) & OnFinalize automations' : 'Lock winning slot only (skip calendar & invite bridges; OnFinalize automations still run)' }}</span>
       </label>
       @if (SubmittedNotice) {
         <span class="mjf-tp-notice" role="status">{{ SubmittedNotice }}</span>
