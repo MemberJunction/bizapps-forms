@@ -657,11 +657,11 @@ async function main() {
               "CanRead", "CanUpdate", "CanDelete", "CanShare", "MaxVisibilityTier",
               "InheritUpHierarchy", "PropagatesToLinked", "SourceKind", "SourceEntityID", "SourceRecordKey"
             )
-            SELECT $1, $2, $3, $4, 'User', $5, true, false, false, false, 3, false, true, 'Delegate', $2, $4
+            SELECT $1::uuid, $2::uuid, $3::uuid, $4::varchar, 'User', $5::uuid, true, false, false, false, 3, false, true, 'Delegate', $2::uuid, $4::varchar
             WHERE NOT EXISTS (
               SELECT 1 FROM "${coreSchema}"."RecordAccessGrant"
-              WHERE "ID" = $1
-                 OR ("EntityID" = $2 AND "RecordKey" = $4 AND "PrincipalType" = 'User' AND "PrincipalID" = $5 AND "SourceKind" = 'Delegate')
+              WHERE "ID" = $1::uuid
+                 OR ("EntityID" = $2::uuid AND "RecordKey" = $4::varchar AND "PrincipalType" = 'User' AND "PrincipalID" = $5::uuid AND "SourceKind" = 'Delegate')
             )`,
             [grantId, formEntityId, spec.id, recordKey, biancaUserId],
           );
