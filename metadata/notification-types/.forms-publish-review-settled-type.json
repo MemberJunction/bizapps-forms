@@ -1,0 +1,20 @@
+{
+  "primaryKey": {
+    "ID": "69E4037F-853A-42FC-BF23-B38002987B57"
+  },
+  "fields": {
+    "Name": "Forms: Publish Review Settled",
+    "Description": "Sent to a form version's author when a publish approval review settles as approved, rejected, or expired.",
+    "DefaultPriority": "Normal",
+    "DefaultNeedsAction": false,
+    "DefaultInApp": true,
+    "DefaultEmail": true,
+    "DefaultSMS": false,
+    "AllowUserPreference": true,
+    "WrapInBrandKit": true,
+    "Icon": "fa-file-circle-check",
+    "Color": "#2E7D32",
+    "AutoExpireDays": 30,
+    "Priority": 20
+  }
+}

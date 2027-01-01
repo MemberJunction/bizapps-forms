@@ -1,0 +1,20 @@
+{
+  "primaryKey": {
+    "ID": "F24C3FF2-994A-46A5-AE71-CFE6081594BE"
+  },
+  "fields": {
+    "Name": "Forms: Response Received",
+    "Description": "Sent to a form's owner when a new human response is submitted and owner response alerts are enabled on the form.",
+    "DefaultPriority": "Low",
+    "DefaultNeedsAction": false,
+    "DefaultInApp": true,
+    "DefaultEmail": false,
+    "DefaultSMS": false,
+    "AllowUserPreference": true,
+    "WrapInBrandKit": true,
+    "Icon": "fa-clipboard-list",
+    "Color": "#264FAF",
+    "AutoExpireDays": 14,
+    "Priority": 30
+  }
+}

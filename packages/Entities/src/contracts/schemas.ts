@@ -153,6 +153,9 @@ export const formSettingsSchema = z.object({
   // protect a side effect. Degrading to absent means "infer", which is what every form did before
   // this field existed.
   onSubmitMode: z.enum(['Legacy', 'Configured']).optional().catch(undefined),
+  // Opt-in owner response alert toggle. Tolerant like `onSubmitMode` because it governs a
+  // server-side notification side effect invisible to respondents.
+  notifyOwnerOnResponse: z.boolean().optional().catch(undefined),
 });
 
 // --- Parse helpers ---------------------------------------------------------

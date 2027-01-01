@@ -77,6 +77,12 @@ export interface FormSettings {
    * snapshot carries, and it means "infer, as the server always did".
    */
   onSubmitMode?: OnSubmitMode;
+  /**
+   * Explicit opt-in to notify `Form.OwnerUserID` (`Forms: Response Received`) when a new human
+   * response is submitted. Absent or `false` suppresses owner alerts so public/high-volume surveys
+   * do not spam the form owner.
+   */
+  notifyOwnerOnResponse?: boolean;
 }
 
 /**

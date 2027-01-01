@@ -8,6 +8,6 @@
     "updateExistingRecords": true,
     "ignoreNullFields": true,
     "ignoreVirtualFields": true,
-    "filter": "Name = 'Form Automation Failed'"
+    "filter": "Name IN ('Form Automation Failed', 'Forms: Publish Review Settled', 'Forms: Response Received')"
   }
 }

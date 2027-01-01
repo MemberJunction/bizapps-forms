@@ -51,3 +51,22 @@ describe('parseFormSettings + onSubmitMode', () => {
     expect(settings.anonymousAllowed).toBe(true);
   });
 });
+
+describe('parseFormSettings + notifyOwnerOnResponse', () => {
+  const base = { anonymousAllowed: true, captchaRequired: false };
+
+  it('preserves explicit true and false opt-in values', () => {
+    expect(parseFormSettings({ ...base, notifyOwnerOnResponse: true }).notifyOwnerOnResponse).toBe(true);
+    expect(parseFormSettings({ ...base, notifyOwnerOnResponse: false }).notifyOwnerOnResponse).toBe(false);
+  });
+
+  it('leaves notifyOwnerOnResponse absent when omitted', () => {
+    expect(parseFormSettings(base).notifyOwnerOnResponse).toBeUndefined();
+  });
+
+  it('drops non-boolean notifyOwnerOnResponse values rather than rejecting the whole settings blob', () => {
+    const settings = parseFormSettings({ ...base, quota: 10, notifyOwnerOnResponse: 'yes' });
+    expect(settings.notifyOwnerOnResponse).toBeUndefined();
+    expect(settings.quota).toBe(10);
+  });
+});

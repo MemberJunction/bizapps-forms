@@ -17,13 +17,18 @@
  * the approver decides (MJ's `TaskGraph.CompleteWaitingStep` refuses provider-raised Human steps).
  * The workflow it reads is the one stored on the version, a column only the publishing engine writes.
  */
-import { LogStatus, type DatabaseProviderBase, type RunViewResult, type UserInfo } from '@memberjunction/core';
+import { LogError, LogStatus, type DatabaseProviderBase, type RunViewResult, type UserInfo } from '@memberjunction/core';
 import { MJEnvironmentEntityExtended } from '@memberjunction/core-entities';
 import { BaseSingleton } from '@memberjunction/global';
 import { TaskNode, type TaskGraphSpec } from '@memberjunction/ai-core-plus';
 import { TaskGraphService } from '@memberjunction/task-graph';
 import { quoteSqlString } from '@mj-biz-apps/forms-entities';
 import { FORMS_ENTITY } from '../shared/entity-names.js';
+import {
+  FORMS_APPLICATION_ID,
+  sendFormsNotification,
+  type SendFormsNotificationFn,
+} from '../shared/forms-notifications.js';
 import { isGuid } from '../shared/guid.js';
 import {
   FormPublishError,
@@ -44,11 +49,21 @@ export const PUBLISH_REVIEW_OUTPUT_KEY = 'approval';
 export const PUBLISH_REVIEW_TASK_TYPE = 'APPROVAL_REQUEST';
 /** How long the approver has before the review expires and the version is rejected. */
 export const PUBLISH_REVIEW_EXPIRES_IN_HOURS = 24 * 14;
+/** The `MJ: User Notification Types` name emitted to the version author when a publish review settles. */
+export const PUBLISH_REVIEW_SETTLED_NOTIFICATION_TYPE = 'Forms: Publish Review Settled';
 
 const REVIEW_STEP = 'review';
 const SETTLE_STEP = 'settle';
 const ROLES_ENTITY = 'MJ: Roles';
 const TASKS_ENTITY = 'MJ: Tasks';
+
+/** Human-readable settlement outcome communicated to the version author. */
+export type PublishReviewOutcomeLabel = 'Approved' | 'Rejected' | 'Expired';
+
+/** Optional test seams for {@link FormPublishReview.SettleReview}'s author notification. */
+export interface PublishReviewNotificationSeams {
+  readonly send?: SendFormsNotificationFn;
+}
 
 /** Settling a review whose approver has not decided yet: nothing is written. */
 export interface PublishReviewPending {
@@ -65,13 +80,30 @@ export interface PublishReviewStepRow {
   Status: string;
   OutputPayload: string | null;
   ErrorMessage: string | null;
+  UserID?: string | null;
 }
 
 /** The version as settling reads it. */
 interface ReviewedVersionRow {
   ID: string;
+  FormID: string;
+  VersionNumber: number;
   Status: string;
   ApprovalWorkflowTaskID: string | null;
+}
+
+/** Minimal form fields read to compose the author's settlement notification. */
+interface ReviewedFormRow {
+  ID: string;
+  Name: string;
+  OwnerUserID: string | null;
+}
+
+/** Minimal workflow parent task fields read as a fallback to resolve the requesting author. */
+interface WorkflowParentTaskRow {
+  ID: string;
+  UserID: string | null;
+  InputPayload: string | null;
 }
 
 /**
@@ -157,6 +189,23 @@ function parseApproval(outputPayload: string | null): { Approved?: unknown; Note
   return null;
 }
 
+/**
+ * Pure: classify a settled publish review as `Approved`, `Rejected`, or `Expired` for the
+ * version author's notification.
+ */
+export function ClassifyReviewSettlement(
+  outcome: 'Published' | 'Rejected',
+  step: PublishReviewStepRow | undefined,
+): PublishReviewOutcomeLabel {
+  if (outcome === 'Published') {
+    return 'Approved';
+  }
+  if (step?.Status === 'Failed' && (!step.ErrorMessage || /expir|timeout|timed\s*out/i.test(step.ErrorMessage))) {
+    return 'Expired';
+  }
+  return 'Rejected';
+}
+
 function isPending(value: FormReviewDecision | PublishReviewPending): value is PublishReviewPending {
   return 'settled' in value;
 }
@@ -174,8 +223,17 @@ export class FormPublishReview extends BaseSingleton<FormPublishReview> {
   /**
    * Settle a version's review from the decision its workflow recorded. Returns `settled: false`,
    * writing nothing, while the approver has not decided.
+   *
+   * When settling transitions the version (`!alreadySettled`), notifies the **form version author
+   * only** via `Forms: Publish Review Settled` (best-effort; never duplicates approver review
+   * requests, which flow via `bizapps-tasks`).
    */
-  public async SettleReview(formVersionId: string, provider: DatabaseProviderBase, user: UserInfo): Promise<PublishReviewSettlement> {
+  public async SettleReview(
+    formVersionId: string,
+    provider: DatabaseProviderBase,
+    user: UserInfo,
+    seams: PublishReviewNotificationSeams = {},
+  ): Promise<PublishReviewSettlement> {
     const id = formVersionId?.trim() ?? '';
     if (!isGuid(id)) {
       throw new FormPublishError('A valid form version ID is required to settle a review.');
@@ -187,12 +245,24 @@ export class FormPublishReview extends BaseSingleton<FormPublishReview> {
     if (!version.ApprovalWorkflowTaskID) {
       throw new FormPublishError(`Form version ${id} has no approval workflow, so there is no decision to settle it with.`);
     }
-    const decision = ReadReviewDecision(await readReviewStep(version.ApprovalWorkflowTaskID, provider, user));
+    const reviewStep = await readReviewStep(version.ApprovalWorkflowTaskID, provider, user);
+    const decision = ReadReviewDecision(reviewStep);
     if (isPending(decision)) {
       return decision;
     }
     const result = await FormPublishingEngine.Instance.SettleReview(id, decision, provider, user);
     LogStatus(`[FormPublishReview] form version ${id}: review settled as ${result.outcome}.`);
+    if (!result.alreadySettled) {
+      await notifyAuthorOfReviewSettlement({
+        version,
+        reviewStep,
+        decision,
+        outcome: result.outcome,
+        provider,
+        user,
+        seams,
+      });
+    }
     return { settled: true, ...result };
   }
 
@@ -217,7 +287,7 @@ async function readReviewedVersion(id: string, provider: DatabaseProviderBase, u
     {
       EntityName: FORMS_ENTITY.FormVersion,
       ExtraFilter: `ID=${quoteSqlString(id)}`,
-      Fields: ['ID', 'Status', 'ApprovalWorkflowTaskID'],
+      Fields: ['ID', 'FormID', 'VersionNumber', 'Status', 'ApprovalWorkflowTaskID'],
       ResultType: 'simple',
       BypassCache: true,
     },
@@ -235,7 +305,7 @@ async function readReviewStep(workflowTaskId: string, provider: DatabaseProvider
     {
       EntityName: TASKS_ENTITY,
       ExtraFilter: `ParentID=${quoteSqlString(workflowTaskId)} AND StepType='Human'`,
-      Fields: ['ID', 'Status', 'OutputPayload', 'ErrorMessage'],
+      Fields: ['ID', 'Status', 'OutputPayload', 'ErrorMessage', 'UserID'],
       ResultType: 'simple',
       BypassCache: true,
       MaxRows: 2,
@@ -247,6 +317,158 @@ async function readReviewStep(workflowTaskId: string, provider: DatabaseProvider
     throw new FormPublishError(`Workflow ${workflowTaskId} has more than one review step; it is not a publish approval.`, { fault: true });
   }
   return rows[0];
+}
+
+/**
+ * Notify ONLY the form version author when a publish review settles. Best-effort; never throws
+ * or rolls back a settled version.
+ */
+async function notifyAuthorOfReviewSettlement(args: {
+  version: ReviewedVersionRow;
+  reviewStep: PublishReviewStepRow | undefined;
+  decision: FormReviewDecision;
+  outcome: 'Published' | 'Rejected';
+  provider: DatabaseProviderBase;
+  user: UserInfo;
+  seams: PublishReviewNotificationSeams;
+}): Promise<void> {
+  const { version, reviewStep, decision, outcome, provider, user, seams } = args;
+  const send = seams.send ?? sendFormsNotification;
+  try {
+    const form = await readReviewedFormBestEffort(version.FormID, provider, user);
+    const authorUserId = await resolveVersionAuthorUserId(reviewStep, version.ApprovalWorkflowTaskID, form, provider, user);
+    if (!authorUserId) {
+      LogStatus(`[FormPublishReview] form version ${version.ID}: no version author resolved; skipping settlement notice.`);
+      return;
+    }
+    const label = ClassifyReviewSettlement(outcome, reviewStep);
+    const formLabel = form?.Name ? `"${form.Name}"` : `form ${version.FormID}`;
+    const versionSuffix = typeof version.VersionNumber === 'number' ? ` (v${version.VersionNumber})` : '';
+    const versionPhrase = typeof version.VersionNumber === 'number' ? `Version ${version.VersionNumber} of ${formLabel}` : `The reviewed version of ${formLabel}`;
+    const title = `Publish review ${label.toLowerCase()} for ${formLabel}${versionSuffix}`;
+    const notesText = decision.notes?.trim() ? ` ${label === 'Expired' ? decision.notes.trim() : `Notes: ${decision.notes.trim()}`}` : '';
+    const message =
+      label === 'Approved'
+        ? `${versionPhrase} was approved and is now published.${notesText}`
+        : label === 'Expired'
+          ? `The publish review for ${versionPhrase.toLowerCase()} expired before a decision was made.${notesText}`
+          : `${versionPhrase} was rejected and was not published.${notesText}`;
+
+    const sendResult = await send(
+      {
+        userId: authorUserId,
+        typeNameOrId: PUBLISH_REVIEW_SETTLED_NOTIFICATION_TYPE,
+        title,
+        message,
+        priority: 'Normal',
+        needsAction: false,
+        sourceApplicationId: FORMS_APPLICATION_ID,
+        resourceEntityName: FORMS_ENTITY.FormVersion,
+        resourceRecordId: version.ID,
+        resourceConfiguration: {
+          FormID: version.FormID,
+          FormVersionID: version.ID,
+          VersionNumber: version.VersionNumber,
+          Outcome: label,
+          VersionStatus: outcome,
+          ApprovalWorkflowTaskID: version.ApprovalWorkflowTaskID,
+        },
+      },
+      user,
+    );
+    if (!sendResult.success) {
+      LogError(
+        `[FormPublishReview] settlement notice for form version ${version.ID} was not sent: ` +
+          `${(sendResult.errors ?? []).join('; ') || 'no reason given'}`,
+      );
+    }
+  } catch (err) {
+    LogError(
+      `[FormPublishReview] settlement notice for form version ${version.ID} failed: ` +
+        `${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
+}
+
+async function readReviewedFormBestEffort(
+  formId: string,
+  provider: DatabaseProviderBase,
+  user: UserInfo,
+): Promise<ReviewedFormRow | null> {
+  if (!formId) {
+    return null;
+  }
+  const result = await provider.RunView<ReviewedFormRow>(
+    {
+      EntityName: FORMS_ENTITY.Form,
+      ExtraFilter: `ID=${quoteSqlString(formId)}`,
+      Fields: ['ID', 'Name', 'OwnerUserID'],
+      ResultType: 'simple',
+      MaxRows: 1,
+    },
+    user,
+  );
+  return result.Success ? (result.Results?.[0] ?? null) : null;
+}
+
+/**
+ * Resolve the form version author ONLY (never approvers). Order:
+ *  1. `reviewStep.UserID` (stamped by `TaskGraphService` with the requesting author's user ID);
+ *  2. Parent workflow task `UserID` or `InputPayload.submittedByUserID`;
+ *  3. `form.OwnerUserID` as fallback when the workflow row carries no submitter.
+ */
+async function resolveVersionAuthorUserId(
+  reviewStep: PublishReviewStepRow | undefined,
+  workflowTaskId: string | null,
+  form: ReviewedFormRow | null,
+  provider: DatabaseProviderBase,
+  user: UserInfo,
+): Promise<string | null> {
+  const fromStep = nonEmptyString(reviewStep?.UserID);
+  if (fromStep) {
+    return fromStep;
+  }
+  if (workflowTaskId) {
+    const parentResult = await provider.RunView<WorkflowParentTaskRow>(
+      {
+        EntityName: TASKS_ENTITY,
+        ExtraFilter: `ID=${quoteSqlString(workflowTaskId)}`,
+        Fields: ['ID', 'UserID', 'InputPayload'],
+        ResultType: 'simple',
+        MaxRows: 1,
+      },
+      user,
+    );
+    const parent = parentResult.Success ? parentResult.Results?.[0] : undefined;
+    const fromParent = nonEmptyString(parent?.UserID) ?? parseSubmittedByUserId(parent?.InputPayload ?? null);
+    if (fromParent) {
+      return fromParent;
+    }
+  }
+  return nonEmptyString(form?.OwnerUserID);
+}
+
+function parseSubmittedByUserId(inputPayload: string | null): string | null {
+  if (!inputPayload) {
+    return null;
+  }
+  try {
+    const parsed: unknown = JSON.parse(inputPayload);
+    if (parsed && typeof parsed === 'object' && 'submittedByUserID' in parsed) {
+      return nonEmptyString((parsed as Record<string, unknown>).submittedByUserID);
+    }
+  } catch {
+    // Unparseable payload yields no submitter; fall back cleanly.
+  }
+  return null;
+}
+
+function nonEmptyString(value: unknown): string | null {
+  if (typeof value !== 'string') {
+    return null;
+  }
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
 }
 
 function rowsOrRefuse<T>(result: RunViewResult<T>, what: string): T[] {
