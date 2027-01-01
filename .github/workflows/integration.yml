@@ -422,6 +422,33 @@ jobs:
           END $$;
           SQL
           node ../MJ/packages/MJCLI/bin/run.js sync push --dir=metadata --ci
+          # Prune any healed virtual EntityField rows absent from PG base views so
+          # PostgreSQLDataProvider.Save()/RunView never select nonexistent columns.
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          DELETE FROM "__mj"."EntityFieldPermission" efp
+          USING "__mj"."EntityField" ef
+          JOIN "__mj"."Entity" e ON ef."EntityID" = e."ID"
+          WHERE efp."EntityFieldID" = ef."ID"
+            AND LOWER(e."SchemaName") = '__mj_bizappscommon'
+            AND ef."IsVirtual" = TRUE
+            AND NOT EXISTS (
+              SELECT 1 FROM information_schema.columns c
+              WHERE c.table_schema = LOWER(e."SchemaName")
+                AND c.table_name = e."BaseView"
+                AND c.column_name = ef."Name"
+            );
+          DELETE FROM "__mj"."EntityField" ef
+          USING "__mj"."Entity" e
+          WHERE ef."EntityID" = e."ID"
+            AND LOWER(e."SchemaName") = '__mj_bizappscommon'
+            AND ef."IsVirtual" = TRUE
+            AND NOT EXISTS (
+              SELECT 1 FROM information_schema.columns c
+              WHERE c.table_schema = LOWER(e."SchemaName")
+                AND c.table_name = e."BaseView"
+                AND c.column_name = ef."Name"
+            );
+          SQL
 
       - name: Apply BizApps Tasks PG migrations and metadata (DAG Layer 2)
         working-directory: ../bizapps-tasks
