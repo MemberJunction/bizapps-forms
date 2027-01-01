@@ -97,7 +97,13 @@ export {
 export { FORM_ENTITY_NAME } from './entities/FormEntityServer.js';
 export { FORM_VERSION_ENTITY_NAME } from './entities/FormVersionEntityServer.js';
 export { FORM_QUESTION_ENTITY_NAME } from './entities/FormQuestionEntityServer.js';
-export { FORM_RESPONSE_ENTITY_NAME } from './entities/FormResponseEntityServer.js';
+export {
+  FORM_RESPONSE_ENTITY_NAME,
+  RESPONSE_RECEIVED_NOTIFICATION_TYPE,
+  isOwnerResponseAlertEnabled,
+  type FormResponseAlertForm,
+  type FormResponseNotificationSeams,
+} from './entities/FormResponseEntityServer.js';
 export {
   formStatusViolations,
   needsPublishedVersionCheck,
@@ -146,13 +152,17 @@ export {
 } from './engines/FormPublishingEngine.js';
 export {
   BuildPublishReviewSpec,
+  ClassifyReviewSettlement,
   FormPublishReview,
   PUBLISH_REVIEW_EXPIRES_IN_HOURS,
   PUBLISH_REVIEW_OUTPUT_KEY,
   PUBLISH_REVIEW_PROVIDER,
+  PUBLISH_REVIEW_SETTLED_NOTIFICATION_TYPE,
   PUBLISH_REVIEW_TASK_TYPE,
   ReadReviewDecision,
   SETTLE_PUBLISH_REVIEW_ACTION,
+  type PublishReviewNotificationSeams,
+  type PublishReviewOutcomeLabel,
   type PublishReviewPending,
   type PublishReviewSettlement,
   type PublishReviewStepRow,
@@ -213,6 +223,14 @@ export { STARTER_TEMPLATES, getStarterTemplate, type StarterTemplate } from './e
 export { isPostgres, requireDatabaseProvider } from './shared/database-provider.js';
 export { isGuid } from './shared/guid.js';
 export { FORMS_ENTITY } from './shared/entity-names.js';
+export {
+  FORMS_APPLICATION_ID,
+  sendFormsNotification,
+  type ExtendedSendNotificationParams,
+  type FormsNotificationSendResult,
+  type NotificationPriority,
+  type SendFormsNotificationFn,
+} from './shared/forms-notifications.js';
 
 // Remote Operation server subclasses (spec #303 §2) and the authoring rule they share.
 export { PublishFormServerOperation, LoadPublishFormOperation } from './operations/PublishFormServerOperation.js';

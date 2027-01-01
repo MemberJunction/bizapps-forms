@@ -11,9 +11,13 @@
  * between this code shipping and the release seed reaching that host).
  */
 import { LogError, LogStatus, type DatabaseProviderBase, type IMetadataProvider, type UserInfo } from '@memberjunction/core';
-import { NotificationEngine, type SendNotificationParams } from '@memberjunction/notifications';
 import { quoteSqlString, type mjBizAppsFormsFormEntityType, type mjBizAppsFormsFormResponseEntityType } from '@mj-biz-apps/forms-entities';
 import { FORMS_ENTITY } from '../../shared/entity-names.js';
+import {
+  FORMS_APPLICATION_ID,
+  sendFormsNotification,
+  type SendFormsNotificationFn,
+} from '../../shared/forms-notifications.js';
 import { withIsolatedProvider } from '../../shared/isolated-provider.js';
 import type { ResponseSubmittedTrigger } from './response-submitted-event.js';
 
@@ -35,7 +39,7 @@ type FormOwner = { formName: string; ownerUserId: string | null } | null;
 /** The two MJ effects the notice needs — a seam, so specs need no database or engine. */
 export interface DeadLetterNoticeSeams {
   readonly findOwner?: (responseId: string, provider: DatabaseProviderBase, contextUser: UserInfo) => Promise<FormOwner>;
-  readonly send?: (params: SendNotificationParams, contextUser: UserInfo) => Promise<{ success: boolean; errors?: string[] }>;
+  readonly send?: SendFormsNotificationFn;
 }
 
 /** Notify the form's owner of a final's dead letter, as `contextUser`. Best-effort; never throws. */
@@ -46,7 +50,7 @@ export async function sendDeadLetterNotice(
   seams: DeadLetterNoticeSeams = {},
 ): Promise<void> {
   const findOwner = seams.findOwner ?? findFormOwner;
-  const send = seams.send ?? sendThroughEngine;
+  const send = seams.send ?? sendFormsNotification;
   const subject = `the ${notice.trigger} dead letter of response ${notice.responseId} (event ${notice.eventId})`;
   try {
     // The owner read gets its own isolated instance, released before the send: the send writes
@@ -70,6 +74,11 @@ export async function sendDeadLetterNotice(
         typeNameOrId: DEAD_LETTER_NOTIFICATION_TYPE,
         title: `Automations failed for "${owner.formName}"`,
         message: `A submitted response to "${owner.formName}" will not have its automations retried: ${notice.reason} ${stepsClosed(notice.stepsClosed)}`,
+        priority: 'High',
+        needsAction: true,
+        sourceApplicationId: FORMS_APPLICATION_ID,
+        resourceEntityName: FORMS_ENTITY.FormResponse,
+        resourceRecordId: notice.responseId,
         resourceConfiguration: { FormResponseID: notice.responseId, FormAutomationEventID: notice.eventId },
       },
       contextUser,
@@ -103,9 +112,4 @@ async function readById<T>(provider: DatabaseProviderBase, entityName: string, i
     throw new Error(`could not read ${entityName} ${id}: ${result.ErrorMessage}`);
   }
   return result.Results[0];
-}
-
-async function sendThroughEngine(params: SendNotificationParams, contextUser: UserInfo): Promise<{ success: boolean; errors?: string[] }> {
-  await NotificationEngine.Instance.Config(false, contextUser);
-  return NotificationEngine.Instance.SendNotification(params, contextUser);
 }

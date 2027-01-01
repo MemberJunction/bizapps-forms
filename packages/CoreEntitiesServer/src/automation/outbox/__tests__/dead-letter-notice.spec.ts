@@ -7,9 +7,9 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DatabaseProviderBase, UserInfo } from '@memberjunction/core';
-import type { SendNotificationParams } from '@memberjunction/notifications';
 import { makeFakeProvider, type FakeProviderConfig } from '../../../testing/index.js';
 import { FORMS_ENTITY } from '../../../shared/entity-names.js';
+import { FORMS_APPLICATION_ID, type ExtendedSendNotificationParams } from '../../../shared/forms-notifications.js';
 
 const logged = vi.hoisted(() => ({ errors: [] as string[], statuses: [] as string[] }));
 vi.mock('@memberjunction/core', async (importOriginal) => ({
@@ -54,8 +54,8 @@ function source(config: FakeProviderConfig = {}) {
 }
 
 function recordingSend(result: { success: boolean; errors?: string[] } = { success: true }) {
-  const calls: { params: SendNotificationParams; user: UserInfo }[] = [];
-  const send = async (params: SendNotificationParams, user: UserInfo) => {
+  const calls: { params: ExtendedSendNotificationParams; user: UserInfo }[] = [];
+  const send = async (params: ExtendedSendNotificationParams, user: UserInfo) => {
     calls.push({ params, user });
     return result;
   };
@@ -91,6 +91,11 @@ describe('a final dead letter with an owner', () => {
     expect(params).toMatchObject({
       userId: OWNER,
       typeNameOrId: 'Form Automation Failed',
+      priority: 'High',
+      needsAction: true,
+      sourceApplicationId: FORMS_APPLICATION_ID,
+      resourceEntityName: FORMS_ENTITY.FormResponse,
+      resourceRecordId: RESPONSE,
       resourceConfiguration: { FormResponseID: RESPONSE, FormAutomationEventID: EVENT },
     });
     expect(DEAD_LETTER_NOTIFICATION_TYPE).toBe('Form Automation Failed');
