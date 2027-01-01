@@ -1,0 +1,488 @@
+name: Integration Suite (SQL Server Wire RLS + PostgreSQL Object Model)
+
+# Dependency-ordered dual-DBMS integration suite for BizApps Forms (Layer 2).
+#
+# Strict OpenApp DAG order:
+#   Layer 0: MemberJunction Core
+#   Layer 1: BizApps Common
+#   Layer 2: BizApps Tasks
+#   Layer 3: BizApps Forms (+ RLS reconcile)
+#
+# Execution:
+#   - SQL Server: Seeds ICF showcase world (`scripts/seed-more-cheese-forms.mjs`), boots MJAPI with
+#     Forms dynamicPackages + local dev-login auth, verifies GraphQL introspection preflight, runs
+#     `test-harnesses/integration-live.mjs --skip-llm` (L1-L3 CRUD/Snapshot/Teardown + R1-R3
+#     Multi-Persona GraphQL Wire RLS isolation), and enforces a fail-closed non-vacuity check.
+#   - PostgreSQL: Executes full 4-layer PG DAG migrations + metadata + RLS reconcile, then runs
+#     `scripts/pg-objectmodel-test.mjs` (CRUD procs, FK base views, cross-app Person FK, CHECK &
+#     UNIQUE constraints, trigger & delete paths) + `scripts/seed-more-cheese-forms.mjs`.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 8 * * *'
+  push:
+    branches: [next]
+  pull_request:
+    branches: [next]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: integration-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  integration-sqlserver:
+    name: Integration Suite (SQL Server + MJAPI Wire RLS)
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      DB_PLATFORM: sqlserver
+      DB_HOST: localhost
+      DB_PORT: '1433'
+      DB_DATABASE: bizapps_forms_it
+      SA_PASSWORD: 'VeryStr0ngP@ssw0rd'
+      DB_USERNAME: sa
+      DB_PASSWORD: 'VeryStr0ngP@ssw0rd'
+      CODEGEN_DB_USERNAME: sa
+      CODEGEN_DB_PASSWORD: 'VeryStr0ngP@ssw0rd'
+      DB_TRUST_SERVER_CERTIFICATE: 'true'
+      MJ_CORE_SCHEMA: __mj
+      MJ_MIGRATION_REQUEST_TIMEOUT: '120000'
+      MJ_API_KEY: mj-forms-ci-${{ github.run_id }}
+      GRAPHQL_PORT: '4139'
+      MJAPI_URL: 'http://127.0.0.1:4139'
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: 'Y'
+          MSSQL_SA_PASSWORD: 'VeryStr0ngP@ssw0rd'
+        ports:
+          - 1433:1433
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: 'pnpm'
+          cache-dependency-path: 'pnpm-lock.yaml'
+
+      - name: Install joined workspace (MJ next + common + tasks + forms)
+        uses: ./.github/actions/ci-install
+        with:
+          mode: next
+
+      - name: Build BizApps Forms server packages and MJAPI
+        run: |
+          pnpm exec turbo build \
+            --filter=@mj-biz-apps/forms-entities... \
+            --filter=@mj-biz-apps/forms-server... \
+            --filter=@mj-biz-apps/forms-core-entities-server... \
+            --filter=@mj-biz-apps/forms-actions...
+          (cd .. && \
+            node MJ/packages/MJAPI/scripts/ensure-manifest.mjs && \
+            pnpm --filter mj_api... run build)
+
+      - name: Wait for SQL Server and create database
+        run: |
+          node --input-type=module -e "
+            import { createRequire } from 'node:module';
+            const req = createRequire(process.cwd() + '/../MJ/packages/SQLServerDataProvider/package.json');
+            const sql = req('mssql');
+            const cfg = { server: 'localhost', port: 1433, user: 'sa', password: process.env.DB_PASSWORD, options: { encrypt: true, trustServerCertificate: true }, connectionTimeout: 5000 };
+            for (let attempt = 1; ; attempt += 1) {
+              try {
+                const pool = await new sql.ConnectionPool({ ...cfg, database: 'master' }).connect();
+                await pool.request().query('CREATE DATABASE [bizapps_forms_it]');
+                await pool.request().query('ALTER DATABASE [bizapps_forms_it] SET READ_COMMITTED_SNAPSHOT ON');
+                await pool.close();
+                break;
+              } catch (err) {
+                if (attempt >= 40) throw err;
+                await new Promise((r) => setTimeout(r, 3000));
+              }
+            }"
+
+      - name: Generate throwaway CI encryption key
+        run: echo "MJ_BASE_ENCRYPTION_KEY=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+
+      - name: Apply MJ Core migrations and metadata (DAG Layer 0)
+        run: |
+          (cd ../MJ && node packages/MJCLI/bin/run.js migrate)
+          node --input-type=module -e "
+            import { createRequire } from 'node:module';
+            const req = createRequire(process.cwd() + '/../MJ/packages/SQLServerDataProvider/package.json');
+            const sql = req('mssql');
+            const pool = await new sql.ConnectionPool({
+              server: 'localhost', port: 1433, database: 'master',
+              user: 'sa', password: process.env.DB_PASSWORD,
+              options: { encrypt: true, trustServerCertificate: true },
+            }).connect();
+            await pool.request().query(\`
+              IF NOT EXISTS (SELECT 1 FROM sys.server_principals WHERE name = N'mj_rls_codegen')
+                CREATE LOGIN [mj_rls_codegen] WITH PASSWORD = N'MjCodegen!Str0ngP@ss1', CHECK_POLICY = OFF;
+              USE [bizapps_forms_it];
+              IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = N'mj_rls_codegen')
+                CREATE USER [mj_rls_codegen] FOR LOGIN [mj_rls_codegen];
+              ALTER ROLE [db_owner] ADD MEMBER [mj_rls_codegen];
+              IF DATABASE_PRINCIPAL_ID(N'mj_rls_bypass') IS NOT NULL
+                ALTER ROLE [mj_rls_bypass] ADD MEMBER [mj_rls_codegen];
+            \`);
+            await pool.close();
+          "
+          echo "DB_USERNAME=mj_rls_codegen" >> "$GITHUB_ENV"
+          echo "DB_PASSWORD=MjCodegen!Str0ngP@ss1" >> "$GITHUB_ENV"
+          echo "CODEGEN_DB_USERNAME=mj_rls_codegen" >> "$GITHUB_ENV"
+          echo "CODEGEN_DB_PASSWORD=MjCodegen!Str0ngP@ss1" >> "$GITHUB_ENV"
+          (cd ../MJ && DB_USERNAME=mj_rls_codegen DB_PASSWORD='MjCodegen!Str0ngP@ss1' CODEGEN_DB_USERNAME=mj_rls_codegen CODEGEN_DB_PASSWORD='MjCodegen!Str0ngP@ss1' \
+            node packages/MJCLI/bin/run.js sync push --dir=metadata --ci)
+
+      - name: Apply BizApps Common migrations and metadata (DAG Layer 1)
+        working-directory: ../bizapps-common
+        run: |
+          node ../MJ/packages/MJCLI/bin/run.js migrate --schema __mj_BizAppsCommon --dir ./migrations
+          node ../MJ/packages/MJCLI/bin/run.js sync push --dir=metadata --ci
+
+      - name: Apply BizApps Tasks migrations and metadata (DAG Layer 2)
+        working-directory: ../bizapps-tasks
+        run: |
+          node ../MJ/packages/MJCLI/bin/run.js migrate --schema __mj_BizAppsTasks --dir ./migrations
+          node ../MJ/packages/MJCLI/bin/run.js sync push --dir=metadata --ci
+
+      - name: Apply BizApps Forms migrations, metadata, and RLS reconcile (DAG Layer 3)
+        run: |
+          node ../MJ/packages/MJCLI/bin/run.js migrate --schema __mj_BizAppsForms --dir ./migrations
+          node ../MJ/packages/MJCLI/bin/run.js sync push --dir=metadata --ci
+          (cd ../MJ && node packages/MJCLI/bin/run.js rls reconcile --mode=sensitive --skip-classify)
+          node --input-type=module -e "
+            import { createRequire } from 'node:module';
+            const req = createRequire(process.cwd() + '/../MJ/packages/SQLServerDataProvider/package.json');
+            const sql = req('mssql');
+            const pool = await new sql.ConnectionPool({
+              server: 'localhost', port: 1433, database: 'bizapps_forms_it',
+              user: 'sa', password: process.env.SA_PASSWORD,
+              options: { encrypt: true, trustServerCertificate: true },
+            }).connect();
+            await pool.request().query(\`
+              IF DATABASE_PRINCIPAL_ID(N'mj_rls_bypass') IS NULL
+                THROW 50000, 'Expected mj_rls_bypass role to exist after Layer 3 rls reconcile', 1;
+              ALTER ROLE [mj_rls_bypass] ADD MEMBER [mj_rls_codegen];
+            \`);
+            await pool.close();
+          "
+
+      - name: Seed ICF More Cheese Forms world and RLS personas
+        run: node scripts/seed-more-cheese-forms.mjs
+
+      - name: Configure MJAPI dynamicPackages, boot server, and run Forms wire RLS & CRUD suite
+        run: |
+          node --input-type=module -e "
+            import { createRequire } from 'node:module';
+            const req = createRequire(process.cwd() + '/../MJ/packages/SQLServerDataProvider/package.json');
+            const sql = req('mssql');
+            const pool = await new sql.ConnectionPool({
+              server: 'localhost', port: 1433, database: 'master',
+              user: 'sa', password: process.env.SA_PASSWORD,
+              options: { encrypt: true, trustServerCertificate: true },
+            }).connect();
+            await pool.request().query(\`
+              IF NOT EXISTS (SELECT 1 FROM sys.server_principals WHERE name = N'mj_api_svc')
+                CREATE LOGIN [mj_api_svc] WITH PASSWORD = N'MjApiSvc!Str0ngP@ss1', CHECK_POLICY = OFF;
+              USE [bizapps_forms_it];
+              IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = N'mj_api_svc')
+                CREATE USER [mj_api_svc] FOR LOGIN [mj_api_svc];
+              GRANT SELECT, INSERT, UPDATE, DELETE, EXECUTE, VIEW DEFINITION ON SCHEMA::[__mj] TO [mj_api_svc];
+              GRANT SELECT, INSERT, UPDATE, DELETE, EXECUTE, VIEW DEFINITION ON SCHEMA::[__mj_BizAppsCommon] TO [mj_api_svc];
+              GRANT SELECT, INSERT, UPDATE, DELETE, EXECUTE, VIEW DEFINITION ON SCHEMA::[__mj_BizAppsTasks] TO [mj_api_svc];
+              GRANT SELECT, INSERT, UPDATE, DELETE, EXECUTE, VIEW DEFINITION ON SCHEMA::[__mj_BizAppsForms] TO [mj_api_svc];
+              ALTER ROLE [cdp_UI] ADD MEMBER [mj_api_svc];
+              ALTER ROLE [cdp_Developer] ADD MEMBER [mj_api_svc];
+              ALTER ROLE [cdp_Integration] ADD MEMBER [mj_api_svc];
+            \`);
+            await pool.close();
+          "
+          mkdir -p ../MJ/packages/MJAPI/node_modules/@mj-biz-apps
+          ln -sfn "${{ github.workspace }}/../bizapps-common/packages/Server" ../MJ/packages/MJAPI/node_modules/@mj-biz-apps/common-server
+          ln -sfn "${{ github.workspace }}/../bizapps-tasks/packages/Server" ../MJ/packages/MJAPI/node_modules/@mj-biz-apps/tasks-server
+          ln -sfn "${{ github.workspace }}/packages/Server" ../MJ/packages/MJAPI/node_modules/@mj-biz-apps/forms-server
+          ln -sfn "${{ github.workspace }}/packages/CoreEntitiesServer" ../MJ/packages/MJAPI/node_modules/@mj-biz-apps/forms-core-entities-server
+          ln -sfn "${{ github.workspace }}/packages/Actions" ../MJ/packages/MJAPI/node_modules/@mj-biz-apps/forms-actions
+          cat > ../MJ/packages/MJAPI/mj.config.cjs <<'EOF'
+          const base = require('../../mj.config.cjs');
+          module.exports = {
+            ...base,
+            apiKey: process.env.MJ_API_KEY,
+            enableIntrospection: true,
+            dynamicPackages: {
+              ...(base.dynamicPackages || {}),
+              server: [
+                ...((base.dynamicPackages && base.dynamicPackages.server) || []),
+                { PackageName: '@mj-biz-apps/common-server', StartupExport: 'LoadBizAppsCommonServer' },
+                { PackageName: '@mj-biz-apps/tasks-server', StartupExport: 'LoadBizAppsTasksServer' },
+                { PackageName: '@mj-biz-apps/forms-server', StartupExport: 'LoadBizAppsFormsServer' },
+                { PackageName: '@mj-biz-apps/forms-core-entities-server' },
+                { PackageName: '@mj-biz-apps/forms-actions' },
+              ],
+            },
+          };
+          EOF
+          sed -i 's/^          //' ../MJ/packages/MJAPI/mj.config.cjs
+          (cd ../MJ/packages/MJAPI && \
+            DB_USERNAME=mj_api_svc \
+            DB_PASSWORD='MjApiSvc!Str0ngP@ss1' \
+            MJ_DEV_AUTH_ENABLED=true \
+            MJ_DEV_AUTH_DEFAULT_EMAIL='claire.dubois@morecheese.org' \
+            NODE_ENV=development \
+            ENABLE_INTROSPECTION=true \
+            MJ_DISABLE_TASK_GRAPH_DISPATCHER=1 \
+            exec node dist/index.js > /tmp/mjapi-forms.log 2>&1) &
+          MJAPI_PID=$!
+          trap 'kill "$MJAPI_PID" 2>/dev/null || true' EXIT
+          ../MJ/.github/scripts/wait-for-mjapi.sh http://127.0.0.1:4139 /tmp/mjapi-forms.log 36 5 "$MJAPI_PID"
+          node --input-type=module -e "
+            const res = await fetch('http://127.0.0.1:4139/', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json', 'x-mj-api-key': process.env.MJ_API_KEY },
+              body: JSON.stringify({ query: '{ __schema { types { name } } }' }),
+            });
+            const body = await res.json();
+            const names = (body?.data?.__schema?.types || []).map((t) => t.name);
+            if (!res.ok || !names.some((n) => /BizApps_Forms|FormResponse/i.test(n))) {
+              console.error('Preflight failed: BizApps Forms GraphQL types missing from MJAPI schema', { status: res.status, sampleCount: names.length, errors: body?.errors });
+              process.exit(1);
+            }
+            console.log('Preflight passed: BizApps Forms GraphQL types loaded (' + names.length + ' total types)');
+          "
+          node test-harnesses/integration-live.mjs --skip-llm --summary-dir /tmp/forms-it-summary
+          node --input-type=module -e "
+            import { readFileSync } from 'node:fs';
+            const summary = JSON.parse(readFileSync('/tmp/forms-it-summary/integration-live-summary.json', 'utf8'));
+            const required = ['L1', 'L2', 'L3', 'R1', 'R2', 'R3'];
+            const byId = new Map((summary.checks || []).map((c) => [c.id, c]));
+            const missingOrFailed = required.filter((id) => !byId.get(id)?.passed);
+            if (summary.failed !== 0 || missingOrFailed.length > 0) {
+              console.error('Non-vacuity check failed. missingOrFailed:', missingOrFailed, summary);
+              process.exit(1);
+            }
+            console.log('Non-vacuity passed for all required checks:', required.join(', '));
+          "
+
+      - name: Dump MJAPI log on failure
+        if: failure()
+        run: tail -200 /tmp/mjapi-forms.log || true
+
+  integration-postgres:
+    name: Integration Suite (PostgreSQL DAG + Object Model + Showcase Seed)
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      DB_PLATFORM: postgresql
+      DB_HOST: localhost
+      DB_PORT: '5432'
+      DB_DATABASE: bizapps_forms_it
+      DB_USERNAME: postgres
+      DB_PASSWORD: testpass
+      PG_HOST: localhost
+      PG_PORT: '5432'
+      PG_DATABASE: bizapps_forms_it
+      PG_USERNAME: postgres
+      PG_PASSWORD: testpass
+      PGHOST: localhost
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGPASSWORD: testpass
+      PGDATABASE: bizapps_forms_it
+      CODEGEN_DB_USERNAME: postgres
+      CODEGEN_DB_PASSWORD: testpass
+      MJ_CORE_SCHEMA: __mj
+      MJ_MIGRATION_REQUEST_TIMEOUT: '120000'
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: testpass
+          POSTGRES_DB: bizapps_forms_it
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: 'pnpm'
+          cache-dependency-path: 'pnpm-lock.yaml'
+
+      - name: Install joined workspace (MJ next + common + tasks + forms)
+        uses: ./.github/actions/ci-install
+        with:
+          mode: next
+
+      - name: Build BizApps Forms packages
+        run: |
+          pnpm exec turbo build \
+            --filter=@mj-biz-apps/forms-entities... \
+            --filter=@mj-biz-apps/forms-server... \
+            --filter=@mj-biz-apps/forms-core-entities-server...
+
+      - name: Generate throwaway CI encryption key
+        run: echo "MJ_BASE_ENCRYPTION_KEY=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+
+      - name: Bootstrap PostgreSQL roles and extensions
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$ BEGIN CREATE ROLE "cdp_UI" NOLOGIN; EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+          DO $$ BEGIN CREATE ROLE "cdp_Developer" NOLOGIN; EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+          DO $$ BEGIN CREATE ROLE "cdp_Integration" NOLOGIN; EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+          CREATE EXTENSION IF NOT EXISTS pgcrypto;
+          CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+          SQL
+
+      - name: Apply MJ Core PG migrations and metadata (DAG Layer 0)
+        run: |
+          (cd ../MJ && node packages/MJCLI/bin/run.js migrate)
+          (cd ../MJ && node packages/MJCLI/bin/run.js sync push --dir=metadata --ci)
+
+      - name: Apply BizApps Common PG migrations and metadata (DAG Layer 1)
+        working-directory: ../bizapps-common
+        run: |
+          node ../MJ/packages/MJCLI/bin/run.js migrate --schema __mj_bizappscommon --dir ./migrations-pg
+          # Heal virtual EntityField rows omitted in bizapps-common/migrations-pg/ so common metadata
+          # (including RecordDigestType rows referenced by bizapps-tasks) syncs cleanly on PostgreSQL.
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          DECLARE
+            rec RECORD;
+            v_entity_id uuid;
+          BEGIN
+            FOR rec IN
+              SELECT * FROM (VALUES
+                ('MJ_BizApps_Common: Activities',               'ActivitySyncConnection',  'Activity Sync Connection',  'nvarchar',         510,  0, 0),
+                ('MJ_BizApps_Common: Activities',               'ActivityType',            'Activity Type',             'nvarchar',         510,  0, 0),
+                ('MJ_BizApps_Common: Activities',               '__mj_Latitude',           'Latitude',                  'decimal',            5,  9, 6),
+                ('MJ_BizApps_Common: Activities',               '__mj_Longitude',          'Longitude',                 'decimal',            5,  9, 6),
+                ('MJ_BizApps_Common: Activity Files',           'File',                    'File',                      'nvarchar',         510,  0, 0),
+                ('MJ_BizApps_Common: Activity Links',           'Entity',                  'Entity',                    'nvarchar',         510,  0, 0),
+                ('MJ_BizApps_Common: Activity Sync Connections','OwnerUser',               'Owner User',                'nvarchar',         510,  0, 0),
+                ('MJ_BizApps_Common: Activity Sync Rules',      'ActivitySyncConnection',  'Activity Sync Connection',  'nvarchar',         510,  0, 0),
+                ('MJ_BizApps_Common: Activity Sync Run Details','ActivitySyncExclusion',   'Activity Sync Exclusion',   'nvarchar',         510,  0, 0),
+                ('MJ_BizApps_Common: Activity Types',           'Parent',                  'Parent',                    'nvarchar',         510,  0, 0),
+                ('MJ_BizApps_Common: Activity Types',           'RootParentID',            'Root Parent ID',            'uniqueidentifier',  16,  0, 0),
+                ('MJ_BizApps_Common: Activity Types',           'ParentIDChildCount',      'Parent ID Child Count',     'int',                4, 10, 0),
+                ('MJ_BizApps_Common: Activity Types',           'ParentIDDepth',           'Parent ID Depth',           'int',                4, 10, 0),
+                ('MJ_BizApps_Common: Activity Types',           'ParentIDIsLeaf',          'Parent ID Is Leaf',         'bit',                1,  1, 0),
+                ('MJ_BizApps_Common: Activity Types',           'ParentIDPath',            'Parent ID Path',            'nvarchar',        4000,  0, 0),
+                ('MJ_BizApps_Common: Organizations',            'ParentIDChildCount',      'Parent ID Child Count',     'int',                4, 10, 0),
+                ('MJ_BizApps_Common: Organizations',            'ParentIDDepth',           'Parent ID Depth',           'int',                4, 10, 0),
+                ('MJ_BizApps_Common: Organizations',            'ParentIDIsLeaf',          'Parent ID Is Leaf',         'bit',                1,  1, 0),
+                ('MJ_BizApps_Common: Organizations',            'ParentIDPath',            'Parent ID Path',            'nvarchar',        4000,  0, 0),
+                ('MJ_BizApps_Common: Organizations',            'PrimaryAddressLatitude',  'Primary Address Latitude',  'decimal',            5,  9, 6),
+                ('MJ_BizApps_Common: Organizations',            'PrimaryAddressLongitude', 'Primary Address Longitude', 'decimal',            5,  9, 6),
+                ('MJ_BizApps_Common: Organizations',            '__mj_Latitude',           'Latitude',                  'decimal',            5,  9, 6),
+                ('MJ_BizApps_Common: Organizations',            '__mj_Longitude',          'Longitude',                 'decimal',            5,  9, 6),
+                ('MJ_BizApps_Common: People',                   '__mj_Latitude',           'Latitude',                  'decimal',            5,  9, 6),
+                ('MJ_BizApps_Common: People',                   '__mj_Longitude',          'Longitude',                 'decimal',            5,  9, 6),
+                ('MJ_BizApps_Common: Relationships',            'JobFunction',             'Job Function',              'nvarchar',         200,  0, 0),
+                ('MJ_BizApps_Common: Relationships',            'SeniorityLevel',          'Seniority Level',           'nvarchar',         200,  0, 0)
+              ) AS t(entity_name, name, display_name, ftype, flen, fprec, fscale)
+            LOOP
+              SELECT "ID" INTO v_entity_id FROM "__mj"."Entity" WHERE "Name" = rec.entity_name;
+              IF v_entity_id IS NOT NULL AND NOT EXISTS (
+                SELECT 1 FROM "__mj"."EntityField"
+                WHERE "EntityID" = v_entity_id AND "Name" = rec.name
+              ) THEN
+                INSERT INTO "__mj"."EntityField" (
+                  "ID", "EntityID", "Sequence", "Name", "DisplayName", "Type", "Length", "Precision", "Scale",
+                  "AllowsNull", "AutoIncrement", "AllowUpdateAPI", "IsVirtual", "IsComputed", "IsNameField",
+                  "IncludeInUserSearchAPI", "IncludeRelatedEntityNameFieldInBaseView", "DefaultInView",
+                  "IsPrimaryKey", "IsUnique", "RelatedEntityDisplayType", "__mj_CreatedAt", "__mj_UpdatedAt"
+                ) VALUES (
+                  gen_random_uuid(), v_entity_id,
+                  (SELECT COALESCE(MAX("Sequence"), 0) + 1 FROM "__mj"."EntityField" WHERE "EntityID" = v_entity_id),
+                  rec.name, rec.display_name, rec.ftype, rec.flen, rec.fprec, rec.fscale,
+                  TRUE, FALSE, FALSE, TRUE, FALSE, FALSE,
+                  FALSE, FALSE, FALSE,
+                  FALSE, FALSE, 'Search', NOW(), NOW()
+                );
+              END IF;
+            END LOOP;
+          END $$;
+          SQL
+          node ../MJ/packages/MJCLI/bin/run.js sync push --dir=metadata --ci
+          # Prune any healed virtual EntityField rows absent from PG base views so
+          # PostgreSQLDataProvider.Save()/RunView never select nonexistent columns.
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          DELETE FROM "__mj"."EntityFieldPermission" efp
+          USING "__mj"."EntityField" ef
+          JOIN "__mj"."Entity" e ON ef."EntityID" = e."ID"
+          WHERE efp."EntityFieldID" = ef."ID"
+            AND LOWER(e."SchemaName") = '__mj_bizappscommon'
+            AND ef."IsVirtual" = TRUE
+            AND NOT EXISTS (
+              SELECT 1 FROM information_schema.columns c
+              WHERE c.table_schema = LOWER(e."SchemaName")
+                AND c.table_name = e."BaseView"
+                AND c.column_name = ef."Name"
+            );
+          DELETE FROM "__mj"."EntityField" ef
+          USING "__mj"."Entity" e
+          WHERE ef."EntityID" = e."ID"
+            AND LOWER(e."SchemaName") = '__mj_bizappscommon'
+            AND ef."IsVirtual" = TRUE
+            AND NOT EXISTS (
+              SELECT 1 FROM information_schema.columns c
+              WHERE c.table_schema = LOWER(e."SchemaName")
+                AND c.table_name = e."BaseView"
+                AND c.column_name = ef."Name"
+            );
+          SQL
+
+      - name: Apply BizApps Tasks PG migrations and metadata (DAG Layer 2)
+        working-directory: ../bizapps-tasks
+        run: |
+          node ../MJ/packages/MJCLI/bin/run.js migrate --schema __mj_bizappstasks --dir ./migrations-pg
+          node ../MJ/packages/MJCLI/bin/run.js sync push --dir=metadata --ci
+
+      - name: Apply BizApps Forms PG migrations, metadata, and RLS reconcile (DAG Layer 3)
+        run: |
+          node ../MJ/packages/MJCLI/bin/run.js migrate --schema __mj_bizappsforms --dir ./migrations-pg
+          node ../MJ/packages/MJCLI/bin/run.js sync push --dir=metadata --ci
+          (cd ../MJ && node packages/MJCLI/bin/run.js rls reconcile --mode=sensitive --skip-classify)
+
+      - name: Run PostgreSQL Forms object-model CRUD, constraint, view & cross-app FK test
+        run: node scripts/pg-objectmodel-test.mjs
+
+      - name: Seed ICF More Cheese Forms showcase on PostgreSQL and verify seeded row counts
+        run: |
+          node scripts/seed-more-cheese-forms.mjs
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          DECLARE
+            f_count int;
+            d_count int;
+            r_count int;
+            fail_runs int;
+          BEGIN
+            SELECT count(*) INTO f_count FROM __mj_bizappsforms."Form";
+            SELECT count(*) INTO d_count FROM __mj_bizappsforms."FormDistribution";
+            SELECT count(*) INTO r_count FROM __mj_bizappsforms."FormResponse";
+            SELECT count(*) INTO fail_runs FROM __mj_bizappsforms."FormAutomationRun" WHERE "Status" = 'Failed';
+            RAISE NOTICE 'PG Forms seed counts: % forms, % distributions, % responses, % failed runs', f_count, d_count, r_count, fail_runs;
+            IF f_count < 5 OR d_count < 7 OR r_count < 28 OR fail_runs < 1 THEN
+              RAISE EXCEPTION 'PG Forms seed count assertion failed: forms=%, distributions=%, responses=%, failed_runs=%', f_count, d_count, r_count, fail_runs;
+            END IF;
+          END $$;
+          SQL

@@ -110,6 +110,7 @@ const EXPECTED_SCOPE = {
     'apps/': 'the MJAPI harness is a workspace member, so it is in the lockfile',
     'scripts/': 'the gate scripts and their specs',
     'smoke/': 'smoke/lib/{fixture,sqlcmd,target,operations,host-page,grants}.spec.mjs run in build-and-test and nowhere else',
+    'test-harnesses/': 'test-harnesses/integration.spec.mjs runs in build-and-test and validates integration-live.mjs + integration.yml',
     'migrations/': 'question-types.spec.ts reads migrations/ and runs inside npm test',
     'metadata/': 'lint:forms-application:test, lint:designer-template:test and package specs (remote-operations, result-codes-metadata, home-route-metadata…) read metadata/ and run nowhere else',
     'metadata-optional/': 'check:test-ids validates append-only MJ: Tests metadata under metadata-optional/ and world-manifest.spec.ts resolves REG-FORMS-* placeholders',
