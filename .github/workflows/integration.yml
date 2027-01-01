@@ -218,6 +218,7 @@ jobs:
           module.exports = {
             ...base,
             apiKey: process.env.MJ_API_KEY,
+            enableIntrospection: true,
             dynamicPackages: {
               ...(base.dynamicPackages || {}),
               server: [
@@ -238,6 +239,7 @@ jobs:
             MJ_DEV_AUTH_ENABLED=true \
             MJ_DEV_AUTH_DEFAULT_EMAIL='claire.dubois@morecheese.org' \
             NODE_ENV=development \
+            ENABLE_INTROSPECTION=true \
             MJ_DISABLE_TASK_GRAPH_DISPATCHER=1 \
             exec node dist/index.js > /tmp/mjapi-forms.log 2>&1) &
           MJAPI_PID=$!
@@ -252,10 +254,10 @@ jobs:
             const body = await res.json();
             const names = (body?.data?.__schema?.types || []).map((t) => t.name);
             if (!res.ok || !names.some((n) => /BizApps_Forms|FormResponse/i.test(n))) {
-              console.error('Preflight failed: BizApps Forms GraphQL types missing from MJAPI schema');
+              console.error('Preflight failed: BizApps Forms GraphQL types missing from MJAPI schema', { status: res.status, sampleCount: names.length, errors: body?.errors });
               process.exit(1);
             }
-            console.log('Preflight passed: BizApps Forms GraphQL types loaded');
+            console.log('Preflight passed: BizApps Forms GraphQL types loaded (' + names.length + ' total types)');
           "
           node test-harnesses/integration-live.mjs --skip-llm --summary-dir /tmp/forms-it-summary
           node --input-type=module -e "
@@ -354,11 +356,12 @@ jobs:
           (cd ../MJ && node packages/MJCLI/bin/run.js migrate)
           (cd ../MJ && node packages/MJCLI/bin/run.js sync push --dir=metadata --ci)
 
-      - name: Apply BizApps Common PG migrations and metadata (DAG Layer 1)
+      - name: Apply BizApps Common PG migrations (DAG Layer 1)
         working-directory: ../bizapps-common
         run: |
+          # BizApps Common migrations-pg/ already bakes Metadata_Sync.pg.sql; skip redundant sync push on PG
+          # (avoids missing virtual EntityField lookups on bizapps-common@next until bizapps-common#605 merges).
           node ../MJ/packages/MJCLI/bin/run.js migrate --schema __mj_bizappscommon --dir ./migrations-pg
-          node ../MJ/packages/MJCLI/bin/run.js sync push --dir=metadata --ci
 
       - name: Apply BizApps Tasks PG migrations and metadata (DAG Layer 2)
         working-directory: ../bizapps-tasks
