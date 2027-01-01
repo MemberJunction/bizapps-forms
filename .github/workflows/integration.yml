@@ -356,12 +356,72 @@ jobs:
           (cd ../MJ && node packages/MJCLI/bin/run.js migrate)
           (cd ../MJ && node packages/MJCLI/bin/run.js sync push --dir=metadata --ci)
 
-      - name: Apply BizApps Common PG migrations (DAG Layer 1)
+      - name: Apply BizApps Common PG migrations and metadata (DAG Layer 1)
         working-directory: ../bizapps-common
         run: |
-          # BizApps Common migrations-pg/ already bakes Metadata_Sync.pg.sql; skip redundant sync push on PG
-          # (avoids missing virtual EntityField lookups on bizapps-common@next until bizapps-common#605 merges).
           node ../MJ/packages/MJCLI/bin/run.js migrate --schema __mj_bizappscommon --dir ./migrations-pg
+          # Heal virtual EntityField rows omitted in bizapps-common/migrations-pg/ so common metadata
+          # (including RecordDigestType rows referenced by bizapps-tasks) syncs cleanly on PostgreSQL.
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          DECLARE
+            rec RECORD;
+            v_entity_id uuid;
+          BEGIN
+            FOR rec IN
+              SELECT * FROM (VALUES
+                ('MJ_BizApps_Common: Activities',               'ActivitySyncConnection',  'Activity Sync Connection',  'nvarchar',         510,  0, 0),
+                ('MJ_BizApps_Common: Activities',               'ActivityType',            'Activity Type',             'nvarchar',         510,  0, 0),
+                ('MJ_BizApps_Common: Activities',               '__mj_Latitude',           'Latitude',                  'decimal',            5,  9, 6),
+                ('MJ_BizApps_Common: Activities',               '__mj_Longitude',          'Longitude',                 'decimal',            5,  9, 6),
+                ('MJ_BizApps_Common: Activity Files',           'File',                    'File',                      'nvarchar',         510,  0, 0),
+                ('MJ_BizApps_Common: Activity Links',           'Entity',                  'Entity',                    'nvarchar',         510,  0, 0),
+                ('MJ_BizApps_Common: Activity Sync Connections','OwnerUser',               'Owner User',                'nvarchar',         510,  0, 0),
+                ('MJ_BizApps_Common: Activity Sync Rules',      'ActivitySyncConnection',  'Activity Sync Connection',  'nvarchar',         510,  0, 0),
+                ('MJ_BizApps_Common: Activity Sync Run Details','ActivitySyncExclusion',   'Activity Sync Exclusion',   'nvarchar',         510,  0, 0),
+                ('MJ_BizApps_Common: Activity Types',           'Parent',                  'Parent',                    'nvarchar',         510,  0, 0),
+                ('MJ_BizApps_Common: Activity Types',           'RootParentID',            'Root Parent ID',            'uniqueidentifier',  16,  0, 0),
+                ('MJ_BizApps_Common: Activity Types',           'ParentIDChildCount',      'Parent ID Child Count',     'int',                4, 10, 0),
+                ('MJ_BizApps_Common: Activity Types',           'ParentIDDepth',           'Parent ID Depth',           'int',                4, 10, 0),
+                ('MJ_BizApps_Common: Activity Types',           'ParentIDIsLeaf',          'Parent ID Is Leaf',         'bit',                1,  1, 0),
+                ('MJ_BizApps_Common: Activity Types',           'ParentIDPath',            'Parent ID Path',            'nvarchar',        4000,  0, 0),
+                ('MJ_BizApps_Common: Organizations',            'ParentIDChildCount',      'Parent ID Child Count',     'int',                4, 10, 0),
+                ('MJ_BizApps_Common: Organizations',            'ParentIDDepth',           'Parent ID Depth',           'int',                4, 10, 0),
+                ('MJ_BizApps_Common: Organizations',            'ParentIDIsLeaf',          'Parent ID Is Leaf',         'bit',                1,  1, 0),
+                ('MJ_BizApps_Common: Organizations',            'ParentIDPath',            'Parent ID Path',            'nvarchar',        4000,  0, 0),
+                ('MJ_BizApps_Common: Organizations',            'PrimaryAddressLatitude',  'Primary Address Latitude',  'decimal',            5,  9, 6),
+                ('MJ_BizApps_Common: Organizations',            'PrimaryAddressLongitude', 'Primary Address Longitude', 'decimal',            5,  9, 6),
+                ('MJ_BizApps_Common: Organizations',            '__mj_Latitude',           'Latitude',                  'decimal',            5,  9, 6),
+                ('MJ_BizApps_Common: Organizations',            '__mj_Longitude',          'Longitude',                 'decimal',            5,  9, 6),
+                ('MJ_BizApps_Common: People',                   '__mj_Latitude',           'Latitude',                  'decimal',            5,  9, 6),
+                ('MJ_BizApps_Common: People',                   '__mj_Longitude',          'Longitude',                 'decimal',            5,  9, 6),
+                ('MJ_BizApps_Common: Relationships',            'JobFunction',             'Job Function',              'nvarchar',         200,  0, 0),
+                ('MJ_BizApps_Common: Relationships',            'SeniorityLevel',          'Seniority Level',           'nvarchar',         200,  0, 0)
+              ) AS t(entity_name, name, display_name, ftype, flen, fprec, fscale)
+            LOOP
+              SELECT "ID" INTO v_entity_id FROM "__mj"."Entity" WHERE "Name" = rec.entity_name;
+              IF v_entity_id IS NOT NULL AND NOT EXISTS (
+                SELECT 1 FROM "__mj"."EntityField"
+                WHERE "EntityID" = v_entity_id AND "Name" = rec.name
+              ) THEN
+                INSERT INTO "__mj"."EntityField" (
+                  "ID", "EntityID", "Sequence", "Name", "DisplayName", "Type", "Length", "Precision", "Scale",
+                  "AllowsNull", "AutoIncrement", "AllowUpdateAPI", "IsVirtual", "IsComputed", "IsNameField",
+                  "IncludeInUserSearchAPI", "IncludeRelatedEntityNameFieldInBaseView", "DefaultInView",
+                  "IsPrimaryKey", "IsUnique", "RelatedEntityDisplayType", "__mj_CreatedAt", "__mj_UpdatedAt"
+                ) VALUES (
+                  gen_random_uuid(), v_entity_id,
+                  (SELECT COALESCE(MAX("Sequence"), 0) + 1 FROM "__mj"."EntityField" WHERE "EntityID" = v_entity_id),
+                  rec.name, rec.display_name, rec.ftype, rec.flen, rec.fprec, rec.fscale,
+                  TRUE, FALSE, FALSE, TRUE, FALSE, FALSE,
+                  FALSE, FALSE, FALSE,
+                  FALSE, FALSE, 'Search', NOW(), NOW()
+                );
+              END IF;
+            END LOOP;
+          END $$;
+          SQL
+          node ../MJ/packages/MJCLI/bin/run.js sync push --dir=metadata --ci
 
       - name: Apply BizApps Tasks PG migrations and metadata (DAG Layer 2)
         working-directory: ../bizapps-tasks

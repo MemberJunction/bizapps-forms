@@ -570,7 +570,7 @@ async function main() {
       'Owner',
       ['Developer', 'UI', 'Integration'],
     );
-    await ensureUser(
+    const biancaUserId = await ensureUser(
       'C1A10001-D0B0-4E5F-8A10-1CF000000002',
       'Bianca', 'Fonseca', 'bianca.fonseca@morecheese.org',
       'Master Affineur & Forms Author',
@@ -611,13 +611,16 @@ async function main() {
       { EntityName: 'MJ_BizApps_Forms: Form Categories', Fields: ['ID', 'Name'], ResultType: 'simple' },
       { EntityName: 'MJ_BizApps_Forms: Form Styles', Fields: ['ID', 'Name', 'CSSVariables', 'CustomCSS', 'LogoURL'], ResultType: 'simple' },
       { EntityName: 'MJ: Actions', ExtraFilter: "Name LIKE 'Forms:%'", Fields: ['ID', 'Name'], ResultType: 'simple' },
-      { EntityName: 'MJ: Entities', ExtraFilter: "Name = 'MJ_BizApps_Common: People'", Fields: ['ID', 'Name'], ResultType: 'simple' },
+      { EntityName: 'MJ: Entities', ExtraFilter: "Name IN ('MJ_BizApps_Common: People','MJ_BizApps_Forms: Forms')", Fields: ['ID', 'Name'], ResultType: 'simple' },
     ], systemUser);
 
     const catByName = new Map(catRes.Results.map((c) => [c.Name, c.ID]));
     const styleByName = new Map(styleRes.Results.map((s) => [s.Name, s]));
     const actionByName = new Map(actRes.Results.map((a) => [a.Name, a.ID]));
-    const peopleEntityId = entRes.Results[0]?.ID ?? null;
+    const entByName = new Map(entRes.Results.map((e) => [e.Name, e.ID]));
+    const peopleEntityId = entByName.get('MJ_BizApps_Common: People') ?? null;
+    const formEntityId = entByName.get('MJ_BizApps_Forms: Forms') ?? null;
+    let biancaGrantSeq = 0;
 
     const pickStyle = (name) => styleByName.get(name) ?? styleRes.Results[0];
     const pickCat = (name) => catByName.get(name) ?? catRes.Results[0]?.ID ?? null;
@@ -638,6 +641,29 @@ async function main() {
         RequiresPublishApproval: Boolean(spec.requiresPublishApproval),
         PublishApproverRoleID: spec.requiresPublishApproval ? (roleByName.get('Developer') ?? null) : null,
       });
+
+      // Grant internal UI Author (Bianca Fonseca) read access to each seeded ICF form so native
+      // RecordAccessGrant RLS allows Bianca to read them while external respondents stay isolated.
+      if (formEntityId && biancaUserId) {
+        biancaGrantSeq += 1;
+        await upsert('MJ: Record Access Grants', makeUuid('F0100011', biancaGrantSeq), {
+          EntityID: formEntityId,
+          RecordUUID: spec.id,
+          RecordKey: spec.id.toLowerCase(),
+          PrincipalType: 'User',
+          PrincipalID: biancaUserId,
+          CanRead: true,
+          CanUpdate: false,
+          CanDelete: false,
+          CanShare: false,
+          MaxVisibilityTier: 3,
+          InheritUpHierarchy: false,
+          PropagatesToLinked: true,
+          SourceKind: 'Delegate',
+          SourceEntityID: formEntityId,
+          SourceRecordKey: spec.id.toLowerCase(),
+        });
+      }
 
       const pageNodes = [];
       for (let pi = 0; pi < spec.pages.length; pi++) {
