@@ -17,7 +17,7 @@ import { NotificationEngine, type SendNotificationParams } from '@memberjunction
 export const FORMS_APPLICATION_ID = 'BFB97C57-4552-4643-8933-A0B2D76544D8';
 
 /** Unified Inbox notification priority levels (MJ 6.3 Edge 10+). */
-export type NotificationPriority = 'Low' | 'Normal' | 'High' | 'Urgent';
+export type NotificationPriority = 'Low' | 'Normal' | 'High';
 
 /**
  * Forward-compatible extension of {@link SendNotificationParams} carrying MJ 6.3 Edge 10
