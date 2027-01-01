@@ -340,6 +340,7 @@ async function connectPostgreSQL(config, loadPackage) {
       MJCoreSchemaName: config.schemaName,
     },
     config.schemaName,
+    1, // checkRefreshIntervalSeconds > 0 triggers initial metadata load in PostgreSQLDataProvider
   );
 
   const provider = new PostgreSQLDataProvider();
