@@ -645,25 +645,51 @@ async function main() {
 
       // Grant internal UI Author (Bianca Fonseca) read access to each seeded ICF form so native
       // RecordAccessGrant RLS allows Bianca to read them while external respondents stay isolated.
+      // RecordAccessGrant has AllowCreateAPI=0 by design, so seed the grant directly via SQL.
       if (formEntityId && biancaUserId) {
         biancaGrantSeq += 1;
-        await upsert('MJ: Record Access Grants', makeUuid('F0100011', biancaGrantSeq), {
-          EntityID: formEntityId,
-          RecordUUID: spec.id,
-          RecordKey: spec.id.toLowerCase(),
-          PrincipalType: 'User',
-          PrincipalID: biancaUserId,
-          CanRead: true,
-          CanUpdate: false,
-          CanDelete: false,
-          CanShare: false,
-          MaxVisibilityTier: 3,
-          InheritUpHierarchy: false,
-          PropagatesToLinked: true,
-          SourceKind: 'Delegate',
-          SourceEntityID: formEntityId,
-          SourceRecordKey: spec.id.toLowerCase(),
-        });
+        const grantId = makeUuid('F0100011', biancaGrantSeq);
+        const recordKey = spec.id.toLowerCase();
+        if (runtime.platform === 'postgresql') {
+          await runtime.pool.query(
+            `INSERT INTO "${coreSchema}"."RecordAccessGrant" (
+              "ID", "EntityID", "RecordUUID", "RecordKey", "PrincipalType", "PrincipalID",
+              "CanRead", "CanUpdate", "CanDelete", "CanShare", "MaxVisibilityTier",
+              "InheritUpHierarchy", "PropagatesToLinked", "SourceKind", "SourceEntityID", "SourceRecordKey"
+            )
+            SELECT $1, $2, $3, $4, 'User', $5, true, false, false, false, 3, false, true, 'Delegate', $2, $4
+            WHERE NOT EXISTS (
+              SELECT 1 FROM "${coreSchema}"."RecordAccessGrant"
+              WHERE "ID" = $1
+                 OR ("EntityID" = $2 AND "RecordKey" = $4 AND "PrincipalType" = 'User' AND "PrincipalID" = $5 AND "SourceKind" = 'Delegate')
+            )`,
+            [grantId, formEntityId, spec.id, recordKey, biancaUserId],
+          );
+        } else {
+          await runtime.pool.request()
+            .input('id', grantId)
+            .input('entityId', formEntityId)
+            .input('recordUuid', spec.id)
+            .input('recordKey', recordKey)
+            .input('principalId', biancaUserId)
+            .query(`
+              IF NOT EXISTS (
+                SELECT 1 FROM [${coreSchema}].[RecordAccessGrant]
+                WHERE [ID] = @id
+                   OR ([EntityID] = @entityId AND [RecordKey] = @recordKey AND [PrincipalType] = N'User' AND [PrincipalID] = @principalId AND [SourceKind] = N'Delegate')
+              )
+              INSERT INTO [${coreSchema}].[RecordAccessGrant] (
+                [ID], [EntityID], [RecordUUID], [RecordKey], [PrincipalType], [PrincipalID],
+                [CanRead], [CanUpdate], [CanDelete], [CanShare], [MaxVisibilityTier],
+                [InheritUpHierarchy], [PropagatesToLinked], [SourceKind], [SourceEntityID], [SourceRecordKey]
+              )
+              VALUES (
+                @id, @entityId, @recordUuid, @recordKey, N'User', @principalId,
+                1, 0, 0, 0, 3,
+                0, 1, N'Delegate', @entityId, @recordKey
+              );
+            `);
+        }
       }
 
       const pageNodes = [];
