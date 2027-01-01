@@ -340,6 +340,7 @@ async function connectPostgreSQL(config, loadPackage) {
       MJCoreSchemaName: config.schemaName,
     },
     config.schemaName,
+    1, // checkRefreshIntervalSeconds > 0 triggers initial metadata load in PostgreSQLDataProvider
   );
 
   const provider = new PostgreSQLDataProvider();
@@ -542,7 +543,9 @@ async function main() {
       });
       for (const rn of roleNames) {
         const rid = roleByName.get(rn);
-        if (!rid) continue;
+        if (!rid) {
+          throw new Error(`Required role '${rn}' not found in MJ: Roles when provisioning user '${email}'.`);
+        }
         const ur = await rv.RunView(
           { EntityName: 'MJ: User Roles', ExtraFilter: `UserID = '${userId}' AND RoleID = '${rid}'`, Fields: ['ID'], ResultType: 'simple' },
           systemUser,
@@ -552,7 +555,10 @@ async function main() {
           rec.NewRecord();
           rec.Set('UserID', userId);
           rec.Set('RoleID', rid);
-          await rec.Save();
+          const saved = await rec.Save();
+          if (!saved) {
+            throw new Error(`Failed to grant role '${rn}' to '${email}': ${rec.LatestResult?.CompleteMessage ?? 'unknown error'}`);
+          }
         }
       }
       return userId;
@@ -565,7 +571,7 @@ async function main() {
       'Owner',
       ['Developer', 'UI', 'Integration'],
     );
-    await ensureUser(
+    const biancaUserId = await ensureUser(
       'C1A10001-D0B0-4E5F-8A10-1CF000000002',
       'Bianca', 'Fonseca', 'bianca.fonseca@morecheese.org',
       'Master Affineur & Forms Author',
@@ -606,13 +612,16 @@ async function main() {
       { EntityName: 'MJ_BizApps_Forms: Form Categories', Fields: ['ID', 'Name'], ResultType: 'simple' },
       { EntityName: 'MJ_BizApps_Forms: Form Styles', Fields: ['ID', 'Name', 'CSSVariables', 'CustomCSS', 'LogoURL'], ResultType: 'simple' },
       { EntityName: 'MJ: Actions', ExtraFilter: "Name LIKE 'Forms:%'", Fields: ['ID', 'Name'], ResultType: 'simple' },
-      { EntityName: 'MJ: Entities', ExtraFilter: "Name = 'MJ_BizApps_Common: People'", Fields: ['ID', 'Name'], ResultType: 'simple' },
+      { EntityName: 'MJ: Entities', ExtraFilter: "Name IN ('MJ_BizApps_Common: People','MJ_BizApps_Forms: Forms')", Fields: ['ID', 'Name'], ResultType: 'simple' },
     ], systemUser);
 
     const catByName = new Map(catRes.Results.map((c) => [c.Name, c.ID]));
     const styleByName = new Map(styleRes.Results.map((s) => [s.Name, s]));
     const actionByName = new Map(actRes.Results.map((a) => [a.Name, a.ID]));
-    const peopleEntityId = entRes.Results[0]?.ID ?? null;
+    const entByName = new Map(entRes.Results.map((e) => [e.Name, e.ID]));
+    const peopleEntityId = entByName.get('MJ_BizApps_Common: People') ?? null;
+    const formEntityId = entByName.get('MJ_BizApps_Forms: Forms') ?? null;
+    let biancaGrantSeq = 0;
 
     const pickStyle = (name) => styleByName.get(name) ?? styleRes.Results[0];
     const pickCat = (name) => catByName.get(name) ?? catRes.Results[0]?.ID ?? null;
@@ -633,6 +642,55 @@ async function main() {
         RequiresPublishApproval: Boolean(spec.requiresPublishApproval),
         PublishApproverRoleID: spec.requiresPublishApproval ? (roleByName.get('Developer') ?? null) : null,
       });
+
+      // Grant internal UI Author (Bianca Fonseca) read access to each seeded ICF form so native
+      // RecordAccessGrant RLS allows Bianca to read them while external respondents stay isolated.
+      // RecordAccessGrant has AllowCreateAPI=0 by design, so seed the grant directly via SQL.
+      if (formEntityId && biancaUserId) {
+        biancaGrantSeq += 1;
+        const grantId = makeUuid('F0100011', biancaGrantSeq);
+        const recordKey = spec.id.toLowerCase();
+        if (runtime.platform === 'postgresql') {
+          await runtime.pool.query(
+            `INSERT INTO "${coreSchema}"."RecordAccessGrant" (
+              "ID", "EntityID", "RecordUUID", "RecordKey", "PrincipalType", "PrincipalID",
+              "CanRead", "CanUpdate", "CanDelete", "CanShare", "MaxVisibilityTier",
+              "InheritUpHierarchy", "PropagatesToLinked", "SourceKind", "SourceEntityID", "SourceRecordKey"
+            )
+            SELECT $1::uuid, $2::uuid, $3::uuid, $4::varchar, 'User', $5::uuid, true, false, false, false, 3, false, true, 'Delegate', $2::uuid, $4::varchar
+            WHERE NOT EXISTS (
+              SELECT 1 FROM "${coreSchema}"."RecordAccessGrant"
+              WHERE "ID" = $1::uuid
+                 OR ("EntityID" = $2::uuid AND "RecordKey" = $4::varchar AND "PrincipalType" = 'User' AND "PrincipalID" = $5::uuid AND "SourceKind" = 'Delegate')
+            )`,
+            [grantId, formEntityId, spec.id, recordKey, biancaUserId],
+          );
+        } else {
+          await runtime.pool.request()
+            .input('id', grantId)
+            .input('entityId', formEntityId)
+            .input('recordUuid', spec.id)
+            .input('recordKey', recordKey)
+            .input('principalId', biancaUserId)
+            .query(`
+              IF NOT EXISTS (
+                SELECT 1 FROM [${coreSchema}].[RecordAccessGrant]
+                WHERE [ID] = @id
+                   OR ([EntityID] = @entityId AND [RecordKey] = @recordKey AND [PrincipalType] = N'User' AND [PrincipalID] = @principalId AND [SourceKind] = N'Delegate')
+              )
+              INSERT INTO [${coreSchema}].[RecordAccessGrant] (
+                [ID], [EntityID], [RecordUUID], [RecordKey], [PrincipalType], [PrincipalID],
+                [CanRead], [CanUpdate], [CanDelete], [CanShare], [MaxVisibilityTier],
+                [InheritUpHierarchy], [PropagatesToLinked], [SourceKind], [SourceEntityID], [SourceRecordKey]
+              )
+              VALUES (
+                @id, @entityId, @recordUuid, @recordKey, N'User', @principalId,
+                1, 0, 0, 0, 3,
+                0, 1, N'Delegate', @entityId, @recordKey
+              );
+            `);
+        }
+      }
 
       const pageNodes = [];
       for (let pi = 0; pi < spec.pages.length; pi++) {

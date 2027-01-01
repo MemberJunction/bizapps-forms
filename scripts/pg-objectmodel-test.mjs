@@ -9,6 +9,7 @@
 //
 // Run with the PG stack up and the env from migrations-pg/docs/PG_INSTALL_VERIFICATION.md:
 //   node scripts/pg-objectmodel-test.mjs
+import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 
 const S = process.env.FORMS_PG_SCHEMA ?? '__mj_bizappsforms';
@@ -31,9 +32,10 @@ const check = (n, cond, d) => (cond ? ok(n) : bad(n, d));
 const created = [];
 
 async function createRow(table, fn, args) {
-  const keys = Object.keys(args);
+  const fullArgs = 'p_id' in args ? args : { p_id: randomUUID(), ...args };
+  const keys = Object.keys(fullArgs);
   const sql = `SELECT "ID" FROM ${S}."${fn}"(${keys.map((k, i) => `${k} := $${i + 1}`).join(', ')})`;
-  const id = (await q(sql, Object.values(args))).rows[0].ID;
+  const id = (await q(sql, Object.values(fullArgs))).rows[0].ID;
   created.unshift({ table, id });
   return id;
 }
