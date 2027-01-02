@@ -21,7 +21,7 @@ on it).
 | T2 wire into submit persistence | ✅ `persistSubmission` → `attachResponseFiles`; 7 specs |
 | T3 wire into binding dispatch | ✅ `runBindingTarget` → `attachBoundRecordFiles`; 10 specs |
 | T4 writer grants verification (+migration if needed) | ✅ system user already covered; runner granted by `V202608251800` |
-| T5 delete hazard | ✅ filed upstream as MJ#4046 (assigned: Soham); Forms-side = doc note (done in T7) |
+| T5 delete hazard | ✅ filed upstream as MJ#4046 (assigned: the maintainer); Forms-side = doc note (done in T7) |
 | T6 smoke `file-links-path.mjs` | ✅ `npm run smoke:file-links` — passes live, both legs, mutation-checked |
 | T7 docs + progress log | ✅ ENTITY_BINDING_GUIDE §9, FORMS_BUILD_PLAN progress log, this snapshot |
 
@@ -222,7 +222,7 @@ new `V…__File_Link_Grants.sql` following the #60 pattern (hardcoded UUIDs,
 
 ### T5 — Delete hazard: filed upstream, Forms-side is documentation only
 
-Root cause and fix are MJ core's: **MemberJunction/MJ#4046** (assigned: Soham) proposes
+Root cause and fix are MJ core's: **MemberJunction/MJ#4046** (assigned: the maintainer) proposes
 `MJFileEntityServer` — refuse on hard-FK dependents (via `GetEntityDependencies`), cascade its
 own `FileEntityRecordLink` rows, delete storage bytes, then the row; plus a confirmation dialog
 and `Configuration.Attachments` plumb-through. Full analysis and precedents (`MJTagEntityServer`,

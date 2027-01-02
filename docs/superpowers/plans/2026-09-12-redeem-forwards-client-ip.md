@@ -22,7 +22,7 @@
 - **Build after changing a package's source:** `cd packages/Server && pnpm run build`.
 - **Run the package's tests** with `cd packages/Server && pnpm test`. Collection is slow (~90s) before any test runs; that is normal, not a hang.
 - **Changeset level is `patch`** — this ships no migration and no metadata.
-- **Do not modify anything in `/Users/sohamdesai/Projects/mj-dev/MJ`.** That checkout serves a live host.
+- **Do not modify anything in `<workspace-root>/MJ`.** That checkout serves a live host.
 
 ---
 
@@ -82,7 +82,7 @@ already imported there.
 - [ ] **Step 2: Run test to verify it fails**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms/.claude/worktrees/f2-redeem-client-ip/packages/Server
+cd <worktree-root>/packages/Server
 pnpm vitest run src/http/__tests__/RequestIdentityMiddleware.spec.ts
 ```
 
@@ -167,7 +167,7 @@ are stripped at runtime) — it exists so the ALS contract is pinned in the file
 - [ ] **Step 6: Run tests to verify they pass**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms/.claude/worktrees/f2-redeem-client-ip/packages/Server
+cd <worktree-root>/packages/Server
 pnpm vitest run src/http/__tests__/request-identity.spec.ts src/http/__tests__/RequestIdentityMiddleware.spec.ts
 ```
 
@@ -176,7 +176,7 @@ Expected: PASS, all tests in both files.
 - [ ] **Step 7: Commit**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms/.claude/worktrees/f2-redeem-client-ip
+cd <worktree-root>
 git add packages/Server/src/http/request-identity.ts packages/Server/src/http/RequestIdentityMiddleware.ts packages/Server/src/http/__tests__/request-identity.spec.ts packages/Server/src/http/__tests__/RequestIdentityMiddleware.spec.ts
 git commit -m "refactor(server): the request identity keeps the address, not only its hash"
 ```
@@ -304,7 +304,7 @@ describe('the address the door forwards to core', () => {
 - [ ] **Step 3: Run tests to verify they fail**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms/.claude/worktrees/f2-redeem-client-ip/packages/Server
+cd <worktree-root>/packages/Server
 pnpm vitest run src/respondent-host/__tests__/redeem.service.spec.ts -t 'the address the door forwards to core'
 ```
 
@@ -409,7 +409,7 @@ function forwardedHeaders(clientIp: string | undefined): Record<string, string> 
 - [ ] **Step 5: Run tests to verify they pass**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms/.claude/worktrees/f2-redeem-client-ip/packages/Server
+cd <worktree-root>/packages/Server
 pnpm vitest run src/respondent-host/__tests__/redeem.service.spec.ts
 ```
 
@@ -418,7 +418,7 @@ Expected: PASS, every test in the file — the new block and all pre-existing on
 - [ ] **Step 6: Commit**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms/.claude/worktrees/f2-redeem-client-ip
+cd <worktree-root>
 git add packages/Server/src/respondent-host/redeem.service.ts packages/Server/src/respondent-host/__tests__/redeem.service.spec.ts
 git commit -m "fix(server): the redeem tells core which respondent is asking"
 ```
@@ -509,7 +509,7 @@ describe('GET /f/:slug — the door tells core which respondent is asking', () =
 - [ ] **Step 3: Run tests to verify they fail**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms/.claude/worktrees/f2-redeem-client-ip/packages/Server
+cd <worktree-root>/packages/Server
 pnpm vitest run src/respondent-host/__tests__/RespondentHostMiddleware.spec.ts
 ```
 
@@ -574,7 +574,7 @@ to:
 - [ ] **Step 5: Run the whole package suite**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms/.claude/worktrees/f2-redeem-client-ip/packages/Server
+cd <worktree-root>/packages/Server
 pnpm test
 ```
 
@@ -583,7 +583,7 @@ Expected: PASS. Collection takes ~90s before the first test runs.
 - [ ] **Step 6: Build and typecheck**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms/.claude/worktrees/f2-redeem-client-ip
+cd <worktree-root>
 pnpm run typecheck && cd packages/Server && pnpm run build
 ```
 
@@ -592,7 +592,7 @@ Expected: both exit 0.
 - [ ] **Step 7: Commit**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms/.claude/worktrees/f2-redeem-client-ip
+cd <worktree-root>
 git add packages/Server/src/respondent-host/RespondentHostMiddleware.ts packages/Server/src/respondent-host/resume-deps.ts packages/Server/src/respondent-host/__tests__/RespondentHostMiddleware.spec.ts
 git commit -m "fix(server): both redeem call sites hand the door the respondent's address"
 ```
@@ -651,7 +651,7 @@ Leave the third test (`honours a valid override`, asserting `7`) exactly as it i
 - [ ] **Step 2: Run tests to verify they fail**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms/.claude/worktrees/f2-redeem-client-ip/packages/Server
+cd <worktree-root>/packages/Server
 pnpm vitest run src/respondent-host/__tests__/redeem-rate-limit.spec.ts
 ```
 
@@ -749,7 +749,7 @@ The redeem now forwards the already-resolved respondent address as a single `X-F
 - [ ] **Step 7: Run tests, lints and build**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms/.claude/worktrees/f2-redeem-client-ip
+cd <worktree-root>
 cd packages/Server && pnpm test && cd ../.. && pnpm run typecheck
 ```
 
@@ -758,7 +758,7 @@ Expected: PASS, exit 0.
 - [ ] **Step 8: Commit**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms/.claude/worktrees/f2-redeem-client-ip
+cd <worktree-root>
 git add packages/Server/src/respondent-host/redeem-rate-limit.ts packages/Server/src/respondent-host/__tests__/redeem-rate-limit.spec.ts .env.example guides/ENTITY_BINDING_GUIDE.md .changeset/redeem-forwards-client-ip.md
 git commit -m "fix(server): the door's own redeem meter can fire before core's"
 ```
@@ -787,7 +787,7 @@ answers 429). Repoint one symlink so both load one instance. Read the target fir
 differs per install.
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms/.claude/worktrees/f2-redeem-client-ip
+cd <worktree-root>
 ls -l apps/MJAPI/node_modules/@memberjunction/server            # note the .pnpm dir it points at
 rm packages/Server/node_modules/@memberjunction/server
 ln -s ../../../../node_modules/.pnpm/<that same dir>/node_modules/@memberjunction/server \
@@ -801,7 +801,7 @@ tests the OLD code and every result below is meaningless while looking perfectly
 single most likely way to get a confident wrong answer here.
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms/.claude/worktrees/f2-redeem-client-ip/packages/Server
+cd <worktree-root>/packages/Server
 pnpm run build
 ```
 
@@ -822,8 +822,8 @@ Launch it detached (`nohup … & disown`) and redirect to a file — a foregroun
 died mid-boot in this worktree, leaving a half-started process:
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms/.claude/worktrees/f2-redeem-client-ip/apps/MJAPI
-set -a && . /Users/sohamdesai/Projects/mj-dev/bizapps-forms/.env && set +a
+cd <worktree-root>/apps/MJAPI
+set -a && . <repo-root>/.env && set +a
 GRAPHQL_PORT=4131 MJAPI_PUBLIC_URL=http://localhost:4131 FORMS_TRUSTED_PROXY_HOPS=1 \
   FORMS_REDEEM_IP_MAX=1000 nohup node server.mjs > /tmp/f2-harness.log 2>&1 & disown
 ```
@@ -885,7 +885,7 @@ scratch `.mjs`, with this repo's `.env` credentials (`DB_HOST/DB_PORT/DB_DATABAS
 DB_PASSWORD`, `trustServerCertificate: true, encrypt: false`):
 
 ```js
-import sql from '/Users/sohamdesai/Projects/mj-dev/node_modules/.pnpm/mssql@12.7.0/node_modules/mssql/index.js';
+import sql from '<workspace-root>/node_modules/.pnpm/mssql@12.7.0/node_modules/mssql/index.js';
 ```
 
 ```sql
@@ -917,7 +917,7 @@ rather than explaining it away.
 
 ## What is deliberately NOT in this plan
 
-- **Anything in `/Users/sohamdesai/Projects/mj-dev/MJ`.** The measured evidence says no MJ change
+- **Anything in `<workspace-root>/MJ`.** The measured evidence says no MJ change
   is needed; the spec records why the filed issue's "that half is an MJ change" is wrong.
-- **Setting `FORMS_TRUSTED_PROXY_HOPS` on the AIDP host.** That is forms#202.
+- **Setting `FORMS_TRUSTED_PROXY_HOPS` on the downstream host.** That is forms#202.
 - **Opening a PR.** Stop after Task 5 and report.

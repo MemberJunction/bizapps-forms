@@ -21,8 +21,8 @@ import type { JSONObject } from './json-value';
  * Eight, down from twelve (plans/RULES_SIMPLIFICATION_PLAN.md §2). `equalsIgnoreCase`,
  * `contains`, `startsWith` and `endsWith` are gone: all four only ever did something on a
  * FREE-TEXT answer, and a condition on free text is a rule that fires on whether the
- * respondent's spelling matched the author's. The author who wrote "First name equals Soham"
- * and typed "Soahm" in the runtime is the case that killed them — the affix operators make
+ * respondent's spelling matched the author's. The author who wrote "First name equals Jordan"
+ * and typed "Jrodan" in the runtime is the case that killed them — the affix operators make
  * that failure mode more likely, not less, because they read as fuzzy while matching exactly.
  * Conditions now belong on questions with a fixed answer set, where the value is picked.
  *

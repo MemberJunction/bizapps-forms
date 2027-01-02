@@ -1,6 +1,6 @@
 # AI Form Builder — Implementation Spec
 
-**Status:** Draft for implementation · **Date:** 2026-08-19 · **Author:** Soham Desai (research + verification via Claude)
+**Status:** Draft for implementation · **Date:** 2026-08-19 · **Author:** the maintainer (research + verification via Claude)
 **Audience:** the build agent implementing this feature. Every file/class/line reference in this document was
 verified against the working tree (branch `feat/forms-ui-redesign`) and against the MemberJunction source
 checkout beside this repo (`../MJ`) on 2026-08-19 — including at the **`v5.51.0` git tag**, so nothing here depends on

@@ -234,7 +234,7 @@ derived in `toConditionalSource` from the capability table; per-kind operator me
 A new `'logic'` `BuilderTab` ("Rules"), following the Automate tab's wiring. Content:
 
 - **Every rule on the form as one full sentence**, grouped by page in display order:
-  *"Show **Email** when **First name** is **Soham**"*, *"After **Page 2**, skip to **Page 4**
+  *"Show **Email** when **First name** is **Jordan**"*, *"After **Page 2**, skip to **Page 4**
   when …"*, *"Disqualify when **Age** is less than **18**"*. Build sentences on the existing
   `summarizeGroup`/`summarizeJump` (extend, don't duplicate — one source of truth for rule prose).
 - **Each row opens the exact same `RuleEditorDialogComponent`** the per-item panels open. The hub

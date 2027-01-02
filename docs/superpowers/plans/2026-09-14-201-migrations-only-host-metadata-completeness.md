@@ -204,7 +204,7 @@ Add `findAddedColumns` and `findInsertedEntityFieldNames` to the spec's import l
 - [ ] **Step 3: Run the tests and watch them fail**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms/.claude/worktrees/issue-201
+cd <worktree-root>
 npm run lint:codegen-append:test
 ```
 
@@ -706,14 +706,14 @@ brought to `next`'s frontier by `mj migrate` and nothing else. It is disposable 
 `MJ_ATS_Dev`, and nothing else is using it.
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms
+cd <repo-root>
 DB_DATABASE=MJ_I201_Repro ./node_modules/.bin/mj migrate \
   --schema __mj_BizAppsForms \
-  --dir /Users/sohamdesai/Projects/mj-dev/bizapps-forms/.claude/worktrees/issue-201/migrations
+  --dir <worktree-root>/migrations
 ```
 
 Expected: `1 applied`, no errors. Then verify — a SQL helper is already written at
-`/private/tmp/claude-501/-Users-sohamdesai-Projects-mj-dev-bizapps-forms/e2863f40-8508-439e-8879-dc01c529e8b7/scratchpad/issue-201/sql.mjs`
+`<scratchpad>/issue-201/sql.mjs`
 (usage: `TARGET_DB=<db> node sql.mjs <file.sql>`):
 
 ```sql
@@ -744,7 +744,7 @@ prevent; assert it rather than assuming it.
 - [ ] **Step 5: Run every gate the migration must satisfy**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms/.claude/worktrees/issue-201
+cd <worktree-root>
 npm run lint:distribution && npm run lint:migrations && npm run lint:codegen-append
 ```
 
@@ -815,7 +815,7 @@ they are in the precedent. Do not add them.
 - [ ] **Step 2: Run the full suite before claiming anything**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms/.claude/worktrees/issue-201
+cd <worktree-root>
 npm run lint:codegen-append && npm run lint:codegen-append:test \
   && npm run lint:distribution && npm run lint:migrations
 ```

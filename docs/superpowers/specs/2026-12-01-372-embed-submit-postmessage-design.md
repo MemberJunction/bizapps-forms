@@ -151,5 +151,5 @@ Small interface, the whole script behind it. Built on Node's `EventTarget`, so n
 
 ## 7. Decision record
 
-2026-12-01 — Soham chose §6.2 **allowlist only, exact origin**. `'*'` was rejected: it hands the
+2026-12-01 — the maintainer chose §6.2 **allowlist only, exact origin**. `'*'` was rejected: it hands the
 response id to any page that frames a leaked link.

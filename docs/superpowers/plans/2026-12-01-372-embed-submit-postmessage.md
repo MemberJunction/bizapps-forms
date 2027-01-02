@@ -1,7 +1,7 @@
 # #372 — Embedded form tells its parent page on submit: implementation plan
 
 Design: [`../specs/2026-12-01-372-embed-submit-postmessage-design.md`](../specs/2026-12-01-372-embed-submit-postmessage-design.md)
-Worktree: `/Users/sohamdesai/Projects/mj-dev/bizapps-forms-372` · Branch: `feat/372-embed-submit-postmessage` (from `origin/next`).
+Worktree: `<worktree-root>` · Branch: `feat/372-embed-submit-postmessage` (from `origin/next`).
 Notes file (keep updated as you go): `docs/superpowers/plans/2026-12-01-372-notes.md` — findings, commands run, outputs, anything not verified.
 
 **Decision (2026-12-01):** target origin = allowlist only, exact origin (design §6.2, §7). Not blocked.
@@ -11,7 +11,7 @@ Notes file (keep updated as you go): `docs/superpowers/plans/2026-12-01-372-note
 ## Working rules (apply to every task)
 
 **Investigate**
-1. Understand — restate the change before each task. If something important is unclear, ask Soham first.
+1. Understand — restate the change before each task. If something important is unclear, ask the maintainer first.
 2. Locate — name the files and config involved (design §2 is the starting map; re-check, don't trust it).
 3. History — `git log -p` the touched files; check open PRs/issues so the work is not already done.
 4. Reproduce — every behaviour starts as a **failing test** (red first, `superpowers:test-driven-development`).
@@ -128,7 +128,7 @@ Files: `distribution-manager.component.html` (+ `.ts` if a computed hint is need
 
 ## Task 8 — Smoke test (real app, never prod)
 
-Setup: branch MJAPI harness on **:4131** with `MJAPI_PUBLIC_URL=http://localhost:4131` (not Soham's :4121); Forms bundle built from the worktree; DB = Soham's `MJ_ATS_Dev` or a throwaway copy. Ask Soham before staging any `forms-ng` dist into the main checkout.
+Setup: branch MJAPI harness on **:4131** with `MJAPI_PUBLIC_URL=http://localhost:4131` (not the maintainer's :4121); Forms bundle built from the worktree; DB = the maintainer's `MJ_ATS_Dev` or a throwaway copy. Ask the maintainer before staging any `forms-ng` dist into the main checkout.
 
 - [ ] Fixture: one published form, two distributions — A with `AllowedOrigins=["http://localhost:8917","http://127.0.0.1:8918"]`, B unrestricted.
 - [ ] Two static parent pages (`python3 -m http.server 8917` / `8918`, plus `8919` unlisted) each framing `/f/<slug>` and logging every `message` event to the page and console.
@@ -140,7 +140,7 @@ Setup: branch MJAPI harness on **:4131** with `MJAPI_PUBLIC_URL=http://localhost
   - Around-flows: partial save + reload resume, start-over, a failed submit (kill network) → no message in each. A Disqualified ending → ONE message: a screened-out response is sealed, the widget fires `mjf-submitted` (pinned by `disqualification.spec.ts`), so the parent is told. (Corrected after review; the first version of this line said "no message".)
   - Measure the Chromium console for the §6.3 "target origin does not match" error with two listed origins; if B is clean, keep it; record the result.
 - [ ] Capture GraphQL responses + MJAPI log during each run; grep log for `Error|not found in metadata`. Any new error → back to Task 3/4.
-- [ ] Give Soham the run steps (he runs the smoke too); tear down: kill by PID, delete fixture rows or the throwaway DB.
+- [ ] Give the maintainer the run steps (he runs the smoke too); tear down: kill by PID, delete fixture rows or the throwaway DB.
 
 ## Task 9 — Review and ship
 

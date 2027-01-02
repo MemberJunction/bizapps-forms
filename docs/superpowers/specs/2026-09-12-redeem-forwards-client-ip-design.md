@@ -127,7 +127,7 @@ In the blast radius, and therefore in this change:
   POST on a request core will reject anyway.
 - Neither `FORMS_REDEEM_IP_MAX` nor `FORMS_REDEEM_MAX_IN_FLIGHT` appears in `.env.example`.
 
-Out of scope: forms#202 (setting the hop count on the AIDP host), and any change to MJ.
+Out of scope: forms#202 (setting the hop count on the downstream host), and any change to MJ.
 
 ## Why the unit suite did not catch this
 

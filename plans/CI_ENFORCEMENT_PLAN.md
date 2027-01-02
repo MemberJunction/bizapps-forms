@@ -234,7 +234,7 @@ exactly as they are — they select the diff range by event type and are unrelat
 
 Run:
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms
+cd <repo-root>
 for f in ui-gate migration-order-gate generated-scope-gate codegen-append-gate; do
   python3 -c "import yaml,sys; d=yaml.safe_load(open('.github/workflows/$f.yml')); \
     t=d[True] if True in d else d['on']; \
@@ -1040,7 +1040,7 @@ Expected: PASS, 11 tests, 0 failures.
 
 Run:
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms
+cd <repo-root>
 echo '{"tool_input":{"command":"git status"}}' | node .claude/hooks/require-green-before-git.mjs; echo "[non-git → expect no output above]"
 echo '{"tool_input":{"command":"git commit -m x"}}' | node .claude/hooks/require-green-before-git.mjs; echo "[clean tree → expect no output above]"
 ```
@@ -1142,7 +1142,7 @@ inert**, so a wrong answer costs a closed PR rather than a jammed repository.
 - [x] **Step 1: Add the changeset and push the branch**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms
+cd <repo-root>
 cat > .changeset/ci-required-status-checks.md <<'EOF'
 ---
 "@mj-biz-apps/forms-entities": patch
@@ -1216,12 +1216,12 @@ producing a check run and Tasks 3–4 are wrong — stop, and do not enable the 
 - [x] **Step 6: Record the evidence for the PR body**
 
 ```bash
-mkdir -p /private/tmp/claude-501/-Users-sohamdesai-Projects-mj-dev-bizapps-forms/4709d054-5f27-489d-8f23-3d3841e92441/scratchpad
+mkdir -p <scratchpad>
 { echo "## Task 6 — all seven report, and the skip path reports SKIPPED"; echo;
   echo "Real PR:"; gh pr view "$PR" --repo MemberJunction/bizapps-forms --json statusCheckRollup --jq '.statusCheckRollup[] | "  \(.conclusion)\t\(.name)"' | sort;
   echo; echo "Skip-path probe PR:"; gh pr view "$PROBE" --repo MemberJunction/bizapps-forms --json statusCheckRollup --jq '.statusCheckRollup[] | "  \(.conclusion)\t\(.name)"' | sort;
-} > /private/tmp/claude-501/-Users-sohamdesai-Projects-mj-dev-bizapps-forms/4709d054-5f27-489d-8f23-3d3841e92441/scratchpad/evidence.md
-cat /private/tmp/claude-501/-Users-sohamdesai-Projects-mj-dev-bizapps-forms/4709d054-5f27-489d-8f23-3d3841e92441/scratchpad/evidence.md
+} > <scratchpad>/evidence.md
+cat <scratchpad>/evidence.md
 ```
 
 ---
@@ -1244,7 +1244,7 @@ version-bump step and cannot be retried into success.
 - [x] **Step 1: Record the current rulesets so the change is revertible**
 
 ```bash
-D=/private/tmp/claude-501/-Users-sohamdesai-Projects-mj-dev-bizapps-forms/4709d054-5f27-489d-8f23-3d3841e92441/scratchpad
+D=<scratchpad>
 gh api repos/MemberJunction/bizapps-forms/rulesets/20589383 > "$D/ruleset-20589383.before.json"
 gh api repos/MemberJunction/bizapps-forms/rulesets/18239666 > "$D/ruleset-18239666.before.json"
 jq -c '.rules' "$D/ruleset-20589383.before.json" "$D/ruleset-18239666.before.json"
@@ -1262,7 +1262,7 @@ not, the ruleset keeps pointing at the branch it is supposed to protect instead 
 detaching from `refs/heads/next`.
 
 ```bash
-D=/private/tmp/claude-501/-Users-sohamdesai-Projects-mj-dev-bizapps-forms/4709d054-5f27-489d-8f23-3d3841e92441/scratchpad
+D=<scratchpad>
 cat > "$D/rules-fragment.json" <<'EOF'
 {
   "rules": [
@@ -1312,7 +1312,7 @@ bug this whole change exists to remove.
 owner organization"`. Re-applied with `bypass_actors: []` instead, which succeeded — see Findings B3.
 
 ```bash
-D=/private/tmp/claude-501/-Users-sohamdesai-Projects-mj-dev-bizapps-forms/4709d054-5f27-489d-8f23-3d3841e92441/scratchpad
+D=<scratchpad>
 gh api --method PUT repos/MemberJunction/bizapps-forms/rulesets/20589383 \
   --input "$D/ruleset-20589383.put.json" > "$D/ruleset-20589383.after.json"
 jq '.rules[] | select(.type=="required_status_checks") | .parameters' "$D/ruleset-20589383.after.json"
@@ -1325,7 +1325,7 @@ Expected: `strict_required_status_checks_policy: true` and all seven contexts.
 `bypass_actors: []`, which succeeded — see Findings B3.
 
 ```bash
-D=/private/tmp/claude-501/-Users-sohamdesai-Projects-mj-dev-bizapps-forms/4709d054-5f27-489d-8f23-3d3841e92441/scratchpad
+D=<scratchpad>
 gh api --method PUT repos/MemberJunction/bizapps-forms/rulesets/18239666 \
   --input "$D/ruleset-18239666.put.json" > "$D/ruleset-18239666.after.json"
 jq '.rules[] | select(.type=="required_status_checks") | .parameters' "$D/ruleset-18239666.after.json"
@@ -1392,7 +1392,7 @@ GitHub **refuses to merge**, not one that merely reports a failure.
 - [x] **Step 1: Open the throwaway PR that hardcodes a colour**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms
+cd <repo-root>
 git switch ci/173-required-status-checks
 git switch -c chore/173-red-check-probe
 cat > packages/Angular/src/lib/issue-173-probe.ts <<'PROBE'
@@ -1425,7 +1425,7 @@ Expected: `ui-token-gate` is `FAILURE`.
 RED=$(gh pr list --repo MemberJunction/bizapps-forms --head chore/173-red-check-probe --json number --jq '.[0].number')
 gh pr view "$RED" --repo MemberJunction/bizapps-forms --json mergeable,mergeStateStatus
 gh pr merge "$RED" --repo MemberJunction/bizapps-forms --merge 2>&1 | tee \
-  /private/tmp/claude-501/-Users-sohamdesai-Projects-mj-dev-bizapps-forms/4709d054-5f27-489d-8f23-3d3841e92441/scratchpad/merge-refusal.txt
+  <scratchpad>/merge-refusal.txt
 ```
 Expected: `mergeStateStatus` is `BLOCKED`, and `gh pr merge` **fails** with a protected-branch /
 required-status-check error. Capture the exact text — it is the evidence for the PR body and for
@@ -1435,7 +1435,7 @@ rulesets from the `.before.json` files saved in Task 7 Step 1 and re-open the in
 - [x] **Step 4: Close both throwaway PRs and delete their branches**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms
+cd <repo-root>
 for B in chore/173-red-check-probe chore/173-skip-path-probe; do
   N=$(gh pr list --repo MemberJunction/bizapps-forms --head "$B" --json number --jq '.[0].number')
   [ -n "$N" ] && gh pr close "$N" --repo MemberJunction/bizapps-forms --delete-branch
@@ -1516,7 +1516,7 @@ gh issue comment 173 --repo MemberJunction/bizapps-forms --body-file "$D/issue-c
 - [x] **Step 9: Final verification sweep**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms
+cd <repo-root>
 git status --short
 git branch -vv | grep ci/173
 for ID in 20589383 18239666; do gh api "repos/MemberJunction/bizapps-forms/rulesets/$ID" --jq '[.rules[].type]'; done

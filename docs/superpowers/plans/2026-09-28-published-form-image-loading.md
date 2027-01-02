@@ -29,7 +29,7 @@
   - `pnpm test` (Vitest);
   - `pnpm run typecheck`, which compiles the specs; Vitest does not typecheck;
   - for any task touching a component, `pnpm run build` (`ngc` with strictTemplates, then the widget bundle). The Vitest suite never compiles components.
-- **Git:** never `git commit` unless Soham has approved commits for this run (CLAUDE.md rule 1). A "Commit" step below means: if approved, commit exactly the listed files; otherwise leave them unstaged and report the file list.
+- **Git:** never `git commit` unless the maintainer has approved commits for this run (CLAUDE.md rule 1). A "Commit" step below means: if approved, commit exactly the listed files; otherwise leave them unstaged and report the file list.
 - **Never** run `pnpm install` inside the worktree or a package. Use `node scripts/link-worktree-deps.mjs` (Task 0).
 
 ## Review Focus
@@ -1498,12 +1498,12 @@ git commit -m "feat(forms-ng): prefetch later screens' images after the welcome 
 Not delegated. It needs the shared hosts, the database, and one browser, which is an exclusive lock.
 
 - [ ] **Step 1: Unblock Explorer.** Rebuild bizapps-caliber's Angular package (`pnpm --filter <caliber angular package> run build` from `~/Projects/mj-dev`), then confirm `/tmp/mj-explorer.log` shows a fresh `Application bundle generation complete`. If caliber fails to build against MJ `next`, stop and report it; it is out of scope.
-- [ ] **Step 2: PR 1 upload check.** Serve the PR 1 branch's builder in Explorer; the workspace links forms-ng from the main checkout, so switch the main checkout to the branch or link the worktree, with Soham's OK because it is shared. In the builder, upload the fixture's 907 KB JPEG (906,835 B, `C15F7D76-…`) to a welcome screen, a PictureChoice option and an ending screen, plus a transparent PNG and an animated GIF.
+- [ ] **Step 2: PR 1 upload check.** Serve the PR 1 branch's builder in Explorer; the workspace links forms-ng from the main checkout, so switch the main checkout to the branch or link the worktree, with the maintainer's OK because it is shared. In the builder, upload the fixture's 907 KB JPEG (906,835 B, `C15F7D76-…`) to a welcome screen, a PictureChoice option and an ending screen, plus a transparent PNG and an animated GIF.
   - Also upload a portrait phone JPEG stored landscape with EXIF Orientation=6 and over 300 KB (it must upload upright), and an animated WebP (it must come back byte-identical).
   - Do it in Chrome and in WebKit (playwright-core webkit, iPhone profile).
   - For each upload, record `MJ: Files.ContentType` and the served byte size.
   - Pass: JPEG ≤ 250 KB; PNG alpha preserved; GIF byte-identical.
-- [ ] **Step 3: PR 2 timing check.** Serve the PR 2 widget bundle (`pnpm run build` in the worktree, then serve that `dist/widget/mj-form.js`, or run the branch harness on :4131). Seed the fixture from `perf-images` again, with Soham's OK.
+- [ ] **Step 3: PR 2 timing check.** Serve the PR 2 widget bundle (`pnpm run build` in the worktree, then serve that `dist/widget/mj-form.js`, or run the branch harness on :4131). Seed the fixture from `perf-images` again, with the maintainer's OK.
   - Run the probe and the three mj-perf journeys at `none` and `slow4g-cpu4`, spacing the runs to stay under the redeem rate limit.
   - Run `compare.mjs` against the 2026-09-28 baselines.
   - Pass: the table in the spec's Verification section.

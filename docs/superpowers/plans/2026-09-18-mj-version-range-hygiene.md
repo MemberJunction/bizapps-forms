@@ -69,14 +69,14 @@ Every later task commits. `next` is the protected integration branch and cannot 
 - [ ] **Step 1: Confirm the starting point**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms && git branch --show-current
+cd <repo-root> && git branch --show-current
 ```
 Expected: `next`. If it is anything else, stop and report.
 
 - [ ] **Step 2: Cut the branch**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms
+cd <repo-root>
 git checkout -b fix/mj-version-range-hygiene
 git branch --show-current
 ```
@@ -85,7 +85,7 @@ Expected: `fix/mj-version-range-hygiene`.
 - [ ] **Step 3: Commit the plan document**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms
+cd <repo-root>
 git add docs/superpowers/plans/2026-09-18-mj-version-range-hygiene.md
 git commit -m "$(cat <<'EOF'
 docs(plan): record the MJ version-range investigation and its evidence
@@ -116,7 +116,7 @@ EOF
 
 Run:
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms
+cd <repo-root>
 node -e "
 const r=require('./package.json').devDependencies['@memberjunction/cli'];
 const s=require('./packages/Server/package.json').devDependencies['@memberjunction/generic-database-provider'];
@@ -130,7 +130,7 @@ Expected: `root cli: 6.1.1 | Server gdp: 6.1.1` then `OK — both exact, defect 
 - [ ] **Step 2: Apply both edits**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms
+cd <repo-root>
 node -e "
 const fs=require('fs');
 for (const [f,block,key] of [
@@ -153,7 +153,7 @@ for (const [f,block,key] of [
 
 Run:
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms && git diff --stat && git diff package.json packages/Server/package.json
+cd <repo-root> && git diff --stat && git diff package.json packages/Server/package.json
 ```
 Expected: exactly two changed lines, both `"6.1.1"` → `"^6.1.1"`. If `apps/MJAPI/package.json` or `pnpm.overrides` appear in the diff, revert and redo — those must not change.
 
@@ -162,14 +162,14 @@ Expected: exactly two changed lines, both `"6.1.1"` → `"^6.1.1"`. If `apps/MJA
 The lockfile records `specifier: 6.1.1` verbatim, so CI's `pnpm install --frozen-lockfile` fails on a specifier mismatch without this step.
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms && pnpm install --lockfile-only
+cd <repo-root> && pnpm install --lockfile-only
 ```
 
 - [ ] **Step 5: Verify the lockfile picked up the new specifiers**
 
 Run:
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms && grep -c "specifier: \^6.1.1" pnpm-lock.yaml && git status --short pnpm-lock.yaml
+cd <repo-root> && grep -c "specifier: \^6.1.1" pnpm-lock.yaml && git status --short pnpm-lock.yaml
 ```
 Expected: a count of at least 2, and `pnpm-lock.yaml` shown as modified.
 
@@ -177,14 +177,14 @@ Expected: a count of at least 2, and `pnpm-lock.yaml` shown as modified.
 
 Run:
 ```bash
-readlink /Users/sohamdesai/Projects/mj-dev/bizapps-forms/packages/Server/node_modules/@memberjunction/generic-database-provider
+readlink <repo-root>/packages/Server/node_modules/@memberjunction/generic-database-provider
 ```
 Expected: `../../../../../MJ/packages/GenericDatabaseProvider` (a workspace symlink, unchanged — `--lockfile-only` writes no `node_modules`).
 
 - [ ] **Step 7: Commit**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms
+cd <repo-root>
 git add package.json packages/Server/package.json pnpm-lock.yaml
 git commit -m "$(cat <<'EOF'
 fix(deps): caret the two MJ devDeps that forked the dependency graph
@@ -231,7 +231,7 @@ EOF
 This task changes no repo file. It exists because Task 3 publishes a compatibility **claim**, and `lint:peer-ranges` cannot verify a claim — shipping an unverified floor is precisely what #211 was. If this task fails, **stop and report**; Task 3's floor must then stay higher and the plan needs revising.
 
 **Files:**
-- Create: `/private/tmp/claude-501/-Users-sohamdesai-Projects-mj-dev-bizapps-forms/157a2345-45cb-4e13-aaea-6b8f951ba47e/scratchpad/edge6-probe/` (throwaway; deleted in Step 5)
+- Create: `<scratchpad>/edge6-probe/` (throwaway; deleted in Step 5)
 - Modify: none. **The repo's own pins are not touched by this task.**
 
 **Interfaces:**
@@ -241,7 +241,7 @@ This task changes no repo file. It exists because Task 3 publishes a compatibili
 - [ ] **Step 1: Install a throwaway MJ 6.1.0-edge.6 tree**
 
 ```bash
-P=/private/tmp/claude-501/-Users-sohamdesai-Projects-mj-dev-bizapps-forms/157a2345-45cb-4e13-aaea-6b8f951ba47e/scratchpad/edge6-probe
+P=<scratchpad>/edge6-probe
 rm -rf "$P" && mkdir -p "$P" && cd "$P"
 echo '{"name":"edge6-probe","version":"1.0.0","private":true}' > package.json
 npm install --ignore-scripts --no-audit --no-fund \
@@ -262,7 +262,7 @@ Expected: `installed core: 6.1.0-edge.6`.
 - [ ] **Step 2: Record the baseline typecheck (must be green before the probe means anything)**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms/packages/Server && pnpm run typecheck; echo "BASELINE EXIT=$?"
+cd <repo-root>/packages/Server && pnpm run typecheck; echo "BASELINE EXIT=$?"
 ```
 Expected: `BASELINE EXIT=0`. If not, stop — the tree is dirty and the probe cannot be attributed.
 
@@ -272,9 +272,9 @@ Repoint the MJ symlinks to the probe tree, run the typecheck, and restore on eve
 
 ```bash
 set -u
-P=/private/tmp/claude-501/-Users-sohamdesai-Projects-mj-dev-bizapps-forms/157a2345-45cb-4e13-aaea-6b8f951ba47e/scratchpad/edge6-probe
-NM=/Users/sohamdesai/Projects/mj-dev/bizapps-forms/packages/Server/node_modules/@memberjunction
-OUT=/private/tmp/claude-501/-Users-sohamdesai-Projects-mj-dev-bizapps-forms/157a2345-45cb-4e13-aaea-6b8f951ba47e/scratchpad/edge6-typecheck.txt
+P=<scratchpad>/edge6-probe
+NM=<repo-root>/packages/Server/node_modules/@memberjunction
+OUT=<scratchpad>/edge6-typecheck.txt
 declare -A ORIG
 for d in "$NM"/*; do n=$(basename "$d"); ORIG[$n]=$(readlink "$d"); done
 restore() { for n in "${!ORIG[@]}"; do rm -f "$NM/$n"; ln -s "${ORIG[$n]}" "$NM/$n"; done; echo "RESTORED"; }
@@ -282,7 +282,7 @@ trap restore EXIT
 for n in "${!ORIG[@]}"; do
   if [ -d "$P/node_modules/@memberjunction/$n" ]; then rm -f "$NM/$n"; ln -s "$P/node_modules/@memberjunction/$n" "$NM/$n"; fi
 done
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms/packages/Server
+cd <repo-root>/packages/Server
 npx tsc -p tsconfig.typecheck.json > "$OUT" 2>&1; echo "PROBE EXIT=$?"
 echo "errors: $(grep -c 'error TS' "$OUT")"
 grep 'error TS' "$OUT" | head -20
@@ -296,10 +296,10 @@ grep 'error TS' "$OUT" | head -20
 - [ ] **Step 5: Confirm restoration and clean up**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms
+cd <repo-root>
 readlink packages/Server/node_modules/@memberjunction/core
 git status --short
-rm -rf /private/tmp/claude-501/-Users-sohamdesai-Projects-mj-dev-bizapps-forms/157a2345-45cb-4e13-aaea-6b8f951ba47e/scratchpad/edge6-probe
+rm -rf <scratchpad>/edge6-probe
 cd packages/Server && pnpm run typecheck; echo "POST-RESTORE EXIT=$?"
 ```
 Expected: symlink back to `../../../../../MJ/packages/MJCore`, `git status` clean, `POST-RESTORE EXIT=0`.
@@ -330,7 +330,7 @@ This task produces no repo change. Do not commit.
 Only `@memberjunction/*` peers change. `type-graphql` and every other peer stay exactly as they are.
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms
+cd <repo-root>
 node -e "
 const fs=require('fs');
 const files=['packages/Actions/package.json','packages/Angular/package.json','packages/CoreEntitiesServer/package.json','packages/Entities/package.json','packages/Server/package.json'];
@@ -360,7 +360,7 @@ Expected: `TOTAL: 40`.
 - [ ] **Step 2: Update `mjVersionRange`**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms
+cd <repo-root>
 node -e "
 const fs=require('fs');
 const raw=fs.readFileSync('mj-app.json','utf8');
@@ -376,7 +376,7 @@ Expected: `mjVersionRange -> >=6.1.0-edge.6 <7.0.0`.
 - [ ] **Step 3: Verify the widening with the real semver resolver**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms
+cd <repo-root>
 node -e "
 const s=require('semver');
 const peer=require('./packages/Server/package.json').peerDependencies['@memberjunction/core'];
@@ -401,14 +401,14 @@ Expected: all four hosts `true`/`true`, the 7-era host `false`, then `OK`.
 - [ ] **Step 4: Confirm the existing peer gate still passes**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms && npm run lint:peer-ranges; echo "EXIT=$?"
+cd <repo-root> && npm run lint:peer-ranges; echo "EXIT=$?"
 ```
 Expected: `EXIT=0`. `^6.1.0-edge.6` is a caret, so the exact-peer gate is satisfied.
 
 - [ ] **Step 5: Add the changeset**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms
+cd <repo-root>
 cat > .changeset/widen-mj-compatibility-range.md <<'EOF'
 ---
 '@mj-biz-apps/forms-core-entities-server': patch
@@ -437,7 +437,7 @@ echo "changeset written"
 - [ ] **Step 6: Commit**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms
+cd <repo-root>
 git add packages/*/package.json mj-app.json .changeset/widen-mj-compatibility-range.md
 git commit -m "$(cat <<'EOF'
 fix(compat): admit Edge and 6.1.0 hosts in the published MJ range
@@ -502,7 +502,7 @@ A new gate rather than an extension of `check-peer-ranges.mjs`: that file's docb
 - [ ] **Step 1: Write the failing spec**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms
+cd <repo-root>
 cat > scripts/check-mj-version-ranges.spec.mjs <<'EOF'
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -667,7 +667,7 @@ echo "spec written"
 - [ ] **Step 2: Run the spec to verify it fails**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms && node --test scripts/check-mj-version-ranges.spec.mjs 2>&1 | tail -15
+cd <repo-root> && node --test scripts/check-mj-version-ranges.spec.mjs 2>&1 | tail -15
 ```
 Expected: FAIL — `Cannot find module` for `./check-mj-version-ranges.mjs`.
 
@@ -697,7 +697,7 @@ Expected: FAIL — `Cannot find module` for `./check-mj-version-ranges.mjs`.
 > Read the shipped file, not this block.
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms
+cd <repo-root>
 cat > scripts/check-mj-version-ranges.mjs <<'EOF'
 #!/usr/bin/env node
 /**
@@ -884,7 +884,7 @@ echo "gate written"
 - [ ] **Step 4: Run the spec to verify it passes**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms && node --test scripts/check-mj-version-ranges.spec.mjs 2>&1 | tail -12
+cd <repo-root> && node --test scripts/check-mj-version-ranges.spec.mjs 2>&1 | tail -12
 ```
 Expected: all tests pass, `fail 0`. The final test (`this repository passes its own gate`) only passes because Tasks 1 and 3 landed.
 
@@ -893,7 +893,7 @@ Expected: all tests pass, `fail 0`. The final test (`this repository passes its 
 Temporarily reintroduce the exact pin, confirm the gate fails, then restore.
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms
+cd <repo-root>
 cp packages/Server/package.json /tmp/server-pkg.bak
 node -e "
 const fs=require('fs');const f='packages/Server/package.json';
@@ -909,7 +909,7 @@ Expected: `EXIT WITH DEFECT=1`, `EXIT RESTORED=0`, and a clean `git status` for 
 - [ ] **Step 6: Wire the npm scripts**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms
+cd <repo-root>
 node -e "
 const fs=require('fs');
 const raw=fs.readFileSync('package.json','utf8');
@@ -931,7 +931,7 @@ Expected: `check-mj-version-ranges: OK`, then the spec suite passing.
 Add a step immediately after the existing `lint:peer-ranges` step in `.github/workflows/build.yml` (around line 237), matching that step's shape exactly.
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms
+cd <repo-root>
 sed -n '230,240p' .github/workflows/build.yml
 ```
 
@@ -944,7 +944,7 @@ Read the surrounding `- name:` / `run:` shape, then insert the analogous step:
 
 Verify the file still parses:
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms
+cd <repo-root>
 node -e "
 const fs=require('fs');const t=fs.readFileSync('.github/workflows/build.yml','utf8');
 if(!t.includes('lint:mj-ranges:test && npm run lint:mj-ranges')) throw new Error('step not present');
@@ -955,7 +955,7 @@ console.log('CI step present');
 - [ ] **Step 8: Commit**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms
+cd <repo-root>
 git add scripts/check-mj-version-ranges.mjs scripts/check-mj-version-ranges.spec.mjs package.json .github/workflows/build.yml
 git commit -m "$(cat <<'EOF'
 ci: gate the two MJ version-range mistakes this repo has shipped
@@ -994,28 +994,28 @@ EOF
 - [ ] **Step 1: Build every package**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms && pnpm run build 2>&1 | tail -20; echo "BUILD EXIT=$?"
+cd <repo-root> && pnpm run build 2>&1 | tail -20; echo "BUILD EXIT=$?"
 ```
 Expected: `BUILD EXIT=0`. If `packages/Entities/dist` is missing, that is the cause of downstream failures — build it first.
 
 - [ ] **Step 2: Run the full test suite**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms && pnpm test 2>&1 | tail -25; echo "TEST EXIT=$?"
+cd <repo-root> && pnpm test 2>&1 | tail -25; echo "TEST EXIT=$?"
 ```
 Expected: `TEST EXIT=0`.
 
 - [ ] **Step 3: Typecheck**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms/packages/Server && pnpm run typecheck; echo "TYPECHECK EXIT=$?"
+cd <repo-root>/packages/Server && pnpm run typecheck; echo "TYPECHECK EXIT=$?"
 ```
 Expected: `TYPECHECK EXIT=0`.
 
 - [ ] **Step 4: Run every lint gate the PR will face**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms
+cd <repo-root>
 for g in peer-ranges mj-ranges migrations distribution ui generated codegen-append release-pushes; do
   printf '%-22s ' "$g"
   if npm run --silent "lint:$g" >/dev/null 2>&1; then echo PASS; else echo "FAIL  <-- investigate"; fi
@@ -1026,7 +1026,7 @@ Expected: all PASS. Investigate any FAIL before proceeding; do not push a branch
 - [ ] **Step 5: Confirm the working tree contains only intended changes**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms && git status --short && git log --oneline -3
+cd <repo-root> && git status --short && git log --oneline -3
 ```
 Expected: a clean working tree and the three new commits.
 
@@ -1045,14 +1045,14 @@ Expected: a clean working tree and the three new commits.
 The branch was created in Task 0. The repo's default branch is `next`, not `main`.
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms && git branch --show-current && git log --oneline next..HEAD
+cd <repo-root> && git branch --show-current && git log --oneline next..HEAD
 ```
 Expected: `fix/mj-version-range-hygiene`, and four commits (plan doc, Task 1, Task 3, Task 4).
 
 - [ ] **Step 2: Push it tracking its own remote**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms
+cd <repo-root>
 git push -u origin fix/mj-version-range-hygiene
 git branch -vv | grep fix/mj-version-range-hygiene
 ```
@@ -1061,7 +1061,7 @@ Expected: the branch tracks `origin/fix/mj-version-range-hygiene` — **not** `o
 - [ ] **Step 3: Open the draft PR**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms
+cd <repo-root>
 gh pr create --draft --base next --title "fix: MJ version-range hygiene — unfork the dev graph, admit Edge hosts, gate both" --body "$(cat <<'EOF'
 Three independent commits, each separately revertible.
 
@@ -1153,7 +1153,7 @@ EOF
 - [ ] **Step 4: Confirm the PR is a draft against `next`**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms && gh pr view --json number,isDraft,baseRefName,title
+cd <repo-root> && gh pr view --json number,isDraft,baseRefName,title
 ```
 Expected: `isDraft: true`, `baseRefName: "next"`.
 
@@ -1170,7 +1170,7 @@ Expected: `isDraft: true`, `baseRefName: "next"`.
 - [ ] **Step 1: Watch CI**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms && gh pr checks --watch --interval 30 2>&1 | tail -20
+cd <repo-root> && gh pr checks --watch --interval 30 2>&1 | tail -20
 ```
 Expected: the seven required checks report. A job skipped by an `if:` counts as passing; a check stuck on *"Expected — Waiting for status"* means a workflow was skipped by `on: paths:` and never created a check run.
 
@@ -1181,9 +1181,9 @@ Pack **all five** packages and install them onto a stable, an old-stable, and an
 All five are required, and their inter-dependencies must be overridden to the local tarballs. `forms-server` depends on `forms-entities`, `forms-actions`, `forms-ng` and `forms-core-entities-server` at exact `0.11.0`, and those are **published with the old `^6.1.1` peers**. Packing only `packages/Server` would pull the four siblings from the registry, and the Edge host would ERESOLVE on *their* stale peers — a false failure that has nothing to do with this change.
 
 ```bash
-S=/private/tmp/claude-501/-Users-sohamdesai-Projects-mj-dev-bizapps-forms/157a2345-45cb-4e13-aaea-6b8f951ba47e/scratchpad/smoke
+S=<scratchpad>/smoke
 rm -rf "$S" && mkdir -p "$S"
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms
+cd <repo-root>
 for p in Entities CoreEntitiesServer Actions Angular Server; do
   (cd "packages/$p" && npm pack --pack-destination "$S" >/dev/null 2>&1) || echo "PACK FAILED: $p"
 done
@@ -1232,10 +1232,10 @@ Expected: all three **OK** with **1** core copy each. Any `BLOCKED` is a real de
 Confirm the caret pins still link to MJ source and nothing pulled a registry shadow copy.
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms
+cd <repo-root>
 readlink packages/Server/node_modules/@memberjunction/generic-database-provider
 readlink node_modules/@memberjunction/cli
-find /Users/sohamdesai/Projects/mj-dev/node_modules/.pnpm -maxdepth 1 -name '@memberjunction+core@*' 2>/dev/null | head
+find <workspace-root>/node_modules/.pnpm -maxdepth 1 -name '@memberjunction+core@*' 2>/dev/null | head
 ```
 Expected: both readlinks resolve into `MJ/packages/...`, and the `find` prints nothing (no published core in the virtual store).
 

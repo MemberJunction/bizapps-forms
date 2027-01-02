@@ -15,7 +15,7 @@
 - No `any`, no `unknown` as a lazy alternative, no `as any` (CLAUDE.md rule 2). Test doubles are typed through narrow interfaces.
 - Never hand-edit `packages/*/src/generated/**`.
 - Every fix is preceded by a test observed **red**; every new mutant is observed to leave the suite **green** before its test exists and **red** after.
-- Commits only as this plan states them; the user approved this sequence. Run from the worktree root `/Users/sohamdesai/Projects/mj-dev/bizapps-forms/.claude/worktrees/issue-104` — `cd` explicitly at the start of every command, the shell cwd resets between calls.
+- Commits only as this plan states them; the user approved this sequence. Run from the worktree root `<worktree-root>` — `cd` explicitly at the start of every command, the shell cwd resets between calls.
 - Commit trailers: `Co-Authored-By: Claude Opus 5 (1M context) <noreply@anthropic.com>` and `Claude-Session: https://claude.ai/code/session_01L25ewntwnavMB5G8gAmnQK`.
 - Run a package's tests with `cd packages/<Pkg> && npx vitest run <file>`; the whole suite with `TURBO_FORCE=1 npm test` from the root.
 

@@ -1,7 +1,7 @@
 # Releasing v0.11.0 — design
 
 **Date:** 2026-09-15
-**Status:** approved (both decisions chosen by Soham on 2026-09-15)
+**Status:** approved (both decisions chosen by the maintainer on 2026-09-15)
 **Plan:** [`../plans/2026-09-15-release-v0-11-0.md`](../plans/2026-09-15-release-v0-11-0.md)
 
 ## What this is

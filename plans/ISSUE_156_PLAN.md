@@ -97,7 +97,7 @@ from `/var/opt/mssql/data/issue156_forms_premigrate.bak`, which is the **pre-Cod
    IsLeaf false/true; ChildCount 1/0).
 
 **Harvested CodeGen output** (the exact SQL to ship), in
-`/private/tmp/claude-501/-Users-sohamdesai-Projects-mj-dev-bizapps-forms/d7418121-7ab3-4d68-af52-0c91551bd25f/scratchpad/issue-156/`:
+`<scratchpad>/issue-156/`:
 
 | file | what it holds |
 |---|---|
@@ -158,7 +158,7 @@ generated classes.
 same two the migration in Task 2 writes; they must not diverge.
 
 - [ ] **Step 1: Create `metadata/entities/.mj-sync.json`**, copying the sibling shape verbatim from
-  `/Users/sohamdesai/Projects/mj-dev/bizapps-common/metadata/entities/.mj-sync.json`:
+  `<workspace-root>/bizapps-common/metadata/entities/.mj-sync.json`:
 
 ```json
 {
@@ -391,7 +391,7 @@ This is the test that matters: it proves a *fresh host* gets the right shape fro
 
 ```bash
 # from the worktree
-SP=/private/tmp/claude-501/-Users-sohamdesai-Projects-mj-dev-bizapps-forms/d7418121-7ab3-4d68-af52-0c91551bd25f/scratchpad/issue-156
+SP=<scratchpad>/issue-156
 DB_OVERRIDE=master node "$SP/sql.mjs" "
 ALTER DATABASE [MJ_Forms_156] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
 RESTORE DATABASE [MJ_Forms_156] FROM DISK='/var/opt/mssql/data/issue156_forms_premigrate.bak'

@@ -589,12 +589,12 @@ Expected: **empty output.** If it is not empty, stop and report — a documented
 The gate proves the manifest now reads correctly. It does not prove a host can install. Reproduce #211 and its fix end to end. Work in the scratchpad, never in the repo:
 
 ```bash
-SCRATCH=/private/tmp/claude-501/-Users-sohamdesai-Projects-mj-dev-bizapps-forms/7fdab869-6296-411a-a122-378b618918bd/scratchpad/verify-211
+SCRATCH=<scratchpad>/verify-211
 rm -rf "$SCRATCH" && mkdir -p "$SCRATCH/pkg/dist" && cd "$SCRATCH/pkg"
 
 # Pack the REAL manifest as this branch now has it.
 node -e "
-const p=require('/Users/sohamdesai/Projects/mj-dev/bizapps-forms/packages/Angular/package.json');
+const p=require('<repo-root>/packages/Angular/package.json');
 delete p.scripts; delete p.devDependencies;
 require('fs').writeFileSync('package.json', JSON.stringify(p,null,2));
 console.log('cdk peer being shipped:', p.peerDependencies['@angular/cdk']);

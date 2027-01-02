@@ -3,11 +3,11 @@
 Source: `SMOKE_TEST_2026-10-26.md` (findings F1, F3–F14). Branch: `fix/smoke-2026-10-26-findings`
 in the worktree `.claude/worktrees/fix+smoke-2026-10-26-findings`, cut from `origin/next` @
 `cfb5e7f`. One branch, one PR into `next`. Every task below was reproduced and its design agreed
-with Soham on 2026-10-26; nothing starts until he says "go".
+with the maintainer on 2026-10-26; nothing starts until he says "go".
 
 ## Execution protocol (read first)
 
-**Method: `superpowers:subagent-driven-development`.** The coordinator (the session Soham is
+**Method: `superpowers:subagent-driven-development`.** The coordinator (the session the maintainer is
 talking to) dispatches one fresh implementer subagent per task, then a task review subagent
 (spec compliance + code quality), and a whole-branch review at the end. The implementer gets the
 task's section below verbatim plus the conventions here — never the session history.
@@ -29,7 +29,7 @@ Task 14 (whole branch). Task 2 (F3) is already applied on the dev DB.
 4. Leave no debug code, no stale comment, no `any`, no `.Get()/.Set()`, no hand edit under
    `generated/`. Follow `.claude/rules/*.md` and the design principles (deep modules, no swallowed
    errors, comments carry the why).
-5. **No commits.** Soham commits. Report the changed file list instead.
+5. **No commits.** the maintainer commits. Report the changed file list instead.
 
 **Conventions the implementer needs:**
 - **Harness on its own port** (`docs/local-host.md` §"Running the API harness"): once,
@@ -42,19 +42,19 @@ Task 14 (whole branch). Task 2 (F3) is already applied on the dev DB.
   restart them.
 - **Explorer-hosted checks (Tasks 9, 10, 11's detail view):** Explorer builds `forms-ng` from the
   MAIN checkout, so this worktree's Angular changes are not visible there. The implementer's gate
-  is the unit/wiring spec; the Explorer walk-through is written as steps for Soham, who runs it
+  is the unit/wiring spec; the Explorer walk-through is written as steps for the maintainer, who runs it
   after staging the dist (coordinator asks him when the task reaches that point). Never fabricate
   an Explorer result.
 - **SQL helper:** write this once to the scratchpad as `sql.mjs` and run
   `node sql.mjs "<sql>"` (or `DBN=MJ_Smoke_1026 node sql.mjs …` to target the sandbox):
   ```js
-  import sql from '/Users/sohamdesai/Projects/mj-dev/node_modules/.pnpm/mssql@12.7.0/node_modules/mssql/index.js';
+  import sql from '<workspace-root>/node_modules/.pnpm/mssql@12.7.0/node_modules/mssql/index.js';
   import fs from 'fs';
   const env = Object.fromEntries(fs.readFileSync('<worktree>/.env','utf8').split('\n').filter(l=>/^[A-Z_]+=/.test(l)).map(l=>{const i=l.indexOf('=');return [l.slice(0,i), l.slice(i+1).replace(/^'|'$/g,'')]}));
   const pool = await sql.connect({server:env.DB_HOST, port:+env.DB_PORT, database: process.env.DBN || env.DB_DATABASE, user:env.DB_USERNAME, password:env.DB_PASSWORD, options:{trustServerCertificate:true, encrypt:false}});
   try { const r = await pool.request().query(process.argv[2]); for (const rs of r.recordsets) console.table(rs); } finally { await pool.close(); }
   ```
-  Dev DB `MJ_ATS_Dev` is Soham's own (writes are fine; say what was written). Integration specs
+  Dev DB `MJ_ATS_Dev` is the maintainer's own (writes are fine; say what was written). Integration specs
   run ONLY against `DB_DATABASE=MJ_Smoke_1026` (RCSI is ON there; leave it ON).
 - **Browser:** Playwright MCP tools (one shared browser). Offline = `browser_run_code_unsafe`
   with `await page.context().setOffline(true)` (and `false` to restore). File upload: create
@@ -80,7 +80,7 @@ Task 14 (whole branch). Task 2 (F3) is already applied on the dev DB.
   `@angular/router` or `@memberjunction/ng-ui-components`.
 
 **Rulings:** the coordinator decides ambiguities and records them in its ledger; it stops only for
-destructive or outward-facing actions (push, PR open, DB drop) and asks Soham.
+destructive or outward-facing actions (push, PR open, DB drop) and asks the maintainer.
 
 **Out of scope (observed, not fixed here):** orphaned `__mj.File` rows from superseded uploads;
 the `:4121` harness running other apps' scheduled jobs; the launcher's raw `__mj_BizAppsForms`
@@ -163,7 +163,7 @@ exclusive DB access; stays a host step).
 already names it at every start, and `metadata/entity-permissions` ships `CanUpdate: true`, so a
 release `Metadata_Sync` restores it on any host.
 
-**Design:** nothing in the PR. Operator step on `MJ_ATS_Dev` (Soham's OK required, shared DB):
+**Design:** nothing in the PR. Operator step on `MJ_ATS_Dev` (the maintainer's OK required, shared DB):
 re-run the `UPDATE` from `V202608201200__v0.11.x__Automation_Runner_Answer_Score_Update.sql`.
 
 **Smoke test:** boot the harness (`apps/MJAPI`) against `MJ_ATS_Dev`; the startup log has no
@@ -397,7 +397,7 @@ the published definition is correct once past the gate. `form-clone.ts` reads th
 `MJ_API_KEY`) → returns a version (no "broken rule" refusal). SQL: the new
 `FormVersion.Definition`'s question ids are in `DisplayOrder` order. Run it 3× on a fresh form
 whose GUIDs sort against display order (create it through the same operations) → 3/3 published.
-Explorer step for Soham: new form, four questions, rule on Q4 reading Q2 → Publish → first time.
+Explorer step for the maintainer: new form, four questions, rule on Q4 reading Q2 → Publish → first time.
 
 ---
 
@@ -427,7 +427,7 @@ host Refresh — polling and a push channel are deliberately not done.
 **Tests (red first):** component spec (follow the existing home specs): a URL change to the
 home route triggers one `loadForms`; one to another route does not; after destroy none.
 
-**Smoke test (Soham, in Explorer, after the dist is staged):** open the Forms home, note a form's count; submit one response on its
+**Smoke test (the maintainer, in Explorer, after the dist is staged):** open the Forms home, note a form's count; submit one response on its
 `/f/:slug`; open the builder tab for any form, click the Forms app link → the card shows the new
 count without a page reload.
 
@@ -458,7 +458,7 @@ Token colours only (`.claude/rules/design-tokens.md`).
 call `data.archive`; confirm calls it once; Cancel/Escape never; Restore calls `data.restore`
 directly; the confirm sentence contains the form's name.
 
-**Smoke test (Soham, in Explorer, after the dist is staged):** home → Archive on a form with a live
+**Smoke test (the maintainer, in Explorer, after the dist is staged):** home → Archive on a form with a live
 link → inline confirm; Cancel → nothing in
 DB; Archive → `Form.Status='Closed'`, links closed, `/f/:slug` 410. Restore → back, links closed.
 
@@ -487,7 +487,7 @@ over all options; rows `opt1/opt2` and columns `opt1/opt2/opt3` collide. `packag
 Row 2: Col 3"; non-overlapping (builder-made, blank values) unchanged; multi-select cells join
 with " / ". Existing `breakdowns` and `answer-format` specs stay green after the helper swap.
 
-**Smoke test:** the spec is the gate (the renderer is pure). Explorer step for Soham after the dist
+**Smoke test:** the spec is the gate (the renderer is pure). Explorer step for the maintainer after the dist
 is staged: Responses → the `all-types-smoke` response from the smoke run → Matrix line reads
 "Row 1: Col 2; Row 2: Col 3"; CSV export of the same form unchanged (it reads the summary path).
 
@@ -495,7 +495,7 @@ is staged: Responses → the `all-types-smoke` response from the smoke run → M
 
 ## Task 12 — F13: no invented surname on respondent People
 
-**Status:** agreed 2026-10-26, INCLUDING the repair migration (Soham: "we can repair") · **Verification:** _pending_
+**Status:** agreed 2026-10-26, INCLUDING the repair migration (design note: "we can repair") · **Verification:** _pending_
 
 **Reproduced:** `__mj_BizAppsCommon.Person`: 44 rows with `LastName='(unknown)'` (e.g.
 FirstName `smoke.tester`). Code: `packages/Actions/src/custom/on-submit/upsert-respondent-person.action.ts`
@@ -548,7 +548,7 @@ Also add `"MJ: Action Result Codes": { "entity": "MJ: Action Result Codes", "for
 to `pull.relatedEntities` in `metadata/actions/.mj-sync.json`, or the next `mj sync pull` drops
 the rows. Ships in the release `Metadata_Sync` (the changeset is `minor`, written in Task 14).
 
-**Smoke test (dev DB only, Soham's):** `npx mj sync push --dir=metadata --include=actions` from the worktree root (`--dir` is the
+**Smoke test (dev DB only, the maintainer's):** `npx mj sync push --dir=metadata --include=actions` from the worktree root (`--dir` is the
 metadata ROOT; if it says "No entity directories found" the directory form is wrong, not the
 files). The push writes `sync` blocks into the NEW rows: strip only those (every existing record
 in the file already carries one — diff before and after), submit one response, then
@@ -574,6 +574,6 @@ Runs after every task above has a filled Verification line.
    and standards (`code-review` skill, base `origin/next`); fix confirmed findings, re-run 1–4.
 7. Write the ONE changeset file (`minor`, all five packages by full name, prose per
    `.claude/rules/changesets.md`).
-8. Hand Soham the Explorer walk-throughs (Tasks 9, 10, 11) with the dist-staging step, and report:
+8. Hand the maintainer the Explorer walk-throughs (Tasks 9, 10, 11) with the dist-staging step, and report:
    changed files by task, the changeset text, the migration, and what is left for him (the
    commit, the push, `/open-pr` into `next`). Do not commit or push.

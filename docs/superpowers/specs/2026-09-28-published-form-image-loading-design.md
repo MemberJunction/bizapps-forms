@@ -339,7 +339,7 @@ export function prefetchImages(urls: readonly string[], env?: PrefetchEnv): Pref
 **Unit tests are not enough on their own.** Vitest here does not typecheck, and the suite never compiles
 the builder components. Each PR must also pass the package's typecheck and its `ngc` build.
 
-**Real browser checks.** The implementer reproduces each claim; Soham runs the smoke test.
+**Real browser checks.** The implementer reproduces each claim; the maintainer runs the smoke test.
 
 1. **Explorer has to build first.** At the time of writing, Explorer on :4201 fails because of stale
    bizapps-caliber build output (`BaseRealtimeChannelClient` is not exported by MJ `next`'s conversations
@@ -375,7 +375,7 @@ the builder components. Each PR must also pass the package's typecheck and its `
 - **PR 1** (Part 1) and **PR 2** (Part 2): separate PRs into `next`, each measured on its own, each
   independently revertible. Branches are cut from `next`.
 - **One `patch` changeset per PR.** Neither ships a migration or metadata (`.claude/rules/changesets.md`).
-- No commit without Soham's explicit request (CLAUDE.md rule 1).
+- No commit without the maintainer's explicit request (CLAUDE.md rule 1).
 
 ## Follow-up (not in this work)
 
@@ -385,5 +385,5 @@ the builder components. Each PR must also pass the package's typecheck and its `
 
   This reverses the deliberate choice in `form-identity.ts:6-10`. So after both PRs ship, re-measure: an
   issue for it is drafted, with the new numbers, **only if** the welcome image still paints more than
-  1 s after its text. Filing it is Soham's call.
+  1 s after its text. Filing it is the maintainer's call.
 - **Existing large uploads** (non-goal above). An author re-upload fixes each one.

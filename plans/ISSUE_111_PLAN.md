@@ -20,7 +20,7 @@
 - **The generation database is the shipped chain at HEAD *minus* the two unreleased `Metadata_Sync` deltas.** Not "at head" (that strands four records), not "at v0.10.0" (that skips 23 migrations). This is the single fact the whole plan turns on; the reasoning is in `migrations/README.md` under *"At head", "from the shipped chain" and "at the last released metadata level" are three requirements, not one*.
 - **New migration filename:** `migrations/V<stamp>__v0.12.x__Metadata_Sync.sql`, flat in `migrations/`, where `<stamp>` is `YYYYMMDDHHMM` and **must be greater than `202609091600`** (the current maximum). `npm run lint:migrations` enforces ordering.
 - **Only `${flyway:defaultSchema}` and `${mjSchema}` may appear in shipped SQL.** A third placeholder ships as a literal string and fails silently on someone else's database.
-- **Commits require explicit approval.** `CLAUDE.md` critical rule 1: never run a commit without Soham asking for it. Every commit step below says *request approval first* — that is not optional, and it overrides the skill's "frequent commits" default.
+- **Commits require explicit approval.** `CLAUDE.md` critical rule 1: never run a commit without the maintainer asking for it. Every commit step below says *request approval first* — that is not optional, and it overrides the skill's "frequent commits" default.
 - **Branch:** work continues on `fix/111-consolidated-release-seed`, which already carries the recipe correction. Base is `next`.
 
 ## Hazards found while reproducing this (read before Task 1)
@@ -60,7 +60,7 @@ Write `$HOME/.cache/forms-seedgen-v012/dbq.mjs`. It reads `.env` relative to the
 // Usage: node "$HOME/.cache/forms-seedgen-v012/dbq.mjs" "SELECT 1 AS ok"
 //        DBQ_DATABASE=master node "$HOME/.cache/forms-seedgen-v012/dbq.mjs" "CREATE DATABASE [X]"
 import { readFileSync } from 'node:fs';
-import sql from '/Users/sohamdesai/Projects/mj-dev/node_modules/.pnpm/mssql@12.7.0/node_modules/mssql/index.js';
+import sql from '<workspace-root>/node_modules/.pnpm/mssql@12.7.0/node_modules/mssql/index.js';
 
 const env = Object.fromEntries(
   readFileSync('.env', 'utf8')
@@ -114,8 +114,8 @@ Forms' own migrations need common and tasks first — `FormResponse.RespondentPe
 
 ```bash
 npx mj migrate -t v6.1.0-edge.5
-npx mj migrate --schema __mj_BizAppsCommon --dir /Users/sohamdesai/Projects/mj-dev/bizapps-common/migrations
-npx mj migrate --schema __mj_BizAppsTasks  --dir /Users/sohamdesai/Projects/mj-dev/bizapps-tasks/migrations
+npx mj migrate --schema __mj_BizAppsCommon --dir <workspace-root>/bizapps-common/migrations
+npx mj migrate --schema __mj_BizAppsTasks  --dir <workspace-root>/bizapps-tasks/migrations
 npx mj migrate --schema __mj_BizAppsForms  --dir ./migrations
 npx mj codegen --skipfiles
 ```
@@ -361,7 +361,7 @@ Expected: both pass. `lint:distribution` CHECK 3 is the one that refuses a post-
 
 - [ ] **Step 7: Request approval, then commit**
 
-Do not run this until Soham has asked for a commit (`CLAUDE.md` critical rule 1).
+Do not run this until the maintainer has asked for a commit (`CLAUDE.md` critical rule 1).
 
 ```bash
 git add migrations/V*__v0.12.x__Metadata_Sync.sql
@@ -460,8 +460,8 @@ grep '^DB_DATABASE=' .env
 
 ```bash
 npx mj migrate -t v6.1.0-edge.5
-npx mj migrate --schema __mj_BizAppsCommon --dir /Users/sohamdesai/Projects/mj-dev/bizapps-common/migrations
-npx mj migrate --schema __mj_BizAppsTasks  --dir /Users/sohamdesai/Projects/mj-dev/bizapps-tasks/migrations
+npx mj migrate --schema __mj_BizAppsCommon --dir <workspace-root>/bizapps-common/migrations
+npx mj migrate --schema __mj_BizAppsTasks  --dir <workspace-root>/bizapps-tasks/migrations
 npx mj migrate --schema __mj_BizAppsForms  --dir ./migrations
 ```
 

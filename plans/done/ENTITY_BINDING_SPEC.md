@@ -485,7 +485,7 @@ trigger), question-generation-from-entity, RSU-materialized targets hardening.
 
 ---
 
-## 13. Decisions (settled with Soham, 2026-08-07)
+## 13. Decisions (settled 2026-08-07)
 
 1. **v1 scope: full layer.** Phase 1+2 as one workstream — FormAutomation entities + runner +
    all three target types + back-fill; the hardcoded on-submit list dies once.

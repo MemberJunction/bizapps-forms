@@ -6,7 +6,7 @@
  *
  * What survives: the RESPONSE RATE (an optional question 12% answer is a finding about the form),
  * the TYPICAL LENGTH (median characters: "n/a" versus paragraphs), and THEMES — recurring terms,
- * LongText only (a ShortText is names and codes as often as opinions; mined, it listed "desai — in
+ * LongText only (a ShortText is names and codes as often as opinions; mined, it listed "patel — in
  * 13 answers"). Themes are counted per ANSWER, need at least two, are English-stopword filtered, and
  * drop anything carrying a digit (identifiers and timestamp fragments, not words).
  */

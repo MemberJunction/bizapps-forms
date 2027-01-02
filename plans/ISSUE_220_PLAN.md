@@ -163,7 +163,7 @@ Every task's requirements implicitly include all of these.
 
 ## Working environment (already set up — do not redo)
 
-- Worktree: `/Users/sohamdesai/Projects/mj-dev/bizapps-forms/.claude/worktrees/issue-220`,
+- Worktree: `<worktree-root>`,
   branch `feat/220-host-truth-codegen-check`, cut from `origin/next` at `71d7c6b`.
 - `node_modules` is linked (`node scripts/link-worktree-deps.mjs`), so `./node_modules/.bin/mj` works.
 - `.env` exists and points at `MJ_ATS_Dev` — **leave it that way**; it is the guard's negative case.
@@ -183,7 +183,7 @@ Every task's requirements implicitly include all of these.
        ALTER DATABASE [MJ_I220_Red] SET MULTI_USER;
        ALTER AUTHORIZATION ON DATABASE::[MJ_I220_Red] TO [sa];"
     ```
-- Sibling checkouts: `/Users/sohamdesai/Projects/mj-dev/bizapps-common` and `…/bizapps-tasks`. From the
+- Sibling checkouts: `<workspace-root>/bizapps-common` and `…/bizapps-tasks`. From the
   worktree they are at `../../../../bizapps-common/migrations` — **which is why the script must take
   them as options rather than assume `../`**.
 
