@@ -12,7 +12,7 @@
 
 **Spec:** the approved mockup artifact https://claude.ai/artifact/U1HGujM1VSAgJWLEQLpxzU (before/after + "How it is built" per fix) and the decisions recorded below.
 
-## Decisions (Soham, 2026-10-28)
+## Decisions (2026-10-28)
 
 - Search matches the linked Person's name OR any text answer.
 - Builder URL state: the builder finds its own tab and writes through `UpdateTabQueryParams` with a record guard; file an MJ issue for a record-form hook.
@@ -128,4 +128,4 @@ export function pageCount(total: number, pageSize: number): number;
 
 ### Task 8: Ship
 
-- [ ] Changeset `minor` (three packages), MJ issue drafted for the record-form URL hook (Soham files or approves), full suite + typecheck + build + `lint:ui`, live smoke on :4201 with console and API log read, before/after artifact update, commits split by task.
+- [ ] Changeset `minor` (three packages), MJ issue drafted for the record-form URL hook (the maintainer files or approves), full suite + typecheck + build + `lint:ui`, live smoke on :4201 with console and API log read, before/after artifact update, commits split by task.

@@ -609,7 +609,7 @@ function jumpDefinition(): PublishedFormDefinition {
             conditionalRule: {
               jump: [
                 {
-                  when: { all: [{ questionId: 'q-first', op: 'equals', value: 'Soham' }] },
+                  when: { all: [{ questionId: 'q-first', op: 'equals', value: 'Jordan' }] },
                   target: { kind: 'question', id: 'q-email' },
                 },
               ],
@@ -631,7 +631,7 @@ describe('FormRuntime — the scroll renderer follows the flow, not just show ru
       const page = rt.visiblePages()[0];
       expect(rt.visibleQuestions(page).map((q) => q.id)).toEqual(['q-first', 'q-last', 'q-note', 'q-email']);
 
-      rt.setValue('q-first', 'Soham');
+      rt.setValue('q-first', 'Jordan');
       expect(rt.visibleQuestions(page).map((q) => q.id)).toEqual(['q-first', 'q-email']);
     });
 
@@ -645,7 +645,7 @@ describe('FormRuntime — the scroll renderer follows the flow, not just show ru
   describe('edge', () => {
     it('what renders and what submits describe the same questions', () => {
       const rt = runtimeFor(jumpDefinition());
-      rt.setValue('q-first', 'Soham');
+      rt.setValue('q-first', 'Jordan');
       const rendered = rt.visibleQuestions(rt.visiblePages()[0]).filter((q) => q.type !== 'Statement');
       expect(rendered.map((q) => q.id)).toEqual(rt.visibleAnswerableQuestions().map((q) => q.id));
     });
@@ -656,7 +656,7 @@ describe('FormRuntime — the scroll renderer follows the flow, not just show ru
       // The two halves have to move together. Off the page but still required is an unsubmittable
       // form; on the page but no longer required is a question the respondent answers for nothing.
       const rt = runtimeFor(jumpDefinition());
-      rt.setValue('q-first', 'Soham');
+      rt.setValue('q-first', 'Jordan');
       rt.setValue('q-email', 'a@b.com');
       expect(rt.visibleQuestions(rt.visiblePages()[0]).map((q) => q.id)).not.toContain('q-last');
       expect(rt.isFormValid()).toBe(true);
@@ -664,7 +664,7 @@ describe('FormRuntime — the scroll renderer follows the flow, not just show ru
 
     it('a full progress bar means nothing on the page is still being asked for', () => {
       const rt = runtimeFor(jumpDefinition());
-      rt.setValue('q-first', 'Soham');
+      rt.setValue('q-first', 'Jordan');
       rt.setValue('q-email', 'a@b.com');
       expect(rt.progress()).toBe(1);
       const unanswered = rt

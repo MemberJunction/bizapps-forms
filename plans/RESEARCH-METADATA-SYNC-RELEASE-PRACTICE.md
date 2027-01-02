@@ -16,7 +16,7 @@
 > The verdict on #41 itself is untouched: the grant gate (CHECK 3) is the fix under either cadence,
 > and it still runs on every PR.
 
-**Question** (Soham, 2026-08-13): MJ, bizapps-common, and bizapps-caliber create `Metadata_Sync`
+**Question** (2026-08-13): MJ, bizapps-common, and bizapps-caliber create `Metadata_Sync`
 at release time — when the builder is upgrading `main` and publishing packages — not per feature.
 Does adopting that model resolve
 [#41](https://github.com/MemberJunction/bizapps-forms/issues/41)?
@@ -44,7 +44,7 @@ repo. Citations are file paths and commit hashes in those repos.
 - **Cadence, observed**: ~90 `Metadata_Sync` files, one per minor version (`v5.46.x` … `v6.1.x`).
   Ten of ten recent files were committed on `release/vX.Y-prep` branches 0–1 days before the
   `RELEASING:` publish commit (e.g. `9f495f529a` → v5.51, `8d5fefe2ff` → v5.50, both authored by
-  sohamdesai-BlueCypress; commit bodies name `DEPLOYMENT.md` Step 3 and the `sql_logging` capture
+  the maintainer; commit bodies name `DEPLOYMENT.md` Step 3 and the `sql_logging` capture
   they were copied from).
 - **Shape: incremental delta, not full regeneration.** The v5.51 sync carries 6 creates + 1
   update against ~13,881 managed records ("13,590 records unchanged" per the commit body);

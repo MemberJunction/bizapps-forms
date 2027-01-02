@@ -2,7 +2,7 @@
 
 **Issue:** [MemberJunction/bizapps-forms#138](https://github.com/MemberJunction/bizapps-forms/issues/138)
 **Design revision:** 2026-09-01 (two-channel invite), artifact `86e41d60-07ef-401d-91c1-a6ad83e556c7`
-**Design review:** `rkihm-BC`, 2026-09-04, traced against `next` @ `cb023c8` — verdict *"the shape is right; build it"* plus two must-fix findings, one decision flip, three should-fixes and five notes.
+**Design review:** reviewer, 2026-09-04, traced against `next` @ `cb023c8` — verdict *"the shape is right; build it"* plus two must-fix findings, one decision flip, three should-fixes and five notes.
 **Decisions locked in this document:** everything below is settled. An executor does not need GitHub.
 
 ---

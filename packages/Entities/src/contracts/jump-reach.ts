@@ -5,7 +5,7 @@
  * author a testing round rather than a build failure:
  *
  *  - A jump SKIPS questions, required ones included. That is the feature — but an author writing
- *    "if First name is Soham, go to Submit" is entitled to be told this means four questions are
+ *    "if First name is Jordan, go to Submit" is entitled to be told this means four questions are
  *    never asked, two of which they had marked required. Untold, the rule reads as a shortcut
  *    and behaves as a deletion, and the first person to find out is the respondent.
  *  - A jump whose destination is no longer AHEAD of it is inert. The picker offers forward

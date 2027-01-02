@@ -381,7 +381,7 @@ describe('the header button offers the move the item actually needs', () => {
 /**
  * The dialog says what a destination COSTS, where the author is choosing it.
  *
- * "If First name is Soham, go to Submit" reads as a shortcut and behaves as a deletion: four
+ * "If First name is Jordan, go to Submit" reads as a shortcut and behaves as a deletion: four
  * questions are never asked, and two of them the author marked required. Nothing said so. The
  * first party to find out was the respondent, and the second was the author, one round of
  * testing later, reading it as a bug in requiredness rather than as the rule doing exactly what

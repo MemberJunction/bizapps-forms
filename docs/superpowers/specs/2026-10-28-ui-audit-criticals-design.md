@@ -20,7 +20,7 @@ Source: the 2026-10-28 UI audit (artifact `MNBtn5ff2z44nGHZmkEbp8`, findings F01
 Branch `fix/ui-audit-criticals` from `origin/next` `001a1ad`. Paths are relative to
 `packages/Angular/src/lib/` unless stated.
 
-Decisions taken with Soham before this design:
+Decisions taken with the maintainer before this design:
 
 | Question | Decision |
 |---|---|

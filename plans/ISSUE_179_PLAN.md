@@ -363,7 +363,7 @@ somewhere else, deletes the platform dependency the copy self-installed, and blo
 firewalled machine looks like.
 
 ```bash
-MAIN_NM=/Users/sohamdesai/Projects/mj-dev/bizapps-forms  # a worktree has no node_modules; borrow the main checkout's
+MAIN_NM=<repo-root>  # a worktree has no node_modules; borrow the main checkout's
 SP=$(mktemp -d)
 REAL=$(cd "$MAIN_NM/node_modules/turbo" && pwd -P)
 mkdir -p "$SP/node_modules" && cp -R "$REAL" "$SP/node_modules/turbo"

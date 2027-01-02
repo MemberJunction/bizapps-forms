@@ -5,7 +5,7 @@
  * costs an author a testing round:
  *
  *  - A jump SKIPS questions, required ones included. That is the feature, not a bug — but an
- *    author who writes "if First name is Soham, go to Submit" is entitled to be told that this
+ *    author who writes "if First name is Jordan, go to Submit" is entitled to be told that this
  *    means four questions never get asked, two of which they marked required. Without it the
  *    rule reads as a shortcut and behaves as a deletion.
  *  - A jump whose destination is no longer AHEAD of it is inert. The picker only ever offers

@@ -800,7 +800,7 @@ native entities. This is the reporting differentiator no incumbent has.
   Forms was already compliant (see the `mj-upgrade` skill), and `smoke:respondent` passed 14/14 on
   6.1.6. The changeset's claim that "6.1.5 ignores" `AuthorizesCaller` was corrected to name 6.1.6.
 
-- **2026-10-17 — PR #306: #303 rebuilt on MJ 6.1.5 LTS, plus @rkihm-bc's review of it.** #304's
+- **2026-10-17 — PR #306: #303 rebuilt on MJ 6.1.5 LTS, plus PR review of it.** #304's
   server-engine move now ships on the LTS line: the MJ 6.2 Work Queue is replaced by a transactional
   `FormAutomationEvent` outbox (claim/settle/renew in `automation/outbox/`, a post-commit drain and a
   30 s scheduled sweep). The review's fixes, each with a spec observed red first: a never-attempted
@@ -2138,7 +2138,7 @@ native entities. This is the reporting differentiator no incumbent has.
   menu and value control both turn on it.
 
   **The defect this closes is the one the user hit by hand.** They authored "First name equals
-  Soham", typed "Soahm" into the runtime, and the submit went through — correctly, because
+  Jordan", typed "Jrodan" into the runtime, and the submit went through — correctly, because
   `equals` is exact. The editor had let them type a value on a question where a mistyped value is
   indistinguishable from a rule that does not apply. On any option-bearing source the value is
   now picked; a spec walks every operator such a source offers and asserts none of them can ask

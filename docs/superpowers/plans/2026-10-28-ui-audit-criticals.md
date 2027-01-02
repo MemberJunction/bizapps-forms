@@ -4,7 +4,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 >
-> **Chosen method: Native** (Soham, 2026-10-28). The session implements every task itself with superpowers:executing-plans, then one fresh reviewer on the most capable model checks the whole branch.
+> **Chosen method: Native** (2026-10-28). The session implements every task itself with superpowers:executing-plans, then one fresh reviewer on the most capable model checks the whole branch.
 
 **Goal:** Fix the seven Critical findings and F10 from the 2026-10-28 UI audit in one PR into `next`.
 
@@ -17,7 +17,7 @@
 ## Global Constraints
 
 - One PR from `fix/ui-audit-criticals` into `next`. Inside it, refactor and behaviour change are separate commits.
-- **No `git commit`, push or PR without Soham's explicit go** (CLAUDE.md rule 1). Each "Commit" step below stages the files and records the message. The commits are made only when he says so.
+- **No `git commit`, push or PR without the maintainer's explicit go** (CLAUDE.md rule 1). Each "Commit" step below stages the files and records the message. The commits are made only when he says so.
 - Run `pnpm install` only inside this worktree, never in the main checkout or a member repo.
 - No hardcoded colours. Use semantic `--mj-*` tokens only, and `npm run lint:ui` must pass.
 - No `any`, no re-exports between packages, `@if`/`@for` + `inject()` in new code, standalone components and directives.
@@ -41,7 +41,7 @@
 
 **Files:** none changed.
 
-- [ ] **Step 1:** Copy the env file: `cp /Users/sohamdesai/Projects/mj-dev/bizapps-forms/.env .env`. It is gitignored. Check with `git check-ignore .env`.
+- [ ] **Step 1:** Copy the env file: `cp <repo-root>/.env .env`. It is gitignored. Check with `git check-ignore .env`.
 - [ ] **Step 2:** In the worktree, run `pnpm install`, then `pnpm run build:packages`. Expected: exit 0, and `packages/Entities/dist` exists.
 - [ ] **Step 3:** Baseline: `cd packages/Angular && pnpm test`, then `pnpm run typecheck`, and at the root `npm run lint:ui`. Record the pass counts in the plan's progress note. Expected: all green, the same as the main checkout, which runs about 114 files.
 
@@ -258,13 +258,13 @@
 
 **Files:** fixes only where the smoke finds a defect. Each defect gets a reproduction first, then a failing test, then the fix.
 
-- [ ] **Step 1: Stage the branch UI on the shared host** (approved by Soham 2026-10-28 for this PR):
+- [ ] **Step 1: Stage the branch UI on the shared host** (approved by the maintainer 2026-10-28 for this PR):
   1. `cp -a <main>/packages/Angular/dist <scratchpad>/main-angular-dist-backup`
   2. `rsync -a --delete <worktree>/packages/Angular/dist/ <main>/packages/Angular/dist/`
   3. Wait for "Application bundle generation complete" in `/tmp/mj-explorer.log`.
   4. The widget bundle at `:4000/forms/widget/mj-form.js` is read from that dist per request. Check with `fetch(…, {cache:'reload'})` and grep for `advancesOnEnter`'s allow-list text.
 - [ ] **Step 2: Logs.**
-  - Check that `/tmp/mj-api.log` is live (byte count grows across 5s, per WORKSPACE §4). If it is stale, ask Soham before restarting `:4000`.
+  - Check that `/tmp/mj-api.log` is live (byte count grows across 5s, per WORKSPACE §4). If it is stale, ask the maintainer before restarting `:4000`.
   - Collect browser console errors per screen with Playwright `console_messages`.
 - [ ] **Step 3: Throwaway fixture** (approved). In Explorer, save "All Question Types — Smoke" as a template named `UI audit smoke 2026-10-28`. Create a form from it with the same name, publish it, and create a share link with the slug `ui-audit-smoke-20261028`. Record the Form, FormVersion, FormDistribution and template ids in the plan's progress note.
 - [ ] **Step 4: Walk and measure.** Light and dark, 1440 and 390, keyboard only:
@@ -276,7 +276,7 @@
   - **F10:** to reproduce the home "failed" state, block `/graphql` for the home load with `page.route(..., r => r.abort())` once. Expected: error copy with Retry and no "No forms yet". Then unroute and press Retry.
 - [ ] **Step 5:** For each defect found: reproduce it live, then write a failing spec in the owning task's style, fix it, and rebuild and re-stage the dist. Re-run the affected checks.
 - [ ] **Step 6: After screenshots**, the same views as the audit's before shots. Save them under `.playwright-mcp/shots/after-*.png` and publish a small before/after HTML artifact per module.
-- [ ] **Step 7:** Leave Playwright open on Explorer with the branch UI staged for Soham. **Do not restore the dist yet.** Tell him that the restore command is waiting and that `:4201` serves this branch until then.
+- [ ] **Step 7:** Leave Playwright open on Explorer with the branch UI staged for the maintainer. **Do not restore the dist yet.** Tell him that the restore command is waiting and that `:4201` serves this branch until then.
 
 ---
 
@@ -289,7 +289,7 @@
 - [ ] **Step 1:** Run one fresh reviewer (`adversarial-reviewer`, most capable model) on `origin/next...HEAD` with the spec path. Fix confirmed findings test-first.
 - [ ] **Step 2:** Changeset text, user-facing: "Analytics and the Forms home keep working when one load fails, with a Retry in place; rows and cards no longer nest buttons; primary buttons, muted text and the drag handle pass contrast and size in dark mode; Enter in one-question mode no longer submits from the Back button; matrix, address and required choice questions are announced correctly."
 - [ ] **Step 3: Final gate:** root `pnpm test`, `npm run lint:ui`, `npm run lint:ui:test`, `cd packages/Angular && pnpm run typecheck && pnpm run build`. Expected: all green. `git status` lists only the intended files.
-- [ ] **Step 4:** Report to Soham: what changed, the artifact links, the fixture ids to delete, the dist restore command, and the commit list waiting for his go.
+- [ ] **Step 4:** Report to the maintainer: what changed, the artifact links, the fixture ids to delete, the dist restore command, and the commit list waiting for his go.
 
 ---
 

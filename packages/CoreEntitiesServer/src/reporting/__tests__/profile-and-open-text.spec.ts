@@ -97,11 +97,11 @@ describe('buildOpenTextInsights', () => {
   });
 
   it('never mines a ShortText for themes, so names do not become terms', () => {
-    const answers = ['Desai', 'Desai', 'Smith'].map((n, i) => insightAnswer(`r${i}`, 'q-name', { TextValue: n }));
+    const answers = ['Patel', 'Patel', 'Smith'].map((n, i) => insightAnswer(`r${i}`, 'q-name', { TextValue: n }));
     const [insight] = buildOpenTextInsights([name], answers, 3);
 
     expect(insight).toMatchObject({ Answered: 3, ThemesApply: false, Themes: [] });
-    expect(JSON.stringify(insight)).not.toMatch(/desai|smith/i);
+    expect(JSON.stringify(insight)).not.toMatch(/patel|smith/i);
   });
 
   it('keeps at most eight themes of at least two answers each, skipping stopwords and anything with a digit', () => {

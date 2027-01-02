@@ -1,16 +1,16 @@
 # Embedded Forms Surface & Orders Checkout Consumption Plan
 
-> **Timing:** Post-AIDP Go-Live (do not start before AIDP go-live is complete).  
+> **Timing:** Post-host go-live (do not start before downstream host go-live is complete).  
 > **Owners:**
-> - **Forms side (`bizapps-forms`):** Soham (`@SDesai-BC`) — embeddable chromeless widget surface (`<mjf-form-embed>`), parent-driven validation/focus controller, theme bridge, and server-side embedded projection/submission API.
-> - **Orders consumption side (`bizapps-orders`):** Boston (`@bg-BC`) — ingesting `Forms` inside `<mj-checkout-widget>` and `CheckoutSessionService`, supporting `perLine` and `perUnit` (`FormRuntime` per attendee/unit), registering `Orders` as a Forms distribution claim provider, and retiring bespoke checkout question renderers.
-> - **Reviewer / Architecture Sign-Off:** Robert (`@rkihm-BC`)
+> - **Forms side (`bizapps-forms`):** the Forms maintainer — embeddable chromeless widget surface (`<mjf-form-embed>`), parent-driven validation/focus controller, theme bridge, and server-side embedded projection/submission API.
+> - **Orders consumption side (`bizapps-orders`):** the Orders maintainer — ingesting `Forms` inside `<mj-checkout-widget>` and `CheckoutSessionService`, supporting `perLine` and `perUnit` (`FormRuntime` per attendee/unit), registering `Orders` as a Forms distribution claim provider, and retiring bespoke checkout question renderers.
+> - **Reviewer / Architecture Sign-Off:** Architecture Reviewer
 
 ---
 
 ## 1. Context, Codebase Research & Two-Tier Architecture
 
-> **Note for Boston (`@bg-BC`) & Soham (`@SDesai-BC`):** The pre-work audit of how `bizapps-orders` currently collects checkout fields and how `bizapps-forms` materializes answers onto target entities (`FormEntityBinding`) has already been completed and is documented below so you do not need to do that discovery from scratch when picking this up.
+> **Note for the Orders & Forms maintainers:** The pre-work audit of how `bizapps-orders` currently collects checkout fields and how `bizapps-forms` materializes answers onto target entities (`FormEntityBinding`) has already been completed and is documented below so you do not need to do that discovery from scratch when picking this up.
 
 ### 1.1 Research Findings: The 3 Existing Mechanisms in `bizapps-orders` Checkout
 
@@ -106,7 +106,7 @@ bizapps-common ──► bizapps-tasks ──► bizapps-forms ──► bizapps
 ---
 
 ## 3. Workstream A — Forms Side (`bizapps-forms`)
-**Assignee:** Soham (`@SDesai-BC`)
+**Assignee:** the Forms maintainer
 
 ### A1. Chromeless Embedded Component: `FormEmbedComponent` (`<mjf-form-embed>`)
 **Files:**
@@ -191,7 +191,7 @@ Make `bizapps-forms` 100% extensible the MemberJunction way—via metadata table
 ---
 
 ## 4. Workstream B — Orders Consumption Side (`bizapps-orders`)
-**Assignee:** Boston (`@bg-BC`)
+**Assignee:** the Orders maintainer
 
 ### B1. Package, App Dependency & ClassFactory Plugin Wiring
 - Add `mj-bizapps-forms` to `bizapps-orders/mj-app.json` dependencies.
@@ -233,13 +233,13 @@ Make `bizapps-forms` 100% extensible the MemberJunction way—via metadata table
 
 ## 5. Verification & Acceptance Criteria
 
-- [ ] **Forms Unit & Wiring Specs (`@SDesai-BC`):**
+- [ ] **Forms Unit & Wiring Specs:**
   - `FormEmbedComponent` renders single-section and multi-section forms without `<form>` tags or competing `Submit` buttons.
   - `validateAndFocus()` syncs DOM autofill values, awaits pending uploads, marks fields touched, and focuses the first invalid control.
   - `copyAnswersFrom()` copies answers cleanly across `FormRuntime` instances and triggers conditional visibility recalculation on the target runtime.
   - `FormEmbeddedHostService` validates answers against published snapshots, extracts mapped `FormEntityBinding` field values for target entities, and records submissions with pre-resolved `RespondentPersonID` + `FormEntityBindingRecord` ledger entries + outbox drain.
   - `FormType` (`BaseFormTypeDriver`), `FormQuestionType` (`BaseFormQuestionTypeDriver` & `BaseFormQuestionControl`), and `BaseFormDistributionClaimProvider` resolve via `MJGlobal.Instance.ClassFactory` (`@RegisterClass`), with all 25 built-in question types seeded in metadata and refactored into registered drivers.
-- [ ] **Orders Checkout Integration Specs (`@bg-BC`):**
+- [ ] **Orders Checkout Integration Specs:**
   - `POST /checkout/initialize` returns the published `intakeForm` render definition.
   - `<mj-checkout-widget>` renders `<mjf-form-embed>` in both single-unit and multi-unit (`perUnit`) modes, blocks checkout submission when form answers are invalid, and submits settled `FormAnswerInput[]`.
   - `POST /checkout/complete` refuses invalid form answers, persists canonical `FormResponse` + `FormResponseAnswer` rows for **all** questions (both bound and unbound) only after payment settlement, materializes bound fields onto `EventOrderLine` + `Person`, and stamps `FormResponseID` on the resulting order/lines.

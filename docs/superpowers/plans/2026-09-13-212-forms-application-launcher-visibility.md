@@ -504,7 +504,7 @@ Do **not** run this against the shared dev database — migrating it desyncs MJ'
 Restore a private clone of the upgrade-path rehearsal host and apply the migration's SQL to it.
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms
+cd <repo-root>
 set -a && . ./.env && set +a
 node -e "
 import('./smoke/lib/sqlcmd.mjs').then(({sql})=>{

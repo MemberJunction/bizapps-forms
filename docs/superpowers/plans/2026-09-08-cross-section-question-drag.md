@@ -10,7 +10,7 @@
 
 **Spec:** [GitHub issue #149](https://github.com/MemberJunction/bizapps-forms/issues/149) — read it in full before Task 1. Siblings: #147, #148.
 
-**Worktree:** `/Users/sohamdesai/Projects/mj-dev/bizapps-forms/.claude/worktrees/issue-149`
+**Worktree:** `<worktree-root>`
 **Branch:** `feat/149-cross-section-question-drag` (cut from `origin/next` @ `e233fec`; upstream deliberately unset — see Global Constraints)
 
 ---
@@ -19,7 +19,7 @@
 
 Copied from `CLAUDE.md`, `.claude/rules/*` and the issue. Every task's requirements implicitly include this section.
 
-- **All work happens in the worktree above.** `pnpm install` has already been run there, `.env` copied in and `apps/MJAPI/.env` symlinked. Never run `pnpm install` at `/Users/sohamdesai/Projects/mj-dev/bizapps-forms` or anywhere under `mj-dev` other than this worktree.
+- **All work happens in the worktree above.** `pnpm install` has already been run there, `.env` copied in and `apps/MJAPI/.env` symlinked. Never run `pnpm install` at `<repo-root>` or anywhere under `mj-dev` other than this worktree.
 - **Baseline is green and recorded:** `packages/Angular` → **114 test files, 1645 tests, 0 failures**. `packages/Entities` must be built (`cd packages/Entities && pnpm run build`) before `packages/Angular`'s suite will run — it already has been, but re-run it after any `git clean`.
 - **NO `any` TYPES — EVER.** No `as any`, `: any`, `<any>`, no `unknown` as a lazy substitute. No `BaseEntity.Get()`/`.Set()` as a substitute for generated types.
 - **NO COMMITS WITHOUT EXPLICIT APPROVAL.** Each task ends with a *prepared* commit: stage the files and write the message, then **stop and ask** before running `git commit`. Do not run `git push` at all in this plan.
@@ -1445,14 +1445,14 @@ A green `pnpm test` is necessary and not sufficient here: **no test in this pack
 - [ ] **Step 1: Build everything the host serves**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms/.claude/worktrees/issue-149
+cd <worktree-root>
 pnpm run build:packages
 ```
 Expected: PASS. `ngc` with `strictTemplates` is the only compiler that reads `form-builder.component.html`.
 
-- [ ] **Step 2: Hand the smoke test to Soham**
+- [ ] **Step 2: Hand the smoke test to the maintainer**
 
-The builder UI is served by **MJ's host**, not by this repo (`cd ../MJ && pnpm start`, Explorer `:4201`), and the host serves the **main checkout**, not this worktree — so this is not something to run from here without coordination. Write the steps out and ask Soham to run them, reporting what he sees:
+The builder UI is served by **MJ's host**, not by this repo (`cd ../MJ && pnpm start`, Explorer `:4201`), and the host serves the **main checkout**, not this worktree — so this is not something to run from here without coordination. Write the steps out and ask the maintainer to run them, reporting what he sees:
 
 > On a form with **two sections** — section 1 `[Long text, Email]`, section 2 `[Number]`:
 > 1. Drag *Number* from section 2 up into section 1, between *Long text* and *Email*. It should land there.
@@ -1498,7 +1498,7 @@ Body: the arrow buttons keep refusing at the section boundary by decision in #14
 - [ ] **Step 5: Final verification, then prepare the commit**
 
 ```bash
-cd /Users/sohamdesai/Projects/mj-dev/bizapps-forms/.claude/worktrees/issue-149
+cd <worktree-root>
 git branch -vv                      # confirm the branch does NOT track origin/next
 cd packages/Angular && pnpm test && pnpm run typecheck
 cd ../.. && pnpm run build:packages
